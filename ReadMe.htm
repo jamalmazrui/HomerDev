@@ -393,6 +393,17 @@ GitHub bootstrap, the local AI and screen reader install scripts,
 the folder is overwritten.</p>
 <p>Two things need your hand, and both are marked CHANGE ME in the
 installer script: a fresh AppId, and the desktop hotkey.</p>
+<h3 id="make-an-older-project-a-homer-project">Make an older project a
+Homer project</h3>
+<pre><code>homerize C:\wcag_in_a_book</code></pre>
+<p>An older project of yours – a Python script or C# program with its
+own GitHub repository but no Homer build – gets what build_release
+needs: a build script, an installer script, the Homer documents and the
+lists of what the repository carries. Its program, its documents and
+everything it already publishes are kept. A command-line program is set
+up as one: no desktop shortcut, no hotkey, and acceptance checks that
+ask it for –help. Then run build_release there; when a step stops, its
+log says why. <code>homerize --dry</code> says what it would do.</p>
 <h3 id="build-run-and-publish">11. Build, run and publish</h3>
 <pre><code>cd \JobDo
 build

@@ -200,6 +200,18 @@ and `version.txt`. Nothing already in the folder is overwritten.
 Two things need your hand, and both are marked CHANGE ME in the installer
 script: a fresh AppId, and the desktop hotkey.
 
+### Make an older project a Homer project
+
+    homerize C:\wcag_in_a_book
+
+An older project of yours -- a Python script or C# program with its own GitHub
+repository but no Homer build -- gets what build_release needs: a build script,
+an installer script, the Homer documents and the lists of what the repository
+carries. Its program, its documents and everything it already publishes are
+kept. A command-line program is set up as one: no desktop shortcut, no hotkey,
+and acceptance checks that ask it for --help. Then run build_release there; when
+a step stops, its log says why. `homerize --dry` says what it would do.
+
 ### 11. Build, run and publish
 
     cd \JobDo

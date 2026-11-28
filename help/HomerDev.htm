@@ -326,6 +326,20 @@ kit or holding a folder named HomerDev</li>
 wherever they are. <code>kind --kit</code> prints the kit it finds.
 <code>newHomerApp</code> puts a new app beside the kit unless you name
 another folder.</p>
+<h3 id="make-an-older-project-a-homer-project">Make an older project a
+Homer project</h3>
+<pre><code>homerize C:\wcag_in_a_book</code></pre>
+<p><code>homerize</code> does for a project that already exists what
+<code>newHomerApp</code> does for a new one, without touching its
+program: it moves the documents a Homer project keeps in
+<code>help</code> there, writes what is missing through
+<code>newHomerApp</code>, fits the build and installer to a console or
+windowed program, names in <code>RepoFiles.txt</code> everything the
+repository already carries, and keeps the program’s own work folders
+local. A folder named differently from its repository is stopped with a
+plain message, since every kit script takes the project’s name from its
+folder. build_release, run in a folder with a program and no
+<code>build.cmd</code>, says to run it.</p>
 <h3 id="start-a-new-app">Start a new app</h3>
 <pre><code>newHomerApp JobDo</code></pre>
 <p>That writes <code>C:\JobDo</code> holding a starter

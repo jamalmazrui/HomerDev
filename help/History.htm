@@ -195,6 +195,36 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-evening">1.311.0 – 28 November 2026, evening</h2>
+<ul>
+<li><strong>homerize makes an older project a Homer project.</strong>
+build_release stopped in wcag_in_a_book, a Python program with its own
+repository but no Homer build. scripts, run on such a folder, moves the
+documents a Homer project keeps in help there (announce.md becomes
+help.md), writes what is missing through newHomerApp, which never
+overwrites, and fits it to the program: a console program is built with
+–console, bundles only the kit modules it imports and the data files
+python-docx and its fellows need, has no desktop shortcut, hotkey or
+Launch box, and is accepted by answering –help and –version; Ollama and
+screen reader entries are left out of an installer whose program uses
+neither. Every file the repository already carries is named in
+RepoFiles.txt, and the program’s own work folders stay local. A folder
+named differently from its repository is stopped with a plain message.
+–dry says what it would do. On a copy of wcag_in_a_book, check then
+passed everything but what the Windows build and tidy do and the built
+program’s acceptance.</li>
+<li><strong>build_release says to run homerize</strong> in a folder with
+a program and no build.cmd, where it said the folder was not a Homer
+project.</li>
+<li><strong>The marked-not-ticked check reads the project’s own
+words,</strong> as its rule says: the installer, the standard documents
+at the top, help, configs and scripts. It read every tracked .md, so a
+program that writes a book of the W3C’s guidelines failed on the W3C’s
+“tick a checkbox”.</li>
+<li><strong>A command-line program is not asked for dialog
+keys.</strong> The help keys check passes over a program built with
+–console, or whose built program has no window.</li>
+</ul>
 <h2 id="november-2026-late-afternoon">1.310.0 – 28 November 2026, late
 afternoon</h2>
 <ul>
@@ -433,7 +463,8 @@ where every other directory shows “A Directory of <count> …”. It now
 writes the same _config.yml as MyPages’ post, with the subtitle as the
 site’s description, keeping the .well-known folder.</li>
 </ul>
-<h2 id="november-2026-evening">1.295.0 – 26 November 2026, evening</h2>
+<h2 id="november-2026-evening-1">1.295.0 – 26 November 2026,
+evening</h2>
 <ul>
 <li><strong>More agents find the skills.</strong> connectAI, which setup
 runs, now also connects GitHub Copilot (its personal instructions and
@@ -531,7 +562,7 @@ index and its shadow tables are SQLite’s bookkeeping, with no id, prime
 or marked to check; DbDo’s BrailleForum push failed on 27 findings about
 them.</li>
 </ul>
-<h2 id="november-2026-evening-1">1.292.0 – 25 November 2026,
+<h2 id="november-2026-evening-2">1.292.0 – 25 November 2026,
 evening</h2>
 <ul>
 <li><strong>scripts.py fetches politely and keeps the last good
@@ -715,7 +746,7 @@ and DbDo’s Read Headed commands the reading group, so no binding is left
 in no group. KeyGroups.md and CommandEcho.md are brought up to
 date.</li>
 </ul>
-<h2 id="november-2026-evening-2">1.288.0 – 24 November 2026,
+<h2 id="november-2026-evening-3">1.288.0 – 24 November 2026,
 evening</h2>
 <ul>
 <li><strong>Speech gets plain words, never markup.</strong> New
@@ -796,7 +827,7 @@ completed a connection, by Python, curl or Edge, in four tries, and its
 community guidelines, the one page that came, are a policy rather than
 help. OOrion stays refused, as recorded on 23 November.</li>
 </ul>
-<h2 id="november-2026-evening-3">1.286.0 – 24 November 2026,
+<h2 id="november-2026-evening-4">1.286.0 – 24 November 2026,
 evening</h2>
 <ul>
 <li><strong>No id in a prime.</strong> The homer-db skill now says it: a
@@ -866,7 +897,7 @@ on Shift+H. Read Headed and Read Headed Marked from Current have no key,
 since Alt+H is the Help menu and Control+Shift is not a reading key.
 KeyDecisions.md says why, beside the wide, lean and yield families.</li>
 </ul>
-<h2 id="november-2026-evening-4">1.281.0 – 23 November 2026,
+<h2 id="november-2026-evening-5">1.281.0 – 23 November 2026,
 evening</h2>
 <ul>
 <li><strong>askTable.py answers a question about one table with the

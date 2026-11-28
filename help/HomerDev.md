@@ -121,6 +121,20 @@ So keeping the kit beside your projects needs no setting at all, wherever
 they are. `kind --kit` prints the kit it finds. `newHomerApp` puts a new app
 beside the kit unless you name another folder.
 
+### Make an older project a Homer project
+
+    homerize C:\wcag_in_a_book
+
+`homerize` does for a project that already exists what `newHomerApp` does for a
+new one, without touching its program: it moves the documents a Homer project
+keeps in `help` there, writes what is missing through `newHomerApp`, fits the
+build and installer to a console or windowed program, names in `RepoFiles.txt`
+everything the repository already carries, and keeps the program's own work
+folders local. A folder named differently from its repository is stopped with
+a plain message, since every kit script takes the project's name from its
+folder. build_release, run in a folder with a program and no `build.cmd`, says
+to run it.
+
 ### Start a new app
 
     newHomerApp JobDo

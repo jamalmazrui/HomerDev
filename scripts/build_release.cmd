@@ -29,7 +29,13 @@ if not exist "build.cmd" (
     exit /b 1
   )
   for /f "usebackq delims=" %%R in (`python "!sKitDir!\scripts\kind.py" "%CD%" --role 2^>nul`) do set "sRole=%%R"
-  if /i "!sRole!"=="app" set "sRole="
+  rem A PROGRAM WITH NO HOMER BUILD IS A LEGACY PROJECT (kit 1.310.0): the kit's homerize makes it a Homer project.
+  if /i "!sRole!"=="app" (
+    echo %CD% holds a program but no build.cmd, so it is not yet a Homer project.
+    echo To make it one, run: "!sKitDir!\scripts\homerize.cmd" "%CD%"
+    echo then run build_release again.
+    exit /b 1
+  )
   if /i "!sRole!"=="kit" set "sRole="
   if /i "!sRole!"=="unknown" set "sRole="
   if not defined sRole (

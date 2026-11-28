@@ -50,6 +50,7 @@ The two meet in the checks: the rules a skill teaches are the rules the kit's `c
       build.cmd / .py     convert the documents, audit the kit
       checkHomerDev.cmd / .py     build all three samples and report
       newHomerApp.cmd / .py       write a new app folder
+      scripts\homerize.cmd / .py   make an older project a Homer project
       ReadMe, License, RepoFiles.txt, version.txt, .gitignore
 
 ## Converting files

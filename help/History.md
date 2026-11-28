@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.311.0 -- 28 November 2026, evening
+
+- **homerize makes an older project a Homer project.** build_release stopped in wcag_in_a_book, a Python program with its own repository but no Homer build. scripts\homerize, run on such a folder, moves the documents a Homer project keeps in help there (announce.md becomes help\Announce.md), writes what is missing through newHomerApp, which never overwrites, and fits it to the program: a console program is built with --console, bundles only the kit modules it imports and the data files python-docx and its fellows need, has no desktop shortcut, hotkey or Launch box, and is accepted by answering --help and --version; Ollama and screen reader entries are left out of an installer whose program uses neither. Every file the repository already carries is named in RepoFiles.txt, and the program's own work folders stay local. A folder named differently from its repository is stopped with a plain message. --dry says what it would do. On a copy of wcag_in_a_book, check then passed everything but what the Windows build and tidy do and the built program's acceptance.
+- **build_release says to run homerize** in a folder with a program and no build.cmd, where it said the folder was not a Homer project.
+- **The marked-not-ticked check reads the project's own words,** as its rule says: the installer, the standard documents at the top, help, configs and scripts. It read every tracked .md, so a program that writes a book of the W3C's guidelines failed on the W3C's "tick a checkbox".
+- **A command-line program is not asked for dialog keys.** The help keys check passes over a program built with --console, or whose built program has no window.
+
 ## 1.310.0 -- 28 November 2026, late afternoon
 
 - **check finds NVDA add-on code that NVDA 2025 cannot load.** NVDA 2025 runs Python 3.11, which cannot read an f-string holding a string in its own quote mark, f"{d.get("x")}", though the newer Python of a build reads it gladly. Two such lines kept HomerView from loading at all on NVDA 2025.3.2 (its GitHub issue 4). A new check, oldpython, reads every .py file under an addon or nvda folder with Python's own tokenizer and fails the build on any.
