@@ -129,6 +129,17 @@ This is the review of October 2026, across DbDo, EdSharp, FileDir, HomerScribe, 
 
 Every conversion is logged with its route and its time in milliseconds, so the order of the ways can be tuned from measurements over many test cycles.
 
+## The Best Markdown of Several Copies (kit 1.309.0)
+
+A document is often kept more than once: as published, a Word document or PDF, and as a web page made from it. The copies are not equal. Word's reading of a PDF can drop the boxes of text on its pages, and every page after them; Word's filtered web page turns a bulleted list into paragraphs that start with a Symbol-font dot; a PDF has no lists, only lines of type in sizes, with running heads and page numbers on every page. `exec\Python\bestMarkdown.py` converts every copy by the routes above, runs each through one Pandoc filter, measures each, and keeps the best:
+
+- **The filter** keeps headings, paragraphs, lists, quotes, data tables, links and emphasis. It makes Word's bullet and numbered paragraphs real lists; gives a layout table's contents in reading order (a table of one row or column, half empty, with an empty column, or with a heading in a cell); puts each data table's cells on one line, so it is a pipe table read by row and column; keeps a picture only as its own description; and drops underline, small capitals, rules, empty headings, attributes and links into the same page. A tidy step joins justified spacing, turns dot leaders into ", page 9", a form's line of underscores into "(blank)", drops paragraphs that are only a page number, and, from a PDF, undoubles type printed twice for bold.
+- **Whole or not** is judged by vocabulary: a copy is whole when it holds nine tenths of the distinct words of the copy with the most. Counting words misleads, since a PDF's running heads add many words but few new ones.
+- **The score** of a whole copy is its structure (two a heading, half a list item, a quarter a table row) less its defects (Word bullets left as text, mangled characters, page numbers, a PDF's repeated lines, broken words, numbers glued to paragraphs, paragraphs run together, bullets among the words), plus the format's standing: md 4, docx, doc and epub 3, odt and rtf 2, htm 1, pdf 0. A PDF's headings, guessed from type sizes, count half, and past one for every forty words they count against it.
+- **The cache** keeps each copy's Markdown under a name made of its path, size, time and the module's version, so a collection is converted once.
+
+The PDF route learned three things on the way (Python's pdfstructure engine): a heading set on two lines is one heading; a line starting with a bullet starts a list item; and a word broken by a hyphen at a line's end is whole again. DbDo's knowledge bases made from collections (docCollection) use bestMarkdown, and its forum, monitor and Talking Book Topics builders use its filter.
+
 ## For an App
 
 An app compiles Conversion.cs and Table.cs from the kit, and ConversionMedia.cs if it converts media. Its build copies exec\\conversions.inix beside the program, and its installer ships it. Then:

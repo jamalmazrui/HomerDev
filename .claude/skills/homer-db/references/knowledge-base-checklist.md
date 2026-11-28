@@ -73,6 +73,15 @@ build that went wrong without it.
   a census of the labels seen.
 - **Gather white space.** Generated HTML wraps long lines, so a title arrives
   broken in two; treat every run of white space as one space.
+- **The best Markdown, from every copy.** When an item is kept in more than one
+  format -- a PDF or Word document and an .htm made from it -- convert them all
+  with the kit's bestMarkdown and keep its choice; never take the first format
+  by habit. Word's .htm of a PDF can lose whole pages, and of a Word document
+  its lists. Log each choice and its reasons, and count the bodies by format.
+- **Structure, not frills.** Every Markdown field goes through bestMarkdown's
+  filter, even with one source: headings, lists and data tables stay; layout
+  tables, page numbers, dot leaders, pictures without a description and
+  underline go.
 
 ## Full-text search
 

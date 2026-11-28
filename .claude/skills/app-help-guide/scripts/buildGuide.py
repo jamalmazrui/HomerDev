@@ -2139,6 +2139,8 @@ def qgisCategory(sUrl):
     if oMatch.group(1) == "gentle_gis_introduction": return "A Gentle Introduction to GIS"
     sManual, dChapters = dQgisChapters[oMatch.group(1)]
     lParts = oMatch.group(2).split("/")
+    # A manual's own front page is its list of chapters; readQgis sets it aside as an index page (version 2).
+    if len(lParts) == 1: return sManual + ": Contents"
     sKey = "/".join(lParts[:2]).rsplit(".", 1)[0]
     sChapter = dChapters.get(sKey) or dChapters.get(lParts[0])
     if not sChapter:
@@ -2159,7 +2161,9 @@ def readQgis(sFolder):
     for sName in sorted(os.listdir(sFolder)):
         if not sName.endswith(".html"): continue
         sUrl = dManifest.get(sName, "")
-        if re.search(r"(_sources|genindex|search\.html|qgis_server|appendix_contribute)", sUrl or sName):
+        # LEGAL TEXT IS NOT HELP (version 2, 28 November 2026): A Gentle Introduction to GIS ends with the whole GNU
+        # Free Documentation License, 3,685 words, which the first build kept as an article.
+        if re.search(r"(_sources|genindex|search\.html|qgis_server|appendix_contribute|gnu_free_documentation_license)", sUrl or sName):
             iRefused += 1
             continue
         sCategory = qgisCategory(sUrl)
@@ -2194,9 +2198,20 @@ def readQgis(sFolder):
             iIndexes += 1
             continue
         lArticles.append((sCategory, sTitle, lBody))
+    # ONE-PAGE CHAPTERS STAY WITH THEIR MANUAL (version 2, 28 November 2026). QGIS writes many chapters as one long
+    # page (Getting Started, Working with Mesh Data, Working with Projections and eleven more in the User Guide), and a
+    # category needs two articles, so the first build folded sixteen of them into Miscellaneous beside each other
+    # manual's strays. They now go under "<manual>: Other chapters", each still titled with its chapter's own name.
+    dCounts = {}
+    for sCategory, sTitle, lBody in lArticles: dCounts[sCategory] = dCounts.get(sCategory, 0) + 1
+    lOut = []
+    for sCategory, sTitle, lBody in lArticles:
+        if dCounts[sCategory] == 1 and ": " in sCategory: sCategory = sCategory.split(": ", 1)[0] + ": Other chapters"
+        lOut.append((sCategory, sTitle, lBody))
     logging.info("QGIS: %d articles read; %d chapter index pages holding only a list of sections set aside; %d pages "
-                 "outside the manuals left out", len(lArticles), iIndexes, iRefused)
-    return lArticles
+                 "outside the manuals or legal text left out; %d one-page chapters filed under Other chapters",
+                 len(lOut), iIndexes, iRefused, sum(1 for t in lOut if t[0].endswith(": Other chapters")))
+    return lOut
 
 
 def readPiccyBot(sFolder):
@@ -4995,7 +5010,7 @@ def main():
          "This guide holds the support articles for Link, gathered from support.link.com on 20 November 2026. Link is Stripe's way to save your payment details once and check out quickly at the many online stores that use Stripe. It covers your Link account, paying and purchases, verifying who you are, keeping your data private, the Link card and balance, buying cryptocurrency, and paying through AI agents. The categories are Link's own topics.\r\n\r\nLink is run by Stripe, whose help for businesses is a separate guide, Stripe.md. When a charge on your statement says it was sold through Link, the article on that charge explains who to contact."),
         # MAPPING (28 November 2026)
         ("QGIS", "QgisHelp", readQgis, "QGIS.md", "QGIS help",
-         "This guide holds the QGIS project's own documentation for QGIS 3.44, gathered from docs.qgis.org in November 2026. QGIS is a free, open-source geographic information system: a desktop program for making maps and for studying data tied to places, such as the bus stops, routes and timetables a transit agency publishes. It holds three of the project's manuals, each under its own headings: the User Guide, which documents every part of the program; the Training Manual, a course of lessons with exercises; and A Gentle Introduction to GIS, which explains the ideas behind maps and spatial data.\r\n\r\nFor transit work, three places are worth knowing first. The network analysis algorithms, which find shortest paths and the area reachable within a distance or time along a network, are in the User Guide under Processing providers and algorithms, and the Training Manual teaches them in its Vector Analysis module. Using processing from the command line, under QGIS processing framework, describes qgis_process, which runs any of those algorithms from a command prompt rather than the map window. QGIS has no tools of its own for GTFS, the format transit agencies publish schedules in; that work is done with plugins, whose help is kept by their own authors and is not here.\r\n\r\nThe manuals are written for every desktop system QGIS runs on, so a few passages speak of macOS or Linux; they are left as the publisher wrote them. Left out on purpose: the PyQGIS cookbook, the server manual and the developers' guide, which are written for programmers and server administrators; the Training Manual's module on QGIS Server; the manual's page on contributing to itself; and the translated editions. A chapter's opening page that only lists its sections is not repeated here, since its sections are."),
+         "This guide holds the QGIS project's own documentation for QGIS 3.44, gathered from docs.qgis.org in November 2026. QGIS is a free, open-source geographic information system: a desktop program for making maps and for studying data tied to places, such as the bus stops, routes and timetables a transit agency publishes. It holds three of the project's manuals, each under its own headings: the User Guide, which documents every part of the program; the Training Manual, a course of lessons with exercises; and A Gentle Introduction to GIS, which explains the ideas behind maps and spatial data.\r\n\r\nFor transit work, three places are worth knowing first. The network analysis algorithms, which find shortest paths and the area reachable within a distance or time along a network, are in the User Guide under Processing providers and algorithms, and the Training Manual teaches them in its Vector Analysis module. Using processing from the command line, under QGIS processing framework, describes qgis_process, which runs any of those algorithms from a command prompt rather than the map window. QGIS has no tools of its own for GTFS, the format transit agencies publish schedules in; that work is done with plugins, whose help is kept by their own authors and is not here.\r\n\r\nThe manuals are written for every desktop system QGIS runs on, so a few passages speak of macOS or Linux; they are left as the publisher wrote them. Left out on purpose: the PyQGIS cookbook, the server manual and the developers' guide, which are written for programmers and server administrators; the Training Manual's module on QGIS Server; the manual's page on contributing to itself; and the translated editions. A chapter's opening page that only lists its sections is not repeated here, since its sections are. The licence A Gentle Introduction to GIS is published under, the GNU Free Documentation License, is left out as legal text.\r\n\r\nMany chapters are a single long page. A category here needs at least two articles, so each manual's one-page chapters are gathered under that manual's Other chapters heading, each still titled with its chapter's own name."),
     ]
     # ONE ENTRY PER GUIDE (version 2). The plan had grown a second copy of twenty entries, from Org mode to Remote
     # Incident Manager, so those guides were built twice in every run; the first entry for a guide now wins.

@@ -7,9 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
-## 1.309.0 -- 28 November 2026, late morning
+## 1.309.0 -- 28 November 2026, afternoon
 
-- **QGIS joins the help guides.** makeHarvester gains a QGIS block that gathers three of the project's manuals from docs.qgis.org: the User Guide, the Training Manual and A Gentle Introduction to GIS. It is pinned to release 3.44, the one docs.qgis.org/latest served that day, so the version list on every page cannot lead it into older releases. The fence leaves out the PyQGIS cookbook, the server manual, the developers' guide, the Training Manual's QGIS Server module, translated editions and Sphinx's own files. A predicate caught the old leading-path fault before the first run: a refusal placed after the manual's name could never see the manual's name, so the refusals now stand before the host. buildGuide gains readQgis, which files each page under its manual and chapter in the publisher's words, drops each chapter's index page that only lists its sections, and takes the section number off each title so titles sort by their words.
+- **bestMarkdown: the best Markdown of a document's copies.** A new Python module, exec\Python\bestMarkdown.py, converts every copy of a document -- .doc, .docx, .epub, .htm, .md, .odt, .pdf, .rtf -- by the kit's routes, runs each through one Pandoc filter that keeps structure and drops visual frills, measures what each kept, and returns the best with its reasons. A copy is whole when it holds nine tenths of the richest copy's distinct words; of the whole copies, the most structure with the fewest defects wins, and the format's standing breaks ties. Converted copies are cached. Help\Conversions.md describes it. It came from Jamal's ask that DbDo's knowledge bases hold "the best markdown ... whether you get it from a pdf, docx, or .htm file": across four collections of 641 publications, the .htm of 39 had lost text its PDF or Word document kept -- 19 of ConsumerPubs' 100 -- and Word's filtered pages turned lists into loose lines.
+- **pdf2md, Python's structure engine, reads better.** A heading set on two lines is one heading; a line starting with a bullet starts a list item, where it had run into the paragraph before; a word broken by a hyphen at a line's end is whole again; and pdfminer's warnings no longer reach the console.
+- **The knowledge-base checklist** adds two items: the best Markdown from every copy, and structure without frills in every Markdown field.
 
 ## 1.308.0 -- 28 November 2026, early morning
 
