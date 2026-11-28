@@ -29,6 +29,10 @@ public static class MarkdownCheck {
     static string[] aLines;
     static Dictionary<string, string> dMeta;
     static int iYamlEndLine;
+    // FRONT MATTER BEGUN BUT NEVER CLOSED (kit 1.310.0, from extCheck pull request 1 by accesswatch, from the GLOW
+    // Accessibility Toolkit): a file starting with --- and no closing --- or ... was told it had no front matter at all,
+    // and to add one, though the block was there. bYamlOpened tells the two apart.
+    static bool bYamlOpened;
     static Regex reFence = new Regex(@"^(`{3,}|~{3,})");
 
     // The rows found, each: rule, source, category, location, context, message, remediation -- the
@@ -72,6 +76,7 @@ public static class MarkdownCheck {
         aLines       = File.ReadAllText(sPath, Encoding.UTF8).Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
         dMeta        = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         iYamlEndLine = 0;
+        bYamlOpened  = false;
         parseYaml();
         return true;
     }
@@ -95,6 +100,7 @@ public static class MarkdownCheck {
         if (aLines.Length < 2 || aLines[0].Trim() != "---") {
             return;
         }
+        bYamlOpened = true;
         for (int i = 1; i < aLines.Length; i++) {
             string sT = aLines[i].Trim();
             if (sT == "---" || sT == "...") {
@@ -110,12 +116,21 @@ public static class MarkdownCheck {
                 }
             }
         }
+        // An unclosed block is not front matter to Pandoc, so its keys -- and any "Word: value" line of the body read
+        // after it -- are not the document's properties.
+        if (iYamlEndLine == 0) dMeta.Clear();
     }
 
     static bool inYaml(int iLn)      { return iLn <= iYamlEndLine; }
     static bool hasMeta(string sKey) { return dMeta.ContainsKey(sKey) && dMeta[sKey] != ""; }
 
     static void metadata(string sFilePath) {
+        if (bYamlOpened && iYamlEndLine == 0) {
+            add("YamlFrontMatterUnclosed", 1, "MSAC", "Missing document properties", sFilePath,
+                "The YAML front matter block starting with --- on line 1 has no closing --- or ... line, so Pandoc does not read it as front matter.",
+                "Add a closing --- or ... line right after the last YAML field, before the document body begins.");
+            return;
+        }
         if (iYamlEndLine == 0) {
             add("NoYamlFrontMatter", 1, "MSAC", "Missing document properties", sFilePath,
                 "The file has no YAML front matter block. Without front matter, Pandoc cannot set document title, language, or author.",

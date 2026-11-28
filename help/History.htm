@@ -195,6 +195,36 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-late-afternoon">1.310.0 – 28 November 2026, late
+afternoon</h2>
+<ul>
+<li><strong>check finds NVDA add-on code that NVDA 2025 cannot
+load.</strong> NVDA 2025 runs Python 3.11, which cannot read an f-string
+holding a string in its own quote mark, f”{d.get(“x”)}“, though the
+newer Python of a build reads it gladly. Two such lines kept HomerView
+from loading at all on NVDA 2025.3.2 (its GitHub issue 4). A new check,
+oldpython, reads every .py file under an addon or nvda folder with
+Python’s own tokenizer and fails the build on any.</li>
+<li><strong>check parses every page script.</strong> HomerView sends
+JavaScript to web pages from Python strings, and to Python a script with
+a stray brace is only a string, so its Page Explorer failed on every
+page for four months (HomerView issue 3). A new check, pagescripts,
+gives each such script to Node’s own syntax check, and fails the build
+on one that does not parse; without Node it says so and passes
+over.</li>
+<li><strong>The Markdown check names front matter left open.</strong> A
+file that starts with — and never closes it was told it had no front
+matter, and to add some. It now reports YamlFrontMatterUnclosed, and the
+open block’s fields are not taken for the document’s title and language.
+From extCheck pull request 1, by accesswatch, for the GLOW Accessibility
+Toolkit.</li>
+<li><strong>repoStats reports how each GitHub repository is
+used.</strong> scripts, signed in through the GitHub CLI, writes
+results-<date>.md: each repository’s release downloads, its clones,
+views and visitors of the last fourteen days (which GitHub shows only to
+the owner, and keeps no longer), where visitors came from, its stars,
+forks and open issues. –days adds each day’s counts.</li>
+</ul>
 <h2 id="november-2026-afternoon">1.309.0 – 28 November 2026,
 afternoon</h2>
 <ul>
@@ -384,7 +414,7 @@ aside and logged, and the address is fetched without If-None-Match, so a
 304 can never confirm bytes that are gone or changed. A lesson from
 ChatGPT’s plan for BrailleMonitor.</li>
 </ul>
-<h2 id="november-2026-late-afternoon">1.296.0 – 26 November 2026, late
+<h2 id="november-2026-late-afternoon-1">1.296.0 – 26 November 2026, late
 afternoon</h2>
 <ul>
 <li><strong>yt-dlp’s update now reaches the copy Setup checks.</strong>
@@ -522,7 +552,7 @@ optimize and check the index against its table, and test whether an
 SQLite has FTS5 at all. Accents are folded by default, and English
 stemming is one setting away.</li>
 </ul>
-<h2 id="november-2026-late-afternoon-1">1.291.6 – 25 November 2026, late
+<h2 id="november-2026-late-afternoon-2">1.291.6 – 25 November 2026, late
 afternoon</h2>
 <ul>
 <li><strong>Homer.Util.goToTarget reads a Go to entry the one Homer
