@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.316.0 -- 29 November 2026, early morning
+
+- **checkDb looks inside a full-text index.** It passed over each full-text index as SQLite's own, so it could say a database's tables were well formed but not that its search worked. For each full-text index it now checks three things: that the index holds one entry for each record it indexes, failing when they differ; that a word from an indexed record finds that record, failing when it does not; and how many records are empty in each indexed column, warning when half or more are, since an empty Markdown body means no best Markdown was found.
+
 ## 1.315.0 -- 28 November 2026, night
 
 - **Escape answers No.** A Yes or No question in an Lbc dialog has no Cancel button, so Escape did nothing. DbDo's "Delete the current record?" stayed open through Escape with focus on Yes, and the next Alt+Y answered Yes. Escape now presses No, the safe answer, wherever there is no Cancel.

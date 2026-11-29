@@ -195,6 +195,19 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-early-morning">1.316.0 – 29 November 2026, early
+morning</h2>
+<ul>
+<li><strong>checkDb looks inside a full-text index.</strong> It passed
+over each full-text index as SQLite’s own, so it could say a database’s
+tables were well formed but not that its search worked. For each
+full-text index it now checks three things: that the index holds one
+entry for each record it indexes, failing when they differ; that a word
+from an indexed record finds that record, failing when it does not; and
+how many records are empty in each indexed column, warning when half or
+more are, since an empty Markdown body means no best Markdown was
+found.</li>
+</ul>
 <h2 id="november-2026-night">1.315.0 – 28 November 2026, night</h2>
 <ul>
 <li><strong>Escape answers No.</strong> A Yes or No question in an Lbc
@@ -394,7 +407,7 @@ warnings no longer reach the console.</li>
 best Markdown from every copy, and structure without frills in every
 Markdown field.</li>
 </ul>
-<h2 id="november-2026-early-morning">1.308.0 – 28 November 2026, early
+<h2 id="november-2026-early-morning-1">1.308.0 – 28 November 2026, early
 morning</h2>
 <ul>
 <li><strong>The knowledge-base checklist makes one file the whole

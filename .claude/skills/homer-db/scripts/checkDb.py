@@ -74,6 +74,65 @@ def isSystemTable(sName):
     return sName.lower().startswith(("sqlite_", "sqlean_"))
 
 
+def noun(i, s):
+    """A count with its noun, plural unless one."""
+    return "%d %s" % (i, s if i == 1 else s + "s")
+
+
+def checkFullText(oCon, sVirtual, sSql, note):
+    """A full-text index's health, read-only (HomerDev 1.316.0, 29 November 2026). Asked whether every full-text
+    database was in good shape, the checks could say only that its tables were well formed: the index itself was skipped
+    as SQLite's own. Three questions now have answers, from the index and its content table alone:
+    - in step: the index holds one entry for each record of the table it indexes (an index left behind by a deleted or
+      added record finds what is not there, or misses what is);
+    - searchable: a word from the first indexed record finds at least that record;
+    - filled: how many records have an empty value in each indexed column, which for a textmarkdown column means no
+      best Markdown was found for that publication. Empty bodies are a warning, not a failure: a collection may have
+      items whose source holds no text."""
+    if "fts5" not in sSql.lower(): return
+    oContent = re.search(r"content\s*=\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)", sSql, re.I)
+    oRowid = re.search(r"content_rowid\s*=\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)", sSql, re.I)
+    sContent = oContent.group(1) if oContent else ""
+    sRowid = oRowid.group(1) if oRowid else "rowid"
+    try:
+        lsIndexed = [r[1] for r in oCon.execute('PRAGMA table_info("%s")' % sVirtual)]
+    except sqlite3.DatabaseError as oError:
+        note("fail", sVirtual, "its columns could not be read: %s" % oError); return
+    try:
+        iIndexed = oCon.execute('SELECT count(*) FROM "%s_docsize"' % sVirtual).fetchone()[0]
+    except sqlite3.DatabaseError:
+        iIndexed = None
+    if sContent:
+        try:
+            iRecords = oCon.execute('SELECT count(*) FROM "%s"' % sContent).fetchone()[0]
+        except sqlite3.DatabaseError as oError:
+            note("fail", sVirtual, "indexes %s, which could not be read: %s" % (sContent, oError)); return
+        if iIndexed is None: note("pass", sVirtual, "indexes %s (%s); its entries are not counted (no docsize table)" % (sContent, noun(iRecords, "record")))
+        elif iIndexed == iRecords: note("pass", sVirtual, "in step: %s indexed, as %s holds" % (noun(iIndexed, "record"), sContent))
+        else: note("fail", sVirtual, "out of step: %s indexed, but %s holds %s; rebuild the index" % (noun(iIndexed, "record"), sContent, noun(iRecords, "record")))
+        for sColumn in lsIndexed:
+            try:
+                iEmpty = oCon.execute('SELECT count(*) FROM "%s" WHERE COALESCE(TRIM("%s"), \'\') = \'\'' % (sContent, sColumn)).fetchone()[0]
+            except sqlite3.DatabaseError:
+                continue
+            if iEmpty and iRecords and iEmpty * 2 >= iRecords: note("warn", sVirtual, "%s of %s are empty in %s.%s" % (iEmpty, noun(iRecords, "record"), sContent, sColumn))
+            elif iEmpty: note("pass", sVirtual, "%s of %s are empty in %s.%s" % (iEmpty, noun(iRecords, "record"), sContent, sColumn))
+        try:
+            lRow = oCon.execute('SELECT %s FROM "%s" LIMIT 50' % (", ".join('"%s"' % s for s in lsIndexed), sContent)).fetchall()
+            sWord = ""
+            for tRow in lRow:
+                lsWords = [w for w in re.findall(r"[A-Za-z]{5,}", " ".join(str(v or "") for v in tRow))]
+                if lsWords: sWord = lsWords[0].lower(); break
+            if sWord:
+                iFound = oCon.execute('SELECT count(*) FROM "%s" WHERE "%s" MATCH ?' % (sVirtual, sVirtual), ('"' + sWord + '"',)).fetchone()[0]
+                if iFound: note("pass", sVirtual, "searchable: \"%s\" finds %s" % (sWord, noun(iFound, "record")))
+                else: note("fail", sVirtual, "not searchable: \"%s\", from an indexed record, finds nothing; rebuild the index" % sWord)
+        except sqlite3.DatabaseError as oError:
+            note("fail", sVirtual, "a search failed: %s" % oError)
+    elif iIndexed is not None:
+        note("pass", sVirtual, "holds its own text: %s indexed" % noun(iIndexed, "record"))
+
+
 def checkDatabase(sPath):
     """Returns a list of (verdict, subject, evidence) for one database."""
     lsFindings = []
@@ -88,6 +147,7 @@ def checkDatabase(sPath):
     lsTables = [sName for sName, sSql in lRows if not isSystemTable(sName) and sName not in lsVirtual
                 and not any(sName.startswith(sVirtual + "_") for sVirtual in lsVirtual)]
     if lsVirtual: note("pass", ", ".join(lsVirtual), "a full-text or other virtual table, with its shadow tables, is SQLite's own and not checked as a table")
+    for sVirtual in lsVirtual: checkFullText(oCon, sVirtual, dict(lRows).get(sVirtual, ""), note)
     lsTriggers = [r[0].lower() for r in oCon.execute("SELECT name FROM sqlite_master WHERE type='trigger'")]
     lsUser = [s for s in lsTables if s.lower() not in lsOwnTables]
     dPrimes = {}
