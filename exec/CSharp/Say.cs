@@ -268,6 +268,11 @@ public static class Say
             int iColon = sValue.IndexOf(": ");
             if (iColon > 0) sValue = sValue.Substring(iColon + 2);
             if (sValue.Length <= 40) { sayForced(spelledText(sValue)); return; }
+            // A LONG LINE PRESSED TWICE IS SAID AGAIN, NOT DROPPED (kit 1.313.0, 28 November 2026). DbDo's Row Header,
+            // a title and an author, was silent on its second press: too long to spell, and the guard against repeats
+            // took it for an echo. A deliberate second press always gets an answer.
+            sayForced(sText);
+            return;
         }
         if (alreadySaid(sText)) return;
         // NO EXTRA-SPEECH SWITCH (10 November 2026, Jamal's ruling): every message a Homer app speaks was chosen for
@@ -585,6 +590,9 @@ public static class Say
     public static bool sayQueued(string sText)
     {
         if (string.IsNullOrEmpty(sText)) return false;
+        // EVERY PART IN THE LOG (kit 1.313.0, 28 November 2026): testSay's Say Column read 46 values and the app's log
+        // held none of them, so the walk's report showed the app as silent. Each part is logged as it is handed over.
+        logSpoken(sText, " (reading)");
         if (isJawsRunning() && jawsSay(sText, false)) return true;
         if (isNvdaRunning() && nvdaSay(sText, false)) return true;
         sayViaUia(sText);

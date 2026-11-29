@@ -195,6 +195,85 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-late-night">1.313.0 – 28 November 2026, late
+night</h2>
+<ul>
+<li><strong>A double press is timed by when the key was
+pressed.</strong> Windows counts two presses of a key within its
+double-click time, half a second, as a double press. The kit timed the
+second press when the app got to it, so when the first press took a
+while to answer, as Say Database does, the second came too late and
+counted as a first press. The kit now uses the moment Windows queued the
+key.</li>
+<li><strong>A press that is not counted as a second press says why in
+the log.</strong> When the same key comes again within a second and a
+half but counts as a first press, the app’s log names the key, the gap
+and the double-click time. testSay found Say Position’s second press,
+0.4 seconds after the first, counted as a first press, and nothing
+showed why; the next run’s log will.</li>
+<li><strong>A long answer pressed twice is said again.</strong> A line
+too long to spell, pressed twice, was dropped as a repeat, so the second
+press was silent. It is now said again.</li>
+<li><strong>Reading keys without a say-word get the second press
+too.</strong> KeyMap.answerUnworded gives a key that speaks only a
+value, as a screen reader’s table keys do, the same second press as
+every Say key: a short value spelled, a long one shown in a window.</li>
+<li><strong>Every part of a long reading is in the app’s log.</strong>
+Read Lean and Read Wide hand values to the reader a few at a time, and
+none was logged, so a walk’s report showed the app as silent while the
+reader read a whole column. Each part is now logged as “say
+(reading)”.</li>
+<li><strong>recordWalk double-presses as a person does.</strong> It let
+go of every modifier between the two presses and pressed them again, so
+a chord such as Alt+Control+Shift+Up Arrow took 0.6 seconds between
+presses, past the double-click time, and never reached its second
+meaning. It now holds the modifiers and taps the key twice.</li>
+<li><strong>recordWalk counts other sound only when there is
+some.</strong> After two noisy steps it stopped listening for quiet and
+called every later step noisy: testSay’s report said other sound played
+at 135 of 150 steps, when it played at two. Each step now listens for a
+second before its key, and the app’s own long answer from the step
+before is not counted as other sound.</li>
+<li><strong>“Heard” means heard.</strong> An expected line was matched
+against what was heard and what the app logged together, so a line
+passed on the app’s log alone. It is now matched against the recording,
+and the report says whether the app’s log has it, so a miss shows
+whether the reader or the recognizer missed it.</li>
+<li><strong>A walk with no Hear lines is still checked.</strong>
+testSay’s walks name nothing to hear, so its report said “0 of 0
+expected lines heard”. Where the app logged speech for a step, its first
+words are now looked for in what was heard, and the report counts
+them.</li>
+<li><strong>The recognizer’s stock phrases are dropped.</strong> On
+short bursts of fast speech the recognizer writes what online videos end
+with, “see you next time” and “thanks for watching”. Such phrases are
+removed from what was heard.</li>
+<li><strong>A walk can open its own file.</strong> A walk’s or
+tutorial’s [about] section may name a file with Open=; recordWalk opens
+it in the app before the first step, so a tutorial written for one
+database is not run against another.</li>
+<li><strong>An accessibility scan says what is new since the last
+scan.</strong> “New” meant only not yet accepted, so the same two
+findings were new three scans running. The last scan’s findings are kept
+in the project’s notes folder, and the report counts what is new since
+then. Each finding also names the element’s automation id and class when
+the results carry them.</li>
+</ul>
+<h2 id="november-2026-night">1.312.0 – 28 November 2026, night</h2>
+<ul>
+<li><strong>build_release converts a legacy project by itself.</strong>
+In a folder with a program but no build.cmd, build_release said to run
+homerize, a step to remember; run in C:_in_a_book it stopped before
+building anything. It now runs homerize itself, says so, and goes on
+with the build.cmd homerize writes. A folder homerize cannot convert,
+such as one named differently from its repository, stops with homerize’s
+reason.</li>
+<li><strong>A legacy project gets a runner.</strong> The kit’s build
+writes build_release.bat only into Homer projects, so a legacy folder
+had none of its own to start with. A folder beside the kit with a git
+repository and a program named for it, and no build.cmd, now gets one
+too.</li>
+</ul>
 <h2 id="november-2026-evening">1.311.0 – 28 November 2026, evening</h2>
 <ul>
 <li><strong>homerize makes an older project a Homer project.</strong>
@@ -312,7 +391,7 @@ what the source holds, measuring how much structure it kept rather than
 inventing any, since a page made from another format can read out of
 order.</li>
 </ul>
-<h2 id="november-2026-late-night">1.305.0 – 27 November 2026, late
+<h2 id="november-2026-late-night-1">1.305.0 – 27 November 2026, late
 night</h2>
 <ul>
 <li><strong>The knowledge-base checklist learned from its first full
@@ -323,7 +402,7 @@ rebuild makes a new installer and push reads it again; and log the
 source’s size, the database’s size and each table’s share, since a full
 collection can run far past an estimate.</li>
 </ul>
-<h2 id="november-2026-night">1.304.0 – 27 November 2026, night</h2>
+<h2 id="november-2026-night-1">1.304.0 – 27 November 2026, night</h2>
 <ul>
 <li><strong>The homer-db skill has a checklist for knowledge
 bases</strong>: databases built by a script from a collection someone
@@ -385,7 +464,7 @@ should.</li>
 in a band dialog with no value given starts on its first item rather
 than on no item.</li>
 </ul>
-<h2 id="november-2026-night-1">1.299.0 – 26 November 2026, night</h2>
+<h2 id="november-2026-night-2">1.299.0 – 26 November 2026, night</h2>
 <ul>
 <li><strong>A Say command says its word first, then its answer.</strong>
 KeyMap.answer now speaks the command’s word – its name after “Say”, as
@@ -403,7 +482,7 @@ Status is retired, every fact it said having its own key, and FileDir’s
 Shift+Z says the timer instead; Alt+Z is free in both. SuiteCatalog and
 SuiteCommands record it.</li>
 </ul>
-<h2 id="november-2026-late-night-1">1.298.0 – 26 November 2026, late
+<h2 id="november-2026-late-night-2">1.298.0 – 26 November 2026, late
 night</h2>
 <ul>
 <li><strong>Many settings saved in one write.</strong> The new
@@ -420,7 +499,7 @@ again.</strong> writeValue and writeValues leave the file untouched when
 no line would change, and removing a key that is not there no longer
 adds an empty section.</li>
 </ul>
-<h2 id="november-2026-night-2">1.297.0 – 26 November 2026, night</h2>
+<h2 id="november-2026-night-3">1.297.0 – 26 November 2026, night</h2>
 <ul>
 <li><strong>A program’s freezes are logged with where it stood.</strong>
 The new <code>Homer.Log.watchUi(iStallMs)</code>, called once on a
@@ -546,7 +625,7 @@ apart from the program, such as a database too large for the installer.
 Like the shipped templates folder, it is read and never created by the
 program. DbDo is the first to read it.</li>
 </ul>
-<h2 id="november-2026-night-3">1.293.0 – 25 November 2026, night</h2>
+<h2 id="november-2026-night-4">1.293.0 – 25 November 2026, night</h2>
 <ul>
 <li><strong>SuiteCommands.offerHomerApps asks where a file goes
 next,</strong> the same way in every Homer program: the Homer programs
@@ -642,7 +721,7 @@ Export.</strong> Import Data and Export Data describe new-table and
 merge choices; Merge Data is retired, hidden with no key; Open Database
 says how each kind of file opens.</li>
 </ul>
-<h2 id="november-2026-late-night-2">1.291.1 – 24 November 2026, late
+<h2 id="november-2026-late-night-3">1.291.1 – 24 November 2026, late
 night</h2>
 <ul>
 <li><p><strong>SuiteCommands.inix spells DbDo’s Say id one way,</strong>
@@ -656,7 +735,7 @@ Active Cursor is Alt+Delete, which every Homer key map already hands to
 the app; JAWS+Number Pad Delete is Route Virtual to PC and is left
 alone.</p></li>
 </ul>
-<h2 id="november-2026-late-night-3">1.291.0 – 24 November 2026, late
+<h2 id="november-2026-late-night-4">1.291.0 – 24 November 2026, late
 night</h2>
 <ul>
 <li><strong>Shows to add can come in a file of their own.</strong> A
@@ -669,7 +748,7 @@ in hand, which a whole new file would have replaced, dropping the shows
 already listed. Tested on a scratch collection: one show appended, one
 already listed left alone, and the file retired.</li>
 </ul>
-<h2 id="november-2026-late-night-4">1.290.0 – 24 November 2026, late
+<h2 id="november-2026-late-night-5">1.290.0 – 24 November 2026, late
 night</h2>
 <ul>
 <li><strong>A screen reader’s own key can be answered by the
@@ -697,7 +776,7 @@ there.</li>
 <li><strong>SuiteCommands.inix</strong> adds DbDo’s Say Field Type
 (Alt+Shift+F) and records Say Cell’s change to the value alone.</li>
 </ul>
-<h2 id="november-2026-night-4">1.289.1 – 24 November 2026, night</h2>
+<h2 id="november-2026-night-5">1.289.1 – 24 November 2026, night</h2>
 <ul>
 <li><strong>Conversion.cs comes again, whole.</strong> EdSharp and
 FileDir stopped compiling on this computer: Conversion had no
@@ -769,7 +848,7 @@ the first user.</li>
 Control+Shift+V, and Paste File becomes Merge File on Alt+Shift+M,
 matching DbDo’s Merge Data.</li>
 </ul>
-<h2 id="november-2026-night-5">1.287.2 – 24 November 2026, night</h2>
+<h2 id="november-2026-night-6">1.287.2 – 24 November 2026, night</h2>
 <ul>
 <li><strong>A link inside a link is now settled.</strong> Cutting the
 sample keys made fixPages finish Quarto’s page again, and it left one
@@ -788,7 +867,7 @@ the file, and it failed a gate it had passed when built. The check now
 reads the guide as written. Harvests kept only because of this are
 deleted at the next build, as the rule says.</li>
 </ul>
-<h2 id="november-2026-night-6">1.287.1 – 24 November 2026, night</h2>
+<h2 id="november-2026-night-7">1.287.1 – 24 November 2026, night</h2>
 <ul>
 <li><strong>No secret key is ever published.</strong> GitHub refused
 AppHelpGuides’ push of Stripe.htm, four times, because Stripe’s help
@@ -807,7 +886,7 @@ reached GitHub into the next commit, made from the files as they are,
 with git reset –soft, which keeps every file. Nothing already on GitHub
 is rewritten.</li>
 </ul>
-<h2 id="november-2026-night-7">1.287.0 – 24 November 2026, night</h2>
+<h2 id="november-2026-night-8">1.287.0 – 24 November 2026, night</h2>
 <ul>
 <li><strong>Stripe and Link have readers.</strong> Their harvests of 20
 November were waiting in datawith nothing to build them. One reader
@@ -875,7 +954,7 @@ plot’s points with a table of where they fall. The page puts it under
 “What the chart shows”, before the numbers, and the script prints it as
 description= for the log.</li>
 </ul>
-<h2 id="november-2026-late-night-5">1.283.0 – 23 November 2026, late
+<h2 id="november-2026-late-night-6">1.283.0 – 23 November 2026, late
 night</h2>
 <ul>
 <li><strong>askTable.py is retired.</strong> It answered a question
@@ -888,7 +967,7 @@ letter, a digit or Shift with a letter to quiet the reader’s typing
 echo, even where the app answers the key, because that would change the
 echo in every text box of the app too.</li>
 </ul>
-<h2 id="november-2026-night-8">1.282.0 – 23 November 2026, night</h2>
+<h2 id="november-2026-night-9">1.282.0 – 23 November 2026, night</h2>
 <ul>
 <li><strong>SuiteCommands.inix gains DbDo’s Read Headed family and Say
 Header.</strong> Read Headed Marked is on Alt+Shift+H and Read Headed

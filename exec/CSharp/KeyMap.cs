@@ -686,16 +686,36 @@ public static class KeyMap {
     private static int iTickLast = 0;
     private static object oWindowLast = null;
 
+    // WHEN THE KEY WAS PRESSED, NOT WHEN IT WAS HANDLED (kit 1.313.0, 28 November 2026). testSay's run of 28 November
+    // pressed Say Database twice 0.45 seconds apart, but the first press took 0.54 seconds to gather its answer, so the
+    // second was handled 0.61 seconds after the first -- past Windows' double-click time -- and counted as a new first
+    // press. GetMessageTime gives the moment Windows queued the key, on the same clock as Environment.TickCount, so time
+    // the app spends answering the first press no longer splits a double press.
+    [DllImport("user32.dll")]
+    private static extern int GetMessageTime();
+
+    // onPressNote: where a press that was NOT counted as a second press, though the same key came within a second and a
+    // half, is explained -- the gap, the key and whether the window changed (kit 1.313.0). Unset, the kit's Log is used.
+    public static Action<string> onPressNote = null;
+
     public static int notePress(Keys keyData, object oWindow, bool bAutoRepeat) {
         int iNow = Environment.TickCount;
+        try { int iQueued = GetMessageTime(); if (iQueued != 0 && unchecked(iNow - iQueued) >= 0 && unchecked(iNow - iQueued) < 5000) iNow = iQueued; } catch (Exception) { }
+        int iGap = unchecked(iNow - iTickLast);
         if (bAutoRepeat) {
             iPressCount = 1;
         }
         else if (keyData == keyLast && object.ReferenceEquals(oWindow, oWindowLast)
-                 && unchecked(iNow - iTickLast) >= 0 && unchecked(iNow - iTickLast) <= SystemInformation.DoubleClickTime) {
+                 && iGap >= 0 && iGap <= SystemInformation.DoubleClickTime) {
             iPressCount++;
         }
         else {
+            if (iGap >= 0 && iGap <= 1500 && keyData == keyLast && (keyData & Keys.Modifiers) != Keys.None) {
+                string sWhy = "press counted as a first press: " + friendlyKey(keyData) + " after " + friendlyKey(keyLast) + ", " + iGap
+                    + " ms apart (double-click time " + SystemInformation.DoubleClickTime + " ms)"
+                    + (object.ReferenceEquals(oWindow, oWindowLast) ? "" : ", in another window");
+                try { if (onPressNote != null) onPressNote(sWhy); else Log.line(sWhy); } catch (Exception) { }
+            }
             iPressCount = 1;
         }
         keyLast = keyData;
@@ -733,6 +753,18 @@ public static class KeyMap {
         return answerPrecise(sTitle, null, aParts);
     }
 
+    // answerUnworded: answer's one-or-two-press pattern for a reading key that speaks no say-word first -- the
+    // Narrator-style table keys, whose first press is the bare value as a screen reader's own table keys say it
+    // (kit 1.313.0, 28 November 2026). DbDo's Row, Row Header and Cell Coordinates spoke through Say directly and so had
+    // no second meaning: a second press said the same again, or nothing, where every Say key spells or shows. sTitle
+    // names the window a long answer is shown in; sPrecise, when given, is what a second press spells or shows.
+    private static bool bNoWord = false;
+    public static bool answerUnworded(string sTitle, string sPrecise, params string[] aParts) {
+        bNoWord = true;
+        try { return answerPrecise(sTitle, sPrecise, aParts); }
+        finally { bNoWord = false; }
+    }
+
     public static bool answerPrecise(string sTitle, string sPrecise, params string[] aParts) {
         if (aParts == null) aParts = new string[0];
         string sWord = sayWord(sTitle);
@@ -765,6 +797,7 @@ public static class KeyMap {
 
     // sayWord: the word a Say command speaks first -- the running command's name after "Say", else the title.
     public static string sayWord(string sTitle) {
+        if (bNoWord) return "";
         string sName = (sRunningName ?? "").Replace("&", "").Trim();
         if (sName.EndsWith("...")) sName = sName.Substring(0, sName.Length - 3).Trim();
         if (sName.StartsWith("Say ", StringComparison.OrdinalIgnoreCase) && sName.Length > 4) return sName.Substring(4).Trim();

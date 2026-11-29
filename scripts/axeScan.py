@@ -144,10 +144,27 @@ def findingsFrom(sOut, sFile):
     return lUnique
 
 
+def whereOf(dNode):
+    """An element's automation id and class name, from its own members or its Properties, as "(id X, class Y)"."""
+    dAll = {}
+    for oSource in (dNode, dNode.get("Properties") if isinstance(dNode.get("Properties"), dict) else None):
+        if isinstance(oSource, dict):
+            for sKey, oValue in oSource.items():
+                if isinstance(oValue, (str, int)): dAll[str(sKey).lower()] = str(oValue)
+    lParts = []
+    if dAll.get("automationid"): lParts.append("id " + dAll["automationid"])
+    if dAll.get("classname"): lParts.append("class " + dAll["classname"])
+    return "(" + ", ".join(lParts) + ")" if lParts else ""
+
+
 def walkJson(oNode, lFindings, sElement=""):
     """A failed rule anywhere in the JSON: a dict whose status says it failed, with a rule's description or id."""
     if isinstance(oNode, dict):
         sName = str(oNode.get("Name") or oNode.get("name") or sElement or "")
+        # WHICH ELEMENT (28 November 2026): DbDo's scans named two unnamed text elements three runs running, and nothing
+        # said which. The element's automation id and class, when the results carry them, now go with its name.
+        sWhere = whereOf(oNode)
+        if sWhere and sWhere not in sName: sName = (sName + " " + sWhere).strip()
         sStatus = str(oNode.get("Status") or oNode.get("status") or "")
         sRule = str(oNode.get("Description") or oNode.get("description") or oNode.get("RuleId") or oNode.get("Rule") or "")
         if sRule and re.search(r"fail|error", sStatus, re.I):
@@ -198,8 +215,31 @@ def needsNoChange(sFinding):
     return "nothing to change" in (adviceFor(sFinding) or "")
 
 
-def writeReport(sPath, sApp, sWhat, iErrors, sSummary, lFindings, setAccepted, sFile):
-    lNew = [s for s in lFindings if s not in setAccepted]
+def lastFindingsPath(sRoot, sApp):
+    """Where the last scan's findings are kept between runs: the project's notes folder, never pushed, since the
+    logs folder is emptied whenever the logs are gathered."""
+    return os.path.join(sRoot, "notes", sApp + "-a11yLast.txt")
+
+
+def lastFindings(sRoot, sApp):
+    sPath = lastFindingsPath(sRoot, sApp)
+    if not os.path.isfile(sPath): return None
+    with open(sPath, encoding="utf-8-sig") as fIn: return set(s.rstrip("\r\n") for s in fIn if s.strip())
+
+
+def keepFindings(sRoot, sApp, lFindings):
+    try:
+        sPath = lastFindingsPath(sRoot, sApp)
+        os.makedirs(os.path.dirname(sPath), exist_ok=True)
+        with open(sPath, "w", encoding="utf-8-sig", newline="\r\n") as fOut: fOut.write("\n".join(lFindings) + "\n")
+    except OSError as oError:
+        logLine("last findings not kept: " + str(oError))
+
+
+def writeReport(sPath, sApp, sWhat, iErrors, sSummary, lFindings, setAccepted, sFile, setLast=None):
+    # NEW MEANS NEW SINCE THE LAST SCAN (28 November 2026). "2 new" headed DbDo's report three scans running for the same
+    # two findings: "new" only meant not yet accepted. A finding is new now when the last scan did not have it either.
+    lNew = [s for s in lFindings if s not in setAccepted and (setLast is None or s not in setLast)]
     # THE FEW AMONG THE MANY (10 November 2026): 734 errors headed FileDir's report, 732 of them how Windows Forms'
     # list box reports its items, which needs no change; the two that did were lost in the count.
     iNoChange = len([s for s in lFindings if needsNoChange(s)])
@@ -208,7 +248,7 @@ def writeReport(sPath, sApp, sWhat, iErrors, sSummary, lFindings, setAccepted, s
     lLines = ["# Accessibility scan of " + sApp, "",
               "Scanned " + datetime.datetime.now().strftime("%d %B %Y at %H:%M") + ": " + sWhat + ", with Axe.Windows, the rule engine of Accessibility Insights for Windows.", "",
               "**" + (("%d error%s" % (iErrors, "" if iErrors == 1 else "s")) if iErrors is not None else "The error count could not be read") + "; "
-              + "%d finding%s listed, %d new.**" % (len(lFindings), "" if len(lFindings) == 1 else "s", len(lNew)), "",
+              + "%d finding%s listed, %d new%s.**" % (len(lFindings), "" if len(lFindings) == 1 else "s", len(lNew), "" if setLast is None else " since the last scan"), "",
               "**Of the findings listed, %d need%s no change in the app, and %d %s to review.**" % (iNoChange, "s" if iNoChange == 1 else "", iToReview, "is" if iToReview == 1 else "are"), "",
               "A finding is a question, not an order. Before changing anything, check what a screen reader user would meet; "
               "never add an accessible name where a label before the control, its own caption, or the window's title already "
@@ -301,7 +341,8 @@ def scanProgram(sExe, sRoot, sApp, sLogDir):
         return "skip", "%s: %s" % (sWhat, sSummary), ""
     lFindings = findingsFrom(sLastOutput, sFile)
     sReport = os.path.join(sLogDir, sApp + "-a11yScan-" + sStamp + ".md")
-    iNew = writeReport(sReport, sApp, sWhat, iErrors, sSummary, lFindings, acceptedIn(sRoot), sFile)
+    iNew = writeReport(sReport, sApp, sWhat, iErrors, sSummary, lFindings, acceptedIn(sRoot), sFile, lastFindings(sRoot, sApp))
+    keepFindings(sRoot, sApp, lFindings)
     if iErrors == 0: return "pass", "Axe.Windows found 0 errors in %s" % sWhat, sReport
     return "warn", ("Axe.Windows: %s in %s, %d to review and %d new; review %s before changing anything -- never a name the reader already has"
                     % (("%d error%s" % (iErrors, "" if iErrors == 1 else "s")) if iErrors is not None else "an unread count of errors",
