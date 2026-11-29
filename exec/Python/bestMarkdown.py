@@ -66,7 +66,7 @@ import tempfile
 
 import conversion
 
-sVersion = "2026-11-28 version 7"
+sVersion = "2026-11-29 version 8"
 iNoWindow = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 iTimeoutSeconds = 600
 nCompleteShare = 0.9
@@ -476,7 +476,9 @@ def vocabulary(sMarkdown):
 def cachePath(sCacheDir, sPath):
     oStat = os.stat(sPath)
     sKey = "%s|%d|%d|%s" % (os.path.abspath(sPath).lower(), oStat.st_size, int(oStat.st_mtime), sVersion)
-    return os.path.join(sCacheDir, hashlib.sha1(sKey.encode("utf-8")).hexdigest())
+    # ANY NAME HASHES (29 November 2026): a name the file system could not decode, such as a zip's curly apostrophe on
+    # Linux, holds a lone surrogate, which strict UTF-8 refuses; surrogateescape gives its own bytes back instead.
+    return os.path.join(sCacheDir, hashlib.sha1(sKey.encode("utf-8", "surrogateescape")).hexdigest())
 
 
 def candidateFiles(sStemPath):
@@ -540,6 +542,10 @@ def pick(lsPaths, fnLog=None, sCacheDir="", sPandoc=""):
     for d in lMade:
         d["metrics"]["coverage"] = round(len(d["vocabulary"] & dRichest["vocabulary"]) / max(1, len(dRichest["vocabulary"])), 3)
     lWhole = [d for d in lMade if d["metrics"]["coverage"] >= nCompleteShare]
+    # NO VOCABULARY, NO VERDICT (HomerDev 1.321.0, 29 November 2026): when even the richest copy has no word of four letters
+    # or more -- a page of pictures, or a few short words -- every copy's coverage is zero, no copy was whole, and max()
+    # stopped DbDo's AccessICT build. Then each copy that gave text is whole, and the score decides.
+    if not lWhole: lWhole = lMade
     dBest = max(lWhole, key=lambda d: (d["metrics"]["score"], -lsCandidateTypes.index(d["type"]) if d["type"] in lsCandidateTypes else -99))
     lsNotes = []
     for d in lCandidates:

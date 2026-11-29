@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.321.0 -- 29 November 2026, early afternoon
+
+- **bestMarkdown chooses even when no copy has long words.** A copy is whole when it holds nine tenths of the richest copy's words of four letters or more. When even the richest copy had none, no copy was whole, and choosing among none stopped DbDo's AccessICT build. Each copy that gave text now counts as whole, and the score decides.
+- **Any file name can be cached.** A name the file system could not decode, such as a curly apostrophe from a zip unpacked on Linux, stopped bestMarkdown's cache. Its key is now made from the name's own bytes.
+
 ## 1.320.0 -- 29 November 2026, late morning
 
 - **criteria is a plural, with criterion_id.** checkDb and the kit's SQLite conversion now know criteria as the plural of criterion, beside people, children, men, women and data, so a table of criteria is named the natural way and its id is criterion_id. Found by DbDo's new WCAG template, whose success criteria are in a criteria table.
