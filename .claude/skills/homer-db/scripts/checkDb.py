@@ -46,7 +46,7 @@ def logPathFor(sPath):
     return os.path.join(os.path.dirname(sPath), "logs", "%s-checkDb-%s.log" % (sName, sStamp))
 
 
-dIrregular = {"children": "child", "data": "data", "men": "man", "people": "person", "women": "woman"}
+dIrregular = {"children": "child", "criteria": "criterion", "data": "data", "men": "man", "people": "person", "women": "woman"}
 
 
 def singular(sTable):

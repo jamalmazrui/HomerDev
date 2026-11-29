@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.320.0 -- 29 November 2026, late morning
+
+- **criteria is a plural, with criterion_id.** checkDb and the kit's SQLite conversion now know criteria as the plural of criterion, beside people, children, men, women and data, so a table of criteria is named the natural way and its id is criterion_id. Found by DbDo's new WCAG template, whose success criteria are in a criteria table.
+- **History names no personal collection.** Six entries named databases Jamal keeps for himself; they now say what kind of collection it was.
+
 ## 1.319.0 -- 29 November 2026, early morning
 
 - **A second press is compared with the same key's last press.** Say Position (Alt+Delete) and Say Yield Marked (Alt+Shift+Y) still said the same thing twice, while DbDo's reading keys, which keep a count of their own for each key, now spell or show on the second press. The count compared a press only with the key just before it, and something reached the router between the two presses of an Alt key that JAWS passes on. Each press is now compared with the same key's last press in the same window, and when another key came between, the log names it.
@@ -14,7 +19,7 @@ Each version is a level-2 heading, newest first, so your screen reader's heading
 ## 1.318.0 -- 29 November 2026, small hours
 
 - **A key JAWS passes on keeps its second press.** Every key DbDo's JAWS scripts hand on to it -- Say Position (Alt+Delete), Say Yield Marked (Alt+Shift+Y) and the Alt+Control+Shift arrows -- lost its second press in testSay, while keys JAWS leaves alone kept theirs. Such a key arrives marked as a held key's repeat. That mark now counts only when the same key came less than 70 milliseconds before, faster than any person presses twice, and the log says when the mark was set aside.
-- **checkDb warns about records with no text, not columns with gaps.** BrailleForum keeps a web article's words in one column and a plain-text article's in another, so each column is empty where the other is full, and many records rightly have no author or director. checkDb now reports each column's empty count and warns only when half or more of the records have no text in any of the index's text columns.
+- **checkDb warns about records with no text, not columns with gaps.** A magazine archive keeps a web article's words in one column and a plain-text article's in another, so each column is empty where the other is full, and many records rightly have no author or director. checkDb now reports each column's empty count and warns only when half or more of the records have no text in any of the index's text columns.
 - **An app is judged by its own program.** The check of dialog help keys passed over DbDo as a command-line program, since its folder's first program is its 2db32.exe helper. exec\<project>.exe is now asked first.
 - **The accessibility scan logs where its results keep an element's details**, once a scan, so the next one can name the element a finding is about.
 
@@ -73,7 +78,7 @@ Each version is a level-2 heading, newest first, so your screen reader's heading
 
 ## 1.309.0 -- 28 November 2026, afternoon
 
-- **bestMarkdown: the best Markdown of a document's copies.** A new Python module, exec\Python\bestMarkdown.py, converts every copy of a document -- .doc, .docx, .epub, .htm, .md, .odt, .pdf, .rtf -- by the kit's routes, runs each through one Pandoc filter that keeps structure and drops visual frills, measures what each kept, and returns the best with its reasons. A copy is whole when it holds nine tenths of the richest copy's distinct words; of the whole copies, the most structure with the fewest defects wins, and the format's standing breaks ties. Converted copies are cached. Help\Conversions.md describes it. It came from Jamal's ask that DbDo's knowledge bases hold "the best markdown ... whether you get it from a pdf, docx, or .htm file": across four collections of 641 publications, the .htm of 39 had lost text its PDF or Word document kept -- 19 of ConsumerPubs' 100 -- and Word's filtered pages turned lists into loose lines.
+- **bestMarkdown: the best Markdown of a document's copies.** A new Python module, exec\Python\bestMarkdown.py, converts every copy of a document -- .doc, .docx, .epub, .htm, .md, .odt, .pdf, .rtf -- by the kit's routes, runs each through one Pandoc filter that keeps structure and drops visual frills, measures what each kept, and returns the best with its reasons. A copy is whole when it holds nine tenths of the richest copy's distinct words; of the whole copies, the most structure with the fewest defects wins, and the format's standing breaks ties. Converted copies are cached. Help\Conversions.md describes it. It came from Jamal's ask that DbDo's knowledge bases hold "the best markdown ... whether you get it from a pdf, docx, or .htm file": across four collections of 641 publications, the .htm of 39 had lost text its PDF or Word document kept -- 19 of one collection's 100 -- and Word's filtered pages turned lists into loose lines.
 - **pdf2md, Python's structure engine, reads better.** A heading set on two lines is one heading; a line starting with a bullet starts a list item, where it had run into the paragraph before; a word broken by a hyphen at a line's end is whole again; and pdfminer's warnings no longer reach the console.
 - **The knowledge-base checklist** adds two items: the best Markdown from every copy, and structure without frills in every Markdown field.
 
@@ -129,11 +134,11 @@ Each version is a level-2 heading, newest first, so your screen reader's heading
 
 ## 1.297.0 -- 26 November 2026, night
 
-- **A program's freezes are logged with where it stood.** The new `Homer.Log.watchUi(iStallMs)`, called once on a program's window thread before its message loop, starts a quiet background thread that asks the window four times a second to note the time. When the window has not answered for iStallMs, the log gets a WARN line saying how long, with the window thread's call stack at that moment; again every five seconds while the freeze lasts, three stacks at most; and a line with its whole length when it ends. The stack is read by pausing the window thread for an instant, on a helper thread given one second, so the watch can never leave the window paused. DbDo calls it first, after BrailleMonitor froze it for 14 to 18 seconds with nothing in the log to say why.
+- **A program's freezes are logged with where it stood.** The new `Homer.Log.watchUi(iStallMs)`, called once on a program's window thread before its message loop, starts a quiet background thread that asks the window four times a second to note the time. When the window has not answered for iStallMs, the log gets a WARN line saying how long, with the window thread's call stack at that moment; again every five seconds while the freeze lasts, three stacks at most; and a line with its whole length when it ends. The stack is read by pausing the window thread for an instant, on a helper thread given one second, so the watch can never leave the window paused. DbDo calls it first, after a magazine archive froze it for 14 to 18 seconds with nothing in the log to say why.
 
 ## 1.296.1 -- 26 November 2026, afternoon
 
-- **homerFetch fetches a damaged copy afresh.** A kept file whose bytes no longer match the hash its manifest recorded is set aside and logged, and the address is fetched without If-None-Match, so a 304 can never confirm bytes that are gone or changed. A lesson from ChatGPT's plan for BrailleMonitor.
+- **homerFetch fetches a damaged copy afresh.** A kept file whose bytes no longer match the hash its manifest recorded is set aside and logged, and the address is fetched without If-None-Match, so a 304 can never confirm bytes that are gone or changed. A lesson from ChatGPT's plan for a magazine archive.
 
 ## 1.296.0 -- 26 November 2026, late afternoon
 
@@ -164,11 +169,11 @@ Each version is a level-2 heading, newest first, so your screen reader's heading
 ## 1.293.0 -- 25 November 2026, night
 
 - **SuiteCommands.offerHomerApps asks where a file goes next,** the same way in every Homer program: the Homer programs that suit it (a folder FileDir, a database, workbook or data table DbDo, Markdown, text, code or settings EdSharp, CSV both), the asking program's own answers such as Windows default app, and Show in FileDir for a file. Only installed programs are offered, never the one asking, so a person without the suite is never asked. homerAppsFor gives the list alone. DbDo's Export Data and Open Cell Value and EdSharp's opening of a database or workbook use it first.
-- **checkDb leaves a full-text index alone.** An FTS5 index and its shadow tables are SQLite's bookkeeping, with no id, prime or marked to check; DbDo's BrailleForum push failed on 27 findings about them.
+- **checkDb leaves a full-text index alone.** An FTS5 index and its shadow tables are SQLite's bookkeeping, with no id, prime or marked to check; DbDo's push of a magazine archive failed on 27 findings about them.
 
 ## 1.292.0 -- 25 November 2026, evening
 
-- **scripts\homerFetch.py fetches politely and keeps the last good copy,** for any Homer script that gathers from the web. It asks again with the server's ETag and Last-Modified, so an unchanged file costs a 304 and is read from the cache; it waits between requests, times out and retries; it stores each body under its SHA-256 hash, so a changed file never overwrites the copy before it; and it records every address in manifest.inix. bTrustKept lets an old item that will not change be read from the cache without asking. DbDo's makeBrailleForum is the first to use it.
+- **scripts\homerFetch.py fetches politely and keeps the last good copy,** for any Homer script that gathers from the web. It asks again with the server's ETag and Last-Modified, so an unchanged file costs a 304 and is read from the cache; it waits between requests, times out and retries; it stores each body under its SHA-256 hash, so a changed file never overwrites the copy before it; and it records every address in manifest.inix. bTrustKept lets an old item that will not change be read from the cache without asking. A DbDo magazine-archive builder is the first to use it.
 - **scripts\homerFts.py gives an SQLite table a full-text index that keeps itself current.** It makes an FTS5 index that reads its text from the table, not a second copy, with three triggers for add, edit and delete; the edit trigger fires only when an indexed field changes, so marking a record costs nothing. It can also rebuild, optimize and check the index against its table, and test whether an SQLite has FTS5 at all. Accents are folded by default, and English stemming is one setting away.
 
 ## 1.291.6 -- 25 November 2026, late afternoon

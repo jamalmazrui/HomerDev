@@ -195,6 +195,19 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-late-morning">1.320.0 – 29 November 2026, late
+morning</h2>
+<ul>
+<li><strong>criteria is a plural, with criterion_id.</strong> checkDb
+and the kit’s SQLite conversion now know criteria as the plural of
+criterion, beside people, children, men, women and data, so a table of
+criteria is named the natural way and its id is criterion_id. Found by
+DbDo’s new WCAG template, whose success criteria are in a criteria
+table.</li>
+<li><strong>History names no personal collection.</strong> Six entries
+named databases Jamal keeps for himself; they now say what kind of
+collection it was.</li>
+</ul>
 <h2 id="november-2026-early-morning">1.319.0 – 29 November 2026, early
 morning</h2>
 <ul>
@@ -219,11 +232,11 @@ a key arrives marked as a held key’s repeat. That mark now counts only
 when the same key came less than 70 milliseconds before, faster than any
 person presses twice, and the log says when the mark was set aside.</li>
 <li><strong>checkDb warns about records with no text, not columns with
-gaps.</strong> BrailleForum keeps a web article’s words in one column
-and a plain-text article’s in another, so each column is empty where the
-other is full, and many records rightly have no author or director.
-checkDb now reports each column’s empty count and warns only when half
-or more of the records have no text in any of the index’s text
+gaps.</strong> A magazine archive keeps a web article’s words in one
+column and a plain-text article’s in another, so each column is empty
+where the other is full, and many records rightly have no author or
+director. checkDb now reports each column’s empty count and warns only
+when half or more of the records have no text in any of the index’s text
 columns.</li>
 <li><strong>An app is judged by its own program.</strong> The check of
 dialog help keys passed over DbDo as a command-line program, since its
@@ -443,8 +456,8 @@ Converted copies are cached. Help.md describes it. It came from Jamal’s
 ask that DbDo’s knowledge bases hold “the best markdown … whether you
 get it from a pdf, docx, or .htm file”: across four collections of 641
 publications, the .htm of 39 had lost text its PDF or Word document kept
-– 19 of ConsumerPubs’ 100 – and Word’s filtered pages turned lists into
-loose lines.</li>
+– 19 of one collection’s 100 – and Word’s filtered pages turned lists
+into loose lines.</li>
 <li><strong>pdf2md, Python’s structure engine, reads better.</strong> A
 heading set on two lines is one heading; a line starting with a bullet
 starts a list item, where it had run into the paragraph before; a word
@@ -605,7 +618,7 @@ moment; again every five seconds while the freeze lasts, three stacks at
 most; and a line with its whole length when it ends. The stack is read
 by pausing the window thread for an instant, on a helper thread given
 one second, so the watch can never leave the window paused. DbDo calls
-it first, after BrailleMonitor froze it for 14 to 18 seconds with
+it first, after a magazine archive froze it for 14 to 18 seconds with
 nothing in the log to say why.</li>
 </ul>
 <h2 id="november-2026-afternoon-1">1.296.1 – 26 November 2026,
@@ -615,7 +628,7 @@ afternoon</h2>
 file whose bytes no longer match the hash its manifest recorded is set
 aside and logged, and the address is fetched without If-None-Match, so a
 304 can never confirm bytes that are gone or changed. A lesson from
-ChatGPT’s plan for BrailleMonitor.</li>
+ChatGPT’s plan for a magazine archive.</li>
 </ul>
 <h2 id="november-2026-late-afternoon-2">1.296.0 – 26 November 2026, late
 afternoon</h2>
@@ -732,8 +745,8 @@ list alone. DbDo’s Export Data and Open Cell Value and EdSharp’s opening
 of a database or workbook use it first.</li>
 <li><strong>checkDb leaves a full-text index alone.</strong> An FTS5
 index and its shadow tables are SQLite’s bookkeeping, with no id, prime
-or marked to check; DbDo’s BrailleForum push failed on 27 findings about
-them.</li>
+or marked to check; DbDo’s push of a magazine archive failed on 27
+findings about them.</li>
 </ul>
 <h2 id="november-2026-evening-3">1.292.0 – 25 November 2026,
 evening</h2>
@@ -745,8 +758,8 @@ costs a 304 and is read from the cache; it waits between requests, times
 out and retries; it stores each body under its SHA-256 hash, so a
 changed file never overwrites the copy before it; and it records every
 address in manifest.inix. bTrustKept lets an old item that will not
-change be read from the cache without asking. DbDo’s makeBrailleForum is
-the first to use it.</li>
+change be read from the cache without asking. A DbDo magazine-archive
+builder is the first to use it.</li>
 <li><strong>scripts.py gives an SQLite table a full-text index that
 keeps itself current.</strong> It makes an FTS5 index that reads its
 text from the table, not a second copy, with three triggers for add,
