@@ -698,43 +698,58 @@ public static class KeyMap {
     // half, is explained -- the gap, the key and whether the window changed (kit 1.313.0). Unset, the kit's Log is used.
     public static Action<string> onPressNote = null;
 
+    // EACH KEY'S OWN LAST PRESS (kit 1.319.0, 29 November 2026). Even with the repeat mark set aside (1.318.0), Say
+    // Position (Alt+Delete) and Say Yield Marked (Alt+Shift+Y) were counted as first presses 82 ms after their first
+    // press, with no note: the count compared a press only with the key just before it, and something reached the router
+    // between the two presses of an Alt key that JAWS passes on (such as the key a program presses to keep Alt from
+    // opening the menu bar). DbDo's reading keys, which kept a count of their own by key, counted every second press.
+    // So a press is now compared with the same key's last press, in the same window, whatever came between; a key that
+    // did come between is named in the log, so the run shows what it was.
+    private static System.Collections.Generic.Dictionary<Keys, int> dKeyTick = new System.Collections.Generic.Dictionary<Keys, int>();
+    private static System.Collections.Generic.Dictionary<Keys, int> dKeyCount = new System.Collections.Generic.Dictionary<Keys, int>();
+
     public static int notePress(Keys keyData, object oWindow, bool bAutoRepeat) {
         int iNow = Environment.TickCount;
         try { int iQueued = GetMessageTime(); if (iQueued != 0 && unchecked(iNow - iQueued) >= 0 && unchecked(iNow - iQueued) < 5000) iNow = iQueued; } catch (Exception) { }
-        int iGap = unchecked(iNow - iTickLast);
-        // A KEY JAWS PASSES ON MAY LOOK HELD (kit 1.318.0, 29 November 2026). Every key DbDo's JAWS scripts hand on to it
-        // -- Alt+Delete, Alt+Shift+Y, the Alt+Control+Shift arrows -- lost its second press in testSay, while Shift+letter
-        // keys and Alt+Control+Shift+Number Pad 5, which JAWS leaves alone, kept theirs. A key JAWS passes on arrives with
-        // Windows' "was already down" mark, which also marks a held key's repeats, so the second press was taken for a
-        // repeat. A held key repeats at most about 33 ms apart at Windows' fastest rate and keeps on coming; a person's
-        // second press comes later. So the mark counts as a repeat only when the same key came less than 70 ms before;
-        // otherwise the press is counted as a press, and the log says the mark was set aside.
-        if (bAutoRepeat && !(keyData == keyLast && iGap >= 0 && iGap < 70)) {
-            try { string sNote = "press: " + friendlyKey(keyData) + " was marked as a held key's repeat, " + iGap + " ms after " + friendlyKey(keyLast) + "; counted as a press"; if (onPressNote != null) onPressNote(sNote); else Log.line(sNote); } catch (Exception) { }
+        int iSameTick, iSameCount;
+        bool bSeen = dKeyTick.TryGetValue(keyData, out iSameTick);
+        if (!dKeyCount.TryGetValue(keyData, out iSameCount)) iSameCount = 0;
+        int iGap = bSeen ? unchecked(iNow - iSameTick) : -1;
+        bool bSameWindow = object.ReferenceEquals(oWindow, oWindowLast) || keyData == keyLast;
+        // A KEY JAWS PASSES ON MAY LOOK HELD (kit 1.318.0): a key arrives with Windows' "was already down" mark, which also
+        // marks a held key's repeats; the mark counts as a repeat only when the same key came less than 70 ms before.
+        if (bAutoRepeat && !(bSeen && iGap >= 0 && iGap < 70)) {
+            note("press: " + friendlyKey(keyData) + " was marked as a held key's repeat, " + iGap + " ms after its last press; counted as a press");
             bAutoRepeat = false;
         }
         if (bAutoRepeat) {
             iPressCount = 1;
         }
-        else if (keyData == keyLast && object.ReferenceEquals(oWindow, oWindowLast)
-                 && iGap >= 0 && iGap <= SystemInformation.DoubleClickTime) {
-            iPressCount++;
+        else if (bSeen && bSameWindow && iGap > 0 && iGap <= SystemInformation.DoubleClickTime) {
+            iPressCount = iSameCount + 1;
+            if (keyLast != keyData) note("press: " + friendlyKey(keyData) + " is press " + iPressCount + ", " + iGap + " ms after its last, though " + friendlyKey(keyLast) + " came between");
+        }
+        else if (bSeen && iGap == 0 && keyLast == keyData) {
+            iPressCount = iSameCount;   // the same message seen twice is one press
         }
         else {
-            if (iGap >= 0 && iGap <= 1500 && keyData == keyLast && (keyData & Keys.Modifiers) != Keys.None) {
-                string sWhy = "press counted as a first press: " + friendlyKey(keyData) + " after " + friendlyKey(keyLast) + ", " + iGap
-                    + " ms apart (double-click time " + SystemInformation.DoubleClickTime + " ms)"
-                    + (object.ReferenceEquals(oWindow, oWindowLast) ? "" : ", in another window");
-                try { if (onPressNote != null) onPressNote(sWhy); else Log.line(sWhy); } catch (Exception) { }
-            }
+            if (bSeen && iGap > 0 && iGap <= 1500 && (keyData & Keys.Modifiers) != Keys.None)
+                note("press counted as a first press: " + friendlyKey(keyData) + ", " + iGap + " ms after its last (double-click time "
+                     + SystemInformation.DoubleClickTime + " ms)" + (bSameWindow ? "" : ", in another window"));
             iPressCount = 1;
         }
+        dKeyTick[keyData] = iNow;
+        dKeyCount[keyData] = iPressCount;
         keyLast = keyData;
         iTickLast = iNow;
         oWindowLast = oWindow;
         Say.iKeyPresses = iPressCount;   // Say spells a repeated line on a second press (kit 1.179.0)
         Say.iKeyPressTick = iNow;
         return iPressCount;
+    }
+
+    private static void note(string sText) {
+        try { if (onPressNote != null) onPressNote(sText); else Log.line(sText); } catch (Exception) { }
     }
 
     // answer: what every Say command calls -- once ONE, TWO OR THREE PRESSES (kit

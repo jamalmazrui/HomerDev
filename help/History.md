@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.319.0 -- 29 November 2026, early morning
+
+- **A second press is compared with the same key's last press.** Say Position (Alt+Delete) and Say Yield Marked (Alt+Shift+Y) still said the same thing twice, while DbDo's reading keys, which keep a count of their own for each key, now spell or show on the second press. The count compared a press only with the key just before it, and something reached the router between the two presses of an Alt key that JAWS passes on. Each press is now compared with the same key's last press in the same window, and when another key came between, the log names it.
+
 ## 1.318.0 -- 29 November 2026, small hours
 
 - **A key JAWS passes on keeps its second press.** Every key DbDo's JAWS scripts hand on to it -- Say Position (Alt+Delete), Say Yield Marked (Alt+Shift+Y) and the Alt+Control+Shift arrows -- lost its second press in testSay, while keys JAWS leaves alone kept theirs. Such a key arrives marked as a held key's repeat. That mark now counts only when the same key came less than 70 milliseconds before, faster than any person presses twice, and the log says when the mark was set aside.
