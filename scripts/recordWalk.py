@@ -549,7 +549,14 @@ def keysFor(sKey, iPress=1):
     elif re.match(r"^f([1-9]|1[0-2])$", sLower): sMain = "{" + sLower.upper() + "}"
     elif len(sLast) == 1: sMain = escapeText(sLast.lower())
     else: sMain = escapeText(sLast)
-    if iPress >= 2: sKeys = sPrefix + "(" + sMain + sMain + ")" if sPrefix else sMain + sMain
+    # EXPLICIT DOWN AND UP (kit 1.315.0, 28 November 2026). send_keys' grouping, %^+({RIGHT}{RIGHT}), held the modifiers
+    # for the first key only: DbDo's log of the 19:46 push walk shows Alt+Control+Shift+RightArrow, then a bare
+    # RightArrow that moved a column, and a bare NumPad5 that moved a record. Each modifier is now pressed down before
+    # the two taps and let up after them, so both taps carry it.
+    if iPress >= 2:
+        dVirtual = {"+": "VK_SHIFT", "^": "VK_CONTROL", "%": "VK_MENU", "#": "VK_LWIN"}
+        lHeld = [dVirtual[c] for c in sPrefix if c in dVirtual]
+        sKeys = "".join("{" + s + " down}" for s in lHeld) + sMain + sMain + "".join("{" + s + " up}" for s in reversed(lHeld))
     else: sKeys = sPrefix + sMain if len(sMain) == 1 or sMain.startswith("{") else sPrefix + "(" + sMain + ")"
     if bInsert: sKeys = "{INSERT down}" + sKeys + "{INSERT up}"
     return sKeys
@@ -842,6 +849,30 @@ lStockPhrases = [r"see you (in the )?next (time|video)", r"thanks? (you )?for wa
                  r"like,? comment,? and subscribe", r"and that'?s all for today", r"see you (all )?soon", r"bye[- ]bye"]
 
 
+# READY FOR THE RECOGNIZER (kit 1.315.0, 28 November 2026). The reader speaks fast -- the 20:29 tutorial walk caught
+# "Menu bar, File menu" in 0.75 seconds -- and the recognizer, trained on ordinary talk, wrote "I'll see you next time"
+# for it, "Toilet 1, Peter's Micron" for "Control F1, Key Describer On", and "our field of order" for "filter and order".
+# Three things help it without telling it what to expect: a second of silence before and after, since it is weakest on
+# a clip that starts or ends at once; the speech slowed to three quarters of its speed (it is heard lower too, which it
+# minds less than speed); and a hint naming the kind of words a screen reader says -- the same hint at every step, never
+# a step's own expected words, so it cannot hear what was not said. nSlowDown 1.0 turns the slowing off.
+nSlowDown = 1.33
+sRecognizerHint = ("A screen reader speaking a Windows program: menu bar, File menu, submenu, list box, list item, dialog, "
+                   "button, edit, check box, Control, Alt, Shift, Escape, F1, F10, Key Describer, filter, order, record, "
+                   "column, header, cell, row, of, percent.")
+
+
+def forRecognizer(aMono):
+    """The step's 16 kHz mono samples, padded with a second of silence each side and slowed by nSlowDown."""
+    import numpy
+    aSamples = numpy.asarray(aMono, dtype=numpy.float32)
+    if aSamples.size and nSlowDown and abs(nSlowDown - 1.0) > 0.01:
+        iLength = int(aSamples.size * nSlowDown)
+        aSamples = numpy.interp(numpy.linspace(0, aSamples.size - 1, iLength), numpy.arange(aSamples.size), aSamples).astype(numpy.float32)
+    aSilence = numpy.zeros(iSampleRate, dtype=numpy.float32)
+    return numpy.concatenate([aSilence, aSamples, aSilence])
+
+
 def isSpelled(sLine):
     """A spelled line, as a second press says it: three or more one-character words, "space" among them."""
     lWords = (sLine or "").split()
@@ -1054,6 +1085,7 @@ def main():
     from pywinauto.keyboard import send_keys
     iMatched, iChecked, iNoisySteps = 0, 0, 0
     iAppSpoke, iAppHeard, bLastCutOff = 0, 0, False
+    sLastFocus, bLastAskedWindow, lsUnasked = "", False, []
     lsClosed = []
     lsReport.extend(["# recordWalk: " + oArgs.app + ", " + os.path.basename(oArgs.walk), "",
                      "Recorded " + datetime.datetime.now().strftime("%d %B %Y at %H:%M") + ". Each step: the key pressed, what the walk expected, "
@@ -1165,6 +1197,16 @@ def main():
                 # and its words were written down as what JAWS said. The console says so, once, while it still matters.
                 if iNoisySteps == 1: sayLine("Other sound is playing, so what was heard may not be the screen reader. Pause it for a cleaner run.")
                 if iNoisySteps == 2: sayLine("Other sound is still playing, so each step now listens only %d seconds rather than waiting for quiet." % oArgs.wait)
+            # AN UNASKED QUESTION IS ANSWERED NO (kit 1.315.0, 28 November 2026). testSay's run of 28 November left a
+            # "Delete the current record?" question open, focus on Yes, and its next key, Alt+Y for Say Yield, answered
+            # Yes: a record was deleted from the user's own database. When the last step left focus on a Yes or No
+            # button and no step asked for that window, Escape -- No in every Homer question -- goes first, and the
+            # report says so, before this step's key can answer it.
+            if re.search(r"name: (Yes|No); kind: button", sLastFocus or "") and not bLastAskedWindow and dStep["sKey"].lower() not in ("escape", "esc"):
+                logLine("  a Yes or No question the walk did not ask for was open (" + sLastFocus + "); pressed Escape first")
+                lsUnasked.append(str(iIndex))
+                send_keys("{ESC}", pause=0.05, vk_packet=False)
+                time.sleep(0.8)
             if dStep["sType"]: send_keys(escapeText(dStep["sType"]), with_spaces=True, pause=0.05)
             # A KEY IS A KEY, NOT A CHARACTER (17 November 2026): send_keys sends a plain character with no modifier as a
             # Unicode packet, not as its key. FileDir's testSay pressed Apostrophe for Say Item Name, JAWS's pass-through
@@ -1196,6 +1238,7 @@ def main():
         nPeak = float(numpy.abs(aMono).max()) if aMono.size else 0.0
         logLine("  loudness peak %.3f" % nPeak)
         sFocus = focusNow()
+        sLastFocus, bLastAskedWindow = sFocus, bool(dStep.get("lWindow"))
         sApp = speechSince(oArgs.app, dBefore)
         sAxe = ""
         # ONE WINDOW AT A TIME, EACH ONCE (5 November 2026, evening). The kit's axeWindow scans the window in front by its
@@ -1242,7 +1285,8 @@ def main():
                 # THE SOUND ITSELF, NOT THE FILE (3 November 2026): given a file, faster-whisper opens it with PyAV,
                 # and the PyAV pip installs is newer than it expects ("unexpected keyword argument
                 # 'metadata_errors'"). Given the samples, 16 kHz mono floats, it needs no decoder at all.
-                lSegments, _oInfo = oModel.transcribe(aMono, language="en", vad_filter=True)
+                lSegments, _oInfo = oModel.transcribe(forRecognizer(aMono), language="en", vad_filter=True, beam_size=5,
+                                                      condition_on_previous_text=False, initial_prompt=sRecognizerHint)
                 sHeard = " ".join(o.text.strip() for o in lSegments).strip()
             except Exception:
                 logLine("transcription failed for step " + str(iIndex) + ": " + traceback.format_exc())
@@ -1309,6 +1353,7 @@ def main():
         lsReport.append("")
         logLine("step " + str(iIndex) + " recorded")
     if lsClosed: lsReport.insert(3, "**%s closed during step%s %s.** The run's log keeps the end of %s's own log each time, which says why." % (oArgs.app, "" if len(lsClosed) == 1 else "s", ", ".join(str(i) for i in lsClosed), oArgs.app))
+    if lsUnasked: lsReport.insert(3, "**A Yes or No question the walk did not ask for was open before step%s %s, and Escape answered it No.** Something earlier pressed a key that asks; read the step before each.\n" % ("" if len(lsUnasked) == 1 else "s", ", ".join(lsUnasked)))
     if iAppSpoke: lsReport.insert(3, "**At %d of the %d step%s where %s spoke and the walk named nothing to hear, its words were heard.** A miss there is the reader or the recognizer; the app's log shows the app spoke.\n" % (iAppHeard, iAppSpoke, "" if iAppSpoke == 1 else "s", oArgs.app))
     lsReport.insert(3, "**" + str(iMatched) + " of " + str(iChecked) + " expected lines heard.**" + (" Other sound was playing at %d of the steps, so what was heard there may not be the reader; the app's own log is the surer witness." % iNoisySteps if iNoisySteps else ""))
     lsReport.insert(4, "")

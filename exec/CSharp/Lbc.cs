@@ -2861,6 +2861,7 @@ public class LbcDialog : IDisposable
         // default, for Enter and for Control+Enter alike.
         Button btnCallerDefault = (sDefaultLabel == null) ? frm.AcceptButton as Button : null;
         Button btnCancel = null;
+        Button btnNo = null;
 
         // Add buttons right-to-left so the visual order reads
         // left-to-right as given. RightToLeft FlowDirection
@@ -2942,7 +2943,13 @@ public class LbcDialog : IDisposable
             if (string.Equals(sCaptured, "Cancel", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(sCaptured, "Close", StringComparison.OrdinalIgnoreCase))
                 btnCancel = btn;
+            if (string.Equals(sCaptured, "No", StringComparison.OrdinalIgnoreCase)) btnNo = btn;
         }
+        // ESCAPE ANSWERS NO (kit 1.315.0, 28 November 2026). A Yes and No question has no Cancel button, so Escape did
+        // nothing: DbDo's "Delete the current record?" stayed open through Escape, focus on Yes, and the next Alt+Y --
+        // meant for Say Yield -- answered Yes and deleted a record during testSay. Escape is Cancel's key from any control
+        // in an Lbc dialog; with no Cancel, the safe answer, No, is what it presses.
+        if (btnCancel == null && btnNo != null) btnCancel = btnNo;
         frm.Controls.Add(pnlButtonRow);
         if (btnCallerDefault != null) btnAccept = btnCallerDefault;
         if (btnAccept != null) frm.AcceptButton = btnAccept;

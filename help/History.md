@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.315.0 -- 28 November 2026, night
+
+- **Escape answers No.** A Yes or No question in an Lbc dialog has no Cancel button, so Escape did nothing. DbDo's "Delete the current record?" stayed open through Escape with focus on Yes, and the next Alt+Y answered Yes. Escape now presses No, the safe answer, wherever there is no Cancel.
+- **recordWalk's double press really holds the modifiers.** Its grouping of the two taps held Alt, Control and Shift for the first tap only, so the second went out bare: a RightArrow that moved a column, a letter that jumped to another record, and a Delete that asked to delete one. Each modifier is now pressed down before both taps and let up after them.
+- **recordWalk answers an unasked question No.** When a step leaves focus on a Yes or No button that the walk did not ask for, Escape goes before the next key, and the report says which steps found one.
+- **The recognizer gets help with fast speech.** Each step's recording is padded with a second of silence at each end and slowed to three quarters of its speed before it is written down, and the recognizer is given a fixed hint of the words a screen reader uses, the same at every step.
+
 ## 1.314.0 -- 28 November 2026, evening
 
 - **runMacro plays walks with the kit's recordWalk.** It looked beside itself first, which in an app means the app's own copy. DbDo's build had stopped refreshing that copy, so DbDo's live test after the build ran an old recordWalk, and none of 1.313.0's recordWalk fixes reached it. runMacro now takes the kit's recordWalk first, logs which copy it chose, and uses an app's copy only on a machine without the kit.
