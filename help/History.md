@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.322.0 -- 29 November 2026, afternoon
+
+- **recordWalk hears a percent.** The recognizer writes a spoken "0 percent" as "0%", so a walk step expecting "percent" counted it as not heard. A percent sign now counts as the word, which DbDo's Say Position walk needed.
+
 ## 1.321.0 -- 29 November 2026, early afternoon
 
 - **bestMarkdown chooses even when no copy has long words.** A copy is whole when it holds nine tenths of the richest copy's words of four letters or more. When even the richest copy had none, no copy was whole, and choosing among none stopped DbDo's AccessICT build. Each copy that gave text now counts as whole, and the score decides.
