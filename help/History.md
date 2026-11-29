@@ -7,7 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
-## 1.313.0 -- 28 November 2026, late night
+## 1.314.0 -- 28 November 2026, evening
+
+- **runMacro plays walks with the kit's recordWalk.** It looked beside itself first, which in an app means the app's own copy. DbDo's build had stopped refreshing that copy, so DbDo's live test after the build ran an old recordWalk, and none of 1.313.0's recordWalk fixes reached it. runMacro now takes the kit's recordWalk first, logs which copy it chose, and uses an app's copy only on a machine without the kit.
+
+## 1.313.0 -- 28 November 2026, late afternoon
 
 - **A double press is timed by when the key was pressed.** Windows counts two presses of a key within its double-click time, half a second, as a double press. The kit timed the second press when the app got to it, so when the first press took a while to answer, as Say Database does, the second came too late and counted as a first press. The kit now uses the moment Windows queued the key.
 - **A press that is not counted as a second press says why in the log.** When the same key comes again within a second and a half but counts as a first press, the app's log names the key, the gap and the double-click time. testSay found Say Position's second press, 0.4 seconds after the first, counted as a first press, and nothing showed why; the next run's log will.
