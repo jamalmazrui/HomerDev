@@ -7,6 +7,21 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.318.0 -- 29 November 2026, small hours
+
+- **A key JAWS passes on keeps its second press.** Every key DbDo's JAWS scripts hand on to it -- Say Position (Alt+Delete), Say Yield Marked (Alt+Shift+Y) and the Alt+Control+Shift arrows -- lost its second press in testSay, while keys JAWS leaves alone kept theirs. Such a key arrives marked as a held key's repeat. That mark now counts only when the same key came less than 70 milliseconds before, faster than any person presses twice, and the log says when the mark was set aside.
+- **checkDb warns about records with no text, not columns with gaps.** BrailleForum keeps a web article's words in one column and a plain-text article's in another, so each column is empty where the other is full, and many records rightly have no author or director. checkDb now reports each column's empty count and warns only when half or more of the records have no text in any of the index's text columns.
+- **An app is judged by its own program.** The check of dialog help keys passed over DbDo as a command-line program, since its folder's first program is its 2db32.exe helper. exec\<project>.exe is now asked first.
+- **The accessibility scan logs where its results keep an element's details**, once a scan, so the next one can name the element a finding is about.
+
+## 1.317.0 -- 29 November 2026, night
+
+- **checkDb warns about empty text, not empty short fields.** Its new look inside a full-text index warned that every author in DisabilityEmployment was empty, which is how a collection of agency publications is. It now warns only when half or more of a column of text bodies is empty, and only counts a short field such as an author.
+
+## 1.316.0 -- 29 November 2026, early morning
+
+- **checkDb looks inside a full-text index.** It passed over each full-text index as SQLite's own, so it could say a database's tables were well formed but not that its search worked. For each full-text index it now checks three things: that the index holds one entry for each record it indexes, failing when they differ; that a word from an indexed record finds that record, failing when it does not; and how many records are empty in each indexed column, warning when half or more are, since an empty Markdown body means no best Markdown was found.
+
 ## 1.315.0 -- 28 November 2026, night
 
 - **Escape answers No.** A Yes or No question in an Lbc dialog has no Cancel button, so Escape did nothing. DbDo's "Delete the current record?" stayed open through Escape with focus on Yes, and the next Alt+Y answered Yes. Escape now presses No, the safe answer, wherever there is no Cancel.

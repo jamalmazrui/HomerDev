@@ -1355,7 +1355,11 @@ def isConsoleProject():
     apply to it."""
     sBuild = readText(os.path.join(sRoot, "build.cmd"))
     if re.search(r'(?mi)^set "pyiMode=--console"', sBuild): return True
-    lsExe = [s for s in glob.glob(os.path.join(sRoot, "exec", "*.exe")) if not s.lower().endswith("_setup.exe")]
+    # THE APP'S OWN PROGRAM, NOT THE FIRST ONE FOUND (kit 1.318.0, 29 November 2026): DbDo's exec folder also holds its
+    # command-line helpers 2db32.exe and 2db64.exe, which sort first, so DbDo was taken for a command-line program and its
+    # dialog help keys were passed over. exec\<project>.exe is asked first; any other program only when it is missing.
+    sOwn = os.path.join(sRoot, "exec", os.path.basename(os.path.normpath(sRoot)) + ".exe")
+    lsExe = [sOwn] if os.path.isfile(sOwn) else [s for s in glob.glob(os.path.join(sRoot, "exec", "*.exe")) if not s.lower().endswith("_setup.exe")]
     try: return bool(lsExe) and not isWindowed(lsExe[0])
     except Exception: return False
 

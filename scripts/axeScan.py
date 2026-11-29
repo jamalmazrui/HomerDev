@@ -157,7 +157,10 @@ def whereOf(dNode):
     return "(" + ", ".join(lParts) + ")" if lParts else ""
 
 
-def walkJson(oNode, lFindings, sElement=""):
+bShapeLogged = False
+
+
+def walkJson(oNode, lFindings, sElement="", oParent=None):
     """A failed rule anywhere in the JSON: a dict whose status says it failed, with a rule's description or id."""
     if isinstance(oNode, dict):
         sName = str(oNode.get("Name") or oNode.get("name") or sElement or "")
@@ -169,9 +172,20 @@ def walkJson(oNode, lFindings, sElement=""):
         sRule = str(oNode.get("Description") or oNode.get("description") or oNode.get("RuleId") or oNode.get("Rule") or "")
         if sRule and re.search(r"fail|error", sStatus, re.I):
             lFindings.append(sRule + (" -- on " + sName if sName else ""))
-        for oValue in oNode.values(): walkJson(oValue, lFindings, sName)
+            # THE SHAPE, ONCE (kit 1.318.0, 29 November 2026): the element's automation id and class did not turn up where
+            # whereOf looks, so the first failure's own record and its parent's are written to the log, cut short, to
+            # show where the results keep them.
+            global bShapeLogged
+            if not bShapeLogged:
+                bShapeLogged = True
+                try:
+                    logLine("SHAPE failure: " + json.dumps(oNode, default=str)[:1500])
+                    if oParent is not None: logLine("SHAPE parent: " + json.dumps(oParent, default=str)[:3000])
+                except Exception as oError:
+                    logLine("SHAPE not written: %s" % oError)
+        for oValue in oNode.values(): walkJson(oValue, lFindings, sName, oNode)
     elif isinstance(oNode, list):
-        for oValue in oNode: walkJson(oValue, lFindings, sElement)
+        for oValue in oNode: walkJson(oValue, lFindings, sElement, oParent)
 
 
 iToReview = 0

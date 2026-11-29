@@ -110,13 +110,28 @@ def checkFullText(oCon, sVirtual, sSql, note):
         if iIndexed is None: note("pass", sVirtual, "indexes %s (%s); its entries are not counted (no docsize table)" % (sContent, noun(iRecords, "record")))
         elif iIndexed == iRecords: note("pass", sVirtual, "in step: %s indexed, as %s holds" % (noun(iIndexed, "record"), sContent))
         else: note("fail", sVirtual, "out of step: %s indexed, but %s holds %s; rebuild the index" % (noun(iIndexed, "record"), sContent, noun(iRecords, "record")))
+        # FILLED, BY RECORD (kit 1.318.0, 29 November 2026). Counted column by column, an index warned on BrailleForum,
+        # whose web articles keep their words in search_text and its plain-text ones in text -- each column empty where
+        # the other is full -- and on authors and directors, which many records rightly lack. Each column's empty count
+        # is now only reported; the warning is for records whose every text-body column is empty, a record the index
+        # can find only by its title. A text body is a long-text column (textmarkdown, textmemo or plain text) other than
+        # notes and tags.
+        dTypes = {r[1]: (r[2] or "").upper() for r in oCon.execute('PRAGMA table_info("%s")' % sContent)}
+        lsBodies = [s for s in lsIndexed if dTypes.get(s, "") in ("TEXTMARKDOWN", "TEXTMEMO", "TEXT", "") and s.lower() not in ("notes", "tags")]
         for sColumn in lsIndexed:
             try:
                 iEmpty = oCon.execute('SELECT count(*) FROM "%s" WHERE COALESCE(TRIM("%s"), \'\') = \'\'' % (sContent, sColumn)).fetchone()[0]
             except sqlite3.DatabaseError:
                 continue
-            if iEmpty and iRecords and iEmpty * 2 >= iRecords: note("warn", sVirtual, "%s of %s are empty in %s.%s" % (iEmpty, noun(iRecords, "record"), sContent, sColumn))
-            elif iEmpty: note("pass", sVirtual, "%s of %s are empty in %s.%s" % (iEmpty, noun(iRecords, "record"), sContent, sColumn))
+            if iEmpty: note("pass", sVirtual, "%s of %s are empty in %s.%s" % (iEmpty, noun(iRecords, "record"), sContent, sColumn))
+        if lsBodies and iRecords:
+            try:
+                iBare = oCon.execute('SELECT count(*) FROM "%s" WHERE %s' % (sContent, " AND ".join('COALESCE(TRIM("%s"), \'\') = \'\'' % s for s in lsBodies))).fetchone()[0]
+                sWhere = " or ".join(lsBodies)
+                if iBare * 2 >= iRecords: note("warn", sVirtual, "%s of %s have no text in %s, so the index finds them only by title" % (iBare, noun(iRecords, "record"), sWhere))
+                else: note("pass", sVirtual, "filled: %s of %s have text in %s" % (iRecords - iBare, noun(iRecords, "record"), sWhere))
+            except sqlite3.DatabaseError as oError:
+                note("warn", sVirtual, "its text columns could not be counted: %s" % oError)
         try:
             lRow = oCon.execute('SELECT %s FROM "%s" LIMIT 50' % (", ".join('"%s"' % s for s in lsIndexed), sContent)).fetchall()
             sWord = ""

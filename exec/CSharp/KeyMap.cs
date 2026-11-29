@@ -702,6 +702,17 @@ public static class KeyMap {
         int iNow = Environment.TickCount;
         try { int iQueued = GetMessageTime(); if (iQueued != 0 && unchecked(iNow - iQueued) >= 0 && unchecked(iNow - iQueued) < 5000) iNow = iQueued; } catch (Exception) { }
         int iGap = unchecked(iNow - iTickLast);
+        // A KEY JAWS PASSES ON MAY LOOK HELD (kit 1.318.0, 29 November 2026). Every key DbDo's JAWS scripts hand on to it
+        // -- Alt+Delete, Alt+Shift+Y, the Alt+Control+Shift arrows -- lost its second press in testSay, while Shift+letter
+        // keys and Alt+Control+Shift+Number Pad 5, which JAWS leaves alone, kept theirs. A key JAWS passes on arrives with
+        // Windows' "was already down" mark, which also marks a held key's repeats, so the second press was taken for a
+        // repeat. A held key repeats at most about 33 ms apart at Windows' fastest rate and keeps on coming; a person's
+        // second press comes later. So the mark counts as a repeat only when the same key came less than 70 ms before;
+        // otherwise the press is counted as a press, and the log says the mark was set aside.
+        if (bAutoRepeat && !(keyData == keyLast && iGap >= 0 && iGap < 70)) {
+            try { string sNote = "press: " + friendlyKey(keyData) + " was marked as a held key's repeat, " + iGap + " ms after " + friendlyKey(keyLast) + "; counted as a press"; if (onPressNote != null) onPressNote(sNote); else Log.line(sNote); } catch (Exception) { }
+            bAutoRepeat = false;
+        }
         if (bAutoRepeat) {
             iPressCount = 1;
         }
