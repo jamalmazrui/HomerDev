@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.336.0 -- 30 November 2026, late morning
+
+- **The registry's commit goes in a file.** The library step's dry run for 16 databases showed the registry commit's command line growing long, and Windows refuses a command line over 32,767 characters. The registry now travels to GitHub in a file instead, so the commit works however many databases the library lists.
+
 ## 1.335.0 -- 30 November 2026, morning
 
 - **The library can publish, starting with a dry run.** build_release has a new last step, library, for any project that offers a library. It measures the databases again without writing into any of them, then publishes what configs\Library.inix allows. With publishing=dry, the default, it reads GitHub as it is and logs each change it would make -- creating the repository, each draft release, publishing it, and committing the registry -- but makes none. With pilot, it publishes only the databases pilot= names; with all, every ready one.

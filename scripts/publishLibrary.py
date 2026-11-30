@@ -627,10 +627,14 @@ def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
     sRegistryCopy = os.path.join(sWork, "library.inix")
     with io.open(sRegistryCopy, "w", encoding="utf-8", newline="") as fCopy: fCopy.write(sRegistry)
     if iPublished:
-        lsArgs = ["api", "-X", "PUT", "repos/%s/contents/library.inix" % sRepo, "-f", "message=library.inix: %s" % ", ".join(
-                  "%s %s" % (s, dict(l).get("version", "")) for s, l in sorted(lEntries)), "-f", "content=" + base64.b64encode(sRegistry.encode("utf-8")).decode("ascii")]
-        if sRegistrySha: lsArgs += ["-f", "sha=" + sRegistrySha]
-        iCode, sOut, sErr = runGh(lsArgs, True, sMode, 300)
+        # THE COMMIT'S BODY GOES IN A FILE (30 November 2026): the dry run's command line for 16 databases was already long,
+        # and Windows refuses a command line over 32,767 characters, so the registry travels as --input, not as -f.
+        dBody = {"message": "library.inix: %s" % ", ".join("%s %s" % (s, dict(l).get("version", "")) for s, l in sorted(lEntries)),
+                 "content": base64.b64encode(sRegistry.encode("utf-8")).decode("ascii")}
+        if sRegistrySha: dBody["sha"] = sRegistrySha
+        sBody = os.path.join(sWork, "library-commit.json")
+        with io.open(sBody, "w", encoding="utf-8") as fBody: json.dump(dBody, fBody)
+        iCode, sOut, sErr = runGh(["api", "-X", "PUT", "repos/%s/contents/library.inix" % sRepo, "--input", sBody], True, sMode, 300)
         if iCode != 0: say("Library: the registry could not be committed: %s" % sErr.strip()); iFailed += 1
     say("Library: %s %s, %d kept, %d skipped, %d failed. Registry: %s" % (
         countNoun(iPublished, "database"), "would be published" if sMode == "dry" else "published", iKept, iSkipped, iFailed, os.path.relpath(sRegistryCopy, sRoot)))
