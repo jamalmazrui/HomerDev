@@ -161,6 +161,12 @@ def contentFingerprint(sDb):
     oHash = hashlib.sha256()
     oHash.update(b"homer-library-fingerprint-3\n")
     iRows = 0
+    # WHICH PART CHANGED (30 November 2026, a learning from ChatGPT's report on SQLite packages, which suggested sqldiff
+    # to see why a fingerprint changed): the same bytes also go to one small hash per part -- the schema, and each
+    # table -- so a CHANGED database names what changed. The fingerprint itself is unchanged by this.
+    dParts = {}
+    def part(sPart, binData):
+        dParts.setdefault(sPart, hashlib.sha256()).update(binData)
     oDb = sqlite3.connect("file:%s?mode=ro" % sDb.replace("\\", "/"), uri=True)
     # TEXT AS TEXT, BLOBS AS BYTES: text that is not valid UTF-8 is kept byte for byte rather than failing the read.
     oDb.text_factory = lambda binText: binText.decode("utf-8", "surrogateescape")
@@ -175,6 +181,7 @@ def contentFingerprint(sDb):
             lSchema.append((sType, sName, re.sub(r"\s+", " ", sSql).strip()))
         for sType, sName, sSql in sorted(lSchema):
             oHash.update(b"S" + encodeValue(sType) + encodeValue(sName) + encodeValue(sSql))
+            part("schema", b"S" + encodeValue(sType) + encodeValue(sName) + encodeValue(sSql))
         lsTables = sorted(t[1] for t in lSchema if t[0] == "table" and t[1] not in setVirtual and t[1] not in setSkipped)
         for sTable in lsTables:
             sQuoted = '"%s"' % sTable.replace('"', '""')
@@ -188,6 +195,7 @@ def contentFingerprint(sDb):
                 lsColumns = [c for c in lsColumns if c not in lsKeys]
                 lsKeys = []
             oHash.update(b"T" + encodeValue(sTable) + encodeValue(",".join(lsColumns)))
+            part(sTable, b"T" + encodeValue(",".join(lsColumns)))
             sSelect = "SELECT %s FROM %s" % (", ".join('"%s"' % c.replace('"', '""') for c in lsColumns), sQuoted)
             bSorted = bool(lsKeys)
             if bSorted: sSelect += " ORDER BY " + ", ".join('"%s"' % c.replace('"', '""') for c in lsKeys + [c for c in lsColumns if c not in lsKeys])
@@ -195,13 +203,34 @@ def contentFingerprint(sDb):
             for tRow in oDb.execute(sSelect):
                 if sTable == "defs" and isDatabaseFact(sTable, dict(zip(lsColumns, tRow))): continue
                 binRow = b"R" + b"".join(encodeValue(v) for v in tRow)
-                if bSorted: oHash.update(binRow)
+                if bSorted: oHash.update(binRow); part(sTable, binRow)
                 else: lEncoded.append(binRow)
                 iRows += 1
-            for binRow in sorted(lEncoded): oHash.update(binRow)
+            for binRow in sorted(lEncoded): oHash.update(binRow); part(sTable, binRow)
     finally:
         oDb.close()
+    global dLastParts
+    dLastParts = dict((k, v.hexdigest()[:12]) for k, v in dParts.items())
     return oHash.hexdigest(), iRows
+
+
+dLastParts = {}
+
+
+def partsText(dParts):
+    """The part hashes as one cache value: name:hash pairs, comma-separated, in lowercase order."""
+    return ",".join("%s:%s" % (k, dParts[k]) for k in sorted(dParts, key=str.lower))
+
+
+def changedParts(sOld, dNew):
+    """The parts whose hash differs from the cached text, as "schema, table x (new), table y (gone)"."""
+    dOld = dict(t.split(":", 1) for t in sOld.split(",") if ":" in t)
+    lsOut = []
+    for sPart in sorted(set(dOld) | set(dNew), key=str.lower):
+        if dOld.get(sPart) == dNew.get(sPart): continue
+        sLabel = sPart if sPart == "schema" else "table " + sPart
+        lsOut.append(sLabel + (" (new)" if sPart not in dOld else " (gone)" if sPart not in dNew else ""))
+    return ", ".join(lsOut)
 
 
 def readFacts(sDb):
@@ -261,6 +290,30 @@ def selfContainedProblems(sDb):
     return lsProblems
 
 
+def portabilityProblems(sDb):
+    """A published database must open in any SQLite reader with no extension (30 November 2026, a learning from
+    ChatGPT's report on SQLite packages: "avoid embedding references to a native-only function in the schema of a
+    portable database unless every intended reader can supply it"). Two checks: every virtual table uses a module
+    SQLite carries itself (FTS3, FTS4, FTS5 or R*Tree, not spellfix1, vec0 or a CSV module), and every view can be
+    prepared here, so none calls a function only an extension supplies."""
+    lsProblems = []
+    oDb = sqlite3.connect("file:%s?mode=ro" % sDb.replace("\\", "/"), uri=True)
+    try:
+        for sName, sSql in oDb.execute("SELECT name, coalesce(sql, '') FROM sqlite_master WHERE type = 'table'"):
+            oVirtual = re.match(r"(?is)\s*CREATE\s+VIRTUAL\s+TABLE\s+.*?\bUSING\s+([A-Za-z0-9_]+)", sSql)
+            if oVirtual and oVirtual.group(1).lower() not in lsBuiltInModules:
+                lsProblems.append("table %s needs the SQLite extension %s, which other readers may lack" % (sName, oVirtual.group(1)))
+        for (sName,) in oDb.execute("SELECT name FROM sqlite_master WHERE type = 'view'").fetchall():
+            try: oDb.execute('SELECT * FROM "%s" LIMIT 0' % sName.replace('"', '""')).fetchall()
+            except sqlite3.Error as oError: lsProblems.append("view %s does not open in plain SQLite: %s" % (sName, oError))
+    finally:
+        oDb.close()
+    return lsProblems
+
+
+lsBuiltInModules = ["fts3", "fts4", "fts5", "fts5vocab", "rtree", "rtree_i32"]
+
+
 def readinessProblems(sName, dConfig, dFacts, lsAllNames, sDb):
     """Why a database may not be published yet, or an empty list: a safe identity, the facts, Jamal's approval, and a
     fingerprint that can see all of its content. A measure reports these; publishing (cycle 3) will refuse on them."""
@@ -276,6 +329,7 @@ def readinessProblems(sName, dConfig, dFacts, lsAllNames, sDb):
     if lsUnapproved: lsProblems.append("lacks the approval keys " + ", ".join(lsUnapproved))
     elif not re.match(r"^\d{4}-\d{2}-\d{2}$", dConfig.get("approved", "")): lsProblems.append("its approved= is not a date")
     lsProblems.extend(selfContainedProblems(sDb))
+    lsProblems.extend(portabilityProblems(sDb))
     return lsProblems
 
 
@@ -451,7 +505,7 @@ def main():
                 iZipBytes, sSha = zipDatabase(sDb, sZip)
                 if dOld.get("fingerprint"):
                     sVersion = nextVersion(dOld.get("version", ""))
-                    sOutcome = "CHANGED since the last measure"
+                    sOutcome = "CHANGED since the last measure" + ((" in " + changedParts(dOld["parts"], dLastParts)) if dOld.get("parts") else "")
                     iChanged += 1
                 else:
                     sVersion = nextVersion("")
@@ -489,7 +543,7 @@ def main():
                                      ("notice", dFacts.get("notice", "")),
                                      ("needs", dConfig.get("needs", ""))]))
             lCacheOut.append((sName, [("fingerprintFormat", sFingerprintFormat), ("fingerprint", sFingerprint), ("version", sVersion), ("size", str(iZipBytes)), ("sha256", sSha),
-                                      ("dbSize", str(iDbBytes)), ("measured", datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))]))
+                                      ("dbSize", str(iDbBytes)), ("parts", partsText(dLastParts)), ("measured", datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))]))
         sPreview = os.path.join(sRoot, "results", "%sLibrary-preview.inix" % sApp)
         writeInix(sPreview, ["The registry publishLibrary would publish, from its measure of %s (cycle 1: nothing was sent)." % datetime.date.today().isoformat(),
                              "The url names a release that does not exist yet."], lPreview,

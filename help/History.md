@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.334.0 -- 30 November 2026, evening
+
+- **A changed library database says what changed.** publishLibrary keeps a small hash of the schema and of each table beside a database's fingerprint, so a database reported as changed now names the tables that changed, such as "CHANGED since the last measure in table criteria". The fingerprint itself is the same as before. The idea came from a report on SQLite tools, which suggested the sqldiff tool for finding out why a fingerprint changed.
+- **A library database must open in any SQLite reader.** Before a database can be published, publishLibrary now checks that every virtual table uses a module SQLite carries itself, such as FTS5, and that every view opens in plain SQLite. A database that needs an extension such as spellfix1 or vec0, or a view that calls a function only an extension supplies, is reported as not ready, with the reason.
+
 ## 1.333.0 -- 30 November 2026, afternoon
 
 - **The database library's client.** A new shared class, Library.cs, gives any Homer app the client side of its database library. It reads the registry and refuses one that is malformed. It decides each database's verb: Install, Update, Reinstall, or Adopt for a shipped copy whose version cannot be proven. It installs one database safely: it checks the room on the drive, takes a lock shared by every window, waits while the database is open or has journal files beside it, checks the download's size and hash, checks that the zip holds exactly the expected database, and swaps the new copy in with a backup. A crash in the middle of a swap is mended the next time the app starts. Remove takes away only what the library placed. Without a fresh registry, the last good one can still be browsed, but nothing downloads.

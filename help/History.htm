@@ -195,6 +195,23 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-evening">1.334.0 – 30 November 2026, evening</h2>
+<ul>
+<li><strong>A changed library database says what changed.</strong>
+publishLibrary keeps a small hash of the schema and of each table beside
+a database’s fingerprint, so a database reported as changed now names
+the tables that changed, such as “CHANGED since the last measure in
+table criteria”. The fingerprint itself is the same as before. The idea
+came from a report on SQLite tools, which suggested the sqldiff tool for
+finding out why a fingerprint changed.</li>
+<li><strong>A library database must open in any SQLite reader.</strong>
+Before a database can be published, publishLibrary now checks that every
+virtual table uses a module SQLite carries itself, such as FTS5, and
+that every view opens in plain SQLite. A database that needs an
+extension such as spellfix1 or vec0, or a view that calls a function
+only an extension supplies, is reported as not ready, with the
+reason.</li>
+</ul>
 <h2 id="november-2026-afternoon">1.333.0 – 30 November 2026,
 afternoon</h2>
 <ul>
@@ -362,7 +379,8 @@ irregular plurals as checkDb. A step that finds more than one name gives
 no match, so a forgiving match is never a guess. DbDo’s dot prompt uses
 it for table names.</li>
 </ul>
-<h2 id="november-2026-evening">1.324.0 – 29 November 2026, evening</h2>
+<h2 id="november-2026-evening-1">1.324.0 – 29 November 2026,
+evening</h2>
 <ul>
 <li><strong>A full-text index from C#.</strong> The new Fts.cs,
 Homer.Fts, writes the same statements as homerFts: an external-content
@@ -525,7 +543,7 @@ slowed to three quarters of its speed before it is written down, and the
 recognizer is given a fixed hint of the words a screen reader uses, the
 same at every step.</li>
 </ul>
-<h2 id="november-2026-evening-1">1.314.0 – 28 November 2026,
+<h2 id="november-2026-evening-2">1.314.0 – 28 November 2026,
 evening</h2>
 <ul>
 <li><strong>runMacro plays walks with the kit’s recordWalk.</strong> It
@@ -615,7 +633,7 @@ had none of its own to start with. A folder beside the kit with a git
 repository and a program named for it, and no build.cmd, now gets one
 too.</li>
 </ul>
-<h2 id="november-2026-evening-2">1.311.0 – 28 November 2026,
+<h2 id="november-2026-evening-3">1.311.0 – 28 November 2026,
 evening</h2>
 <ul>
 <li><strong>homerize makes an older project a Homer project.</strong>
@@ -885,7 +903,7 @@ where every other directory shows “A Directory of <count> …”. It now
 writes the same _config.yml as MyPages’ post, with the subtitle as the
 site’s description, keeping the .well-known folder.</li>
 </ul>
-<h2 id="november-2026-evening-3">1.295.0 – 26 November 2026,
+<h2 id="november-2026-evening-4">1.295.0 – 26 November 2026,
 evening</h2>
 <ul>
 <li><strong>More agents find the skills.</strong> connectAI, which setup
@@ -984,7 +1002,7 @@ index and its shadow tables are SQLite’s bookkeeping, with no id, prime
 or marked to check; DbDo’s push of a magazine archive failed on 27
 findings about them.</li>
 </ul>
-<h2 id="november-2026-evening-4">1.292.0 – 25 November 2026,
+<h2 id="november-2026-evening-5">1.292.0 – 25 November 2026,
 evening</h2>
 <ul>
 <li><strong>scripts.py fetches politely and keeps the last good
@@ -1168,7 +1186,7 @@ and DbDo’s Read Headed commands the reading group, so no binding is left
 in no group. KeyGroups.md and CommandEcho.md are brought up to
 date.</li>
 </ul>
-<h2 id="november-2026-evening-5">1.288.0 – 24 November 2026,
+<h2 id="november-2026-evening-6">1.288.0 – 24 November 2026,
 evening</h2>
 <ul>
 <li><strong>Speech gets plain words, never markup.</strong> New
@@ -1249,7 +1267,7 @@ completed a connection, by Python, curl or Edge, in four tries, and its
 community guidelines, the one page that came, are a policy rather than
 help. OOrion stays refused, as recorded on 23 November.</li>
 </ul>
-<h2 id="november-2026-evening-6">1.286.0 – 24 November 2026,
+<h2 id="november-2026-evening-7">1.286.0 – 24 November 2026,
 evening</h2>
 <ul>
 <li><strong>No id in a prime.</strong> The homer-db skill now says it: a
@@ -1319,7 +1337,7 @@ on Shift+H. Read Headed and Read Headed Marked from Current have no key,
 since Alt+H is the Help menu and Control+Shift is not a reading key.
 KeyDecisions.md says why, beside the wide, lean and yield families.</li>
 </ul>
-<h2 id="november-2026-evening-7">1.281.0 – 23 November 2026,
+<h2 id="november-2026-evening-8">1.281.0 – 23 November 2026,
 evening</h2>
 <ul>
 <li><strong>askTable.py answers a question about one table with the
