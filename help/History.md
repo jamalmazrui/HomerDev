@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.329.0 -- 30 November 2026, early morning
+
+- **The library measure says what keeps a database from being published.** For each database, publishLibrary now reports an unsafe or case-colliding name, missing license, source or version facts, missing approval keys (approved, approvedBy, terms and scope, which the app's owner fills in after checking the rights), and a full-text index whose text lives only inside itself, which the fingerprint could not see change. Agreed by Claude and ChatGPT in their second round on the library plan; the folder name is each database's permanent identity.
+
 ## 1.328.0 -- 30 November 2026, just after midnight
 
 - **The library fingerprint sees every real change.** ChatGPT's review showed that publishLibrary's first fingerprint missed a new index, a new full-text index, and a change to a table's own version row. Format 2 hashes the whole schema as well as the rows, frames each value by its type and length, orders rows by their primary key (or sorts them when a table has none), and leaves out only the added and edited stamps and the database-level version and fingerprint facts. A cache from format 1 is measured again as a new baseline without changing any version.

@@ -1,4 +1,4 @@
-﻿r"""publishLibrary.py version 2 -- measures, and later publishes, the public databases a Homer app offers in its library.
+﻿r"""publishLibrary.py version 3 -- measures, and later publishes, the public databases a Homer app offers in its library.
 
 WHY (29 November 2026). Jamal wants DbDo users to install, update and reinstall his public databases from GitHub
 releases, the way a Homer installer offers its components, with a registry file on GitHub as the catalog. The plan is
@@ -218,6 +218,46 @@ def zipDatabase(sDb, sZip):
     return os.path.getsize(sZip), fileSha256(sZip)
 
 
+lsApprovalKeys = ["approved", "approvedBy", "scope", "terms"]
+lsReservedNames = ["aux", "con", "nul", "prn"] + ["com%d" % i for i in range(1, 10)] + ["lpt%d" % i for i in range(1, 10)]
+
+
+def selfContainedProblems(sDb):
+    """A full-text index whose text lives only inside itself (FTS5 with no content= option, or content='', or FTS3 and
+    FTS4 tables without an external content table): the fingerprint hashes ordinary tables, not an index's own storage,
+    so a change to that text could go unseen. Homer's homerFts builds external-content indexes, so a knowledge base
+    built by the kit has none; this reports one that does (version 3, 29 November 2026, from ChatGPT's second review)."""
+    lsProblems = []
+    oDb = sqlite3.connect("file:%s?mode=ro" % sDb.replace("\\", "/"), uri=True)
+    try:
+        for sName, sSql in oDb.execute("SELECT name, coalesce(sql, '') FROM sqlite_master WHERE type = 'table'"):
+            oVirtual = re.match(r"(?is)\s*CREATE\s+VIRTUAL\s+TABLE\s+.*?\bUSING\s+(fts[345])\s*\((.*)\)\s*$", sSql)
+            if not oVirtual: continue
+            oContent = re.search(r"(?is)\bcontent\s*=\s*['\"]?([^'\",)]*)", oVirtual.group(2))
+            if not oContent or not oContent.group(1).strip():
+                lsProblems.append("full-text index %s keeps its text only inside itself" % sName)
+    finally:
+        oDb.close()
+    return lsProblems
+
+
+def readinessProblems(sName, dConfig, dFacts, lsAllNames, sDb):
+    """Why a database may not be published yet, or an empty list: a safe identity, the facts, Jamal's approval, and a
+    fingerprint that can see all of its content. A measure reports these; publishing (cycle 3) will refuse on them."""
+    lsProblems = []
+    # THE FOLDER NAME IS THE PERMANENT IDENTITY (agreed in round 2): letters, digits, hyphen and underscore, starting
+    # with a letter, no Windows device name, and no other database differing only in case.
+    if not re.match(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$", sName) or sName.lower() in lsReservedNames: lsProblems.append("its name is not a safe identity")
+    if sum(1 for s in lsAllNames if s.lower() == sName.lower()) > 1: lsProblems.append("another database differs from it only in case")
+    lsLacking = [s for s in lsRequiredFacts if s not in dFacts]
+    if lsLacking: lsProblems.append("lacks the facts " + ", ".join(lsLacking))
+    lsUnapproved = [s for s in lsApprovalKeys if not dConfig.get(s)]
+    if lsUnapproved: lsProblems.append("lacks the approval keys " + ", ".join(lsUnapproved))
+    elif not re.match(r"^\d{4}-\d{2}-\d{2}$", dConfig.get("approved", "")): lsProblems.append("its approved= is not a date")
+    lsProblems.extend(selfContainedProblems(sDb))
+    return lsProblems
+
+
 def nextVersion(sOld):
     """Today's version: yyyy.m.d.n, n counting the versions made today."""
     oToday = datetime.date.today()
@@ -239,7 +279,7 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="")
     nStart = time.time()
     try:
-        log("publishLibrary.py version 2; script %s" % os.path.abspath(__file__))
+        log("publishLibrary.py version 3; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s; SQLite %s" % (platform.python_version(), sys.executable, platform.platform(), sqlite3.sqlite_version))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
         if "publish" in lsSwitches:
@@ -294,14 +334,14 @@ def main():
                     sVersion = nextVersion("")
                     sOutcome = "measured for the first time; it would be published as version %s" % sVersion
                     iNew += 1
-            lsLacking = [s for s in lsRequiredFacts if s not in dFacts]
+            lsLacking = readinessProblems(sName, dConfig, dFacts, [t[0] for t in lSections], sDb)
             if lsLacking: iLacking += 1
             log("%s: %s bytes, %s rows, fingerprint %s; zip %s bytes, sha256 %s; facts %s; lacking %s; %s; %.1f seconds" % (
                 sName, "{:,}".format(iDbBytes), "{:,}".format(iRows), sFingerprint, "{:,}".format(iZipBytes), sSha,
-                ", ".join("%s=%s" % t for t in sorted(dFacts.items())) or "none", ", ".join(lsLacking) or "nothing", sOutcome, time.time() - nOne))
+                ", ".join("%s=%s" % t for t in sorted(dFacts.items())) or "none", "; ".join(lsLacking) or "nothing", sOutcome, time.time() - nOne))
             if iZipBytes > iMaxAssetBytes: say("  %s: its zip is 2 GiB or more, over GitHub's limit for one file; it cannot be published." % sName)
             say("  %d of %d, %s: %.1f MB, zip %.1f MB, %s%s." % (iNumber, len(lSections), sName, iDbBytes / 1e6, iZipBytes / 1e6, sOutcome,
-                "; lacks " + ", ".join(lsLacking) if lsLacking else ""))
+                "; not ready: " + "; ".join(lsLacking) if lsLacking else ""))
             sTag = "%s-%s" % (sName, sVersion)
             lPreview.append((sName, [("title", dConfig.get("title", sName)), ("kind", dConfig.get("kind", "")),
                                      ("offer", dConfig.get("offer", "extra")), ("ship", dConfig.get("ship", "")),
@@ -319,7 +359,7 @@ def main():
         writeInix(sCache, ["What publishLibrary measured, so the next run can tell whether each fingerprint held still."], lCacheOut)
         say("Library: %d measured -- %d unchanged, %d changed, %d new%s%s. Preview: %s" % (
             len(lPreview), iHeld, iChanged, iNew, "; %d not built here" % iMissing if iMissing else "",
-            "; %s without license, source and version facts" % countNoun(iLacking, "database") if iLacking else "",
+            "; %s not ready to publish" % countNoun(iLacking, "database") if iLacking else "",
             os.path.relpath(sPreview, sRoot)))
         return 0
     except Exception:
