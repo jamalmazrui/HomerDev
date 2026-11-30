@@ -1,4 +1,4 @@
-﻿// Library.cs -- the client of a Homer app's database library, for Homer Tools (kit 1.333.0, 30 November 2026).
+﻿// Library.cs -- the client of a Homer app's database library, for Homer Tools (kit 1.333.0, 30 November 2026; auditSchema and Get Database's role, 1.337.0).
 //
 // Copyright 2006-2026 by Jamal Mazrui
 // MIT License. See License.md, which carries the terms in full.
@@ -8,9 +8,9 @@
 // DbDo's library offers public databases from GitHub releases, listed in a registry file, library.inix, the way an
 // installer offers its components (the plan agreed with ChatGPT, DbDoLibrary_Claude3.md). This is the client: it reads
 // the registry, decides each database's verb (Install, Update, Reinstall), installs one database safely, removes one,
-// and recovers after a crash. It also adds a database from any local path or web address (Jamal, 30 November 2026:
-// "either a path to a local .db file could be given or the url of a db file on the net. DbDo would then install it in
-// the appropriate directory, after auditing it"), through the same checks and the same safe replacement.
+// and recovers after a crash. Its auditSchema holds the rules a shared database is audited by, which DbDo's Get Database
+// (Jamal, 30 November 2026: "after auditing it for conformance with DbDo specs, ensuring it is a valid db file") and
+// this client's install both apply.
 //
 // It lives in the kit so any Homer app with databases to share can use it, and so the kit's testLibrary proves it in
 // every kit build against a local fixture (cycle 3 of the plan), before anything is published.
@@ -218,7 +218,7 @@ public sealed class Library {
     public static readonly byte[] aSqliteHeader = Encoding.ASCII.GetBytes("SQLite format 3\0");
     public static readonly string[] asReserved = { "aux", "con", "global", "nul", "prn",
         "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9" };
-    public const long MaxAddBytes = 2L * 1024 * 1024 * 1024;
+    public const long MaxDatabaseBytes = 2L * 1024 * 1024 * 1024;
 
     // What the app supplies. Each has a safe default, so the fixture sets only what it tests.
     public string sApp = "Homer", sAppVersion = "", sRoot = "";
@@ -245,20 +245,6 @@ public sealed class Library {
         if (string.IsNullOrEmpty(sId) || !Regex.IsMatch(sId, "^[A-Za-z][A-Za-z0-9_-]{0,63}$")) return false;
         foreach (string s in asReserved) if (string.Equals(s, sId, StringComparison.OrdinalIgnoreCase)) return false;
         return true;
-    }
-
-    // idFromName: a safe identity from a file's name, for a database added by path or address: its letters, digits,
-    // hyphens and underscores, from the first letter on. Answers "" when nothing safe is left.
-    public static string idFromName(string sFileName) {
-        string sBase = Path.GetFileNameWithoutExtension(sFileName ?? "");
-        StringBuilder sb = new StringBuilder();
-        foreach (char c in sBase) {
-            if (c < 128 && (char.IsLetterOrDigit(c) || c == '-' || c == '_')) { if (sb.Length > 0 || char.IsLetter(c)) sb.Append(c); }
-            else if (c == ' ' || c == '.') { if (sb.Length > 0) sb.Append('_'); }
-        }
-        string sId = sb.ToString().TrimEnd('_', '-');
-        if (sId.Length > 64) sId = sId.Substring(0, 64);
-        return isSafeId(sId) ? sId : "";
     }
 
     // versionKey: yyyy.m.d.n as numbers, so 2026.12.1.1 sorts after 2026.11.30.2. Null when unreadable.
@@ -449,44 +435,11 @@ public sealed class Library {
         return placeDatabase(entry.sId, entry.sUrl, true, entry.iSize, entry.sSha256, entry.iDbSize, entry.sDbSha256, entry.sVersion, FromLibrary, entry.sUrl, transport, fProgress, token, result);
     }
 
-    // addFrom: a database from a path or a web address, as a .db or a .zip holding one .db, audited and placed in the
-    // managed folder under an identity from its name (or the one given). bReplace lets it replace an added database
-    // of the same name; a database the library installed, or a shipped one, is never replaced this way.
-    public LibraryResult addFrom(string sInput, string sIdGiven, bool bReplace, ILibraryTransport transport, Action<long, long> fProgress, CancellationToken token) {
-        LibraryResult result = new LibraryResult();
-        bool bWeb = isWebAddress(sInput);
-        string sLocal = bWeb ? "" : pathFromInput(sInput);
-        string sName = bWeb ? Uri.UnescapeDataString(new Uri(sInput.Trim()).AbsolutePath.TrimEnd('/')) : sLocal;
-        string sId = string.IsNullOrEmpty(sIdGiven) ? idFromName(Path.GetFileName(sName)) : sIdGiven;
-        result.sId = sId;
-        if (!isSafeId(sId)) return result.fail("refused", "no safe name could be made from " + Path.GetFileName(sName) + "; a name needs letters, digits, hyphens or underscores, starting with a letter");
-        if (!bWeb && !File.Exists(sLocal)) return result.fail("refused", "there is no file at " + sLocal);
-        string sExtension = Path.GetExtension(sName).ToLowerInvariant();
-        bool bZip = sExtension == ".zip";
-        if (!bWeb) {
-            long iLength = new FileInfo(sLocal).Length;
-            if (iLength > MaxAddBytes) return result.fail("refused", "the file is 2 GB or larger");
-            bZip = bZip || (!hasSqliteHeader(sLocal) && isZip(sLocal));
-        }
-        InixCodec.Section existing = manifestEntry(sId);
-        Dictionary<string, string> dExisting = valuesOf(existing);
-        if (existing != null && File.Exists(databasePath(sId))) {
-            string sOrigin = dExisting.ContainsKey("origin") ? dExisting["origin"] : "";
-            if (sOrigin != Added) return result.fail("refused", sId + " is a library database; use the library to update it");
-            if (!bReplace) return result.fail("exists", sId + " was added before, from " + (dExisting.ContainsKey("source") ? dExisting["source"] : "another source"));
-        }
-        if (fShippedPath != null && (fShippedPath(sId) ?? "").Length > 0) return result.fail("refused", sId + " is the name of a database " + sApp + " ships; rename the file first");
-        string sVersion = DateTime.Now.ToString("yyyy.M.d", CultureInfo.InvariantCulture) + ".1";
-        return placeDatabase(sId, bWeb ? sInput.Trim() : sLocal, bZip, 0, "", 0, "", sVersion, Added, bWeb ? sInput.Trim() : Path.GetFullPath(sLocal), transport, fProgress, token, result);
-    }
-
-    private static bool isZip(string sPath) {
-        try {
-            byte[] a = new byte[4];
-            using (FileStream f = File.OpenRead(sPath)) { if (f.Read(a, 0, 4) != 4) return false; }
-            return a[0] == 0x50 && a[1] == 0x4B && a[2] == 3 && a[3] == 4;
-        } catch (IOException) { return false; }
-    }
+    // ADDING FROM A PATH OR ADDRESS IS GET DATABASE'S (30 November 2026). This client once had its own addFrom, written
+    // the day Jamal asked for a dialog that adds a database from a path or url; DbDo already had that command, Get
+    // Database (Control+Shift+G, 26 November), which also brings a database's companion files. Two ways to add one
+    // database broke Homer DRY, so addFrom was retired; what Get Database lacked, the audit, is auditSchema below,
+    // which Get Database and this client's install both use.
 
     // placeDatabase: the safe replacement every install and addition shares. Sizes and hashes of 0 or "" are not
     // checked (an added file has no registry to say them); everything else is.
@@ -582,7 +535,7 @@ public sealed class Library {
                 if (!bStrict && !sName.EndsWith(".db", StringComparison.OrdinalIgnoreCase) && !sName.EndsWith(".sqlite", StringComparison.OrdinalIgnoreCase) && !sName.EndsWith(".sqlite3", StringComparison.OrdinalIgnoreCase))
                     return "the zip holds " + sName + ", not a database";
                 if (iDbSize > 0 && entry.Length != iDbSize) return "the database in the zip is " + entry.Length + " bytes, not the " + iDbSize + " the library lists";
-                if (entry.Length > MaxAddBytes) return "the database in the zip is 2 GB or larger";
+                if (entry.Length > MaxDatabaseBytes) return "the database in the zip is 2 GB or larger";
                 using (Stream sIn = entry.Open())
                 using (FileStream fOut = new FileStream(sTarget, FileMode.CreateNew, FileAccess.Write)) sIn.CopyTo(fOut);
                 if (new FileInfo(sTarget).Length != entry.Length) return "the database did not expand to its full size";
@@ -591,6 +544,60 @@ public sealed class Library {
         } catch (InvalidDataException) {
             return "the zip is damaged";
         }
+    }
+
+    // ---- the audit of a shared database (30 November 2026) ------------------------------------------------------------
+
+    // The modules SQLite carries itself; a virtual table using any other needs an extension other readers may lack.
+    public static readonly string[] asBuiltInModules = { "fts3", "fts4", "fts5", "fts5vocab", "rtree", "rtree_i32" };
+    public static readonly string[] asOwnTables = { "defs", "files", "maps" };
+
+    // auditSchema: what is wrong with a database, and what could be better, from what the app read with its own driver:
+    // the first line of PRAGMA quick_check; each sqlite_master row as { type, name, sql }; each table's column names;
+    // and the error, if any, from opening each view. Problems refuse it; advice is told and does not.
+    //   Problems: damage; a virtual table needing an extension; a view that does not open; no table of its own.
+    //   Advice:   no defs table, so no field descriptions or settings; a table with no url field or no id field, which
+    //             DbDo's pattern gives every table. Advice is capped at 8 lines, the rest counted, so speech stays short.
+    public static LibraryAudit auditSchema(string sQuickCheck, List<string[]> lsMaster, Dictionary<string, List<string>> dColumns, Dictionary<string, string> dViewErrors) {
+        LibraryAudit audit = new LibraryAudit();
+        string sCheck = (sQuickCheck ?? "").Trim();
+        if (!string.Equals(sCheck, "ok", StringComparison.OrdinalIgnoreCase)) audit.lsProblems.Add("it is damaged: " + (sCheck.Length > 0 ? sCheck : "its integrity check gave no answer"));
+        HashSet<string> setVirtual = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<string> lsTables = new List<string>();
+        foreach (string[] aRow in lsMaster ?? new List<string[]>()) {
+            if (aRow == null || aRow.Length < 3) continue;
+            string sType = aRow[0] ?? "", sName = aRow[1] ?? "", sSql = aRow[2] ?? "";
+            if (sName.StartsWith("sqlite_", StringComparison.OrdinalIgnoreCase)) continue;
+            Match oVirtual = Regex.Match(sSql, @"^\s*CREATE\s+VIRTUAL\s+TABLE\s+.*?\bUSING\s+([A-Za-z0-9_]+)", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+            if (oVirtual.Success) {
+                setVirtual.Add(sName);
+                if (Array.IndexOf(asBuiltInModules, oVirtual.Groups[1].Value.ToLowerInvariant()) < 0)
+                    audit.lsProblems.Add("table " + sName + " needs the SQLite extension " + oVirtual.Groups[1].Value + ", which other readers may lack");
+            } else if (sType == "table") lsTables.Add(sName);
+        }
+        // A full-text index's shadow tables (name_data, name_idx, name_content, name_docsize, name_config) are its own.
+        lsTables.RemoveAll(delegate(string sTable) {
+            foreach (string sVirtual in setVirtual) if (sTable.StartsWith(sVirtual + "_", StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        });
+        if (dViewErrors != null) foreach (KeyValuePair<string, string> kv in dViewErrors) if (!string.IsNullOrEmpty(kv.Value)) audit.lsProblems.Add("view " + kv.Key + " does not open: " + kv.Value);
+        List<string> lsUser = lsTables.FindAll(delegate(string sTable) { return Array.IndexOf(asOwnTables, sTable.ToLowerInvariant()) < 0; });
+        if (lsUser.Count == 0) audit.lsProblems.Add("it holds no table of its own");
+        List<string> lsAdvice = new List<string>();
+        if (!lsTables.Exists(delegate(string sTable) { return string.Equals(sTable, "defs", StringComparison.OrdinalIgnoreCase); }))
+            lsAdvice.Add("it has no defs table, so its fields have no descriptions or settings");
+        lsUser.Sort(StringComparer.OrdinalIgnoreCase);
+        foreach (string sTable in lsUser) {
+            List<string> lsCols;
+            if (dColumns == null || !dColumns.TryGetValue(sTable, out lsCols)) continue;
+            bool bUrl = lsCols.Exists(delegate(string c) { return string.Equals(c, "url", StringComparison.OrdinalIgnoreCase); });
+            bool bId = lsCols.Exists(delegate(string c) { return string.Equals(c, "id", StringComparison.OrdinalIgnoreCase) || c.EndsWith("_id", StringComparison.OrdinalIgnoreCase); });
+            if (!bId) lsAdvice.Add("table " + sTable + " has no id field");
+            if (!bUrl) lsAdvice.Add("table " + sTable + " has no url field");
+        }
+        if (lsAdvice.Count > 8) { int iMore = lsAdvice.Count - 8; lsAdvice = lsAdvice.GetRange(0, 8); lsAdvice.Add("and " + iMore + " more like these"); }
+        audit.lsAdvice.AddRange(lsAdvice);
+        return audit;
     }
 
     // ---- removing and recovering ----------------------------------------------------------------------------------------

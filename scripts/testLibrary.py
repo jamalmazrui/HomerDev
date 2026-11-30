@@ -7,7 +7,7 @@ published. The test compiles with the .NET Framework's own csc.exe at C# 5, the 
 with, beside exec\\CSharp\\Inix.cs and Library.cs. In a fixture folder that plays GitHub, it reads and refuses
 registries, decides each verb, installs and updates, rejects a wrong hash, a two-file zip and a wrong identity, defers
 for an open window, a journal file and another instance's lock, refuses low disk space, cancels, reads offline, mends a
-crash mid-swap, adds databases from a path, a file address, a zip and a web address, and removes only what the library
+crash mid-swap, audits shared databases by the rules Get Database also uses, and removes only what the library
 placed, keeping an editable copy and the shipped copy.
 
 Every line goes to logs\\HomerDev-testLibrary-<time>.log: the computer, the compiler and its messages, and each check

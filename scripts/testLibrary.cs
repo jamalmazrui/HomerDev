@@ -119,8 +119,6 @@ internal static class TestLibrary
         check("unsafe id con", !Library.isSafeId("con"), "false", "true");
         check("unsafe id Global", !Library.isSafeId("Global"), "false", "true");
         check("unsafe id 1abc", !Library.isSafeId("1abc"), "false", "true");
-        same("id from a file name", "My_Recipes", Library.idFromName("My Recipes.db"));
-        same("id from a hostile name", "", Library.idFromName("..\\..\\.db"));
         check("version order", Library.compareVersions("2026.12.1.1", "2026.11.30.2") > 0, "newer", "older");
         same("path from a file address", @"C:\x\a.db", Library.pathFromInput("file:///C:/x/a.db"));
 
@@ -251,30 +249,38 @@ internal static class TestLibrary
         check("the restored copy is a database again", Library.hasSqliteHeader(sLive), "SQLite header", "none");
         same("its version is the one before the swap", "2026.11.30.1", library.installedVersion("WCAG"));
 
-        // ---- adding from a path or an address (Jamal, 30 November 2026) ----
-        string sMine = Path.Combine(sFixture, "My Recipes.db");
-        File.WriteAllBytes(sMine, fakeDatabase("My_Recipes", "", 2000));
-        result = library.addFrom(sMine, "", false, transport, null, none);
-        check("a local .db added", result.bDone && result.sId == "My_Recipes", "added My_Recipes", result.sOutcome + " " + result.sId + " " + result.sProblem);
-        result = library.addFrom("file:///" + sMine.Replace('\\', '/'), "", false, transport, null, none);
-        check("the same name again is not replaced without asking", result.sOutcome == "exists", "exists", result.sOutcome + ": " + result.sProblem);
-        result = library.addFrom(sMine, "", true, transport, null, none);
-        check("replaced when asked", result.bDone, "added", result.sOutcome + ": " + result.sProblem);
-        string sZipped = Path.Combine(sFixture, "Shared.zip");
-        using (ZipArchive archive = ZipFile.Open(sZipped, ZipArchiveMode.Create)) archive.CreateEntryFromFile(sMine, "Anything.db");
-        result = library.addFrom(sZipped, "", false, transport, null, none);
-        check("a .zip holding one .db added", result.bDone && result.sId == "Shared", "added Shared", result.sOutcome + " " + result.sId + " " + result.sProblem);
-        result = library.addFrom(sPrefix + "WCAG-2026.11.30.1/WCAG.zip", "Copied", false, transport, null, none);
-        check("added from a web address (through the fixture)", result.bDone && result.sId == "Copied", "added Copied", result.sOutcome + " " + result.sId + " " + result.sProblem);
-        string sText = Path.Combine(sFixture, "notes.db");
-        File.WriteAllText(sText, "not a database at all");
-        result = library.addFrom(sText, "", false, transport, null, none);
-        check("a file that is not SQLite refused", result.sOutcome == "rejected" && result.sProblem.Contains("SQLite"), "rejected: SQLite", result.sOutcome + ": " + result.sProblem);
-        same("nothing placed for a refused file", "False", File.Exists(library.databasePath("notes")).ToString());
-        result = library.addFrom(sMine, "WCAG", true, transport, null, none);
-        check("a library database is never replaced by adding", result.sOutcome == "refused", "refused", result.sOutcome + ": " + result.sProblem);
-        result = library.addFrom(Path.Combine(sFixture, "missing.db"), "", false, transport, null, none);
-        check("a missing file refused", result.sOutcome == "refused", "refused", result.sOutcome + ": " + result.sProblem);
+        // ---- the audit Get Database and installs share (kit 1.337.0) ----
+        List<string[]> lsMaster = new List<string[]>();
+        lsMaster.Add(new string[] { "table", "defs", "CREATE TABLE defs (def_id INTEGER PRIMARY KEY, src, tbl, fld, val)" });
+        lsMaster.Add(new string[] { "table", "stations", "CREATE TABLE stations (station_id INTEGER PRIMARY KEY, name, url)" });
+        lsMaster.Add(new string[] { "table", "stations_fts", "CREATE VIRTUAL TABLE stations_fts USING fts5(name, content='stations')" });
+        lsMaster.Add(new string[] { "table", "stations_fts_data", "CREATE TABLE 'stations_fts_data'(id INTEGER PRIMARY KEY, block BLOB)" });
+        Dictionary<string, List<string>> dColumns = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        dColumns["defs"] = new List<string> { "def_id", "src", "tbl", "fld", "val" };
+        dColumns["stations"] = new List<string> { "station_id", "name", "url" };
+        dColumns["stations_fts_data"] = new List<string> { "id", "block" };
+        LibraryAudit audit = Library.auditSchema("ok", lsMaster, dColumns, new Dictionary<string, string>());
+        check("a database following the pattern passes the audit", audit.lsProblems.Count == 0 && audit.lsAdvice.Count == 0, "no problems, no advice",
+            string.Join("; ", audit.lsProblems.ToArray()) + " | " + string.Join("; ", audit.lsAdvice.ToArray()));
+        audit = Library.auditSchema("*** in database main *** Page 3 is never used", lsMaster, dColumns, null);
+        check("a damaged database is refused", audit.lsProblems.Count == 1 && audit.lsProblems[0].Contains("damaged"), "damaged", string.Join("; ", audit.lsProblems.ToArray()));
+        List<string[]> lsExtension = new List<string[]>(lsMaster);
+        lsExtension.Add(new string[] { "table", "vecs", "CREATE VIRTUAL TABLE vecs USING vec0(e float[4])" });
+        Dictionary<string, string> dViews = new Dictionary<string, string>();
+        dViews["view_sounds"] = "no such function: soundex2";
+        audit = Library.auditSchema("ok", lsExtension, dColumns, dViews);
+        check("an extension's virtual table and a view that does not open are refused", audit.lsProblems.Count == 2
+            && audit.lsProblems.Exists(delegate(string s) { return s.Contains("vec0"); }) && audit.lsProblems.Exists(delegate(string s) { return s.Contains("soundex2"); }),
+            "vec0 and soundex2", string.Join("; ", audit.lsProblems.ToArray()));
+        List<string[]> lsBare = new List<string[]>();
+        lsBare.Add(new string[] { "table", "people", "CREATE TABLE people (name)" });
+        Dictionary<string, List<string>> dBare = new Dictionary<string, List<string>>();
+        dBare["people"] = new List<string> { "name" };
+        audit = Library.auditSchema("ok", lsBare, dBare, null);
+        check("a plain SQLite file passes with advice", audit.lsProblems.Count == 0 && audit.lsAdvice.Count == 3, "0 problems, 3 advice",
+            audit.lsProblems.Count + " problems, " + audit.lsAdvice.Count + " advice: " + string.Join("; ", audit.lsAdvice.ToArray()));
+        audit = Library.auditSchema("ok", new List<string[]>(), new Dictionary<string, List<string>>(), null);
+        check("a database with no table of its own is refused", audit.lsProblems.Exists(delegate(string s) { return s.Contains("no table"); }), "no table", string.Join("; ", audit.lsProblems.ToArray()));
 
         // ---- removing ----
         string sEditable = Path.Combine(sFixture, "editable", "RecipeTrail.db");

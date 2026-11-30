@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.337.0 -- 30 November 2026, midday
+
+- **One way to add a shared database.** DbDo already had Get Database for adding a database from a path or a web address, with its companion files, so the library client's own way of doing that was retired. Two ways of doing one thing broke Homer DRY.
+- **The audit of a shared database.** Library.cs gains auditSchema, the rules a shared database is judged by. Damage, a virtual table that needs an SQLite extension, a view that does not open, or no table of its own are problems; no defs table, or a table without an id or url field, are advice. The app reads the database with its own driver and the rules judge what it read, so DbDo's Get Database and the library's installs share them. testLibrary checks the rules with five new cases.
+
 ## 1.336.0 -- 30 November 2026, late morning
 
 - **The registry's commit goes in a file.** The library step's dry run for 16 databases showed the registry commit's command line growing long, and Windows refuses a command line over 32,767 characters. The registry now travels to GitHub in a file instead, so the commit works however many databases the library lists.
