@@ -1,4 +1,4 @@
-﻿r"""publishLibrary.py version 4 -- measures, and later publishes, the public databases a Homer app offers in its library.
+﻿r"""publishLibrary.py version 5 -- measures, and publishes, the public databases a Homer app offers in its library.
 
 WHY (29 November 2026). Jamal wants DbDo users to install, update and reinstall his public databases from GitHub
 releases, the way a Homer installer offers its components, with a registry file on GitHub as the catalog. The plan is
@@ -14,7 +14,8 @@ data\library.inix, so the next run can say whether each fingerprint held still. 
 that changed no data would publish needless versions, so the second run is the test of the fingerprint itself.
 
 USE: publishLibrary [project folder]. With no folder, the current folder. An app's build runs it after its templates
-are checked and before Setup is built. --publish is a later cycle and refuses for now, saying so.
+are checked and before Setup is built. build_release runs it with --publish after the release step (cycle 4): the
+measure again, writing nothing into any database, then publish(), as the top of configs\Library.inix allows.
 
 CYCLE 2, THE PREPARED COPY (version 4, 30 November 2026). A database ready in every way but its version -- a safe
 name, license and source facts, the owner's four approval keys, no self-contained full-text index -- is prepared:
@@ -430,6 +431,212 @@ def nextVersion(sOld):
     return sDay + ".1"
 
 
+# ---- publishing (cycle 4, 30 November 2026) ------------------------------------------------------------------------
+
+def readGlobals(sPath):
+    """The keys an .inix file gives before its first section: {key: value}."""
+    dGlobals = {}
+    if not os.path.isfile(sPath): return dGlobals
+    for sLine in io.open(sPath, "rb").read().decode("utf-8-sig", "replace").splitlines():
+        sTrim = sLine.strip()
+        if sTrim.startswith("["): break
+        if not sTrim or sTrim.startswith((";", "#")) or "=" not in sTrim: continue
+        sKey, sValue = sTrim.split("=", 1)
+        dGlobals[sKey.strip().lower()] = sValue.strip()
+    return dGlobals
+
+
+def runGh(lsArgs, bWrite, sMode, iTimeout=1800):
+    """One gh command, logged with its exit code and output. In a dry run a command that would change anything on
+    GitHub is logged as what would run, and not run; one that only reads is run, so the dry run sees GitHub as it is."""
+    import subprocess
+    sLine = "gh " + " ".join(('"%s"' % s if (" " in s or not s) else s) for s in lsArgs)
+    if bWrite and sMode == "dry":
+        log("DRY would run: " + sLine)
+        return 0, "", ""
+    log("RUN " + sLine)
+    try:
+        oDone = subprocess.run(["gh"] + lsArgs, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=iTimeout)
+    except FileNotFoundError:
+        log("EXIT none: gh is not installed or not on the PATH")
+        return 127, "", "gh is not installed"
+    except subprocess.TimeoutExpired:
+        log("EXIT none: no answer in %d seconds" % iTimeout)
+        return 124, "", "no answer in %d seconds" % iTimeout
+    log("EXIT %d; output %s; errors %s" % (oDone.returncode, (oDone.stdout or "").strip()[:2000], (oDone.stderr or "").strip()[:2000]))
+    return oDone.returncode, oDone.stdout or "", oDone.stderr or ""
+
+
+def anonymousSha256(sUrl, iTries=6):
+    """The SHA-256 of what anyone, signed in or not, downloads from sUrl; "" when it cannot be had. Retried for about a
+    minute, since a just-published asset can take a moment to be served."""
+    import urllib.request
+    for iTry in range(1, iTries + 1):
+        try:
+            oRequest = urllib.request.Request(sUrl, headers={"User-Agent": "Homer-publishLibrary"})
+            oHash = hashlib.sha256()
+            with urllib.request.urlopen(oRequest, timeout=120) as oResponse:
+                for binChunk in iter(lambda: oResponse.read(1024 * 1024), b""): oHash.update(binChunk)
+            return oHash.hexdigest()
+        except Exception as oError:
+            log("ANONYMOUS try %d of %d for %s: %s" % (iTry, iTries, sUrl, oError))
+            time.sleep(10)
+    return ""
+
+
+def registryText(sApp, lEntries):
+    """The registry as published: its format, then each database's section, in lowercase name order."""
+    lsLines = ["; The %s library's registry: the public databases %s can install, update and reinstall." % (sApp, sApp),
+               "; Written by publishLibrary %s. Each url is a GitHub release asset checked after it was published." % datetime.date.today().isoformat(),
+               "format=%s" % sRegistryFormat, "app=%s" % sApp, ""]
+    for sName, lPairs in sorted(lEntries, key=lambda t: t[0].lower()):
+        lsLines.append("[%s]" % sName)
+        lsLines.extend("%s=%s" % (k, v) for k, v in lPairs if v != "")
+        lsLines.append("")
+    return "\r\n".join(lsLines)
+
+
+def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
+    """Publishes the prepared databases the settings allow, then the registry of every published one.
+
+    THE ORDER, as agreed in DbDoLibrary_Claude3.md: for each database, a draft release holding <Name>.zip; its digest
+    checked against the hash frozen when Setup was built; the release published; the asset downloaded by no one in
+    particular, signed out, and checked again; and only when every database is done, one commit of library.inix. A
+    database already published at its version is kept as it is. Nothing published is ever replaced: a correction is a
+    higher version.
+
+    SETTINGS, from the top of configs\\Library.inix: publishing=dry (the default; reads GitHub, logs every change it
+    would make, makes none), pilot (only the databases pilot= names), or all; repository= the owner/name of the
+    library repository. Answers 0 when everything it set out to do was done, else 1."""
+    import base64, json
+    sMode = dGlobals.get("publishing", "dry").lower()
+    if sMode not in ("dry", "pilot", "all"): sMode = "dry"
+    sRepo = dGlobals.get("repository", "JamalMazrui/%sLibrary" % sApp)
+    lsPilot = [s.strip().lower() for s in dGlobals.get("pilot", "").split(",") if s.strip()]
+    say("Library: publishing to %s, mode %s%s." % (sRepo, sMode, (", pilot " + ", ".join(lsPilot)) if sMode == "pilot" else ""))
+    if sMode == "dry": say("Library: a dry run reads GitHub and logs each change it would make; it makes none.")
+    iCode, sOut, sErr = runGh(["--version"], False, sMode, 60)
+    if iCode != 0: say("Library: gh, GitHub's command-line tool, did not answer: %s" % (sErr.strip() or "exit %d" % iCode)); return 1
+    iCode, sOut, sErr = runGh(["auth", "status"], False, sMode, 60)
+    if iCode != 0: say("Library: gh is not signed in to GitHub; nothing was published."); return 1
+    iCode, sOut, sErr = runGh(["repo", "view", sRepo, "--json", "name,visibility,defaultBranchRef"], False, sMode, 120)
+    bRepo = iCode == 0
+    if not bRepo:
+        say("Library: %s does not exist yet; %s." % (sRepo, "a dry run would create it, public" if sMode == "dry" else "creating it, public"))
+        iCode, sOut, sErr = runGh(["repo", "create", sRepo, "--public", "--add-readme", "--description",
+                                   "Public databases for %s, offered through its library: each a release of one zip, listed in library.inix." % sApp], True, sMode, 300)
+        if iCode != 0: say("Library: the repository could not be created: %s" % sErr.strip()); return 1
+    else:
+        try:
+            dRepo = json.loads(sOut)
+            if str(dRepo.get("visibility", "")).upper() != "PUBLIC":
+                say("Library: %s is not public, so no one could download from it; nothing was published." % sRepo); return 1
+        except ValueError: pass
+    # THE REGISTRY NOW ON GITHUB: kept entries come from it, so a database published before is never lost from the list.
+    dPublished, sRegistrySha = {}, ""
+    if bRepo:
+        iCode, sOut, sErr = runGh(["api", "repos/%s/contents/library.inix" % sRepo], False, sMode, 120)
+        if iCode == 0:
+            try:
+                dFile = json.loads(sOut)
+                sRegistrySha = dFile.get("sha", "")
+                sText = base64.b64decode(dFile.get("content", "")).decode("utf-8-sig", "replace")
+                sCurrent = None
+                for sLine in sText.splitlines():
+                    sTrim = sLine.strip()
+                    oSection = re.match(r"^\[([^\]]+)\]$", sTrim)
+                    if oSection: sCurrent = oSection.group(1); dPublished[sCurrent] = []; continue
+                    if sCurrent and "=" in sTrim and not sTrim.startswith(";"):
+                        sKey, sValue = sTrim.split("=", 1)
+                        dPublished[sCurrent].append((sKey.strip(), sValue.strip()))
+            except (ValueError, TypeError) as oError:
+                log("the registry on GitHub could not be read: %s" % oError)
+        log("registry on GitHub: %s" % (", ".join("%s %s" % (s, dict(l).get("version", "")) for s, l in sorted(dPublished.items())) or "none yet"))
+    lEntries = [(s, l) for s, l in dPublished.items()]
+    sWork = os.path.join(sRoot, "work", "library", "publish")
+    os.makedirs(sWork, exist_ok=True)
+    iPublished = iKept = iSkipped = iFailed = 0
+    for sName, lPairs in lPreview:
+        dEntry = dict(lPairs)
+        sVersion = dEntry.get("version", "")
+        if sMode == "pilot" and sName.lower() not in lsPilot: continue
+        if dReady.get(sName):
+            log("%s skipped: not ready: %s" % (sName, dReady[sName])); iSkipped += 1; continue
+        dRecord = dRecords.get(sName, {})
+        if dRecord.get("version") != sVersion:
+            log("%s skipped: version %s is not the prepared one (%s)" % (sName, sVersion, dRecord.get("version", "none"))); iSkipped += 1; continue
+        if dict(dPublished.get(sName, [])).get("version") == sVersion:
+            log("%s kept: version %s is already published" % (sName, sVersion)); iKept += 1; continue
+        sTag = "%s-%s" % (sName, sVersion)
+        sDb = os.path.join(sRoot, "templates", sName, sName + ".db")
+        sZip = os.path.join(sWork, sName + ".zip")
+        if os.path.isfile(sZip): os.remove(sZip)
+        iZipBytes, sZipSha = zipDatabase(sDb, sZip)
+        if sZipSha != dRecord.get("zipSha256") or fileSha256(sDb) != dRecord.get("dbSha256"):
+            say("Library: %s was not published: its file changed after Setup was built, so it is not the copy Setup ships." % sName)
+            iFailed += 1; continue
+        sNotes = os.path.join(sWork, sName + "-notes.md")
+        with io.open(sNotes, "w", encoding="utf-8", newline="\r\n") as fNotes:
+            fNotes.write("%s, version %s.\n\n%s\n\n" % (dEntry.get("title", sName), sVersion, dEntry.get("summary", "")))
+            for sKey, sLabel in (("license", "License"), ("source", "Source"), ("notice", "Notice")):
+                if dEntry.get(sKey): fNotes.write("%s: %s\n\n" % (sLabel, dEntry[sKey]))
+            fNotes.write("Install it from %s's library. This release holds one file, %s.zip, which holds %s.db.\n" % (sApp, sName, sName))
+        iCode, sOut, sErr = runGh(["release", "view", sTag, "--repo", sRepo, "--json", "isDraft,assets"], False, sMode, 120) if bRepo else (1, "", "")
+        dRelease = {}
+        if iCode == 0:
+            try: dRelease = json.loads(sOut)
+            except ValueError: dRelease = {}
+            if dRelease.get("isDraft"):
+                log("%s: a draft %s was left by an earlier run; it is deleted and made again" % (sName, sTag))
+                runGh(["release", "delete", sTag, "--repo", sRepo, "--yes", "--cleanup-tag"], True, sMode, 300)
+            else:
+                say("Library: %s %s was published before but is not in the registry; it is checked and listed." % (sName, sVersion))
+        if iCode != 0 or dRelease.get("isDraft"):
+            iCode, sOut, sErr = runGh(["release", "create", sTag, sZip, "--repo", sRepo, "--draft", "--title", "%s %s" % (dEntry.get("title", sName), sVersion),
+                                       "--notes-file", sNotes], True, sMode)
+            if iCode != 0: say("Library: %s's draft release failed: %s" % (sName, sErr.strip())); iFailed += 1; continue
+            # THE DRAFT'S ASSET, CHECKED BEFORE ANYONE CAN SEE IT: by GitHub's digest when gh gives it, else downloaded.
+            if sMode != "dry":
+                iCode, sOut, sErr = runGh(["release", "view", sTag, "--repo", sRepo, "--json", "assets"], False, sMode, 120)
+                sDigest = ""
+                try:
+                    for dAsset in json.loads(sOut).get("assets", []):
+                        if dAsset.get("name") == sName + ".zip": sDigest = str(dAsset.get("digest", "")).replace("sha256:", "")
+                except ValueError: pass
+                if not sDigest:
+                    sCheck = os.path.join(sWork, "check")
+                    if os.path.isdir(sCheck):
+                        for sOld in os.listdir(sCheck): os.remove(os.path.join(sCheck, sOld))
+                    runGh(["release", "download", sTag, "--repo", sRepo, "--pattern", sName + ".zip", "--dir", sCheck, "--clobber"], False, sMode)
+                    sGot = os.path.join(sCheck, sName + ".zip")
+                    sDigest = fileSha256(sGot) if os.path.isfile(sGot) else ""
+                if sDigest != sZipSha:
+                    say("Library: %s's draft asset does not match what was uploaded (%s); the draft is left for a look, unpublished." % (sName, sDigest or "no digest"))
+                    iFailed += 1; continue
+            iCode, sOut, sErr = runGh(["release", "edit", sTag, "--repo", sRepo, "--draft=false", "--latest=false"], True, sMode, 300)
+            if iCode != 0: say("Library: %s's release could not be published: %s" % (sName, sErr.strip())); iFailed += 1; continue
+        if sMode != "dry":
+            sGotSha = anonymousSha256(dEntry["url"])
+            if sGotSha != sZipSha:
+                say("Library: %s is published, but a download signed out %s; it is left out of the registry." % (sName, "failed" if not sGotSha else "did not match"))
+                iFailed += 1; continue
+        log("%s %s: %s" % (sName, sVersion, "would be published" if sMode == "dry" else "published and checked signed out"))
+        lEntries = [(s, l) for s, l in lEntries if s.lower() != sName.lower()] + [(sName, [t for t in lPairs if t[0] not in ("fingerprint", "fingerprintFormat")])]
+        iPublished += 1
+    sRegistry = registryText(sApp, lEntries)
+    sRegistryCopy = os.path.join(sWork, "library.inix")
+    with io.open(sRegistryCopy, "w", encoding="utf-8", newline="") as fCopy: fCopy.write(sRegistry)
+    if iPublished:
+        lsArgs = ["api", "-X", "PUT", "repos/%s/contents/library.inix" % sRepo, "-f", "message=library.inix: %s" % ", ".join(
+                  "%s %s" % (s, dict(l).get("version", "")) for s, l in sorted(lEntries)), "-f", "content=" + base64.b64encode(sRegistry.encode("utf-8")).decode("ascii")]
+        if sRegistrySha: lsArgs += ["-f", "sha=" + sRegistrySha]
+        iCode, sOut, sErr = runGh(lsArgs, True, sMode, 300)
+        if iCode != 0: say("Library: the registry could not be committed: %s" % sErr.strip()); iFailed += 1
+    say("Library: %s %s, %d kept, %d skipped, %d failed. Registry: %s" % (
+        countNoun(iPublished, "database"), "would be published" if sMode == "dry" else "published", iKept, iSkipped, iFailed, os.path.relpath(sRegistryCopy, sRoot)))
+    return 1 if iFailed else 0
+
+
 def main():
     # A SWITCH IS A WORD AFTER A DASH OR SLASH, in any case (/publish, --publish); anything else is the folder.
     lsSwitches = [s.lower().lstrip("-/") for s in sys.argv[1:] if re.match(r"^(-{1,2}|/)[A-Za-z]+$", s) and not os.path.isdir(s)]
@@ -442,12 +649,12 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="")
     nStart = time.time()
     try:
-        log("publishLibrary.py version 4; script %s" % os.path.abspath(__file__))
+        log("publishLibrary.py version 5; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s; SQLite %s" % (platform.python_version(), sys.executable, platform.platform(), sqlite3.sqlite_version))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
-        if "publish" in lsSwitches:
-            say("Library: publishing is cycle 2 and is not built yet; nothing was sent to GitHub.")
-            return 1
+        # --publish (cycle 4): the release step's last act. The measure runs first, exactly as in a build, so what is
+        # published is what the measure says is ready and prepared; then publish() does what Library.inix allows.
+        bPublish = "publish" in lsSwitches
         sConfig = os.path.join(sRoot, "configs", "Library.inix")
         lSections = readInix(sConfig)
         log("settings: project %s; app %s; configuration %s; %s" % (sRoot, sApp, sConfig, countNoun(len(lSections), "database")))
@@ -462,7 +669,8 @@ def main():
         iPrepared = 0
         dCache = dict(readInix(sCache))
         sWork = os.path.join(sRoot, "work", "library")
-        say("Library: measuring %s for the registry; nothing is sent to GitHub." % countNoun(len(lSections), "database"))
+        say("Library: measuring %s for the registry%s." % (countNoun(len(lSections), "database"), "" if bPublish else "; nothing is sent to GitHub"))
+        dReady = {}
         lPreview, lCacheOut = [], []
         iChanged = iHeld = iNew = iMissing = iLacking = 0
         for iNumber, (sName, dConfig) in enumerate(sorted(lSections, key=lambda t: t[0].lower()), 1):
@@ -478,7 +686,9 @@ def main():
             # database), so the fingerprint below measures the database as it will ship.
             dFacts = readFacts(sDb)
             sFactsNote = ""
-            if isApproved(dConfig):
+            # THE RELEASE STEP WRITES NOTHING INTO A DATABASE (cycle 4): Setup was built from these files, so --publish
+            # only reads them; a database that would need a write is not the copy Setup ships, and is not published.
+            if isApproved(dConfig) and not bPublish:
                 dMissing = dict((s, dConfig[s]) for s in lsConfigFacts if dConfig.get(s) and s not in dFacts)
                 if dMissing:
                     stampFacts(sDb, dMissing)
@@ -514,7 +724,13 @@ def main():
             sOutcome += sFactsNote
             lsLacking = readinessProblems(sName, dConfig, dFacts, [t[0] for t in lSections], sDb)
             # READY BUT FOR ITS VERSION: prepare it now, before Setup, and measure again what was stamped.
-            if lsLacking == ["lacks the facts version"] or (not lsLacking and sName in dRecords):
+            if bPublish:
+                dRecord = dRecords.get(sName, {})
+                if dRecord and fileSha256(sDb) == dRecord.get("dbSha256"):
+                    sVersion, iZipBytes, sSha, iDbBytes = dRecord["version"], int(dRecord["zipSize"]), dRecord["zipSha256"], os.path.getsize(sDb)
+                elif not lsLacking or lsLacking == ["lacks the facts version"]:
+                    lsLacking = [s for s in lsLacking if s != "lacks the facts version"] + ["it is not the copy prepared when Setup was built"]
+            elif lsLacking == ["lacks the facts version"] or (not lsLacking and sName in dRecords):
                 sVersion, dRecords[sName], sPrepared = prepare(sName, sDb, sFingerprint, dFacts, dRecords.get(sName, {}), sWork)
                 dFacts = readFacts(sDb)
                 iZipBytes, sSha = int(dRecords[sName]["zipSize"]), dRecords[sName]["zipSha256"]
@@ -523,6 +739,7 @@ def main():
                 if sPrepared.startswith("PREPARED"): iPrepared += 1
                 lsLacking = readinessProblems(sName, dConfig, dFacts, [t[0] for t in lSections], sDb)
             if lsLacking: iLacking += 1
+            dReady[sName] = "; ".join(lsLacking) if lsLacking else ""
             log("%s: %s bytes, %s rows, fingerprint %s; zip %s bytes, sha256 %s; facts %s; lacking %s; %s; %.1f seconds" % (
                 sName, "{:,}".format(iDbBytes), "{:,}".format(iRows), sFingerprint, "{:,}".format(iZipBytes), sSha,
                 ", ".join("%s=%s" % t for t in sorted(dFacts.items())) or "none", "; ".join(lsLacking) or "nothing", sOutcome, time.time() - nOne))
@@ -558,12 +775,13 @@ def main():
             len(lPreview), iHeld, iChanged, iNew, "; %d not built here" % iMissing if iMissing else "",
             "; %s not ready to publish" % countNoun(iLacking, "database") if iLacking else "",
             os.path.relpath(sPreview, sRoot)))
+        if bPublish: return publish(sRoot, sApp, lPreview, dReady, dRecords, readGlobals(sConfig))
         return 0
     except Exception:
         import traceback
         log("CRASH " + traceback.format_exc())
         say("Library: the measure stopped with an error; the build goes on. Log: " + sLogPath)
-        return 0
+        return 1 if "publish" in lsSwitches else 0
     finally:
         log("RUN ENDED after %d seconds" % int(time.time() - nStart))
         dState["fLog"].close()

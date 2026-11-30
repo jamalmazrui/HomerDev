@@ -187,6 +187,11 @@ call :step push "scripts\push.cmd" || goto :stopped
 rem A project with no release of its own releases by its role, through the projectCycle its build put in scripts.
 if not exist "!sRelease!" if defined sRole if exist "scripts\projectCycle.cmd" (set "sRelease=scripts\projectCycle.cmd" & set "sReleaseArgs=release")
 call :step release "!sRelease!" !sReleaseArgs! || goto :stopped
+rem THE LIBRARY STEP (kit 1.334.0, cycle 4 of the database library plan): a project that offers a library -- a
+rem configs\Library.inix and the kit's publishLibrary in scripts -- publishes it after its own release, so the
+rem databases go out as the copies the released Setup ships. What it may do is set at the top of Library.inix:
+rem publishing=dry (the default) reads GitHub and logs each change without making it; pilot and all publish.
+if exist "configs\Library.inix" if exist "scripts\publishLibrary.cmd" call :step library "scripts\publishLibrary.cmd" "--publish" || goto :stopped
 
 echo(
 set "sSummary=!sSummary:~0,-1!"

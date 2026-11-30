@@ -195,6 +195,26 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-morning">1.335.0 – 30 November 2026, morning</h2>
+<ul>
+<li><strong>The library can publish, starting with a dry run.</strong>
+build_release has a new last step, library, for any project that offers
+a library. It measures the databases again without writing into any of
+them, then publishes what configs.inix allows. With publishing=dry, the
+default, it reads GitHub as it is and logs each change it would make –
+creating the repository, each draft release, publishing it, and
+committing the registry – but makes none. With pilot, it publishes only
+the databases pilot= names; with all, every ready one.</li>
+<li><strong>How a database is published.</strong> Each goes out as a
+draft release holding one zip, built again from the file Setup shipped
+and checked against the hashes frozen before Setup was built. The
+draft’s asset is checked by GitHub’s digest, or by downloading it; then
+the release is made public, and downloaded once more without signing in,
+and checked again. Only then does the registry, library.inix, get one
+commit listing it. A database already published at its version is kept
+as it is, and one whose file changed since Setup was built is not
+published.</li>
+</ul>
 <h2 id="november-2026-evening">1.334.0 – 30 November 2026, evening</h2>
 <ul>
 <li><strong>A changed library database says what changed.</strong>
@@ -268,7 +288,8 @@ version stays, and only the fingerprint on record changes.</li>
 builder writes a fresh file with the same records, the version already
 issued for them is written back, rather than a new one issued.</li>
 </ul>
-<h2 id="november-2026-morning">1.331.0 – 30 November 2026, morning</h2>
+<h2 id="november-2026-morning-1">1.331.0 – 30 November 2026,
+morning</h2>
 <ul>
 <li><strong>publishLibrary prepares an approved database before
 Setup.</strong> The second cycle of the library plan. A database ready
@@ -280,7 +301,7 @@ the copy the library will publish are identical. A later build keeps the
 version while the records are unchanged, and freezes the hashes again
 when the build’s own repairs rewrite the file.</li>
 </ul>
-<h2 id="november-2026-morning-1">1.330.0 – 30 November 2026,
+<h2 id="november-2026-morning-2">1.330.0 – 30 November 2026,
 morning</h2>
 <ul>
 <li><strong>The library preview carries a database’s notice.</strong> A
@@ -773,7 +794,7 @@ the builder, checks, personal or shipped, and size. Each item came from
 a build that went wrong without it, such as a key that called a
 rebroadcast a repeat, and titles broken in two by wrapped HTML.</li>
 </ul>
-<h2 id="november-2026-morning-2">1.303.0 – 27 November 2026,
+<h2 id="november-2026-morning-3">1.303.0 – 27 November 2026,
 morning</h2>
 <ul>
 <li><strong>The suite catalog knows DbDo’s Preview Markdown in Web

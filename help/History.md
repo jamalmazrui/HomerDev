@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.335.0 -- 30 November 2026, morning
+
+- **The library can publish, starting with a dry run.** build_release has a new last step, library, for any project that offers a library. It measures the databases again without writing into any of them, then publishes what configs\Library.inix allows. With publishing=dry, the default, it reads GitHub as it is and logs each change it would make -- creating the repository, each draft release, publishing it, and committing the registry -- but makes none. With pilot, it publishes only the databases pilot= names; with all, every ready one.
+- **How a database is published.** Each goes out as a draft release holding one zip, built again from the file Setup shipped and checked against the hashes frozen before Setup was built. The draft's asset is checked by GitHub's digest, or by downloading it; then the release is made public, and downloaded once more without signing in, and checked again. Only then does the registry, library.inix, get one commit listing it. A database already published at its version is kept as it is, and one whose file changed since Setup was built is not published.
+
 ## 1.334.0 -- 30 November 2026, evening
 
 - **A changed library database says what changed.** publishLibrary keeps a small hash of the schema and of each table beside a database's fingerprint, so a database reported as changed now names the tables that changed, such as "CHANGED since the last measure in table criteria". The fingerprint itself is the same as before. The idea came from a report on SQLite tools, which suggested the sqldiff tool for finding out why a fingerprint changed.
