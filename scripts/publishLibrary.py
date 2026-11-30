@@ -1,4 +1,4 @@
-﻿r"""publishLibrary.py version 1 -- measures, and later publishes, the public databases a Homer app offers in its library.
+﻿r"""publishLibrary.py version 2 -- measures, and later publishes, the public databases a Homer app offers in its library.
 
 WHY (29 November 2026). Jamal wants DbDo users to install, update and reinstall his public databases from GitHub
 releases, the way a Homer installer offers its components, with a registry file on GitHub as the catalog. The plan is
@@ -32,6 +32,7 @@ lsFactNames = ["keywords", "license", "licenseUrl", "source", "sourceUrl", "vers
 lsRequiredFacts = ["license", "source", "version"]
 lsStampColumns = ["added", "edited"]
 lsVolatileFacts = ["fingerprint", "version"]
+sFingerprintFormat = "2"
 iMaxAssetBytes = 2 * 1024 * 1024 * 1024 - 1
 sNewLine = "\r\n"
 
@@ -84,7 +85,10 @@ def writeInix(sPath, lsHeader, lSections):
         for sKey, sValue in lPairs:
             if sValue != "" and sValue is not None: lsLines.append("%s=%s" % (sKey, sValue))
     os.makedirs(os.path.dirname(sPath), exist_ok=True)
-    io.open(sPath, "wb").write(b"\xef\xbb\xbf" + (sNewLine.join(lsLines) + sNewLine).encode("utf-8"))
+    # WRITTEN WHOLE OR NOT AT ALL: a run stopped mid-write leaves the last good file, not half of a new one.
+    sTemporary = sPath + ".writing"
+    io.open(sTemporary, "wb").write(b"\xef\xbb\xbf" + (sNewLine.join(lsLines) + sNewLine).encode("utf-8"))
+    os.replace(sTemporary, sPath)
     return True
 
 
@@ -107,31 +111,78 @@ def skippedTables(oDb):
     return setSkipped
 
 
+def frame(sTag, binValue):
+    """One value with its type and length, so no two different rows can run together into the same bytes."""
+    return sTag.encode("ascii") + str(len(binValue)).encode("ascii") + b":" + binValue
+
+
+def encodeValue(vValue):
+    """A value framed by its SQLite type: null, integer, real, text or blob."""
+    if vValue is None: return b"N0:"
+    if isinstance(vValue, bytes): return frame("B", vValue)
+    if isinstance(vValue, bool): vValue = int(vValue)
+    if isinstance(vValue, int): return frame("I", str(vValue).encode("ascii"))
+    if isinstance(vValue, float): return frame("R", repr(vValue).encode("ascii"))
+    return frame("T", str(vValue).encode("utf-8", "surrogateescape"))
+
+
+def isDatabaseFact(sTable, dRow):
+    """True for the database-level version and fingerprint facts, the only rows the fingerprint leaves out: defs rows
+    naming no table (or *) whose field is version or fingerprint. A table's own version row is content (version 2)."""
+    return sTable == "defs" and dRow.get("fld") in lsVolatileFacts and (dRow.get("tbl") or "") in ("", "*")
+
+
 def contentFingerprint(sDb):
-    """The content fingerprint and the number of rows read. Read-only: the database is opened with mode=ro."""
+    """The content fingerprint, format 2, and the number of rows read. Read-only: the database is opened with mode=ro.
+
+    FORMAT 2 (29 November 2026, from ChatGPT's review of format 1, which it showed missed three real changes: a new
+    index, a new full-text index, and a change to a table's own version row in defs). Two parts are hashed:
+
+        the schema: every table, index, view, trigger and full-text index declaration in sqlite_master, tokenizer and
+        options included, in type and name order with its whitespace collapsed; SQLite's own objects and the shadow
+        tables a full-text index keeps for itself are left out, since SQLite rebuilds them from what is hashed;
+
+        the rows: every ordinary table, each value framed by its type and length, in the order of the table's declared
+        primary key with every column as a tie-break, or, for a table with no primary key, in the sorted order of the
+        rows' own encodings, duplicates kept.
+
+    Left out: the added and edited columns, which a rebuild stamps with its own time, and the database-level version
+    and fingerprint facts. Everything else counts, defs, maps and files included."""
     oHash = hashlib.sha256()
+    oHash.update(b"homer-library-fingerprint-2\n")
     iRows = 0
     oDb = sqlite3.connect("file:%s?mode=ro" % sDb.replace("\\", "/"), uri=True)
+    # TEXT AS TEXT, BLOBS AS BYTES: text that is not valid UTF-8 is kept byte for byte rather than failing the read.
+    oDb.text_factory = lambda binText: binText.decode("utf-8", "surrogateescape")
     try:
         setSkipped = skippedTables(oDb)
-        lsTables = sorted(r[0] for r in oDb.execute("SELECT name FROM sqlite_master WHERE type = 'table'") if r[0] not in setSkipped)
+        setVirtual = set()
+        lSchema = []
+        for sType, sName, sSql in oDb.execute("SELECT type, name, coalesce(sql, '') FROM sqlite_master"):
+            if sName.startswith("sqlite_") or (sName in setSkipped and not re.match(r"(?is)\s*CREATE\s+VIRTUAL\s+TABLE", sSql)): continue
+            if re.match(r"(?is)\s*CREATE\s+VIRTUAL\s+TABLE", sSql): setVirtual.add(sName)
+            if not sSql: continue
+            lSchema.append((sType, sName, re.sub(r"\s+", " ", sSql).strip()))
+        for sType, sName, sSql in sorted(lSchema):
+            oHash.update(b"S" + encodeValue(sType) + encodeValue(sName) + encodeValue(sSql))
+        lsTables = sorted(t[1] for t in lSchema if t[0] == "table" and t[1] not in setVirtual and t[1] not in setSkipped)
         for sTable in lsTables:
-            lsColumns = [r[1] for r in oDb.execute('PRAGMA table_xinfo("%s")' % sTable.replace('"', '""')) if r[1] not in lsStampColumns]
-            oHash.update(("\x1eTABLE %s %s" % (sTable, ",".join(lsColumns))).encode("utf-8"))
-            sSelect = 'SELECT %s FROM "%s"' % (", ".join('"%s"' % s.replace('"', '""') for s in lsColumns), sTable.replace('"', '""'))
-            try:
-                oCursor = oDb.execute(sSelect + " ORDER BY rowid")
-            except sqlite3.OperationalError:
-                oCursor = oDb.execute(sSelect + " ORDER BY 1")
-            iFld = lsColumns.index("fld") if sTable == "defs" and "fld" in lsColumns else -1
-            for tRow in oCursor:
-                if iFld >= 0 and tRow[iFld] in lsVolatileFacts: continue
-                oHash.update(b"\x1d")
-                for vValue in tRow:
-                    if vValue is None: oHash.update(b"\x1fN")
-                    elif isinstance(vValue, bytes): oHash.update(b"\x1fB" + hashlib.sha256(vValue).digest())
-                    else: oHash.update(("\x1f%s%r" % (type(vValue).__name__[0], vValue)).encode("utf-8"))
+            sQuoted = '"%s"' % sTable.replace('"', '""')
+            lInfo = [(r[1], r[5]) for r in oDb.execute("PRAGMA table_xinfo(%s)" % sQuoted)]
+            lsColumns = [sName for sName, iPk in lInfo if sName not in lsStampColumns]
+            lsKeys = [sName for sName, iPk in sorted((t for t in lInfo if t[1]), key=lambda t: t[1])]
+            oHash.update(b"T" + encodeValue(sTable) + encodeValue(",".join(lsColumns)))
+            sSelect = "SELECT %s FROM %s" % (", ".join('"%s"' % c.replace('"', '""') for c in lsColumns), sQuoted)
+            bSorted = bool(lsKeys)
+            if bSorted: sSelect += " ORDER BY " + ", ".join('"%s"' % c.replace('"', '""') for c in lsKeys + [c for c in lsColumns if c not in lsKeys])
+            lEncoded = []
+            for tRow in oDb.execute(sSelect):
+                if sTable == "defs" and isDatabaseFact(sTable, dict(zip(lsColumns, tRow))): continue
+                binRow = b"R" + b"".join(encodeValue(v) for v in tRow)
+                if bSorted: oHash.update(binRow)
+                else: lEncoded.append(binRow)
                 iRows += 1
+            for binRow in sorted(lEncoded): oHash.update(binRow)
     finally:
         oDb.close()
     return oHash.hexdigest(), iRows
@@ -188,7 +239,7 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="")
     nStart = time.time()
     try:
-        log("publishLibrary.py version 1; script %s" % os.path.abspath(__file__))
+        log("publishLibrary.py version 2; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s; SQLite %s" % (platform.python_version(), sys.executable, platform.platform(), sqlite3.sqlite_version))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
         if "publish" in lsSwitches:
@@ -221,7 +272,14 @@ def main():
             sZip = os.path.join(sWork, sName + ".zip")
             # THE FINGERPRINT DECIDES, NOT THE ZIP: the work folder is emptied each session, so a zip being gone says
             # nothing; an unchanged fingerprint keeps the size and SHA-256 measured when it last changed.
-            if dOld.get("fingerprint") == sFingerprint and dOld.get("sha256"):
+            if dOld.get("fingerprint") and dOld.get("fingerprintFormat", "1") != sFingerprintFormat:
+                # A NEW FINGERPRINT FORMAT IS NOT A NEW VERSION: the old value cannot be compared, so this run takes the
+                # new one as its baseline and keeps the version, and the next run compares like with like.
+                iZipBytes, sSha = zipDatabase(sDb, sZip)
+                sVersion = dOld.get("version", "") or nextVersion("")
+                sOutcome = "measured again with fingerprint format %s; the next build compares like with like" % sFingerprintFormat
+                iNew += 1
+            elif dOld.get("fingerprint") == sFingerprint and dOld.get("sha256"):
                 iZipBytes, sSha = int(dOld.get("size", "0")), dOld["sha256"]
                 sVersion = dOld.get("version", "")
                 sOutcome = "unchanged since the last measure"
@@ -247,13 +305,13 @@ def main():
             sTag = "%s-%s" % (sName, sVersion)
             lPreview.append((sName, [("title", dConfig.get("title", sName)), ("kind", dConfig.get("kind", "")),
                                      ("offer", dConfig.get("offer", "extra")), ("ship", dConfig.get("ship", "")),
-                                     ("summary", dConfig.get("summary", "")), ("version", sVersion), ("fingerprint", sFingerprint),
-                                     ("url", "https://github.com/%s/%sLibrary/releases/download/%s/%s.zip" % (dConfig.get("owner", "JamalMazrui"), sApp, sTag, sName)),
+                                     ("summary", dConfig.get("summary", "")), ("version", sVersion), ("fingerprintFormat", sFingerprintFormat),
+                                     ("fingerprint", sFingerprint), ("url", "https://github.com/%s/%sLibrary/releases/download/%s/%s.zip" % (dConfig.get("owner", "JamalMazrui"), sApp, sTag, sName)),
                                      ("size", str(iZipBytes)), ("sha256", sSha), ("dbSize", str(iDbBytes)),
                                      ("license", dFacts.get("license", "")), ("licenseUrl", dFacts.get("licenseUrl", "")),
                                      ("source", dFacts.get("source", "")), ("sourceUrl", dFacts.get("sourceUrl", "")),
                                      ("needs", dConfig.get("needs", ""))]))
-            lCacheOut.append((sName, [("fingerprint", sFingerprint), ("version", sVersion), ("size", str(iZipBytes)), ("sha256", sSha),
+            lCacheOut.append((sName, [("fingerprintFormat", sFingerprintFormat), ("fingerprint", sFingerprint), ("version", sVersion), ("size", str(iZipBytes)), ("sha256", sSha),
                                       ("dbSize", str(iDbBytes)), ("measured", datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))]))
         sPreview = os.path.join(sRoot, "results", "%sLibrary-preview.inix" % sApp)
         writeInix(sPreview, ["The registry publishLibrary would publish, from its measure of %s (cycle 1: nothing was sent)." % datetime.date.today().isoformat(),

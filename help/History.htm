@@ -195,6 +195,22 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-just-after-midnight">1.328.0 – 30 November 2026,
+just after midnight</h2>
+<ul>
+<li><strong>The library fingerprint sees every real change.</strong>
+ChatGPT’s review showed that publishLibrary’s first fingerprint missed a
+new index, a new full-text index, and a change to a table’s own version
+row. Format 2 hashes the whole schema as well as the rows, frames each
+value by its type and length, orders rows by their primary key (or sorts
+them when a table has none), and leaves out only the added and edited
+stamps and the database-level version and fingerprint facts. A cache
+from format 1 is measured again as a new baseline without changing any
+version.</li>
+<li><strong>The library’s records are written whole.</strong> data.inix
+and the preview are written to a temporary file and then moved into
+place, so a stopped run never leaves half a file.</li>
+</ul>
 <h2 id="november-2026-nearly-midnight">1.327.0 – 29 November 2026,
 nearly midnight</h2>
 <ul>

@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.328.0 -- 30 November 2026, just after midnight
+
+- **The library fingerprint sees every real change.** ChatGPT's review showed that publishLibrary's first fingerprint missed a new index, a new full-text index, and a change to a table's own version row. Format 2 hashes the whole schema as well as the rows, frames each value by its type and length, orders rows by their primary key (or sorts them when a table has none), and leaves out only the added and edited stamps and the database-level version and fingerprint facts. A cache from format 1 is measured again as a new baseline without changing any version.
+- **The library's records are written whole.** data\library.inix and the preview are written to a temporary file and then moved into place, so a stopped run never leaves half a file.
+
 ## 1.327.0 -- 29 November 2026, nearly midnight
 
 - **publishLibrary measures an app's library.** A new kit script, the first cycle of the database library planned for DbDo. It reads the app's configs\Library.inix and measures each database named there: its size, the zip that would be published and that zip's SHA-256, a content fingerprint over every user table's rows, and whether its defs carry license, source and version facts. It writes the registry it would publish to results\<App>Library-preview.inix and keeps its measures in data\library.inix, so the next run can show whether each fingerprint held still. The fingerprint leaves out the added and edited stamps, full-text index tables and the version and fingerprint facts, so a rebuild that changes no record changes nothing. Nothing is sent to GitHub yet.
