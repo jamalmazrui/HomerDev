@@ -1,4 +1,4 @@
-﻿r"""publishLibrary.py version 3 -- measures, and later publishes, the public databases a Homer app offers in its library.
+﻿r"""publishLibrary.py version 4 -- measures, and later publishes, the public databases a Homer app offers in its library.
 
 WHY (29 November 2026). Jamal wants DbDo users to install, update and reinstall his public databases from GitHub
 releases, the way a Homer installer offers its components, with a registry file on GitHub as the catalog. The plan is
@@ -14,7 +14,14 @@ data\library.inix, so the next run can say whether each fingerprint held still. 
 that changed no data would publish needless versions, so the second run is the test of the fingerprint itself.
 
 USE: publishLibrary [project folder]. With no folder, the current folder. An app's build runs it after its templates
-are checked. --publish is cycle 2 and refuses for now, saying so.
+are checked and before Setup is built. --publish is a later cycle and refuses for now, saying so.
+
+CYCLE 2, THE PREPARED COPY (version 4, 30 November 2026). A database ready in every way but its version -- a safe
+name, license and source facts, the owner's four approval keys, no self-contained full-text index -- is prepared:
+given a version higher than any issued before, stamped into the database, and its database and zip hashes frozen in
+data\libraryRelease.inix, a record kept on this disk only. Setup then packs that same file, and the release step will
+publish those same bytes. A later build keeps the version while the records are unchanged, and freezes the hashes
+again if the file was rewritten with the same records.
 
 THE FINGERPRINT. Every table SQLite lists, except SQLite's own, full-text index tables and their shadow tables, is
 read in rowid order. The added and edited columns are left out, because a rebuild stamps them with the time it ran;
@@ -28,7 +35,7 @@ THE LOG is logs\<App>-publishLibrary-yyyyMMdd-HHmmss.log, UTF-8 with a byte orde
 
 import datetime, hashlib, io, os, platform, re, sqlite3, sys, time, zipfile
 
-lsFactNames = ["keywords", "license", "licenseUrl", "source", "sourceUrl", "version"]
+lsFactNames = ["keywords", "license", "licenseUrl", "notice", "source", "sourceUrl", "version"]
 lsRequiredFacts = ["license", "source", "version"]
 lsStampColumns = ["added", "edited"]
 lsVolatileFacts = ["fingerprint", "version"]
@@ -258,6 +265,54 @@ def readinessProblems(sName, dConfig, dFacts, lsAllNames, sDb):
     return lsProblems
 
 
+def versionKey(sVersion):
+    """A version as numbers, for comparing: 2026.11.30.1 becomes (2026, 11, 30, 1); a version that does not parse is lowest."""
+    try: return tuple(int(s) for s in (sVersion or "").split("."))
+    except ValueError: return ()
+
+
+def stampVersion(sDb, sVersion):
+    """Writes the database-level version fact into the database, replacing any earlier one, in one transaction, leaving
+    the file in DELETE journal mode with no side files, so the copy Setup packs and the copy published are the same."""
+    oDb = sqlite3.connect(sDb)
+    try:
+        oDb.execute("PRAGMA journal_mode = DELETE")
+        oDb.execute("BEGIN")
+        oDb.execute("DELETE FROM defs WHERE fld = 'version' AND coalesce(tbl, '') IN ('', '*')")
+        oDb.execute("INSERT INTO defs (src, tbl, fld, val) VALUES ('facts', NULL, 'version', ?)", (sVersion,))
+        oDb.commit()
+    finally:
+        oDb.close()
+    return True
+
+
+def prepare(sName, sDb, sFingerprint, dFacts, dRecord, sWork):
+    """THE PREPARED COPY (cycle 2, 30 November 2026, as DbDoLibrary_Claude3.md agreed). For a database that is ready but
+    for its version, before Setup is built: keep its version when its fingerprint matches the release record and the
+    database already carries that version; otherwise issue a version higher than any issued before, withdrawn ones
+    included, and stamp it in. Then freeze the database's and the zip's hashes in the record, so the release step
+    publishes exactly the bytes Setup ships. Returns (version, record entry, what happened)."""
+    sFact = dFacts.get("version", "")
+    if dRecord.get("fingerprint") == sFingerprint and dRecord.get("version") and dRecord.get("version") == sFact:
+        # THE SAME RECORDS, PERHAPS NOT THE SAME BYTES: a build's own repairs may rewrite the file without changing a
+        # record, so the frozen hashes follow the bytes Setup is about to ship, and the version stays.
+        sDbSha = fileSha256(sDb)
+        if sDbSha == dRecord.get("dbSha256"): return sFact, dRecord, "prepared before, version %s" % sFact
+        iZipBytes, sZipSha = zipDatabase(sDb, os.path.join(sWork, sName + ".zip"))
+        dEntry = dict(dRecord, dbSha256=sDbSha, dbSize=str(os.path.getsize(sDb)), zipSha256=sZipSha, zipSize=str(iZipBytes),
+                      prepared=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        return sFact, dEntry, "version %s kept; its file was rewritten with the same records, so its hashes were frozen again" % sFact
+    sHighest = max([dRecord.get("highest", ""), dRecord.get("version", ""), sFact], key=versionKey)
+    sVersion = nextVersion(sHighest)
+    while versionKey(sVersion) <= versionKey(sHighest): sVersion = nextVersion(sVersion)
+    stampVersion(sDb, sVersion)
+    iZipBytes, sZipSha = zipDatabase(sDb, os.path.join(sWork, sName + ".zip"))
+    dEntry = {"version": sVersion, "highest": sVersion, "fingerprint": sFingerprint, "dbSha256": fileSha256(sDb),
+              "dbSize": str(os.path.getsize(sDb)), "zipSha256": sZipSha, "zipSize": str(iZipBytes),
+              "prepared": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "state": "prepared"}
+    return sVersion, dEntry, "PREPARED as version %s, stamped into the database before Setup is built" % sVersion
+
+
 def nextVersion(sOld):
     """Today's version: yyyy.m.d.n, n counting the versions made today."""
     oToday = datetime.date.today()
@@ -279,7 +334,7 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="")
     nStart = time.time()
     try:
-        log("publishLibrary.py version 3; script %s" % os.path.abspath(__file__))
+        log("publishLibrary.py version 4; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s; SQLite %s" % (platform.python_version(), sys.executable, platform.platform(), sqlite3.sqlite_version))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
         if "publish" in lsSwitches:
@@ -292,6 +347,11 @@ def main():
             say("Library: %s names no database, so nothing was measured." % os.path.relpath(sConfig, sRoot))
             return 1 if not os.path.isfile(sConfig) else 0
         sCache = os.path.join(sRoot, "data", "library.inix")
+        # THE RELEASE RECORD (cycle 2): the prepared versions and their frozen hashes, kept apart from the measurement
+        # cache, on this disk only. The release step will publish from it.
+        sRecord = os.path.join(sRoot, "data", "libraryRelease.inix")
+        dRecords = dict(readInix(sRecord))
+        iPrepared = 0
         dCache = dict(readInix(sCache))
         sWork = os.path.join(sRoot, "work", "library")
         say("Library: measuring %s for the registry; nothing is sent to GitHub." % countNoun(len(lSections), "database"))
@@ -335,6 +395,15 @@ def main():
                     sOutcome = "measured for the first time; it would be published as version %s" % sVersion
                     iNew += 1
             lsLacking = readinessProblems(sName, dConfig, dFacts, [t[0] for t in lSections], sDb)
+            # READY BUT FOR ITS VERSION: prepare it now, before Setup, and measure again what was stamped.
+            if lsLacking == ["lacks the facts version"] or (not lsLacking and sName in dRecords):
+                sVersion, dRecords[sName], sPrepared = prepare(sName, sDb, sFingerprint, dFacts, dRecords.get(sName, {}), sWork)
+                dFacts = readFacts(sDb)
+                iZipBytes, sSha = int(dRecords[sName]["zipSize"]), dRecords[sName]["zipSha256"]
+                iDbBytes = os.path.getsize(sDb)
+                sOutcome += "; " + sPrepared
+                if sPrepared.startswith("PREPARED"): iPrepared += 1
+                lsLacking = readinessProblems(sName, dConfig, dFacts, [t[0] for t in lSections], sDb)
             if lsLacking: iLacking += 1
             log("%s: %s bytes, %s rows, fingerprint %s; zip %s bytes, sha256 %s; facts %s; lacking %s; %s; %.1f seconds" % (
                 sName, "{:,}".format(iDbBytes), "{:,}".format(iRows), sFingerprint, "{:,}".format(iZipBytes), sSha,
@@ -350,6 +419,7 @@ def main():
                                      ("size", str(iZipBytes)), ("sha256", sSha), ("dbSize", str(iDbBytes)),
                                      ("license", dFacts.get("license", "")), ("licenseUrl", dFacts.get("licenseUrl", "")),
                                      ("source", dFacts.get("source", "")), ("sourceUrl", dFacts.get("sourceUrl", "")),
+                                     ("notice", dFacts.get("notice", "")),
                                      ("needs", dConfig.get("needs", ""))]))
             lCacheOut.append((sName, [("fingerprintFormat", sFingerprintFormat), ("fingerprint", sFingerprint), ("version", sVersion), ("size", str(iZipBytes)), ("sha256", sSha),
                                       ("dbSize", str(iDbBytes)), ("measured", datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))]))
@@ -357,6 +427,10 @@ def main():
         writeInix(sPreview, ["The registry publishLibrary would publish, from its measure of %s (cycle 1: nothing was sent)." % datetime.date.today().isoformat(),
                              "The url names a release that does not exist yet."], lPreview)
         writeInix(sCache, ["What publishLibrary measured, so the next run can tell whether each fingerprint held still."], lCacheOut)
+        if dRecords:
+            writeInix(sRecord, ["The prepared library versions and their frozen hashes; the release step publishes these bytes."],
+                      [(sName, sorted(dRecords[sName].items())) for sName in sorted(dRecords, key=str.lower)])
+        if iPrepared: say("Library: %s prepared with a new version before Setup." % countNoun(iPrepared, "database"))
         say("Library: %d measured -- %d unchanged, %d changed, %d new%s%s. Preview: %s" % (
             len(lPreview), iHeld, iChanged, iNew, "; %d not built here" % iMissing if iMissing else "",
             "; %s not ready to publish" % countNoun(iLacking, "database") if iLacking else "",

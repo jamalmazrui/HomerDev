@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.331.0 -- 30 November 2026, morning
+
+- **publishLibrary prepares an approved database before Setup.** The second cycle of the library plan. A database ready in every way but its version gets a version higher than any issued before, stamped into its own records, and its database and zip hashes are frozen in the app's data\libraryRelease.inix. The app's installer, built later in the same build, packs that same file, so the copy a user installs and the copy the library will publish are identical. A later build keeps the version while the records are unchanged, and freezes the hashes again when the build's own repairs rewrite the file.
+
+## 1.330.0 -- 30 November 2026, morning
+
+- **The library preview carries a database's notice.** A database may hold a notice fact, the text its license asks every copy to keep, and publishLibrary now reads it with the other facts and writes it into the registry preview, so the library can show it beside the license.
+
 ## 1.329.0 -- 30 November 2026, early morning
 
 - **The library measure says what keeps a database from being published.** For each database, publishLibrary now reports an unsafe or case-colliding name, missing license, source or version facts, missing approval keys (approved, approvedBy, terms and scope, which the app's owner fills in after checking the rights), and a full-text index whose text lives only inside itself, which the fingerprint could not see change. Agreed by Claude and ChatGPT in their second round on the library plan; the folder name is each database's permanent identity.
