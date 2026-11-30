@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.333.0 -- 30 November 2026, afternoon
+
+- **The database library's client.** A new shared class, Library.cs, gives any Homer app the client side of its database library. It reads the registry and refuses one that is malformed. It decides each database's verb: Install, Update, Reinstall, or Adopt for a shipped copy whose version cannot be proven. It installs one database safely: it checks the room on the drive, takes a lock shared by every window, waits while the database is open or has journal files beside it, checks the download's size and hash, checks that the zip holds exactly the expected database, and swaps the new copy in with a backup. A crash in the middle of a swap is mended the next time the app starts. Remove takes away only what the library placed. Without a fresh registry, the last good one can still be browsed, but nothing downloads.
+- **Add a database from a path or a web address.** The same client adds a database that someone shares, from a local file, a file address, a zip holding one database, or a web address. It checks the file is a real SQLite database, runs the app's own audit, and places it in the app's library folder under a safe name made from the file's name. It never replaces a library or shipped database this way.
+- **The client is proved in every build.** testLibrary compiles the client at C# 5 and runs it against a local fixture that stands in for GitHub, covering each of these cases. Nothing is published yet.
+- **The registry says its format and each database's own hash.** publishLibrary's registry now begins with its format, which the client checks, and lists each prepared database's SHA-256 beside its zip's. No database may be named Global.
+- **Accessibility findings are located in the log.** The scan's report lists each finding as before, so accepted findings still match; the log now adds where each element is: its automation id, class, rectangle and parents. These locations are kept with the scan's record, so a window that has not changed still says where its findings are, and a record kept before this release is scanned again once to learn them.
+
 ## 1.332.0 -- 30 November 2026, late morning
 
 - **An approved library entry supplies its own facts.** An entry in an app's Library.inix may give a database's license, license url, notice, source and source url; once the entry is approved, publishLibrary writes any of them the database lacks into it before measuring, so a database whose builder writes no facts still ships carrying them. An entry marked sidelined, with a reason, is never prepared or published.

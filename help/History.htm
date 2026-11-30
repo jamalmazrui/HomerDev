@@ -195,6 +195,43 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-afternoon">1.333.0 – 30 November 2026,
+afternoon</h2>
+<ul>
+<li><strong>The database library’s client.</strong> A new shared class,
+Library.cs, gives any Homer app the client side of its database library.
+It reads the registry and refuses one that is malformed. It decides each
+database’s verb: Install, Update, Reinstall, or Adopt for a shipped copy
+whose version cannot be proven. It installs one database safely: it
+checks the room on the drive, takes a lock shared by every window, waits
+while the database is open or has journal files beside it, checks the
+download’s size and hash, checks that the zip holds exactly the expected
+database, and swaps the new copy in with a backup. A crash in the middle
+of a swap is mended the next time the app starts. Remove takes away only
+what the library placed. Without a fresh registry, the last good one can
+still be browsed, but nothing downloads.</li>
+<li><strong>Add a database from a path or a web address.</strong> The
+same client adds a database that someone shares, from a local file, a
+file address, a zip holding one database, or a web address. It checks
+the file is a real SQLite database, runs the app’s own audit, and places
+it in the app’s library folder under a safe name made from the file’s
+name. It never replaces a library or shipped database this way.</li>
+<li><strong>The client is proved in every build.</strong> testLibrary
+compiles the client at C# 5 and runs it against a local fixture that
+stands in for GitHub, covering each of these cases. Nothing is published
+yet.</li>
+<li><strong>The registry says its format and each database’s own
+hash.</strong> publishLibrary’s registry now begins with its format,
+which the client checks, and lists each prepared database’s SHA-256
+beside its zip’s. No database may be named Global.</li>
+<li><strong>Accessibility findings are located in the log.</strong> The
+scan’s report lists each finding as before, so accepted findings still
+match; the log now adds where each element is: its automation id, class,
+rectangle and parents. These locations are kept with the scan’s record,
+so a window that has not changed still says where its findings are, and
+a record kept before this release is scanned again once to learn
+them.</li>
+</ul>
 <h2 id="november-2026-late-morning">1.332.0 – 30 November 2026, late
 morning</h2>
 <ul>
@@ -370,7 +407,7 @@ first Title line in a walk won, and an overview’s feed section comes
 first, so the playlist called walk 0 by the feed’s name. The title now
 comes from the walk’s about section.</li>
 </ul>
-<h2 id="november-2026-afternoon">1.322.0 – 29 November 2026,
+<h2 id="november-2026-afternoon-1">1.322.0 – 29 November 2026,
 afternoon</h2>
 <ul>
 <li><strong>recordWalk hears a percent.</strong> The recognizer writes a
@@ -639,7 +676,7 @@ views and visitors of the last fourteen days (which GitHub shows only to
 the owner, and keeps no longer), where visitors came from, its stars,
 forks and open issues. –days adds each day’s counts.</li>
 </ul>
-<h2 id="november-2026-afternoon-1">1.309.0 – 28 November 2026,
+<h2 id="november-2026-afternoon-2">1.309.0 – 28 November 2026,
 afternoon</h2>
 <ul>
 <li><strong>bestMarkdown: the best Markdown of a document’s
@@ -820,7 +857,7 @@ one second, so the watch can never leave the window paused. DbDo calls
 it first, after a magazine archive froze it for 14 to 18 seconds with
 nothing in the log to say why.</li>
 </ul>
-<h2 id="november-2026-afternoon-2">1.296.1 – 26 November 2026,
+<h2 id="november-2026-afternoon-3">1.296.1 – 26 November 2026,
 afternoon</h2>
 <ul>
 <li><strong>homerFetch fetches a damaged copy afresh.</strong> A kept
@@ -883,7 +920,7 @@ installPdfTools now upgrades both (eager), skips pip’s cache, tries the
 user’s own folder when the first write is refused, logs
 <code>pip show</code> of both, and reports a failure as one.</li>
 </ul>
-<h2 id="november-2026-afternoon-3">1.294.0 – 26 November 2026,
+<h2 id="november-2026-afternoon-4">1.294.0 – 26 November 2026,
 afternoon</h2>
 <ul>
 <li><strong>The Homer pattern is named, and broadened.</strong> The
@@ -985,7 +1022,7 @@ SuiteCommands records them retired: F3 and Shift+F3 repeat the last
 search or go in each program. DbDo’s and EdSharp’s Search Next and
 Search Previous name what they now repeat.</li>
 </ul>
-<h2 id="november-2026-afternoon-4">1.291.5 – 25 November 2026,
+<h2 id="november-2026-afternoon-5">1.291.5 – 25 November 2026,
 afternoon</h2>
 <ul>
 <li><strong>The suite catalog follows the menu review.</strong> Arrange
@@ -1229,7 +1266,7 @@ id, added and edited.</li>
 <li><strong>A database made from a CSV leaves id columns out of its
 prime,</strong> when any other field is left.</li>
 </ul>
-<h2 id="november-2026-afternoon-5">1.285.0 – 24 November 2026,
+<h2 id="november-2026-afternoon-6">1.285.0 – 24 November 2026,
 afternoon</h2>
 <ul>
 <li><strong>A line chart runs over a date column when one is
@@ -1302,7 +1339,7 @@ history file through the inix module. It runs from the command line
 scriptsuses it to measure reliability before any voice command is
 built.</li>
 </ul>
-<h2 id="november-2026-afternoon-6">1.280.0 – 23 November 2026,
+<h2 id="november-2026-afternoon-7">1.280.0 – 23 November 2026,
 afternoon</h2>
 <ul>
 <li><strong>Harvests are deleted once their guides are built.</strong>
@@ -1329,7 +1366,7 @@ knowledge base refused Python’s and curl’s TLS on every address; Edge
 brings Chromium’s. A five-second wait and a ceiling of 150 pages suit a
 Help Scout base.</li>
 </ul>
-<h2 id="november-2026-afternoon-7">1.279.0 – 23 November 2026,
+<h2 id="november-2026-afternoon-8">1.279.0 – 23 November 2026,
 afternoon</h2>
 <ul>
 <li><strong>The help guides gain PiccyBot.</strong> buildGuide reads
@@ -1348,7 +1385,7 @@ holds the questions alone; the preamble says so. Nine articles, about
 skill’s refusal rules: its English application page does not exist, and
 its English front page is 244 words.</li>
 </ul>
-<h2 id="november-2026-afternoon-8">1.278.0 – 23 November 2026,
+<h2 id="november-2026-afternoon-9">1.278.0 – 23 November 2026,
 afternoon</h2>
 <ul>
 <li><strong>Lbc has choice buttons that say what they hold.</strong>

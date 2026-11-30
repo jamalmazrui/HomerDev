@@ -85,9 +85,10 @@ def readInix(sPath):
     return lSections
 
 
-def writeInix(sPath, lsHeader, lSections):
-    """Writes an .inix file: comment lines, then each section with its keys in the order given."""
-    lsLines = ["; " + s for s in lsHeader]
+def writeInix(sPath, lsHeader, lSections, lGlobal=None):
+    """Writes an .inix file: comment lines, then any keys that belong to no section (the registry's format), then each
+    section with its keys in the order given."""
+    lsLines = ["; " + s for s in lsHeader] + ["%s=%s" % t for t in (lGlobal or [])]
     for sName, lPairs in lSections:
         lsLines.append("")
         lsLines.append("[%s]" % sName)
@@ -235,7 +236,10 @@ def zipDatabase(sDb, sZip):
 
 lsApprovalKeys = ["approved", "approvedBy", "scope", "terms"]
 lsConfigFacts = ["license", "licenseUrl", "notice", "source", "sourceUrl"]
-lsReservedNames = ["aux", "con", "nul", "prn"] + ["com%d" % i for i in range(1, 10)] + ["lpt%d" % i for i in range(1, 10)]
+sRegistryFormat = "1"
+# "global" too (30 November 2026): the registry's format line sits before any section, which the kit's InixCodec reads
+# as a section named Global, so no database may take that name.
+lsReservedNames = ["aux", "con", "global", "nul", "prn"] + ["com%d" % i for i in range(1, 10)] + ["lpt%d" % i for i in range(1, 10)]
 
 
 def selfContainedProblems(sDb):
@@ -477,6 +481,9 @@ def main():
                                      ("summary", dConfig.get("summary", "")), ("version", sVersion), ("fingerprintFormat", sFingerprintFormat),
                                      ("fingerprint", sFingerprint), ("url", "https://github.com/%s/%sLibrary/releases/download/%s/%s.zip" % (dConfig.get("owner", "JamalMazrui"), sApp, sTag, sName)),
                                      ("size", str(iZipBytes)), ("sha256", sSha), ("dbSize", str(iDbBytes)),
+                                     # THE DATABASE'S OWN HASH (30 November 2026, for the client of cycle 3): after the
+                                     # zip is checked, DbDo checks the file it expands to; known for a prepared database.
+                                     ("dbSha256", dRecords.get(sName, {}).get("dbSha256", "")),
                                      ("license", dFacts.get("license", "")), ("licenseUrl", dFacts.get("licenseUrl", "")),
                                      ("source", dFacts.get("source", "")), ("sourceUrl", dFacts.get("sourceUrl", "")),
                                      ("notice", dFacts.get("notice", "")),
@@ -485,7 +492,9 @@ def main():
                                       ("dbSize", str(iDbBytes)), ("measured", datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))]))
         sPreview = os.path.join(sRoot, "results", "%sLibrary-preview.inix" % sApp)
         writeInix(sPreview, ["The registry publishLibrary would publish, from its measure of %s (cycle 1: nothing was sent)." % datetime.date.today().isoformat(),
-                             "The url names a release that does not exist yet."], lPreview)
+                             "The url names a release that does not exist yet."], lPreview,
+                 # THE REGISTRY'S FORMAT (30 November 2026): DbDo's client refuses a registry whose format it does not know.
+                 [("format", sRegistryFormat), ("app", sApp)])
         writeInix(sCache, ["What publishLibrary measured, so the next run can tell whether each fingerprint held still."], lCacheOut)
         if dRecords:
             writeInix(sRecord, ["The prepared library versions and their frozen hashes; the release step publishes these bytes."],

@@ -1,0 +1,672 @@
+﻿// Library.cs -- the client of a Homer app's database library, for Homer Tools (kit 1.333.0, 30 November 2026).
+//
+// Copyright 2006-2026 by Jamal Mazrui
+// MIT License. See License.md, which carries the terms in full.
+//
+// WHY THIS EXISTS
+//
+// DbDo's library offers public databases from GitHub releases, listed in a registry file, library.inix, the way an
+// installer offers its components (the plan agreed with ChatGPT, DbDoLibrary_Claude3.md). This is the client: it reads
+// the registry, decides each database's verb (Install, Update, Reinstall), installs one database safely, removes one,
+// and recovers after a crash. It also adds a database from any local path or web address (Jamal, 30 November 2026:
+// "either a path to a local .db file could be given or the url of a db file on the net. DbDo would then install it in
+// the appropriate directory, after auditing it"), through the same checks and the same safe replacement.
+//
+// It lives in the kit so any Homer app with databases to share can use it, and so the kit's testLibrary proves it in
+// every kit build against a local fixture (cycle 3 of the plan), before anything is published.
+//
+// WHAT IT HOLDS NO KNOWLEDGE OF. It opens no database and holds no driver: the app passes checkDatabase, which opens
+// the file the app's way (DbDo by ODBC) and says what is wrong with it. This class checks what needs no driver: the
+// SQLite header, sizes, hashes, the zip's contents and the identity rule. It shows no dialog: the app's dialog calls it
+// and speaks its results.
+//
+// THE MANAGED FOLDER. Each database lives at <root>\<id>\<id>.db, and <root>\installed.inix records, per id, what the
+// library put there: version, hash, origin (library or added), source and when. Only a database recorded there is ever
+// removed; editable copies, notes, settings and shipped templates are never touched.
+//
+// SAFE REPLACEMENT, in order: check free space; take the database's lock (a named mutex, shared by every instance of
+// the app); refuse while it is open in a window or journal files sit beside it; download into a uniquely named file in
+// the same folder; check size and SHA-256; check the zip holds exactly <id>.db at the size the registry gives; expand it
+// beside the live file; check its hash, header and the app's own check; record "swapping" in installed.inix; swap it in
+// with File.Replace, keeping the old copy as a backup; record "installed"; delete the backup. A crash in between is
+// mended by recover() at the next start: the live file's hash says which side of the swap it is on.
+//
+// C# 5, as the .NET Framework's own csc compiles it for DbDo, EdSharp and FileDir.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+
+namespace Homer {
+
+// One database offered by the registry.
+public sealed class LibraryEntry {
+    public bool bAvailable = true;
+    public long iDbSize, iSize;
+    public string sDbSha256 = "", sId = "", sKind = "", sLicense = "", sNeeds = "", sOffer = "", sSha256 = "", sShip = "",
+        sSource = "", sSummary = "", sTitle = "", sUrl = "", sVersion = "";
+}
+
+// The outcome of one action, for the app's Results message and its log.
+public sealed class LibraryResult {
+    public bool bDone;
+    public string sId = "", sOutcome = "", sProblem = "", sVersion = "";
+    public List<string> lsAdvice = new List<string>();
+    public List<string> lsLog = new List<string>();
+
+    public LibraryResult note(string sText) { lsLog.Add(sText); return this; }
+    public LibraryResult fail(string sOutcomeGiven, string sProblemGiven) {
+        bDone = false; sOutcome = sOutcomeGiven; sProblem = sProblemGiven; lsLog.Add(sOutcomeGiven + ": " + sProblemGiven); return this;
+    }
+    public LibraryResult succeed(string sOutcomeGiven) { bDone = true; sOutcome = sOutcomeGiven; lsLog.Add(sOutcomeGiven); return this; }
+}
+
+// What the app's own check found in a database: problems refuse it; advice is told but does not.
+public sealed class LibraryAudit {
+    public List<string> lsAdvice = new List<string>();
+    public List<string> lsProblems = new List<string>();
+}
+
+// How a file reaches the managed folder. The fixture copies from a folder; the web transport downloads.
+public interface ILibraryTransport {
+    // Fetches sUrl into sTarget, calling fProgress with bytes so far and bytes expected (0 when unknown). Answers ""
+    // on success, else what went wrong.
+    string fetch(string sUrl, string sTarget, Action<long, long> fProgress, CancellationToken token);
+}
+
+// A local file, a file:/// address, or an address under a mapped prefix (the fixture's stand-in for GitHub).
+public sealed class LibraryFileTransport : ILibraryTransport {
+    public Dictionary<string, string> dPrefixes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    public string localPath(string sUrl) {
+        foreach (KeyValuePair<string, string> kv in dPrefixes)
+            if (sUrl.StartsWith(kv.Key, StringComparison.OrdinalIgnoreCase)) return Path.Combine(kv.Value, sUrl.Substring(kv.Key.Length).Replace('/', Path.DirectorySeparatorChar));
+        return Library.pathFromInput(sUrl);
+    }
+
+    public string fetch(string sUrl, string sTarget, Action<long, long> fProgress, CancellationToken token) {
+        string sFrom = localPath(sUrl);
+        if (!File.Exists(sFrom)) return "no file at " + sFrom;
+        long iTotal = new FileInfo(sFrom).Length, iDone = 0;
+        byte[] aBuffer = new byte[1024 * 1024];
+        using (FileStream fIn = File.OpenRead(sFrom))
+        using (FileStream fOut = new FileStream(sTarget, FileMode.CreateNew, FileAccess.Write)) {
+            int iRead;
+            while ((iRead = fIn.Read(aBuffer, 0, aBuffer.Length)) > 0) {
+                if (token.IsCancellationRequested) return "cancelled";
+                fOut.Write(aBuffer, 0, iRead);
+                iDone += iRead;
+                if (fProgress != null) fProgress(iDone, iTotal);
+            }
+        }
+        return "";
+    }
+}
+
+// An https address, redirects followed (GitHub sends a release asset on to its storage host).
+public sealed class LibraryWebTransport : ILibraryTransport {
+    public string sUserAgent = "Homer-Library";
+    public int iTimeoutMs = 60000;
+
+    public string fetch(string sUrl, string sTarget, Action<long, long> fProgress, CancellationToken token) {
+        if (!sUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !sUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            return "not a web address: " + sUrl;
+        try {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(sUrl);
+            request.UserAgent = sUserAgent;
+            request.AllowAutoRedirect = true;
+            request.Timeout = iTimeoutMs;
+            request.ReadWriteTimeout = iTimeoutMs;
+            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            using (Stream sIn = response.GetResponseStream())
+            using (FileStream fOut = new FileStream(sTarget, FileMode.CreateNew, FileAccess.Write)) {
+                long iTotal = response.ContentLength > 0 ? response.ContentLength : 0, iDone = 0;
+                byte[] aBuffer = new byte[256 * 1024];
+                int iRead;
+                while ((iRead = sIn.Read(aBuffer, 0, aBuffer.Length)) > 0) {
+                    if (token.IsCancellationRequested) return "cancelled";
+                    fOut.Write(aBuffer, 0, iRead);
+                    iDone += iRead;
+                    if (fProgress != null) fProgress(iDone, iTotal);
+                }
+            }
+            return "";
+        } catch (WebException oError) {
+            HttpWebResponse response = oError.Response as HttpWebResponse;
+            return response != null ? "the web answered " + (int)response.StatusCode + " " + response.StatusDescription : oError.Message;
+        } catch (Exception oError) {
+            return oError.Message;
+        }
+    }
+}
+
+// The registry, read and checked.
+public sealed class LibraryRegistry {
+    public const string Format = "1";
+    public const long MaxRegistryBytes = 1024 * 1024;
+    public bool bFresh;
+    public string sApp = "", sReadAt = "";
+    public List<LibraryEntry> lEntries = new List<LibraryEntry>();
+
+    public LibraryEntry find(string sId) {
+        foreach (LibraryEntry entry in lEntries) if (string.Equals(entry.sId, sId, StringComparison.OrdinalIgnoreCase)) return entry;
+        return null;
+    }
+
+    // parse: the registry's text, checked as the plan asks -- a known format, no duplicate names, known kinds, every
+    // address inside the library repository's release downloads, every name a safe identity. Answers null and sets
+    // sProblem when anything is wrong, since a registry half believed is worse than none.
+    public static LibraryRegistry parse(string sText, string sAllowedPrefix, out string sProblem) {
+        sProblem = "";
+        if (sText == null || sText.Length == 0) { sProblem = "the registry is empty"; return null; }
+        if (Encoding.UTF8.GetByteCount(sText) > MaxRegistryBytes) { sProblem = "the registry is larger than 1 MB"; return null; }
+        List<InixCodec.Section> lsSections = InixCodec.parseLines(sText.Replace("\r\n", "\n").Split('\n'));
+        LibraryRegistry registry = new LibraryRegistry();
+        string sFormat = "";
+        HashSet<string> setSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (InixCodec.Section section in lsSections) {
+            if (string.Equals(section.Name, "Global", StringComparison.OrdinalIgnoreCase)) {
+                sFormat = section.get("format") ?? "";
+                registry.sApp = section.get("app") ?? "";
+                continue;
+            }
+            string sId = section.Name ?? "";
+            if (!Library.isSafeId(sId)) { sProblem = "the registry names an unsafe identity, " + sId; return null; }
+            if (!setSeen.Add(sId)) { sProblem = "the registry names " + sId + " twice"; return null; }
+            LibraryEntry entry = new LibraryEntry();
+            entry.sId = sId;
+            entry.sTitle = section.get("title") ?? sId;
+            entry.sKind = section.get("kind") ?? "";
+            entry.sOffer = section.get("offer") ?? "extra";
+            entry.sShip = section.get("ship") ?? "";
+            entry.sSummary = section.get("summary") ?? "";
+            entry.sVersion = section.get("version") ?? "";
+            entry.sUrl = section.get("url") ?? "";
+            entry.sSha256 = (section.get("sha256") ?? "").ToLowerInvariant();
+            entry.sDbSha256 = (section.get("dbSha256") ?? "").ToLowerInvariant();
+            entry.sLicense = section.get("license") ?? "";
+            entry.sSource = section.get("source") ?? "";
+            entry.sNeeds = section.get("needs") ?? "";
+            entry.bAvailable = !string.Equals(section.get("available") ?? "", "no", StringComparison.OrdinalIgnoreCase);
+            long.TryParse(section.get("size") ?? "", NumberStyles.Integer, CultureInfo.InvariantCulture, out entry.iSize);
+            long.TryParse(section.get("dbSize") ?? "", NumberStyles.Integer, CultureInfo.InvariantCulture, out entry.iDbSize);
+            if (entry.sKind != "knowledge base" && entry.sKind != "trail" && entry.sKind != "sample") { sProblem = sId + " has an unknown kind, " + entry.sKind; return null; }
+            if (Library.versionKey(entry.sVersion) == null) { sProblem = sId + " has no version the library can read"; return null; }
+            if (entry.bAvailable) {
+                if (!entry.sUrl.StartsWith(sAllowedPrefix, StringComparison.OrdinalIgnoreCase)) { sProblem = sId + "'s address is outside the library: " + entry.sUrl; return null; }
+                if (entry.iSize <= 0 || entry.iDbSize <= 0) { sProblem = sId + " has no size"; return null; }
+                if (!Regex.IsMatch(entry.sSha256, "^[0-9a-f]{64}$")) { sProblem = sId + " has no SHA-256"; return null; }
+            }
+            registry.lEntries.Add(entry);
+        }
+        if (sFormat != Format) { sProblem = sFormat.Length == 0 ? "the registry does not say its format" : "the registry's format, " + sFormat + ", is newer than this program knows"; return null; }
+        registry.lEntries.Sort(delegate(LibraryEntry a, LibraryEntry b) { return string.Compare(a.sTitle.ToLowerInvariant(), b.sTitle.ToLowerInvariant(), StringComparison.Ordinal); });
+        return registry;
+    }
+}
+
+public sealed class Library {
+    public const string Added = "added", FromLibrary = "library", Installed = "installed", Swapping = "swapping";
+    public static readonly byte[] aSqliteHeader = Encoding.ASCII.GetBytes("SQLite format 3\0");
+    public static readonly string[] asReserved = { "aux", "con", "global", "nul", "prn",
+        "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9" };
+    public const long MaxAddBytes = 2L * 1024 * 1024 * 1024;
+
+    // What the app supplies. Each has a safe default, so the fixture sets only what it tests.
+    public string sApp = "Homer", sAppVersion = "", sRoot = "";
+    public Func<string, string, LibraryAudit> fCheckDatabase = null;   // (path, expected id or "") -> what is wrong
+    public Func<string, bool> fIsOpen = null;                           // a path open in one of the app's windows
+    public Func<string, long> fFreeBytes = null;                        // free bytes on the drive of a path
+    public Func<string, string> fShippedVersion = null;                 // id -> the proven version of a shipped copy, or ""
+    public Func<string, string> fShippedPath = null;                    // id -> the shipped copy's path, or ""
+    public Action<string> fLog = null;
+
+    public Library(string sRootGiven, string sAppGiven) { sRoot = sRootGiven; sApp = sAppGiven; }
+
+    public string manifestPath { get { return Path.Combine(sRoot, "installed.inix"); } }
+    public string databasePath(string sId) { return Path.Combine(Path.Combine(sRoot, sId), sId + ".db"); }
+    public string registryCachePath { get { return Path.Combine(sRoot, "library.inix"); } }
+
+    private void log(string sText) { if (fLog != null) fLog("library: " + sText); }
+
+    // ---- identity, versions, hashes --------------------------------------------------------------------------------
+
+    // isSafeId: letters, digits, hyphen and underscore, starting with a letter, at most 64, never a Windows device
+    // name or Global -- the same rule as the kit's publishLibrary.
+    public static bool isSafeId(string sId) {
+        if (string.IsNullOrEmpty(sId) || !Regex.IsMatch(sId, "^[A-Za-z][A-Za-z0-9_-]{0,63}$")) return false;
+        foreach (string s in asReserved) if (string.Equals(s, sId, StringComparison.OrdinalIgnoreCase)) return false;
+        return true;
+    }
+
+    // idFromName: a safe identity from a file's name, for a database added by path or address: its letters, digits,
+    // hyphens and underscores, from the first letter on. Answers "" when nothing safe is left.
+    public static string idFromName(string sFileName) {
+        string sBase = Path.GetFileNameWithoutExtension(sFileName ?? "");
+        StringBuilder sb = new StringBuilder();
+        foreach (char c in sBase) {
+            if (c < 128 && (char.IsLetterOrDigit(c) || c == '-' || c == '_')) { if (sb.Length > 0 || char.IsLetter(c)) sb.Append(c); }
+            else if (c == ' ' || c == '.') { if (sb.Length > 0) sb.Append('_'); }
+        }
+        string sId = sb.ToString().TrimEnd('_', '-');
+        if (sId.Length > 64) sId = sId.Substring(0, 64);
+        return isSafeId(sId) ? sId : "";
+    }
+
+    // versionKey: yyyy.m.d.n as numbers, so 2026.12.1.1 sorts after 2026.11.30.2. Null when unreadable.
+    public static long[] versionKey(string sVersion) {
+        if (string.IsNullOrEmpty(sVersion)) return null;
+        string[] aParts = sVersion.Trim().Split('.');
+        long[] aKey = new long[aParts.Length];
+        for (int i = 0; i < aParts.Length; i++) if (!long.TryParse(aParts[i], NumberStyles.None, CultureInfo.InvariantCulture, out aKey[i])) return null;
+        return aKey;
+    }
+
+    // compareVersions: below zero when a is older, zero when the same, above zero when newer; "" is oldest.
+    public static int compareVersions(string sA, string sB) {
+        long[] aA = versionKey(sA), aB = versionKey(sB);
+        if (aA == null || aB == null) return (aA == null ? 0 : 1) - (aB == null ? 0 : 1);
+        for (int i = 0; i < Math.Max(aA.Length, aB.Length); i++) {
+            long iA = i < aA.Length ? aA[i] : 0, iB = i < aB.Length ? aB[i] : 0;
+            if (iA != iB) return iA < iB ? -1 : 1;
+        }
+        return 0;
+    }
+
+    public static string fileSha256(string sPath) {
+        using (SHA256 sha = SHA256.Create())
+        using (FileStream f = File.OpenRead(sPath)) {
+            StringBuilder sb = new StringBuilder();
+            foreach (byte b in sha.ComputeHash(f)) sb.Append(b.ToString("x2"));
+            return sb.ToString();
+        }
+    }
+
+    // hasSqliteHeader: the 16 bytes every SQLite 3 database begins with.
+    public static bool hasSqliteHeader(string sPath) {
+        try {
+            byte[] aRead = new byte[16];
+            using (FileStream f = File.OpenRead(sPath)) { if (f.Read(aRead, 0, 16) != 16) return false; }
+            for (int i = 0; i < 16; i++) if (aRead[i] != aSqliteHeader[i]) return false;
+            return true;
+        } catch (IOException) { return false; }
+    }
+
+    // pathFromInput: what a person typed as a path, the Homer way (22 November 2026): / or \, and a browser's
+    // file:/// address made a Windows path.
+    public static string pathFromInput(string sInput) {
+        string s = (sInput ?? "").Trim().Trim('"');
+        if (s.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) {
+            try { s = new Uri(s).LocalPath; } catch (UriFormatException) { s = s.Substring(5).TrimStart('/'); }
+        }
+        return s.Replace('/', Path.DirectorySeparatorChar);
+    }
+
+    public static bool isWebAddress(string sInput) {
+        string s = (sInput ?? "").Trim();
+        return s.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || s.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ---- the record of what the library installed -------------------------------------------------------------------
+
+    public List<InixCodec.Section> readManifest() {
+        try { return File.Exists(manifestPath) ? InixCodec.read(manifestPath) : new List<InixCodec.Section>(); }
+        catch (Exception oError) { log("installed.inix not read: " + oError.Message); return new List<InixCodec.Section>(); }
+    }
+
+    public InixCodec.Section manifestEntry(string sId) {
+        foreach (InixCodec.Section section in readManifest()) if (string.Equals(section.Name, sId, StringComparison.OrdinalIgnoreCase)) return section;
+        return null;
+    }
+
+    private bool writeManifestEntry(string sId, Dictionary<string, string> dValues) {
+        List<InixCodec.Section> lsSections = readManifest();
+        lsSections.RemoveAll(delegate(InixCodec.Section s) { return string.Equals(s.Name, sId, StringComparison.OrdinalIgnoreCase); });
+        if (dValues != null) {
+            InixCodec.Section section = new InixCodec.Section(sId);
+            List<string> lsKeys = new List<string>(dValues.Keys);
+            lsKeys.Sort(StringComparer.OrdinalIgnoreCase);
+            foreach (string sKey in lsKeys) if (!string.IsNullOrEmpty(dValues[sKey])) section.Pairs.Add(new InixCodec.Pair(sKey, dValues[sKey]));
+            lsSections.Add(section);
+        }
+        lsSections.Sort(delegate(InixCodec.Section a, InixCodec.Section b) { return string.Compare(a.Name.ToLowerInvariant(), b.Name.ToLowerInvariant(), StringComparison.Ordinal); });
+        Directory.CreateDirectory(sRoot);
+        InixCodec.writeAsConfig(manifestPath, lsSections);
+        return true;
+    }
+
+    private static Dictionary<string, string> valuesOf(InixCodec.Section section) {
+        Dictionary<string, string> d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (section != null) foreach (InixCodec.Pair pair in section.Pairs) d[pair.Key] = pair.Value;
+        return d;
+    }
+
+    public string installedVersion(string sId) {
+        InixCodec.Section section = manifestEntry(sId);
+        return section == null || !File.Exists(databasePath(sId)) ? "" : (section.get("version") ?? "");
+    }
+
+    // ---- the registry ------------------------------------------------------------------------------------------------
+
+    // readRegistry: a fresh copy through the transport, kept as the last good copy; when that fails, the last good
+    // copy, marked not fresh -- browsable, but no download is offered from it.
+    public LibraryRegistry readRegistry(ILibraryTransport transport, string sRegistryUrl, string sAllowedPrefix, out string sProblem) {
+        sProblem = "";
+        Directory.CreateDirectory(sRoot);
+        string sFetched = Path.Combine(sRoot, "library.inix." + Guid.NewGuid().ToString("N") + ".reading");
+        try {
+            string sFetchProblem = transport.fetch(sRegistryUrl, sFetched, null, CancellationToken.None);
+            if (sFetchProblem.Length == 0) {
+                string sProblemParsed;
+                LibraryRegistry fresh = LibraryRegistry.parse(File.ReadAllText(sFetched, Encoding.UTF8), sAllowedPrefix, out sProblemParsed);
+                if (fresh != null) {
+                    File.Copy(sFetched, registryCachePath, true);
+                    fresh.bFresh = true;
+                    fresh.sReadAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                    log("registry read fresh: " + fresh.lEntries.Count + " entries");
+                    return fresh;
+                }
+                sProblem = sProblemParsed;
+            } else sProblem = sFetchProblem;
+        } catch (Exception oError) {
+            sProblem = oError.Message;
+        } finally {
+            try { if (File.Exists(sFetched)) File.Delete(sFetched); } catch (IOException) { }
+        }
+        log("registry not read fresh: " + sProblem);
+        if (File.Exists(registryCachePath)) {
+            string sCachedProblem;
+            LibraryRegistry cached = LibraryRegistry.parse(File.ReadAllText(registryCachePath, Encoding.UTF8), sAllowedPrefix, out sCachedProblem);
+            if (cached != null) {
+                cached.bFresh = false;
+                cached.sReadAt = File.GetLastWriteTime(registryCachePath).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                return cached;
+            }
+        }
+        return null;
+    }
+
+    // ---- the resolver: one answer for the dialog's verb and for which copy opens ---------------------------------------
+
+    // verbFor: Install, Update, Reinstall or Adopt, or a state that offers no action -- Newer (what is here is newer),
+    // Withdrawn, or Needs (a newer version of the app). A shipped copy counts only when the app proves its version.
+    public string verbFor(LibraryEntry entry) {
+        if (!entry.bAvailable) return "Withdrawn";
+        if (entry.sNeeds.Length > 0 && sAppVersion.Length > 0 && compareVersions(sAppVersion, entry.sNeeds) < 0) return "Needs";
+        string sHere = installedVersion(entry.sId);
+        string sShipped = fShippedVersion != null ? (fShippedVersion(entry.sId) ?? "") : "";
+        if (compareVersions(sShipped, sHere) > 0) sHere = sShipped;
+        // A shipped copy whose version cannot be proven stays usable, and is offered for adoption by choice: Adopt,
+        // which the dialog leaves unmarked (the plan's "no version at all" case).
+        if (sHere.Length == 0) return fShippedPath != null && (fShippedPath(entry.sId) ?? "").Length > 0 ? "Adopt" : "Install";
+        int iCompare = compareVersions(sHere, entry.sVersion);
+        return iCompare < 0 ? "Update" : iCompare == 0 ? "Reinstall" : "Newer";
+    }
+
+    // resolvePath: the copy the app opens for a database: the higher version of the library copy and a proven shipped
+    // copy, the library copy winning a tie, so Reinstall means something. "" when neither is here.
+    public string resolvePath(string sId) {
+        string sLibrary = File.Exists(databasePath(sId)) ? databasePath(sId) : "";
+        string sShipped = fShippedPath != null ? (fShippedPath(sId) ?? "") : "";
+        if (sShipped.Length > 0 && !File.Exists(sShipped)) sShipped = "";
+        if (sLibrary.Length == 0) return sShipped;
+        if (sShipped.Length == 0) return sLibrary;
+        string sShippedVersion = fShippedVersion != null ? (fShippedVersion(sId) ?? "") : "";
+        return compareVersions(sShippedVersion, installedVersion(sId)) > 0 ? sShipped : sLibrary;
+    }
+
+    // ---- installing ----------------------------------------------------------------------------------------------------
+
+    private Mutex lockFor(string sId) {
+        return new Mutex(false, "Local\\Homer.Library." + sApp + "." + sId.ToLowerInvariant());
+    }
+
+    private static string journalBeside(string sDb) {
+        foreach (string sSuffix in new string[] { "-journal", "-shm", "-wal" }) if (File.Exists(sDb + sSuffix)) return Path.GetFileName(sDb + sSuffix);
+        return "";
+    }
+
+    private long freeBytes(string sPath) {
+        if (fFreeBytes != null) return fFreeBytes(sPath);
+        try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(sPath))).AvailableFreeSpace; } catch (Exception) { return long.MaxValue; }
+    }
+
+    // install: one database from the registry, by its verb. A registry not read fresh offers nothing.
+    public LibraryResult install(LibraryRegistry registry, LibraryEntry entry, ILibraryTransport transport, Action<long, long> fProgress, CancellationToken token) {
+        LibraryResult result = new LibraryResult();
+        result.sId = entry.sId; result.sVersion = entry.sVersion;
+        if (registry == null || !registry.bFresh) return result.fail("skipped", "the library's list could not be read just now, so nothing is downloaded");
+        string sVerb = verbFor(entry);
+        if (sVerb == "Withdrawn" || sVerb == "Needs" || sVerb == "Newer") return result.fail("skipped", sVerb == "Withdrawn" ? "this version was withdrawn" : sVerb == "Needs" ? "it needs a newer version of " + sApp : "the copy here is newer");
+        return placeDatabase(entry.sId, entry.sUrl, true, entry.iSize, entry.sSha256, entry.iDbSize, entry.sDbSha256, entry.sVersion, FromLibrary, entry.sUrl, transport, fProgress, token, result);
+    }
+
+    // addFrom: a database from a path or a web address, as a .db or a .zip holding one .db, audited and placed in the
+    // managed folder under an identity from its name (or the one given). bReplace lets it replace an added database
+    // of the same name; a database the library installed, or a shipped one, is never replaced this way.
+    public LibraryResult addFrom(string sInput, string sIdGiven, bool bReplace, ILibraryTransport transport, Action<long, long> fProgress, CancellationToken token) {
+        LibraryResult result = new LibraryResult();
+        bool bWeb = isWebAddress(sInput);
+        string sLocal = bWeb ? "" : pathFromInput(sInput);
+        string sName = bWeb ? Uri.UnescapeDataString(new Uri(sInput.Trim()).AbsolutePath.TrimEnd('/')) : sLocal;
+        string sId = string.IsNullOrEmpty(sIdGiven) ? idFromName(Path.GetFileName(sName)) : sIdGiven;
+        result.sId = sId;
+        if (!isSafeId(sId)) return result.fail("refused", "no safe name could be made from " + Path.GetFileName(sName) + "; a name needs letters, digits, hyphens or underscores, starting with a letter");
+        if (!bWeb && !File.Exists(sLocal)) return result.fail("refused", "there is no file at " + sLocal);
+        string sExtension = Path.GetExtension(sName).ToLowerInvariant();
+        bool bZip = sExtension == ".zip";
+        if (!bWeb) {
+            long iLength = new FileInfo(sLocal).Length;
+            if (iLength > MaxAddBytes) return result.fail("refused", "the file is 2 GB or larger");
+            bZip = bZip || (!hasSqliteHeader(sLocal) && isZip(sLocal));
+        }
+        InixCodec.Section existing = manifestEntry(sId);
+        Dictionary<string, string> dExisting = valuesOf(existing);
+        if (existing != null && File.Exists(databasePath(sId))) {
+            string sOrigin = dExisting.ContainsKey("origin") ? dExisting["origin"] : "";
+            if (sOrigin != Added) return result.fail("refused", sId + " is a library database; use the library to update it");
+            if (!bReplace) return result.fail("exists", sId + " was added before, from " + (dExisting.ContainsKey("source") ? dExisting["source"] : "another source"));
+        }
+        if (fShippedPath != null && (fShippedPath(sId) ?? "").Length > 0) return result.fail("refused", sId + " is the name of a database " + sApp + " ships; rename the file first");
+        string sVersion = DateTime.Now.ToString("yyyy.M.d", CultureInfo.InvariantCulture) + ".1";
+        return placeDatabase(sId, bWeb ? sInput.Trim() : sLocal, bZip, 0, "", 0, "", sVersion, Added, bWeb ? sInput.Trim() : Path.GetFullPath(sLocal), transport, fProgress, token, result);
+    }
+
+    private static bool isZip(string sPath) {
+        try {
+            byte[] a = new byte[4];
+            using (FileStream f = File.OpenRead(sPath)) { if (f.Read(a, 0, 4) != 4) return false; }
+            return a[0] == 0x50 && a[1] == 0x4B && a[2] == 3 && a[3] == 4;
+        } catch (IOException) { return false; }
+    }
+
+    // placeDatabase: the safe replacement every install and addition shares. Sizes and hashes of 0 or "" are not
+    // checked (an added file has no registry to say them); everything else is.
+    private LibraryResult placeDatabase(string sId, string sFrom, bool bZip, long iSize, string sSha256, long iDbSize, string sDbSha256,
+                                        string sVersion, string sOrigin, string sSource, ILibraryTransport transport,
+                                        Action<long, long> fProgress, CancellationToken token, LibraryResult result) {
+        string sLive = databasePath(sId);
+        string sFolder = Path.GetDirectoryName(sLive);
+        string sDownload = "", sStaged = "", sBackup = "";
+        Mutex mutex = null;
+        bool bHeld = false;
+        try {
+            Directory.CreateDirectory(sFolder);
+            // 1. Room for the download, the new copy and a backup of the old one.
+            long iNeed = Math.Max(iSize, 1) + Math.Max(iDbSize, iSize) * 2;
+            if (File.Exists(sLive)) iNeed = Math.Max(iNeed, new FileInfo(sLive).Length * 2);
+            long iFree = freeBytes(sFolder);
+            if (iFree < iNeed) return result.fail("failed", string.Format(CultureInfo.InvariantCulture, "not enough room on the drive: {0:0.0} MB needed, {1:0.0} MB free", iNeed / 1e6, iFree / 1e6));
+            // 2. The lock, shared by every instance of the app, checked again once held.
+            mutex = lockFor(sId);
+            try { bHeld = mutex.WaitOne(0); } catch (AbandonedMutexException) { bHeld = true; }
+            if (!bHeld) return result.fail("deferred", "another " + sApp + " window is working on " + sId + "; try again when it is done");
+            if (fIsOpen != null && fIsOpen(sLive)) return result.fail("deferred", sId + " is open in a window; close it and try again");
+            string sJournal = journalBeside(sLive);
+            if (sJournal.Length > 0) return result.fail("deferred", sId + " has " + sJournal + " beside it, a sign it is in use or was not closed cleanly");
+            // 3. The transfer, into a uniquely named file in the same folder.
+            string sUnique = Guid.NewGuid().ToString("N");
+            sDownload = Path.Combine(sFolder, sId + "." + sUnique + (bZip ? ".zip" : ".db") + ".download");
+            string sFetchProblem = transport.fetch(sFrom, sDownload, fProgress, token);
+            if (sFetchProblem == "cancelled" || token.IsCancellationRequested) return result.fail("cancelled", "stopped before anything was replaced");
+            if (sFetchProblem.Length > 0) return result.fail("failed", "the download failed: " + sFetchProblem);
+            long iGot = new FileInfo(sDownload).Length;
+            result.note("downloaded " + iGot + " bytes");
+            if (iSize > 0 && iGot != iSize) return result.fail("rejected", "the download is " + iGot + " bytes, not the " + iSize + " the library lists");
+            if (sSha256.Length > 0 && fileSha256(sDownload) != sSha256) return result.fail("rejected", "the download's SHA-256 does not match the library's");
+            // 4. The database itself: expanded from the zip, or the download as it came.
+            sStaged = Path.Combine(sFolder, sId + "." + sUnique + ".db.staged");
+            if (bZip) {
+                string sZipProblem = expandOne(sDownload, sId, sOrigin == FromLibrary, iDbSize, sStaged);
+                if (sZipProblem.Length > 0) return result.fail("rejected", sZipProblem);
+            } else File.Move(sDownload, sStaged);
+            if (sDbSha256.Length > 0 && fileSha256(sStaged) != sDbSha256) return result.fail("rejected", "the database's SHA-256 does not match the library's");
+            if (!hasSqliteHeader(sStaged)) return result.fail("rejected", "it is not an SQLite database");
+            // 5. The app's own audit: problems refuse it, advice is reported.
+            if (fCheckDatabase != null) {
+                LibraryAudit audit = fCheckDatabase(sStaged, sOrigin == FromLibrary ? sId : "");
+                if (audit != null) {
+                    result.lsAdvice.AddRange(audit.lsAdvice);
+                    if (audit.lsProblems.Count > 0) return result.fail("rejected", string.Join("; ", audit.lsProblems.ToArray()));
+                }
+            }
+            if (token.IsCancellationRequested) return result.fail("cancelled", "stopped before anything was replaced");
+            if (fIsOpen != null && fIsOpen(sLive)) return result.fail("deferred", sId + " was opened in a window during the download; close it and try again");
+            // 6. The swap, recorded first so a crash can be mended.
+            string sNewSha = fileSha256(sStaged);
+            Dictionary<string, string> dOld = valuesOf(manifestEntry(sId));
+            Dictionary<string, string> dSwap = new Dictionary<string, string>(dOld, StringComparer.OrdinalIgnoreCase);
+            sBackup = File.Exists(sLive) ? sLive + "." + sUnique + ".backup" : "";
+            dSwap["state"] = Swapping; dSwap["newSha256"] = sNewSha; dSwap["newVersion"] = sVersion; dSwap["backup"] = sBackup;
+            dSwap["newOrigin"] = sOrigin; dSwap["newSource"] = sSource;
+            writeManifestEntry(sId, dSwap);
+            if (sBackup.Length > 0) File.Replace(sStaged, sLive, sBackup, true); else File.Move(sStaged, sLive);
+            sStaged = "";
+            Dictionary<string, string> dDone = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            dDone["state"] = Installed; dDone["version"] = sVersion; dDone["sha256"] = sNewSha; dDone["origin"] = sOrigin;
+            dDone["source"] = sSource; dDone["when"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            writeManifestEntry(sId, dDone);
+            if (sBackup.Length > 0) { try { File.Delete(sBackup); } catch (IOException) { } }
+            log(sId + " " + (sOrigin == Added ? "added" : "installed") + ", version " + sVersion + ", from " + sSource);
+            result.sVersion = sVersion;
+            return result.succeed(sOrigin == Added ? "added" : "installed");
+        } catch (Exception oError) {
+            log(sId + " not placed: " + oError);
+            return result.fail("failed", oError.Message);
+        } finally {
+            foreach (string sLeft in new string[] { sDownload, sStaged }) {
+                try { if (sLeft.Length > 0 && File.Exists(sLeft)) File.Delete(sLeft); } catch (IOException) { }
+            }
+            if (mutex != null) { if (bHeld) mutex.ReleaseMutex(); mutex.Dispose(); }
+        }
+    }
+
+    // expandOne: the zip must hold exactly one file. From the library it must be <id>.db at the listed size; added, any
+    // one .db. Answers "" or what is wrong. The entry is written by name to a path this code chooses, so a crafted name
+    // in the zip cannot place a file anywhere else.
+    private static string expandOne(string sZip, string sId, bool bStrict, long iDbSize, string sTarget) {
+        try {
+            using (ZipArchive archive = ZipFile.OpenRead(sZip)) {
+                if (archive.Entries.Count != 1) return "the zip holds " + archive.Entries.Count + " files, not just the database";
+                ZipArchiveEntry entry = archive.Entries[0];
+                string sName = entry.FullName.Replace('\\', '/');
+                if (bStrict && !string.Equals(sName, sId + ".db", StringComparison.OrdinalIgnoreCase)) return "the zip holds " + sName + ", not " + sId + ".db";
+                if (!bStrict && !sName.EndsWith(".db", StringComparison.OrdinalIgnoreCase) && !sName.EndsWith(".sqlite", StringComparison.OrdinalIgnoreCase) && !sName.EndsWith(".sqlite3", StringComparison.OrdinalIgnoreCase))
+                    return "the zip holds " + sName + ", not a database";
+                if (iDbSize > 0 && entry.Length != iDbSize) return "the database in the zip is " + entry.Length + " bytes, not the " + iDbSize + " the library lists";
+                if (entry.Length > MaxAddBytes) return "the database in the zip is 2 GB or larger";
+                using (Stream sIn = entry.Open())
+                using (FileStream fOut = new FileStream(sTarget, FileMode.CreateNew, FileAccess.Write)) sIn.CopyTo(fOut);
+                if (new FileInfo(sTarget).Length != entry.Length) return "the database did not expand to its full size";
+            }
+            return "";
+        } catch (InvalidDataException) {
+            return "the zip is damaged";
+        }
+    }
+
+    // ---- removing and recovering ----------------------------------------------------------------------------------------
+
+    // remove: only a database the library installed or added, and only its file and record; the folder goes too when
+    // nothing else is in it. Says which copy the app will open next.
+    public LibraryResult remove(string sId) {
+        LibraryResult result = new LibraryResult();
+        result.sId = sId;
+        InixCodec.Section section = manifestEntry(sId);
+        string sLive = databasePath(sId);
+        if (section == null) return result.fail("refused", sId + " was not installed by the library, so the library does not remove it");
+        Mutex mutex = lockFor(sId);
+        bool bHeld = false;
+        try {
+            try { bHeld = mutex.WaitOne(0); } catch (AbandonedMutexException) { bHeld = true; }
+            if (!bHeld) return result.fail("deferred", "another " + sApp + " window is working on " + sId);
+            if (fIsOpen != null && fIsOpen(sLive)) return result.fail("deferred", sId + " is open in a window; close it and try again");
+            string sJournal = journalBeside(sLive);
+            if (sJournal.Length > 0) return result.fail("deferred", sId + " has " + sJournal + " beside it");
+            if (File.Exists(sLive)) File.Delete(sLive);
+            writeManifestEntry(sId, null);
+            string sFolder = Path.GetDirectoryName(sLive);
+            try { if (Directory.Exists(sFolder) && Directory.GetFileSystemEntries(sFolder).Length == 0) Directory.Delete(sFolder); } catch (IOException) { }
+            string sNext = resolvePath(sId);
+            result.sOutcome = "removed";
+            result.note(sNext.Length > 0 ? "the copy " + sApp + " ships opens from now on" : "no copy is left");
+            log(sId + " removed");
+            return result.succeed("removed");
+        } catch (Exception oError) {
+            return result.fail("failed", oError.Message);
+        } finally {
+            if (bHeld) mutex.ReleaseMutex();
+            mutex.Dispose();
+        }
+    }
+
+    // recover: at the start of the app, any swap a crash interrupted is finished or undone, by the live file's hash.
+    // Answers a line per database mended, for the log.
+    public List<string> recover() {
+        List<string> lsDone = new List<string>();
+        foreach (InixCodec.Section section in readManifest()) {
+            Dictionary<string, string> d = valuesOf(section);
+            if (!d.ContainsKey("state") || d["state"] != Swapping) continue;
+            string sId = section.Name, sLive = databasePath(sId);
+            string sBackup = d.ContainsKey("backup") ? d["backup"] : "";
+            string sNewSha = d.ContainsKey("newSha256") ? d["newSha256"] : "";
+            try {
+                if (File.Exists(sLive) && fileSha256(sLive) == sNewSha) {
+                    Dictionary<string, string> dDone = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    dDone["state"] = Installed; dDone["version"] = d.ContainsKey("newVersion") ? d["newVersion"] : "";
+                    dDone["sha256"] = sNewSha; dDone["origin"] = d.ContainsKey("newOrigin") ? d["newOrigin"] : FromLibrary;
+                    dDone["source"] = d.ContainsKey("newSource") ? d["newSource"] : ""; dDone["when"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                    writeManifestEntry(sId, dDone);
+                    if (sBackup.Length > 0 && File.Exists(sBackup)) File.Delete(sBackup);
+                    lsDone.Add(sId + ": the new copy was in place; its record is finished");
+                } else if (sBackup.Length > 0 && File.Exists(sBackup)) {
+                    if (File.Exists(sLive)) File.Delete(sLive);
+                    File.Move(sBackup, sLive);
+                    Dictionary<string, string> dOld = new Dictionary<string, string>(d, StringComparer.OrdinalIgnoreCase);
+                    foreach (string sKey in new string[] { "backup", "newOrigin", "newSha256", "newSource", "newVersion" }) dOld.Remove(sKey);
+                    dOld["state"] = Installed;
+                    writeManifestEntry(sId, dOld.ContainsKey("version") ? dOld : null);
+                    lsDone.Add(sId + ": the old copy was put back");
+                } else {
+                    writeManifestEntry(sId, null);
+                    if (File.Exists(sLive) && fileSha256(sLive) != sNewSha) lsDone.Add(sId + ": its record was dropped, since the file there is not one the library placed");
+                    else lsDone.Add(sId + ": its record was dropped");
+                }
+            } catch (Exception oError) {
+                lsDone.Add(sId + ": not mended: " + oError.Message);
+            }
+        }
+        foreach (string s in lsDone) log("recover: " + s);
+        return lsDone;
+    }
+}
+
+}

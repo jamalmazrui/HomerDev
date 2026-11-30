@@ -284,6 +284,7 @@ def loadScans():
     except Exception: pass
     for d in dScans.values():
         d["lFindings"] = [d[k] for k in sorted((k for k in d if k.startswith("finding")), key=lambda k: int(k[7:] or 0))]
+        d["lLocated"] = [d[k] for k in sorted((k for k in d if k.startswith("location")), key=lambda k: int(k[8:] or 0))]
         try: d["iErrors"] = int(d.get("errors", ""))
         except ValueError: d["iErrors"] = None
     return dScans
@@ -295,15 +296,18 @@ def saveScan(sKey, sFingerprint, dResult):
     dScans = loadScans()
     dScans[sKey.replace("[", "(").replace("]", ")")] = {"fingerprint": sFingerprint, "date": datetime.datetime.now().strftime("%d %B %Y"),
         "errors": "" if dResult["iErrors"] is None else str(dResult["iErrors"]), "file": dResult["sFile"] or "",
-        "problem": dResult.get("sProblem", "") or "", "lFindings": dResult["lFindings"][:300]}
+        "problem": dResult.get("sProblem", "") or "", "lFindings": dResult["lFindings"][:300],
+        "located": "yes" if dResult.get("lLocated") is not None else "", "lLocated": (dResult.get("lLocated") or [])[:300]}
     lLines = ["; axeScans.inix -- the last Axe.Windows scan of each window, kept by axeWindow so an unchanged window is not scanned again", ""]
     for sSection in sorted(dScans, key=str.lower):
         d = dScans[sSection]
         lLines.append("[" + sSection + "]")
-        for sName in ("fingerprint", "date", "errors", "file", "problem"):
+        for sName in ("fingerprint", "date", "errors", "file", "problem", "located"):
             lLines.append(sName + " = " + str(d.get(sName, "")))
         for iAt, sFinding in enumerate(d.get("lFindings", []), 1):
             lLines.append("finding%d = %s" % (iAt, sFinding.replace("\r", " ").replace("\n", " ")))
+        for iAt, sAt in enumerate(d.get("lLocated", []), 1):
+            lLines.append("location%d = %s" % (iAt, sAt.replace("\r", " ").replace("\n", " ")))
         lLines.append("")
     try:
         os.makedirs(os.path.dirname(scansFile()), exist_ok=True)
@@ -336,8 +340,15 @@ def scanWindow(iPid, hWnd, sFolder, sScanId, sSpoken="", iLimit=0):
         sFingerprint, iControls = windowFingerprint(hWnd)
         dLast = loadScans().get(sKey.replace("[", "(").replace("]", ")"))
         logLine("fingerprint of %s: %s, %d controls; last %s" % (sKey, sFingerprint[:16], iControls, (dLast or {}).get("fingerprint", "none")[:16]))
-        if dLast and dLast.get("fingerprint") == sFingerprint and dLast.get("iErrors") is not None:
+        # A RECORD THAT CANNOT SAY WHERE ITS FINDINGS ARE IS SCANNED AGAIN ONCE (30 November 2026): DbDo's two unnamed
+        # text elements were kept from 23 November, before findings were located, so each check repeated "2 errors"
+        # with nothing to find them by.
+        bLocated = dLast is not None and (dLast.get("located") == "yes" or dLast.get("iErrors") == 0)
+        if dLast and dLast.get("fingerprint") == sFingerprint and dLast.get("iErrors") is not None and not bLocated:
+            logLine("%s's record from %s does not say where its findings are; scanned again" % (sKey, dLast.get("date", "an earlier day")))
+        if dLast and dLast.get("fingerprint") == sFingerprint and dLast.get("iErrors") is not None and bLocated:
             iLast = int(dLast["iErrors"])
+            for sAt in dLast.get("lLocated", []): logLine("finding located (kept from %s): %s" % (dLast.get("date", "an earlier day"), sAt))
             speak("%s is unchanged since its scan on %s: %d error%s then." % (sName, dLast.get("date", "an earlier day"), iLast, "" if iLast == 1 else "s"))
             dResult.update({"iErrors": iLast, "lFindings": list(dLast.get("lFindings", [])), "sFile": dLast.get("sFile", ""), "bUnchanged": True})
             return dResult
@@ -392,17 +403,23 @@ def scanWindow(iPid, hWnd, sFolder, sScanId, sSpoken="", iLimit=0):
         return dResult
     oOutput = dShared.get("oOutput")
     iErrors, lFindings, sFile = 0, [], ""
+    del lLocated[:]
     for oWindow in list(getattr(oOutput, "WindowScanOutputs", []) or []):
         iErrors += int(getattr(oWindow, "ErrorCount", 0) or 0)
         try: sFile = sFile or str(getattr(oWindow, "OutputFile", "") or "")
         except Exception: pass
         for oError in list(getattr(oWindow, "Errors", []) or []):
             lFindings.append(describe(oError))
-    dResult.update({"iErrors": iErrors, "lFindings": lFindings, "sFile": sFile})
+    dResult.update({"iErrors": iErrors, "lFindings": lFindings, "sFile": sFile, "lLocated": list(lLocated)})
     if sKey and sFingerprint: saveScan(sKey, sFingerprint, dResult)
     logLine("scan of %s: %d error%s in %.1f s" % (sName, iErrors, "" if iErrors == 1 else "s", time.time() - nStart))
     speak("Scan done: %d error%s in %s." % (iErrors, "" if iErrors == 1 else "s", sName))
     return dResult
+
+
+# Where each finding of the scan in progress is (30 November 2026), kept with the scan's record so an unchanged
+# window, which is not scanned again, can still say where its findings are.
+lLocated = []
 
 
 def describe(oError):
@@ -418,7 +435,39 @@ def describe(oError):
         sName = str(dProps["Name"]) if dProps.ContainsKey("Name") else ""
         sElement = (sKind + " " + ("'" + sName + "'" if sName else "with no name")).strip()
     except Exception: pass
-    return (sRule or "a rule") + (" -- on " + sElement if sElement else "")
+    sLine = (sRule or "a rule") + (" -- on " + sElement if sElement else "")
+    # WHERE IT IS, IN THE LOG (30 November 2026). DbDo's report said "text with no name" twice, and nothing in it could
+    # find the two. The finding's line stays as it was, since a11yAccepted.txt and the last scan match it word for
+    # word; the log adds what locates the element: its automation id, class, frame and the names of its parents.
+    try:
+        sWhere = whereOfElement(oError.Element)
+        lLocated.append(sLine + " -- at " + sWhere)
+        logLine("finding located: " + sLine + " -- at " + sWhere)
+    except Exception as oError2: logLine("finding not located: " + str(oError2))
+    return sLine
+
+
+def whereOfElement(oElement):
+    """An element's automation id, class, framework and rectangle, then its parents' kinds and names, nearest first."""
+    lParts = []
+    dProps = oElement.Properties
+    for sKey in ("AutomationId", "ClassName", "FrameworkId", "BoundingRectangle", "IsKeyboardFocusable", "IsOffscreen"):
+        try:
+            if dProps.ContainsKey(sKey): lParts.append("%s=%s" % (sKey, str(dProps[sKey])))
+        except Exception: pass
+    lParents = []
+    oParent = getattr(oElement, "Parent", None)
+    while oParent is not None and len(lParents) < 6:
+        try:
+            dParent = oParent.Properties
+            sKind = str(dParent["LocalizedControlType"]) if dParent.ContainsKey("LocalizedControlType") else "?"
+            sName = str(dParent["Name"]) if dParent.ContainsKey("Name") else ""
+            sId = str(dParent["AutomationId"]) if dParent.ContainsKey("AutomationId") else ""
+            lParents.append(sKind + (" '" + sName + "'" if sName else "") + (" #" + sId if sId else ""))
+        except Exception:
+            break
+        oParent = getattr(oParent, "Parent", None)
+    return "; ".join(lParts) + ("; parents: " + " < ".join(lParents) if lParents else "")
 
 
 def frontWindowOf(iPid):
