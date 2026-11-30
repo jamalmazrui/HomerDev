@@ -1,4 +1,4 @@
-﻿r"""getLlmsGuide.py version 3
+﻿r"""getLlmsGuide.py version 4
 
 Gathers a product's help from the publisher's own llms.txt index and builds the guide in one run.
 
@@ -16,9 +16,14 @@ IT OBEYS ROBOTS.TXT. Before fetching from a host it reads that host's robots.txt
 rules for all agents. A refused address is logged and not fetched; if the index itself is refused, that product
 stops and says so.
 
-RUN IT with no arguments to gather and build every product, or name products: expo, hermes, kiro. Switches, in any
+RUN IT with no arguments to gather and build every product, or name products: expo, hermes, huggingface, kiro. Switches, in any
 case: /gather (gather only), /build (build from what was gathered before), /fresh (fetch every page again rather
 than reuse the copy saved last time).
+
+CATEGORIES BY PAGE NAME (version 4, 29 November 2026). Hugging Face's Hub index lists all its 277 pages under one
+heading, "Docs", so its own sections would make one category of everything. Its page names carry the subject in their
+first word instead (spaces-gpus, datasets-viewer, security-tokens), so a product whose "sCategoryMode" is "prefix" is
+grouped by that first word, read through its "dPrefixCategory"; a word not listed goes to "sPrefixDefault".
 
 THE HOMER LAYOUT (version 3, 11 November 2026). Run it from the collection's folder (C:\AppHelpGuides), where the
 collection's scripts\getLlmsGuide.cmd runs it from the kit; it is never copied into the collection. Harvests go in
@@ -93,6 +98,51 @@ lProducts = [
                      "so read Security before connecting it to anything."),
         "sSiblings": ("The OpenClaw and Claude guides in this collection cover two of the agents Hermes can import its setup from, "
                       "and the Ollama guide covers running a model on your own computer."),
+    },
+    {
+        "sKey": "huggingface", "sName": "HuggingFace", "sTitle": "Hugging Face help", "sProduct": "Hugging Face",
+        "sIndexUrl": "https://huggingface.co/docs/hub/llms.txt", "sMode": "pages", "sCategoryMode": "prefix",
+        "sPathPrefix": "/docs/hub/", "sPrefixDefault": "Using the Hub",
+        "dPrefixCategory": {"billing": "Plans and billing", "data": "Datasets", "datasets": "Datasets", "hardware": "Plans and billing",
+                            "model": "Models", "models": "Models", "organizations": "Organizations", "pro": "Plans and billing",
+                            "rate": "Plans and billing", "repositories": "Repositories", "security": "Security", "spaces": "Spaces",
+                            "storage": "Storage", "xet": "Storage"},
+        # WHAT IS LEFT OUT, by the collection's rules (29 November 2026, read from the index that day). The Hub's
+        # documentation mixes three readers: people using the web site, programmers, and administrators. Kept: the web
+        # site's own work -- accounts, repositories, model and dataset cards, the dataset viewer, Spaces settings and
+        # hardware, organizations, security, storage, plans. Left out: each library's integration page and the data
+        # tools read from code; the programming interfaces, webhooks, Jobs and agents; building a Space with an SDK;
+        # single sign-on and other Enterprise administration; and the model card research write-ups, which study cards
+        # rather than help anyone write one.
+        "lExcludeSections": [],
+        "lExcludePatterns": [
+            (r"^/docs/hub/(adapters|allennlp|asteroid|bertopic|diffusers|espnet|fastai|flair|keras|tf-keras|mlx|mlx-image|ml-agents"
+             r"|open_clip|paddlenlp|peft|rl-baselines3-zoo|sample-factory|sentence-transformers|setfit|span_marker|spacy|speechbrain"
+             r"|stable-baselines3|stanza|timm|transformers|transformers-js|unity-sentis|tensorboard|dduf|gguf(-[a-z0-9-]+)?"
+             r"|[a-z]+-libraries|models-adding-libraries)$", "pages about using the Hub from one programming library"),
+            (r"^/docs/hub/datasets-(pandas|polars(-[a-z-]+)?|duckdb(-[a-z-]+)?|dask|spark|pyarrow|daft|fiftyone|argilla|distilabel"
+             r"|lance|webdataset|fenic|embedding-atlas|data-designer|streaming)$", "pages about reading datasets from code"),
+            (r"^/docs/hub/(api|spaces-api-endpoints|programmatic-user-access-control|oauth|spaces-oauth|webhooks(-[a-z-]+)?"
+             r"|jobs(-[a-z-]+)?|agents(-[a-z-]+)?|agent-traces|session-traces-format|repositories-github-actions)$",
+             "programming interfaces, automation and agents, written for programmers"),
+            (r"^/docs/hub/(spaces-sdks-[a-z0-9-]+|spaces-github-actions|spaces-circleci|spaces-run-with-docker|spaces-dependencies"
+             r"|spaces-config-reference|spaces-handle-url-parameters|spaces-using-opencv|spaces-dev-mode|spaces-get-user-plan"
+             r"|spaces-mcp-servers|container-images|trusted-publishers)$", "pages about writing the code of a Space"),
+            (r"^/docs/hub/(enterprise(-[a-z-]+)?|security-sso(-[a-z0-9-]+)?|audit-logs|security-resource-groups|advanced-compute-options)$",
+             "administrator material for organisations"),
+            (r"^/docs/hub/(storage-buckets-(s3|integrations|access)|models-inference|models-widgets(-[a-z-]+)?|eval-results"
+             r"|leaderboard-data-guide|local-cache|xet/telemetry)$", "pages about reaching the Hub from code"),
+            (r"^/docs/hub/(blog-articles|enterprise-blog-articles)$", "lists of blog posts"),
+            (r"^/docs/hub/model-cards?-(guidebook|landscape-analysis|user-studies|appendix|annotated)$",
+             "research write-ups about model cards"),
+        ],
+        "sIntro": ("This guide holds the documentation Hugging Face publishes for the Hugging Face Hub, its web site for sharing AI "
+                   "models, datasets and demonstration apps (Spaces), gathered on {date} from the Markdown copies Hugging Face "
+                   "publishes of each page: {count} articles, grouped by the subject each page's name begins with."),
+        "sCaution": ("A model, dataset or Space is public unless you make it private, and a Space on paid hardware is billed while "
+                     "it runs, so read the settings and billing articles before you upload or upgrade."),
+        "sSiblings": ("The Zenodo, OSF and Figshare guides in this collection cover three other places to share research data, and "
+                      "the OpenAIRE guide covers the European service that gathers them."),
     },
     {
         "sKey": "kiro", "sName": "Kiro", "sTitle": "Kiro help", "sProduct": "Kiro",
@@ -731,6 +781,15 @@ def treeCategory(dProduct, sKey, sSection, dTitles):
     return sLabel + ": " + sGroupTitle, sLabel
 
 
+def prefixCategory(dProduct, sKey):
+    """For a publisher whose index has one heading (version 4): the category the page name's first word names. The
+    first word ends at a hyphen, an underscore or a slash, so spaces-gpus and xet/overview give spaces and xet."""
+    sPrefix = dProduct.get("sPathPrefix", "/")
+    sName = sKey[len(sPrefix):] if sKey.startswith(sPrefix.rstrip("/")) else sKey.strip("/")
+    sFirst = re.split(r"[-_/]", sName.strip("/"), 1)[0]
+    return dProduct.get("dPrefixCategory", {}).get(sFirst, dProduct.get("sPrefixDefault", sMiscellaneous))
+
+
 def collectArticles(dProduct, sFolder, sPandoc):
     """Reads the harvest into (category, title, key, page address, text) and counts what was left out and why."""
     sIndexPath = os.path.join(sFolder, "llms.txt")
@@ -797,6 +856,9 @@ def collectArticles(dProduct, sFolder, sPandoc):
             sTitle = oFirst.group(1).strip() if oFirst else sKey.rsplit("/", 1)[-1].replace("-", " ").capitalize()
         if dProduct["sCategoryMode"] == "tree":
             sCategory, sShort = treeCategory(dProduct, sKey, sSection, dTitles)
+        elif dProduct["sCategoryMode"] == "prefix":
+            sCategory = prefixCategory(dProduct, sKey)
+            sShort = sCategory
         elif dEntry:
             sCategory = sSection + (": " + dEntry["sSubsection"] if dEntry["sSubsection"] else "")
             sShort = sSection

@@ -1812,7 +1812,11 @@ def refreshBuildRelease():
             bHomer = bool(glob.glob(os.path.join(sDir, "*_setup.iss"))) or os.path.isfile(os.path.join(sDir, "RepoFiles.txt"))
             bNamed = sName.lower() in ("apphelpguides", "mybooks", "mypages", "podcastdirectories")
             sRunner = os.path.join(sDir, "build_release.bat")
-            if (os.path.isfile(os.path.join(sDir, "build.cmd")) and bHomer) or bNamed: lsTargets.append(sDir)
+            # A LEGACY PROGRAM GETS A RUNNER TOO (1.312.0): a folder with a git repository and a program named for it,
+            # but no build.cmd, so that build_release there runs homerize first and then its cycle.
+            bLegacy = (not os.path.isfile(os.path.join(sDir, "build.cmd")) and os.path.isdir(os.path.join(sDir, ".git"))
+                       and any(os.path.isfile(os.path.join(sDir, sName + sExt)) for sExt in (".py", ".cs")))
+            if (os.path.isfile(os.path.join(sDir, "build.cmd")) and bHomer) or bNamed or bLegacy: lsTargets.append(sDir)
             elif os.path.isfile(sRunner) and b"sRunner" in open(sRunner, "rb").read():
                 os.remove(sRunner)
                 logLine("build_release: removed the runner an earlier build wrote into %s, which is not a Homer project" % sDir)
@@ -1973,9 +1977,15 @@ def checkKit():
             # mark would hide; KeepEncoding.txt says so, and the check agrees.
             bWantBom = not (sName.lower().endswith((".cmd", ".bat", "version.txt")) or sName == "SKILL.md"
                             or any(fnmatch.fnmatch(sShown, s) for s in lsKeepEncoding))
+            # A BYTE ORDER MARK IS REPAIRED, NOT REPORTED (1.327.0, 29 November 2026). The kit's build of that evening
+            # stopped on app-help-guide's SKILL.md, which had gained a mark in an edit. Adding or removing the mark
+            # changes no character a reader sees, so the build fixes the file in place and says so, as it does a bare
+            # LF; push then commits the repaired file.
             if bBom != bWantBom:
-                lsProblems.append("%s: %s a byte order mark" %
-                                  (sShown, "should not have" if bBom else "needs"))
+                binData = binData[3:] if bBom else b"\xef\xbb\xbf" + binData
+                with open(sPath, "wb") as oFile: oFile.write(binData)
+                logLine("encoding repaired: %s %s a byte order mark" % (sShown, "lost" if bBom else "gained"))
+                sayLine("Repaired %s: byte order mark %s." % (sShown, "removed" if bBom else "added"))
             iLf = binData.count(b"\n")
             iCrLf = binData.count(b"\r\n")
             # A STRAY LINE ENDING IS REPAIRED, NOT REPORTED (15 October 2026). Every build from 14 October afternoon

@@ -1,4 +1,4 @@
-﻿r"""harvestQueue.py version 6 -- gathers the help guides a collection has asked for, as the first part of its build.
+﻿r"""harvestQueue.py version 7 -- gathers the help guides a collection has asked for, as the first part of its build.
 
     harvestQueue <collection>       what the kit's projectCycle runs before buildGuide, in a guides collection
     harvestQueue                    the collection in the current folder, by hand
@@ -61,6 +61,18 @@ over again. Every finished gathering is now also written to data\harvested.inix,
 the same keys as its request.txt, and a run reads that record when the folder is gone. The first run of this version
 copies every request.txt it finds into the record, so the build's buildGuide may then delete a harvest whose guides are
 all built and clean.
+
+A GUIDE FROM llms.txt (version 7, 29 November 2026). Hugging Face publishes its Hub documentation as Markdown with
+an llms.txt index, which the kit's getLlmsGuide reads, gathering and building in one run; no harvester is written. Such
+a guide is asked for the same way, with the product's key from getLlmsGuide's list:
+
+    [HuggingFace]
+    harvester=getLlmsGuide
+    product=huggingface
+    asked=2026-11-29
+
+The section's name is the guide's name and its harvest folder is <name>Help, as getLlmsGuide names them. A run gives
+the guide, its .htm and the trimmed archive in results, like any other, so the build that follows pushes the guide.
 
 THE LOG is logs\<Collection>-harvestQueue-yyyyMMdd-HHmmss.log, UTF-8 with a byte order mark and Windows line endings:
 the environment, each section and what was decided for it and why, every command with its exit code and time.
@@ -260,6 +272,7 @@ def trimFinished(sRoot, lSections):
         sHarvester = os.path.splitext(dKeys.get("harvester", ""))[0]
         if not sHarvester: continue
         sFolder = sHarvester[3:] if sHarvester.lower().startswith("get") else sHarvester
+        if isLlms(sHarvester): sFolder = sGuide + "Help"
         sHarvest = os.path.join(sRoot, "data", "harvests", sFolder)
         if not os.path.isdir(sHarvest): continue   # deleted once its guides were built (version 6): nothing to trim
         dRequest = readRequest(sHarvest)
@@ -322,6 +335,12 @@ def plan(sRoot, lSections):
             say("%s: skipped, since addGuides.inix needs harvester= and asked=yyyy-mm-dd (words may follow the day) for it." % sGuide)
             continue
         sFolder = sHarvester[3:] if sHarvester.lower().startswith("get") else sHarvester
+        # A GUIDE FROM llms.txt (version 7) gathers into <guide>Help, as getLlmsGuide names it, and needs its product.
+        if isLlms(sHarvester):
+            if not dKeys.get("product"):
+                say("%s: skipped, since harvester=getLlmsGuide needs product= naming the product in getLlmsGuide's list." % sGuide)
+                continue
+            sFolder = sGuide + "Help"
         sHarvest = os.path.join(sHarvests, sFolder)
         # A HARVEST DELETED AFTER ITS GUIDE WAS BUILT (version 6) is still known to be gathered, from data\harvested.inix.
         dRequest = requestOrRecord(os.path.join(sRoot, "data"), sHarvest, sFolder)
@@ -337,8 +356,13 @@ def plan(sRoot, lSections):
             say("%s: an older gathering was moved to %s." % (sGuide, os.path.relpath(sTo, sRoot)))
         else:
             log("%s: new; gathering for %s" % (sGuide, sAsked))
-        lToGather.append((sGuide, sHarvester, sFolder, sAsked))
+        lToGather.append((sGuide, sHarvester, sFolder, sAsked, dKeys.get("product", "")))
     return lToGather
+
+
+def isLlms(sHarvester):
+    """True for a section gathered by the kit's getLlmsGuide rather than by a written harvester (version 7)."""
+    return sHarvester.lower() == "getllmsguide"
 
 
 def trimNamed(sRoot, lNames):
@@ -396,7 +420,7 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="\r\n")
     iResult = 0
     try:
-        log("harvestQueue.py version 5; script %s" % os.path.abspath(__file__))
+        log("harvestQueue.py version 7; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s" % (platform.python_version(), sys.executable, platform.platform()))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
         if bTrim:
@@ -426,14 +450,16 @@ def main():
         os.makedirs(sScripts, exist_ok=True)
         sMaker = os.path.join(sKit, ".claude", "skills", "app-help-guide", "scripts", "makeHarvester.py")
         log("kit %s; makeHarvester %s" % (sKit, sMaker))
-        iMade = runCommand([sys.executable, sMaker, sScripts] + [t[1] for t in lToGather], sRoot)
+        lsMade = [t[1] for t in lToGather if not isLlms(t[1])]
+        iMade = runCommand([sys.executable, sMaker, sScripts] + lsMade, sRoot) if lsMade else 0
         if iMade != 0:
             say("makeHarvester failed its own test, so nothing was gathered; its lines above say which harvester.")
             iResult = 1
             return iResult
         lResults = []
-        for iNumber, (sGuide, sHarvester, sFolder, sAsked) in enumerate(lToGather, 1):
-            sScript = os.path.join(sScripts, sHarvester + ".py")
+        for iNumber, (sGuide, sHarvester, sFolder, sAsked, sProduct) in enumerate(lToGather, 1):
+            if isLlms(sHarvester): sScript = os.path.join(os.path.dirname(sMaker), "getLlmsGuide.py")
+            else: sScript = os.path.join(sScripts, sHarvester + ".py")
             if not os.path.isfile(sScript):
                 say("%d of %d, %s: makeHarvester has no block named %s, so it was not gathered." % (iNumber, len(lToGather), sGuide, sHarvester))
                 lResults.append((sGuide, "no harvester"))
@@ -446,7 +472,7 @@ def main():
             dRequest.pop("trimmed", None)
             writeRequest(sHarvest, dRequest)
             say("%d of %d: gathering %s help." % (iNumber, len(lToGather), sGuide))
-            iCode = runCommand([sys.executable, sScript], sRoot)
+            iCode = runCommand([sys.executable, sScript] + ([sProduct] if isLlms(sHarvester) else []), sRoot)
             dRequest["exit"] = str(iCode)
             iPages = pageCount(sHarvest)
             dRequest["pages"] = str(iPages)

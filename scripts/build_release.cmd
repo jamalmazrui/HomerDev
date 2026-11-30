@@ -29,21 +29,29 @@ if not exist "build.cmd" (
     exit /b 1
   )
   for /f "usebackq delims=" %%R in (`python "!sKitDir!\scripts\kind.py" "%CD%" --role 2^>nul`) do set "sRole=%%R"
-  rem A PROGRAM WITH NO HOMER BUILD IS A LEGACY PROJECT (kit 1.310.0): the kit's homerize makes it a Homer project.
+  rem A PROGRAM WITH NO HOMER BUILD IS A LEGACY PROJECT, MADE A HOMER PROJECT HERE (kit 1.312.0). build_release in
+  rem C:\wcag_in_a_book, a Python program with its own repository but no build.cmd, stopped before any step. The kit's
+  rem homerize now runs first, by itself, with its own log in the kit's logs, and the cycle goes on with the build.cmd it
+  rem writes; a folder it cannot convert, such as one named differently from its repository, stops with its reason.
+  set "bHomerized="
   if /i "!sRole!"=="app" (
-    echo %CD% holds a program but no build.cmd, so it is not yet a Homer project.
-    echo To make it one, run: "!sKitDir!\scripts\homerize.cmd" "%CD%"
-    echo then run build_release again.
-    exit /b 1
+    echo %CD% holds a program but no build.cmd, so the kit's homerize is making it a Homer project first.
+    python "!sKitDir!\scripts\homerize.py" "%CD%"
+    if not exist "build.cmd" (
+      echo homerize did not make a build.cmd here, so the cycle stops. Its log is in !sKitDir!\logs.
+      exit /b 1
+    )
+    set "bHomerized=1"
+    set "sRole="
   )
   if /i "!sRole!"=="kit" set "sRole="
   if /i "!sRole!"=="unknown" set "sRole="
-  if not defined sRole (
+  if not defined sRole if not defined bHomerized (
     echo There is no build.cmd in %CD%, and kind.py does not know what this folder is for, so this is not a Homer project folder.
     exit /b 1
   )
-  set "sBuild=!sKitDir!\scripts\projectCycle.cmd"
-  set "sBuildArgs=build"
+  if not defined bHomerized set "sBuild=!sKitDir!\scripts\projectCycle.cmd"
+  if not defined bHomerized set "sBuildArgs=build"
 )
 if not exist "logs" mkdir "logs"
 for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "sStamp=%%i"

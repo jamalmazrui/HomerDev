@@ -2214,6 +2214,212 @@ def readQgis(sFolder):
     return lOut
 
 
+# RESEARCH REPOSITORIES (29 November 2026): Zenodo, OpenAIRE, OSF and Figshare, gathered by the blocks of that day.
+
+def readZammadArticle(sMarkup):
+    """One article of a Zammad knowledge base, the help desk Zenodo's FAQ and OpenAIRE's helpdesk both use. An article
+    page is a main region marked main--article holding the h1 and a div marked article-content; its breadcrumbs name
+    the knowledge base, then each category down to the article. Returns (categories, title, body markup), or
+    ([], "", "") for a page that is not an article, such as a category's list of articles."""
+    sMain = findBalanced(sMarkup, r'<main[^>]*class="[^"]*main--article', "main")
+    if not sMain: return [], "", ""
+    oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMain)
+    sBody = findBalanced(sMain, r'<div[^>]*class="[^"]*article-content', "div")
+    if not oTitle or not sBody: return [], "", ""
+    sTrail = findBalanced(sMarkup, r'<nav[^>]*class="[^"]*breadcrumbs', "nav")
+    lCrumbs = [stripTags(s).strip() for s in re.findall(r"(?is)<span[^>]*>(.*?)</span>", sTrail)]
+    lCrumbs = [s for s in lCrumbs if s]
+    return lCrumbs[1:-1], stripTags(oTitle.group(1)).strip(), sBody
+
+
+def readZenodo(sFolder):
+    """Zenodo's help in two places. help.zenodo.org has Docs and Guides, each page a div marked docs-blocks with its h1
+    and a breadcrumb trail; the trail's middle names the section (Deposit, Communities, EU Open Research Repository).
+    The FAQ's answers live in a Zammad knowledge base at support.zenodo.org, filed under its own categories, which are
+    prefixed FAQ so they stay apart from the Docs sections on the same subjects. Section front pages and category
+    pages only list their articles, and are set aside."""
+    dManifest = readManifest(sFolder)
+    lArticles = []
+    iLists = 0
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sUrl = dManifest.get(sName, "")
+        sMarkup = readText(os.path.join(sFolder, sName))
+        if "support.zenodo.org" in (sUrl or sName):
+            lCategories, sTitle, sBody = readZammadArticle(sMarkup)
+            if not sTitle:
+                iLists += 1
+                continue
+            sCategory = "FAQ: " + (": ".join(lCategories) if lCategories else "General")
+        else:
+            sBody = findBalanced(sMarkup, r'<div[^>]*class="[^"]*docs-blocks', "div")
+            oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sBody or "")
+            if not sBody or not oTitle:
+                iLists += 1
+                continue
+            sTitle = stripTags(oTitle.group(1)).strip()
+            sBody = sBody.replace(oTitle.group(0), "", 1)
+            sTrail = findBalanced(sMarkup, r'<ol[^>]*class="[^"]*breadcrumb', "ol")
+            lCrumbs = [stripTags(s).strip() for s in re.findall(r"(?is)<li[^>]*>(.*?)</li>", sTrail)]
+            lCrumbs = [s for s in lCrumbs if s]
+            sSection = lCrumbs[1] if len(lCrumbs) > 2 else ""
+            # A guide's trail names only Docs, so its section is the heading of its own sidebar panel, the guide's
+            # name (EU Open Research Repository, NIH).
+            oPanel = re.search(r'(?is)<div[^>]*class="panel-heading"[^>]*>(.*?)</div>', sMarkup)
+            if "/guides/" in sUrl and oPanel: sSection = stripTags(oPanel.group(1)).strip()
+            if not sSection:
+                iLists += 1
+                continue
+            sCategory = ("Guides: " if "/guides/" in sUrl else "") + sSection
+        lBody = toMarkdown(sBody, 0, sUrl)
+        if len(" ".join(lBody).split()) < 8:
+            iLists += 1
+            continue
+        lArticles.append((sCategory, sTitle, lBody))
+    logging.info("Zenodo: %d articles read; %d list pages set aside", len(lArticles), iLists)
+    return lArticles
+
+
+# OpenAIRE's own guides on www.openaire.eu, by the Guides page's own headings (29 November 2026). A guide not listed
+# here goes under Guides, and the log names it, so a guide OpenAIRE adds later is seen rather than misfiled.
+dOpenAireGuides = {
+    "Guides for OpenAIRE services": ["amnesia-guide", "argos-guide", "claim-publication", "content-enrichment-guide",
+                                     "episciences-guide", "guides-usage-counts", "openapc-guide", "opencitations-guide",
+                                     "openaire-explore-integration-with-the-orcid-search-and-link-wizard",
+                                     "reporting-to-the-ec", "research-community-gateway-guide", "scholexplorer-guide",
+                                     "validator-registration-guide", "zenodo-guide"],
+    "Guides for content providers": ["making-your-repository-open", "register-ojs-journal"],
+    "Guides for researchers: Horizon Europe": ["how-to-comply-with-horizon-europe-mandate-for-publications",
+                                               "how-to-comply-with-horizon-europe-mandate-for-rdm",
+                                               "open-science-in-horizon-europe-proposal", "rdm-in-horizon-europe-proposals"],
+    "Guides for researchers: Data rights and responsibilities": ["can-i-reuse-someone-else-research-data", "data-reuse-use-cases",
+                                                                 "how-do-i-know-if-my-research-data-is-protected",
+                                                                 "how-do-i-license-my-research-data",
+                                                                 "what-changes-when-my-research-involves-sensitive-data"],
+}
+
+
+def readOpenAire(sFolder):
+    """OpenAIRE's help in two places. Its helpdesk is a Zammad knowledge base, one category per service (Argos,
+    OpenAIRE Provide, OpenAPC and the rest), and those categories are this guide's. Its guides are pages of
+    www.openaire.eu, each a main region marked tm-main and titled by its title element; they are filed by the Guides
+    page's own headings. The Guides page, the FAQ page and the helpdesk's category pages only list what is elsewhere,
+    and are set aside."""
+    dManifest = readManifest(sFolder)
+    dGuideCategory = {}
+    for sCategory, lsSlugs in dOpenAireGuides.items():
+        for sSlug in lsSlugs: dGuideCategory[sSlug] = sCategory
+    lArticles = []
+    iLegal = iLists = 0
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sUrl = dManifest.get(sName, "")
+        sMarkup = readText(os.path.join(sFolder, sName))
+        if "helpdesk.openaire.eu" in (sUrl or sName):
+            lCategories, sTitle, sBody = readZammadArticle(sMarkup)
+            if not sTitle:
+                iLists += 1
+                continue
+            sCategory = ": ".join(lCategories) if lCategories else sMiscellaneous
+            # LEGAL TEXT IS NOT HELP: the helpdesk files its terms, licences and privacy answers in categories of their
+            # own, and this collection leaves legal language out.
+            if re.search(r"(Legal and Privacy|Licensing|policy terms|Data Governance)$", sCategory):
+                iLegal += 1
+                continue
+        else:
+            sSlug = urllib.parse.urlsplit(sUrl).path.strip("/") if sUrl else ""
+            if sSlug in ("guides", "faq") or not sSlug:
+                iLists += 1
+                continue
+            sBody = findBalanced(sMarkup, r'<main[^>]*id="tm-main"', "main")
+            oTitle = re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+            if not sBody or not oTitle:
+                iLists += 1
+                continue
+            sTitle = re.sub(r"\s*[-|]\s*OpenAIRE\s*$", "", stripTags(oTitle.group(1))).strip()
+            # The page repeats its title as its first heading, which the guide's own heading already carries.
+            for oHeading in re.finditer(r"(?is)<h([1-4])[^>]*>(.*?)</h\1>", sBody):
+                if re.sub(r"\s+", " ", stripTags(oHeading.group(2))).strip() == sTitle:
+                    sBody = sBody.replace(oHeading.group(0), "", 1)
+                    break
+            # The way back to the Guides page is the site's furniture, not the guide's.
+            sBody = re.sub(r"(?is)<li[^>]*>\s*<a[^>]*>(\s|<span[^>]*>\s*</span>)*BACK TO GUIDES\s*</a>\s*</li>", "", sBody)
+            sCategory = dGuideCategory.get(sSlug, "")
+            if not sCategory:
+                sCategory = "Guides for researchers: Research data management"
+                if sSlug not in ("what-really-counts-as-research-data",): logging.info("OpenAIRE: guide %s filed under %s", sSlug, sCategory)
+        lBody = toMarkdown(sBody, 0, sUrl)
+        if len(" ".join(lBody).split()) < 8:
+            iLists += 1
+            continue
+        lArticles.append((sCategory, sTitle, lBody))
+    logging.info("OpenAIRE: %d articles read; %d list pages set aside; %d legal answers left out", len(lArticles), iLists, iLegal)
+    return lArticles
+
+
+def readOsf(sFolder):
+    """The Open Science Framework's help, Help Scout Docs at help.osf.io. Each article is an article element marked
+    fullArticle with its h1; the collection it belongs to is the active item of the page's top menu, and that is its
+    category. Each collection's own page is a long article too (Help Scout serves a collection's home page that way),
+    so it is kept under its own collection. Left out: the Translated Help Guides collection, whose articles are the
+    same guides in other languages; Member Resources, written for the institutions that are members of the Center for
+    Open Science; and articles about the programming interface, written for programmers."""
+    dManifest = readManifest(sFolder)
+    lArticles = []
+    dLeftOut = {}
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sUrl = dManifest.get(sName, "")
+        if not re.search(r"/(article|collection)/", sUrl or sName.replace("_", "/")): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        sBody = findBalanced(sMarkup, r'<article[^>]*id="fullArticle"', "article")
+        oTitle = re.search(r'(?is)<h1[^>]*class="title"[^>]*>(.*?)</h1>', sBody or "")
+        if not sBody or not oTitle: continue
+        sTitle = stripTags(oTitle.group(1)).strip()
+        oCollection = re.search(r'(?is)<li\s+class="active"\s+id="[^"]*"><a href="/collection/[^"]*">(.*?)<', sMarkup)
+        sCategory = re.sub(r"\s+", " ", stripTags(oCollection.group(1))).strip() if oCollection else sMiscellaneous
+        sReason = ""
+        if sCategory == "Translated Help Guides": sReason = "the same guides in other languages"
+        elif sCategory == "Member Resources": sReason = "pages for member institutions"
+        elif re.search(r"\bAPI\b", sTitle) and not re.search(r"Add-ons", sTitle): sReason = "pages about the programming interface"
+        if sReason:
+            dLeftOut[sReason] = dLeftOut.get(sReason, 0) + 1
+            continue
+        sBody = sBody.replace(oTitle.group(0), "", 1)
+        sBody = re.sub(r'(?is)<a[^>]*class="printArticle"[^>]*>.*?</a>', "", sBody)
+        sRatings = findBalanced(sBody, r'<section[^>]*class="[^"]*articleRatings', "section") or findBalanced(sBody, r'<div[^>]*class="[^"]*articleRatings', "div")
+        if sRatings: sBody = sBody.replace(sRatings, "", 1)
+        lBody = toMarkdown(sBody, 0, sUrl)
+        if len(" ".join(lBody).split()) < 20: continue
+        lArticles.append((sCategory, sTitle, lBody))
+    logging.info("OSF: %d articles read; left out: %s", len(lArticles),
+                 "; ".join("%s %d" % (s, i) for s, i in sorted(dLeftOut.items())) or "none")
+    return lArticles
+
+
+def readFigshare(sFolder):
+    """Figshare's user guides, BetterDocs pages on info.figshare.com. The body is the div marked betterdocs-content,
+    the title is the h1 marked betterdocs-entry-title, and the category is the one the page's own sidebar marks
+    active, in Figshare's words. The guide listing and the category pages only list the guides, and are set aside."""
+    dManifest = readManifest(sFolder)
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sUrl = dManifest.get(sName, "")
+        if "/user-guide/" not in (sUrl or sName.replace("_", "/")): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r'(?is)<h1[^>]*class="betterdocs-entry-title"[^>]*>(.*?)</h1>', sMarkup)
+        sBody = findBalanced(sMarkup, r'<div[^>]*class="betterdocs-content"', "div")
+        if not oTitle or not sBody: continue
+        oCategory = re.search(r'(?is)category-grid active default.*?betterdocs-category-title[^>]*>(.*?)</', sMarkup)
+        sCategory = stripTags(oCategory.group(1)).strip() if oCategory else sMiscellaneous
+        lBody = toMarkdown(sBody, 0, sUrl)
+        if len(" ".join(lBody).split()) < 20: continue
+        lArticles.append((sCategory, stripTags(oTitle.group(1)).strip(), lBody))
+    logging.info("Figshare: %d articles read", len(lArticles))
+    return lArticles
+
+
 def readPiccyBot(sFolder):
     """PICCYBOT (23 November 2026). piccybot.com is one page drawn by script, gathered through Edge, and it holds the
     help there is: how the app works, its features, setting it up on WhatsApp and on Meta's Ray-Ban glasses, and a list
@@ -5011,6 +5217,15 @@ def main():
         # MAPPING (28 November 2026)
         ("QGIS", "QgisHelp", readQgis, "QGIS.md", "QGIS help",
          "This guide holds the QGIS project's own documentation for QGIS 3.44, gathered from docs.qgis.org in November 2026. QGIS is a free, open-source geographic information system: a desktop program for making maps and for studying data tied to places, such as the bus stops, routes and timetables a transit agency publishes. It holds three of the project's manuals, each under its own headings: the User Guide, which documents every part of the program; the Training Manual, a course of lessons with exercises; and A Gentle Introduction to GIS, which explains the ideas behind maps and spatial data.\r\n\r\nFor transit work, three places are worth knowing first. The network analysis algorithms, which find shortest paths and the area reachable within a distance or time along a network, are in the User Guide under Processing providers and algorithms, and the Training Manual teaches them in its Vector Analysis module. Using processing from the command line, under QGIS processing framework, describes qgis_process, which runs any of those algorithms from a command prompt rather than the map window. QGIS has no tools of its own for GTFS, the format transit agencies publish schedules in; that work is done with plugins, whose help is kept by their own authors and is not here.\r\n\r\nThe manuals are written for every desktop system QGIS runs on, so a few passages speak of macOS or Linux; they are left as the publisher wrote them. Left out on purpose: the PyQGIS cookbook, the server manual and the developers' guide, which are written for programmers and server administrators; the Training Manual's module on QGIS Server; the manual's page on contributing to itself; and the translated editions. A chapter's opening page that only lists its sections is not repeated here, since its sections are. The licence A Gentle Introduction to GIS is published under, the GNU Free Documentation License, is left out as legal text.\r\n\r\nMany chapters are a single long page. A category here needs at least two articles, so each manual's one-page chapters are gathered under that manual's Other chapters heading, each still titled with its chapter's own name."),
+        # RESEARCH REPOSITORIES (29 November 2026)
+        ("Figshare", "FigshareHelp", readFigshare, "Figshare.md", "Figshare help",
+         "This guide holds Figshare's own user guides, gathered from info.figshare.com in November 2026. Figshare is a repository where researchers share data, figures, papers and software and give each a DOI, a lasting address for citing it. It covers signing up, uploading files, describing and publishing your work, embargoes and versions, projects and collections, searching and reusing others' work, and meeting funders' data-sharing rules. The categories are Figshare's own.\r\n\r\nLeft out on purpose: the guides to Figshare's programming interface and OAI-PMH service, which are written for programmers, and Figshare's policies, which are legal text. Figshare's separate help site for institutions that run their own Figshare is not here either, as most of it is written for those institutions' administrators. Zenodo, the Open Science Framework and OpenAIRE have guides of their own in this collection."),
+        ("OpenAIRE", "OpenAIREHelp", readOpenAire, "OpenAIRE.md", "OpenAIRE help",
+         "This guide holds OpenAIRE's own help, gathered in November 2026 from its helpdesk at helpdesk.openaire.eu and its guides at www.openaire.eu. OpenAIRE is a European organization that links research publications, data and software from repositories around the world, and runs services built on those links: Argos for data management plans, CONNECT and MONITOR for research communities and funders, PROVIDE for repositories, and others. The helpdesk's answers are filed under each service, as OpenAIRE files them; the guides are filed under the headings of OpenAIRE's Guides page, including its guides for researchers on managing and sharing data.\r\n\r\nLeft out on purpose: the helpdesk's legal answers, on terms, licences, privacy and data governance; the guides written for funders and research administrators, such as policy checklists and model policies; and the guidelines for repository developers, which live on other sites. Zenodo, the repository OpenAIRE works with most closely, has a guide of its own in this collection, as do Figshare and the Open Science Framework."),
+        ("Open Science Framework", "OSFHelp", readOsf, "OpenScienceFramework.md", "Open Science Framework help",
+         "This guide holds the Center for Open Science's own help for the Open Science Framework, OSF for short, gathered from help.osf.io in November 2026. OSF is a free web site for planning, running and sharing research: projects and their components, registrations and preregistrations, preprints, and links to institutions and to storage services such as Dropbox. It covers getting started, accounts and security, the move to OSF's newer design, projects, registrations, preprints, and OSF's work with institutions, meetings and collections. The categories are OSF's own collections.\r\n\r\nLeft out on purpose: the translated help guides, which are these same guides in other languages; the pages for member institutions of the Center for Open Science; and pages about OSF's programming interface, which are written for programmers. Zenodo, Figshare and OpenAIRE have guides of their own in this collection."),
+        ("Zenodo", "ZenodoHelp", readZenodo, "Zenodo.md", "Zenodo help",
+         "This guide holds Zenodo's own help, gathered in November 2026 from help.zenodo.org and its question-and-answer pages at support.zenodo.org. Zenodo is a free repository run by CERN, where anyone can share research data, software, papers and other work and get a DOI, a lasting address for citing it. The Docs sections cover getting started, depositing, sharing and collaborating, communities, your profile, and GitHub and software. The Guides explain using Zenodo to meet Horizon Europe and NIH data-sharing rules. The answers to common questions are under headings that begin with FAQ, in Zenodo's own categories, so they stay apart from the Docs on the same subjects.\r\n\r\nLeft out on purpose: Zenodo's pages for developers, which document its programming interface, and its policy and privacy answers, which are legal text. OpenAIRE, which works closely with Zenodo, has a guide of its own in this collection, as do Figshare and the Open Science Framework."),
     ]
     # ONE ENTRY PER GUIDE (version 2). The plan had grown a second copy of twenty entries, from Org mode to Remote
     # Incident Manager, so those guides were built twice in every run; the first entry for a guide now wins.

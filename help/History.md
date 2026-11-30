@@ -7,6 +7,19 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.327.0 -- 29 November 2026, nearly midnight
+
+- **publishLibrary measures an app's library.** A new kit script, the first cycle of the database library planned for DbDo. It reads the app's configs\Library.inix and measures each database named there: its size, the zip that would be published and that zip's SHA-256, a content fingerprint over every user table's rows, and whether its defs carry license, source and version facts. It writes the registry it would publish to results\<App>Library-preview.inix and keeps its measures in data\library.inix, so the next run can show whether each fingerprint held still. The fingerprint leaves out the added and edited stamps, full-text index tables and the version and fingerprint facts, so a rebuild that changes no record changes nothing. Nothing is sent to GitHub yet.
+- **Readers for four research repositories.** buildGuide reads Zenodo (its Docs, Guides and FAQ), OpenAIRE (its helpdesk and its guides), the Open Science Framework and Figshare. Zenodo's FAQ and OpenAIRE's helpdesk use the same help desk software, Zammad, so they share one reader for an article. Legal answers, translated guides and pages for member institutions or programmers are left out, each counted in the log.
+- **The QGIS harvester and reader are back.** Kit 1.326.0 was built from a copy that lacked them, and replacing makeHarvester.py and buildGuide.py removed them. Both are restored exactly from the kit on GitHub.
+- **The build repairs a byte order mark.** A file that has a mark it should not, or lacks one it needs, is fixed in place and reported, as a bare line ending already was. The build of 1.326.0 had stopped on such a slip in a skill.
+
+## 1.326.0 -- 29 November 2026, late night
+
+- **Help guides for four research repositories.** makeHarvester has new blocks for Zenodo, OpenAIRE, OSF and Figshare, each fenced to the help its publisher writes for people using the site. The API, policy and privacy pages, and the guides for funders and administrators, stay outside. Zenodo and OpenAIRE use the same help desk software, so their blocks share one shape.
+- **Hugging Face from its own Markdown.** getLlmsGuide (version 4) gathers the Hugging Face Hub's documentation from its llms.txt index. That index puts every page under one heading, so a new way of sorting, "prefix", groups each page by the first word of its name: Spaces, Datasets, Models, Security and the rest. Pages for programmers and administrators are left out, each with its reason.
+- **The queue runs getLlmsGuide too.** harvestQueue (version 7) accepts a section with harvester=getLlmsGuide and product= naming the product. So a guide from llms.txt is asked for like any other and gathered by the same build.
+
 ## 1.325.0 -- 29 November 2026, night
 
 - **Names matched forgivingly.** The new Names.cs, Homer.Names, finds the one known name a typed name means: the same name ignoring case; then the same letters and digits, ignoring spaces, hyphens and underscores, as the .NET library Simple.Data compares names; then a singular or plural of a known name, by the same rules and irregular plurals as checkDb. A step that finds more than one name gives no match, so a forgiving match is never a guess. DbDo's dot prompt uses it for table names.

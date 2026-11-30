@@ -89,6 +89,9 @@ A collection of guides (C:\AppHelpGuides) keeps the Homer tree (11 November 2026
   A delivery adds its own `data\addGuides-<day>.inix` rather than replacing
   this file: every `addGuides-*.inix` is read after it, and where two name the
   same guide, the later `asked=` day wins (harvestQueue version 4).
+  A guide from a publisher's `llms.txt` is asked for the same way, with
+  `harvester=getLlmsGuide` and `product=` naming its key in getLlmsGuide's
+  list; the section's name is the guide's name (harvestQueue version 7).
 - **`logs`:** one log per run, `<Collection>-<task>-yyyyMMdd-HHmmss.log`, in UTF-8
   with a byte order mark and Windows line endings.
 
@@ -130,6 +133,8 @@ beside itself.
   titles, and checks every link in the built .htm. Expo, Hermes Agent and Kiro
   were the first three (13 October 2026). Hermes renames its llms-full.txt with
   a hash on every deploy, so use the stable /docs/llms-full.txt address.
+  Hugging Face's Hub index puts all its pages under one heading, so its
+  "prefix" mode groups each page by the first word of its name.
 - **A robots.txt may refuse the machine copies and allow the pages.** Kiro
   disallows `/llms.txt` and `/docs/*.md` for every agent but allows its web
   pages, so `getLlmsGuide.py` reads the sitemap's pages instead (its "sitemap"

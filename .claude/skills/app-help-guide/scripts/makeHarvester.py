@@ -3849,6 +3849,168 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
+    # ZENODO (29 November 2026): CERN's open repository for research outputs, where anyone uploads data, software or
+    # papers and gets a DOI. Probed that day: the help site help.zenodo.org has Docs (Get started, Deposit, Collaborate
+    # and share, Communities, and About with what's new), Guides and an FAQ, and the FAQ's articles live in a Zammad
+    # knowledge base at support.zenodo.org/help/en-gb, one category per subject. Zammad addresses are
+    # /help/en-gb/<category>/<answer>, each an id and a slug, drawn on the server, so Python reads them. Left out by
+    # the fence: the API category (31), Policies (13) and Data privacy (32), which are developer and legal material,
+    # and developers.zenodo.org, a separate host the fence never names. Every category is a seed, so a category the
+    # front page does not link is still read.
+    {
+        "sProduct": "Zenodo",
+        "sScriptName": "getZenodoHelp.py",
+        "sSystem": "help.zenodo.org and its Zammad FAQ at support.zenodo.org",
+        "sFolder": "ZenodoHelp",
+        "sZipName": "ZenodoHelp.zip",
+        "iMaxPages": 500,
+        "nDelay": 1.0,
+        "sSeeds": ",\n              ".join('"%s"' % sSeed for sSeed in [
+            "https://help.zenodo.org/docs/",
+            "https://help.zenodo.org/guides/",
+            "https://help.zenodo.org/faq/",
+            "https://support.zenodo.org/help/en-gb",
+            "https://support.zenodo.org/help/en-gb/18-general",
+            "https://support.zenodo.org/help/en-gb/22-account",
+            "https://support.zenodo.org/help/en-gb/1-upload-deposit",
+            "https://support.zenodo.org/help/en-gb/6-collaborate-and-share",
+            "https://support.zenodo.org/help/en-gb/11-communities",
+            "https://support.zenodo.org/help/en-gb/4-usage-statistics",
+            "https://support.zenodo.org/help/en-gb/25-citations",
+            "https://support.zenodo.org/help/en-gb/2-content",
+            "https://support.zenodo.org/help/en-gb/24-github-integration"
+        ]),
+        "sFencePattern": (r"^https://(help\.zenodo\.org/(docs|guides|faq)(/[A-Za-z0-9._-]+)*"
+                          r"|support\.zenodo\.org/help/en-gb(/(?!(31|13|32)-)[0-9]+-[A-Za-z0-9_-]+(/[0-9]+-[A-Za-z0-9_-]+)?)?)/?$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(Zenodo)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # OPENAIRE (29 November 2026): the European open science infrastructure behind Explore, Argos, Monitor, Provide,
+    # OpenAPC, Episciences and the rest. Probed that day: its helpdesk is a Zammad knowledge base like Zenodo's, at
+    # helpdesk.openaire.eu/help/en-gb, one category per service, every one a seed. Its www site's Guides page lists
+    # about forty guides, each at a one-word address (/zenodo-guide, /making-sense-of-the-fair-principles), and the
+    # www site keeps its news at the same kind of address, so the fence names each guide rather than every one-word
+    # address: a fence of "any slug" would have crawled the whole site. Kept: the guides for researchers, for content
+    # providers and for OpenAIRE's services. Left out: the guides for funders and research administrators (policy
+    # checklists, model policies, the policy makers' toolkit), which are administrator material, and the guides on
+    # other hosts (guidelines.openaire.eu, the usage statistics guidelines), which are written for repository developers.
+    {
+        "sProduct": "OpenAIRE",
+        "sScriptName": "getOpenAIREHelp.py",
+        "sSystem": "the OpenAIRE helpdesk's Zammad knowledge base and the guides on www.openaire.eu",
+        "sFolder": "OpenAIREHelp",
+        "sZipName": "OpenAIREHelp.zip",
+        "iMaxPages": 500,
+        "nDelay": 1.0,
+        "sSeeds": ",\n              ".join('"%s"' % sSeed for sSeed in [
+            "https://helpdesk.openaire.eu/help/en-gb",
+            "https://helpdesk.openaire.eu/help/en-gb/8-argos",
+            "https://helpdesk.openaire.eu/help/en-gb/11-episciences",
+            "https://helpdesk.openaire.eu/help/en-gb/6-openaire-connect",
+            "https://helpdesk.openaire.eu/help/en-gb/12-openaire-graph",
+            "https://helpdesk.openaire.eu/help/en-gb/7-openaire-monitor",
+            "https://helpdesk.openaire.eu/help/en-gb/26-openaire-openorgs",
+            "https://helpdesk.openaire.eu/help/en-gb/9-openaire-provide",
+            "https://helpdesk.openaire.eu/help/en-gb/10-openapc",
+            "https://helpdesk.openaire.eu/help/en-gb/5-scholexplorer",
+            "https://helpdesk.openaire.eu/help/en-gb/38-subscriptions",
+            "https://helpdesk.openaire.eu/help/en-gb/60-myresearchfolio",
+            "https://helpdesk.openaire.eu/help/en-gb/45-usagecounts",
+            "https://www.openaire.eu/guides",
+            "https://www.openaire.eu/faq",
+            "https://www.openaire.eu/amnesia-guide",
+            "https://www.openaire.eu/argos-guide",
+            "https://www.openaire.eu/can-i-reuse-someone-else-research-data",
+            "https://www.openaire.eu/claim-publication",
+            "https://www.openaire.eu/content-enrichment-guide",
+            "https://www.openaire.eu/data-reuse-use-cases",
+            "https://www.openaire.eu/episciences-guide",
+            "https://www.openaire.eu/guides-usage-counts",
+            "https://www.openaire.eu/how-can-i-ensure-my-data-remain-understandable-over-time",
+            "https://www.openaire.eu/how-can-identifiers-improve-the-dissemination-of-your-research-outputs",
+            "https://www.openaire.eu/how-do-i-keep-track-of-different-versions",
+            "https://www.openaire.eu/how-do-i-know-if-my-research-data-is-protected",
+            "https://www.openaire.eu/how-do-i-license-my-research-data",
+            "https://www.openaire.eu/how-do-i-prepare-my-data-for-sharing",
+            "https://www.openaire.eu/how-should-i-organise-my-files-and-folders",
+            "https://www.openaire.eu/how-to-comply-with-horizon-europe-mandate-for-publications",
+            "https://www.openaire.eu/how-to-comply-with-horizon-europe-mandate-for-rdm",
+            "https://www.openaire.eu/making-sense-of-the-fair-principles",
+            "https://www.openaire.eu/making-your-repository-open",
+            "https://www.openaire.eu/non-digital-data-guide",
+            "https://www.openaire.eu/open-science-in-horizon-europe-proposal",
+            "https://www.openaire.eu/openaire-explore-integration-with-the-orcid-search-and-link-wizard",
+            "https://www.openaire.eu/openapc-guide",
+            "https://www.openaire.eu/opencitations-guide",
+            "https://www.openaire.eu/rdm-in-horizon-europe-proposals",
+            "https://www.openaire.eu/register-ojs-journal",
+            "https://www.openaire.eu/reporting-to-the-ec",
+            "https://www.openaire.eu/research-community-gateway-guide",
+            "https://www.openaire.eu/scholexplorer-guide",
+            "https://www.openaire.eu/should-my-research-data-be-open",
+            "https://www.openaire.eu/validator-registration-guide",
+            "https://www.openaire.eu/what-changes-when-my-research-involves-sensitive-data",
+            "https://www.openaire.eu/what-do-i-need-to-think-about-before-during-and-after-my-research",
+            "https://www.openaire.eu/what-really-counts-as-research-data",
+            "https://www.openaire.eu/what-should-i-think-about-before-i-start-collecting-data",
+            "https://www.openaire.eu/where-should-i-share-my-research-data",
+            "https://www.openaire.eu/where-should-my-research-data-be-stored-during-the-project",
+            "https://www.openaire.eu/zenodo-guide"
+        ]),
+        "sFencePattern": (r"^https://(helpdesk\.openaire\.eu/help/en-gb(/[0-9]+-[A-Za-z0-9_-]+(/[0-9]+-[A-Za-z0-9_-]+)?)?"
+                          r"|www\.openaire\.eu/(guides|faq|amnesia-guide|argos-guide|can-i-reuse-someone-else-research-data|claim-publication|content-enrichment-guide|data-reuse-use-cases|episciences-guide|guides-usage-counts|how-can-i-ensure-my-data-remain-understandable-over-time|how-can-identifiers-improve-the-dissemination-of-your-research-outputs|how-do-i-keep-track-of-different-versions|how-do-i-know-if-my-research-data-is-protected|how-do-i-license-my-research-data|how-do-i-prepare-my-data-for-sharing|how-should-i-organise-my-files-and-folders|how-to-comply-with-horizon-europe-mandate-for-publications|how-to-comply-with-horizon-europe-mandate-for-rdm|making-sense-of-the-fair-principles|making-your-repository-open|non-digital-data-guide|open-science-in-horizon-europe-proposal|openaire-explore-integration-with-the-orcid-search-and-link-wizard|openapc-guide|opencitations-guide|rdm-in-horizon-europe-proposals|register-ojs-journal|reporting-to-the-ec|research-community-gateway-guide|scholexplorer-guide|should-my-research-data-be-open|validator-registration-guide|what-changes-when-my-research-involves-sensitive-data|what-do-i-need-to-think-about-before-during-and-after-my-research|what-really-counts-as-research-data|what-should-i-think-about-before-i-start-collecting-data|where-should-i-share-my-research-data|where-should-my-research-data-be-stored-during-the-project|zenodo-guide))/?$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(OpenAIRE)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # OSF (29 November 2026): the Center for Open Science's Open Science Framework, for planning, sharing and
+    # preregistering research. Probed that day: its help is Help Scout Docs at help.osf.io, the shape Chatter's was,
+    # with articles at /article/<number>-<slug>, categories at /category/ and collections at /collection/. The site map
+    # lists every article, so it is a seed and its <loc> entries are followed. Python reads it; Chatter needed Edge only
+    # because its host refused Windows' and Python's TLS. The translated guides and the OSF Institutions pages for
+    # administrators are inside this fence, since their numbers were not seen; the reader leaves them out by category.
+    {
+        "sProduct": "OSF",
+        "sScriptName": "getOSFHelp.py",
+        "sSystem": "Help Scout Docs at help.osf.io",
+        "sFolder": "OSFHelp",
+        "sZipName": "OSFHelp.zip",
+        "iMaxPages": 800,
+        "nDelay": 1.0,
+        "sSeeds": ('"https://help.osf.io/",\n'
+                   '              "https://help.osf.io/sitemap.xml"'),
+        "sFencePattern": r"^https://help\.osf\.io(/((article|category|collection)/[0-9]+-[A-Za-z0-9_%-]+|sitemap\.xml))?/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(OSF|<article)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "    for oMatch in re.finditer(r'<loc>\\s*([^<]+?)\\s*</loc>', sText, re.I): lFound.append(html.unescape(oMatch.group(1)).strip())",
+    },
+    # FIGSHARE (29 November 2026): Digital Science's repository for research data, figures and papers. Probed that
+    # day: the researcher user guides are WordPress pages at info.figshare.com, 68 documents at /user-guide/<slug>/ in 14
+    # categories at /user-guide-category/<slug>/, every document listed on each category page. Left out by the fence:
+    # the four API and OAI-PMH documents and Figshare policies (developer and legal material), and their category
+    # pages. help.figshare.com is not named: it mixes in the administrators' guides for institutional Figshare.
+    {
+        "sProduct": "Figshare",
+        "sScriptName": "getFigshareHelp.py",
+        "sSystem": "the user guides at info.figshare.com",
+        "sFolder": "FigshareHelp",
+        "sZipName": "FigshareHelp.zip",
+        "iMaxPages": 150,
+        "nDelay": 1.0,
+        "sSeeds": ('"https://info.figshare.com/user-guides/",\n'
+                   '              "https://info.figshare.com/user-guide-category/getting-started/"'),
+        "sFencePattern": (r"^https://info\.figshare\.com/(user-guides|user-guide-category/(?!api|figshare-policies)[a-z0-9-]+"
+                          r"|user-guide/(?!(how-to-use-figshares-oai-pmh-service|what-is-an-api-and-oai-pmh|how-to-get-a-personal-token"
+                          r"|how-to-use-the-figshare-api|figshare-policies)/?$)[a-z0-9-]+)/?$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(figshare)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
 ]
 
 

@@ -211,6 +211,8 @@ carries. Its program, its documents and everything it already publishes are
 kept. A command-line program is set up as one: no desktop shortcut, no hotkey,
 and acceptance checks that ask it for --help. Then run build_release there; when
 a step stops, its log says why. `homerize --dry` says what it would do.
+build_release itself runs homerize first in a folder with a program and no
+build.cmd, so in such a folder build_release alone is enough.
 
 ### 11. Build, run and publish
 
