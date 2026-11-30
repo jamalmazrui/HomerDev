@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.340.0 -- 30 November 2026, evening
+
+- **The library's list follows the settings without a new version.** When a database's title, one-sentence summary, or choice to ship with Setup changes in configs\Library.inix, the release step now updates the library's list on GitHub, even though the database file itself did not change. Its file facts, the web address, sizes and hashes, stay as published. The list is committed only when it reads differently from the copy on GitHub, ignoring the comment lines that carry a date, so a repeat run commits nothing.
+
 ## 1.339.0 -- 30 November 2026, later afternoon
 
 - **A library install no longer trips over its own audit.** The first install from DbDo's Get Database failed with "the process cannot access the file": the app's audit had read the downloaded database through its database driver, and the driver kept the file open for a moment after the audit finished. The library client now takes the database's hash before the audit, and if the final swap is refused because a file is still being let go, it waits briefly and tries again, up to five times.

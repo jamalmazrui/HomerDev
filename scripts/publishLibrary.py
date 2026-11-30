@@ -1,4 +1,4 @@
-﻿r"""publishLibrary.py version 5 -- measures, and publishes, the public databases a Homer app offers in its library.
+﻿r"""publishLibrary.py version 6 -- measures, and publishes, the public databases a Homer app offers in its library.
 
 WHY (29 November 2026). Jamal wants DbDo users to install, update and reinstall his public databases from GitHub
 releases, the way a Homer installer offers its components, with a registry file on GitHub as the catalog. The plan is
@@ -519,6 +519,15 @@ def registryText(sApp, lEntries):
     return "\r\n".join(lsLines)
 
 
+# THE FILE FACTS of a published database: fixed by its release, never taken from the settings for a kept version.
+lsFileFacts = ("version", "url", "size", "sha256", "dbSize", "dbSha256")
+
+
+def registryBody(sText):
+    """The registry's meaning: its lines without comments or blanks, so two copies written on different days compare equal."""
+    return [s.strip() for s in (sText or "").splitlines() if s.strip() and not s.strip().startswith(";")]
+
+
 def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
     """Publishes the prepared databases the settings allow, then the registry of every published one.
 
@@ -556,7 +565,7 @@ def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
                 say("Library: %s is not public, so no one could download from it; nothing was published." % sRepo); return 1
         except ValueError: pass
     # THE REGISTRY NOW ON GITHUB: kept entries come from it, so a database published before is never lost from the list.
-    dPublished, sRegistrySha = {}, ""
+    dPublished, sRegistrySha, sGitHubText = {}, "", ""
     if bRepo:
         iCode, sOut, sErr = runGh(["api", "repos/%s/contents/library.inix" % sRepo], False, sMode, 120)
         if iCode == 0:
@@ -564,6 +573,7 @@ def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
                 dFile = json.loads(sOut)
                 sRegistrySha = dFile.get("sha", "")
                 sText = base64.b64decode(dFile.get("content", "")).decode("utf-8-sig", "replace")
+                sGitHubText = sText
                 sCurrent = None
                 for sLine in sText.splitlines():
                     sTrim = sLine.strip()
@@ -589,6 +599,13 @@ def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
         if dRecord.get("version") != sVersion:
             log("%s skipped: version %s is not the prepared one (%s)" % (sName, sVersion, dRecord.get("version", "none"))); iSkipped += 1; continue
         if dict(dPublished.get(sName, [])).get("version") == sVersion:
+            # METADATA FOLLOWS THE SETTINGS (30 November 2026): a kept database keeps its published file facts (url, sizes,
+            # hashes, version), but its words and choices (title, summary, ship, offer, license, notice...) come from
+            # configs\Library.inix now, so trimming the shipped set or rewording a summary needs no new version.
+            dOld = dict(dPublished.get(sName, []))
+            lFresh = [(k, dOld[k] if k in lsFileFacts and k in dOld else v) for k, v in lPairs if k not in ("fingerprint", "fingerprintFormat")]
+            if lFresh != [t for t in dPublished.get(sName, []) if t[1] != ""]: log("%s: its registry words or choices changed; they are refreshed" % sName)
+            lEntries = [(s, l) for s, l in lEntries if s.lower() != sName.lower()] + [(sName, lFresh)]
             log("%s kept: version %s is already published" % (sName, sVersion)); iKept += 1; continue
         sTag = "%s-%s" % (sName, sVersion)
         sDb = os.path.join(sRoot, "templates", sName, sName + ".db")
@@ -649,10 +666,14 @@ def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
     sRegistry = registryText(sApp, lEntries)
     sRegistryCopy = os.path.join(sWork, "library.inix")
     with io.open(sRegistryCopy, "w", encoding="utf-8", newline="") as fCopy: fCopy.write(sRegistry)
-    if iPublished:
+    # COMMIT WHEN THE LIST READS DIFFERENTLY: a new version, or new words for a kept one. The comment lines carry a date,
+    # so they are left out of the comparison; otherwise every run would commit.
+    bChanged = registryBody(sRegistry) != registryBody(sGitHubText)
+    log("registry %s the copy on GitHub" % ("differs from" if bChanged else "matches"))
+    if iPublished or bChanged:
         # THE COMMIT'S BODY GOES IN A FILE (30 November 2026): the dry run's command line for 16 databases was already long,
         # and Windows refuses a command line over 32,767 characters, so the registry travels as --input, not as -f.
-        dBody = {"message": "library.inix: %s" % ", ".join("%s %s" % (s, dict(l).get("version", "")) for s, l in sorted(lEntries)),
+        dBody = {"message": ("library.inix: %s" if iPublished else "library.inix, words and choices: %s") % ", ".join("%s %s" % (s, dict(l).get("version", "")) for s, l in sorted(lEntries)),
                  "content": base64.b64encode(sRegistry.encode("utf-8")).decode("ascii")}
         if sRegistrySha: dBody["sha"] = sRegistrySha
         sBody = os.path.join(sWork, "library-commit.json")
@@ -676,7 +697,7 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="")
     nStart = time.time()
     try:
-        log("publishLibrary.py version 5; script %s" % os.path.abspath(__file__))
+        log("publishLibrary.py version 6; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s; SQLite %s" % (platform.python_version(), sys.executable, platform.platform(), sqlite3.sqlite_version))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
         # --publish (cycle 4): the release step's last act. The measure runs first, exactly as in a build, so what is
