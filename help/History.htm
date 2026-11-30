@@ -195,6 +195,22 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-later-afternoon">1.339.0 – 30 November 2026, later
+afternoon</h2>
+<ul>
+<li><strong>A library install no longer trips over its own
+audit.</strong> The first install from DbDo’s Get Database failed with
+“the process cannot access the file”: the app’s audit had read the
+downloaded database through its database driver, and the driver kept the
+file open for a moment after the audit finished. The library client now
+takes the database’s hash before the audit, and if the final swap is
+refused because a file is still being let go, it waits briefly and tries
+again, up to five times.</li>
+<li><strong>Long messages name their text box in two words.</strong> A
+long message shows its text in a box now called “Message text”,
+following the two-word control-name guideline, which DbDo’s log had
+flagged.</li>
+</ul>
 <h2 id="november-2026-afternoon">1.338.0 – 30 November 2026,
 afternoon</h2>
 <ul>

@@ -483,6 +483,11 @@ public sealed class Library {
             } else File.Move(sDownload, sStaged);
             if (sDbSha256.Length > 0 && fileSha256(sStaged) != sDbSha256) return result.fail("rejected", "the database's SHA-256 does not match the library's");
             if (!hasSqliteHeader(sStaged)) return result.fail("rejected", "it is not an SQLite database");
+            // THE HASH BEFORE THE AUDIT (30 November 2026). Jamal's first install from DbDo failed here: DbDo's audit read
+            // the staged file through ODBC, and the connection, kept for reuse after it was closed, still held the file,
+            // so hashing it afterwards was refused. The audit only reads, so the hash is taken first; and the swap below
+            // waits briefly for a handle that is being let go.
+            string sNewSha = fileSha256(sStaged);
             // 5. The app's own audit: problems refuse it, advice is reported.
             if (fCheckDatabase != null) {
                 LibraryAudit audit = fCheckDatabase(sStaged, sOrigin == FromLibrary ? sId : "");
@@ -494,14 +499,13 @@ public sealed class Library {
             if (token.IsCancellationRequested) return result.fail("cancelled", "stopped before anything was replaced");
             if (fIsOpen != null && fIsOpen(sLive)) return result.fail("deferred", sId + " was opened in a window during the download; close it and try again");
             // 6. The swap, recorded first so a crash can be mended.
-            string sNewSha = fileSha256(sStaged);
             Dictionary<string, string> dOld = valuesOf(manifestEntry(sId));
             Dictionary<string, string> dSwap = new Dictionary<string, string>(dOld, StringComparer.OrdinalIgnoreCase);
             sBackup = File.Exists(sLive) ? sLive + "." + sUnique + ".backup" : "";
             dSwap["state"] = Swapping; dSwap["newSha256"] = sNewSha; dSwap["newVersion"] = sVersion; dSwap["backup"] = sBackup;
             dSwap["newOrigin"] = sOrigin; dSwap["newSource"] = sSource;
             writeManifestEntry(sId, dSwap);
-            if (sBackup.Length > 0) File.Replace(sStaged, sLive, sBackup, true); else File.Move(sStaged, sLive);
+            swapIn(sStaged, sLive, sBackup);
             sStaged = "";
             Dictionary<string, string> dDone = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             dDone["state"] = Installed; dDone["version"] = sVersion; dDone["sha256"] = sNewSha; dDone["origin"] = sOrigin;
@@ -519,6 +523,25 @@ public sealed class Library {
                 try { if (sLeft.Length > 0 && File.Exists(sLeft)) File.Delete(sLeft); } catch (IOException) { }
             }
             if (mutex != null) { if (bHeld) mutex.ReleaseMutex(); mutex.Dispose(); }
+        }
+    }
+
+    // swapIn: the staged file into place, the old one kept as the backup. A handle another part of the app is letting go
+    // of -- a database driver's pooled connection -- can hold a file for a moment, so a refused swap is tried again,
+    // up to five times over about three seconds, after asking .NET to finish releasing what it has dropped.
+    private void swapIn(string sStaged, string sLive, string sBackup) {
+        for (int iTry = 1; ; iTry++) {
+            try {
+                if (sBackup.Length > 0) File.Replace(sStaged, sLive, sBackup, true); else File.Move(sStaged, sLive);
+                if (iTry > 1) log("swap succeeded on try " + iTry);
+                return;
+            } catch (IOException oError) {
+                if (iTry >= 5) throw;
+                log("swap try " + iTry + " refused, tried again: " + oError.Message);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                Thread.Sleep(600);
+            }
         }
     }
 

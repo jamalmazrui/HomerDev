@@ -6798,7 +6798,9 @@ public static class LbcMessage
                 bool bLong = sBody.Length > 160 || sBody.IndexOf('\n') >= 0;
                 if (bLong)
                 {
-                    TextBox tb = dlg.addMemoBox("&Message:", (sKind + sBody).Replace("\r\n", "\n").Replace("\n", "\r\n"), null);
+                    // "Message text", two words (30 November 2026): DbDo's log flagged the one-word "Message" under the two-word
+                    // control-name guideline when a library install reported its result.
+                    TextBox tb = dlg.addMemoBox("&Message text:", (sKind + sBody).Replace("\r\n", "\n").Replace("\n", "\r\n"), null);
                     tb.ReadOnly = true;
                 }
                 else

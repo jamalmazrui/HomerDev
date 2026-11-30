@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.339.0 -- 30 November 2026, later afternoon
+
+- **A library install no longer trips over its own audit.** The first install from DbDo's Get Database failed with "the process cannot access the file": the app's audit had read the downloaded database through its database driver, and the driver kept the file open for a moment after the audit finished. The library client now takes the database's hash before the audit, and if the final swap is refused because a file is still being let go, it waits briefly and tries again, up to five times.
+- **Long messages name their text box in two words.** A long message shows its text in a box now called "Message text", following the two-word control-name guideline, which DbDo's log had flagged.
+
 ## 1.338.0 -- 30 November 2026, afternoon
 
 - **Setup and the library are checked against each other.** Which databases an app's Setup carries is written twice: as ship=yes in configs\Library.inix, and as the folders the Setup script's templates line leaves out. The library measure now compares the two on every build and says plainly when they disagree, so a database cannot quietly vanish from both Setup and the library, or ship twice.
