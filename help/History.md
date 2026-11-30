@@ -7,6 +7,15 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.325.0 -- 29 November 2026, night
+
+- **Names matched forgivingly.** The new Names.cs, Homer.Names, finds the one known name a typed name means: the same name ignoring case; then the same letters and digits, ignoring spaces, hyphens and underscores, as the .NET library Simple.Data compares names; then a singular or plural of a known name, by the same rules and irregular plurals as checkDb. A step that finds more than one name gives no match, so a forgiving match is never a guess. DbDo's dot prompt uses it for table names.
+
+## 1.324.0 -- 29 November 2026, evening
+
+- **A full-text index from C#.** The new Fts.cs, Homer.Fts, writes the same statements as homerFts: an external-content FTS5 index named for its table and the three triggers that keep it current, filled and merged. An index made by either is found and kept by both. DbDo's Design Database uses it for its new Search index button.
+- **One byte order mark, not two.** fixEncoding took one mark off when it read a file and put one back when it wrote it, so a file that began with two kept two. DbDo's Announce.md did, and checkDocs could not find its title. Every mark at the start now goes before the one is written.
+
 ## 1.323.0 -- 29 November 2026, late afternoon
 
 - **verifyTutorials proves the walks match their recordings.** A new tool, run by an app's build after buildTutorials, checks every walk: its mp3 is there and plays, its mark names the walk and voices it was spoken from and matches the walk as it stands, every walk used the same voices, no recording is left from a retired walk, Tutorials.md holds one section per walk with the right title and step count, and the feed and playlist name each recording at its size. Any mismatch fails, so a tutorial that says other words than its transcript stops the build instead of shipping.
