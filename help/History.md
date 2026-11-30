@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.323.0 -- 29 November 2026, late afternoon
+
+- **verifyTutorials proves the walks match their recordings.** A new tool, run by an app's build after buildTutorials, checks every walk: its mp3 is there and plays, its mark names the walk and voices it was spoken from and matches the walk as it stands, every walk used the same voices, no recording is left from a retired walk, Tutorials.md holds one section per walk with the right title and step count, and the feed and playlist name each recording at its size. Any mismatch fails, so a tutorial that says other words than its transcript stops the build instead of shipping.
+- **Each recording's mark shows its work.** Besides the fingerprint, a walk's .sha256 file now names the walk's own hash and the voice settings, so the fingerprint can be checked. Marks made by older kits gain these lines on the next run, without speaking anything again.
+- **The old walkthrough marker is cleaned up.** Tutorials.md sections written under makeTutorial.py's old marker were never matched after the tool was renamed, so DbDo's transcript kept fifteen retired walks ahead of its ten current ones. makeTutorials now removes such a section.
+- **The feed changes only when its episodes do.** TutorialFeed.xml carried the time it was written, so writing it on every run changed the help folder on every run. A feed that would differ only in that time is left alone.
+- **The playlist names walk 0 by its own title.** The first Title line in a walk won, and an overview's feed section comes first, so the playlist called walk 0 by the feed's name. The title now comes from the walk's about section.
+
 ## 1.322.0 -- 29 November 2026, afternoon
 
 - **recordWalk hears a percent.** The recognizer writes a spoken "0 percent" as "0%", so a walk step expecting "percent" counted it as not heard. A percent sign now counts as the word, which DbDo's Say Position walk needed.
