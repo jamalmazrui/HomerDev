@@ -39,7 +39,9 @@ lsFactNames = ["keywords", "license", "licenseUrl", "notice", "source", "sourceU
 lsRequiredFacts = ["license", "source", "version"]
 lsStampColumns = ["added", "edited"]
 lsVolatileFacts = ["fingerprint", "version"]
-sFingerprintFormat = "2"
+sFingerprintFormat = "3"
+# DbDo's own tables, whose rows are known by their prime, not their surrogate id (format 3).
+lsPrimeTables = ["defs", "maps"]
 iMaxAssetBytes = 2 * 1024 * 1024 * 1024 - 1
 sNewLine = "\r\n"
 
@@ -156,7 +158,7 @@ def contentFingerprint(sDb):
     Left out: the added and edited columns, which a rebuild stamps with its own time, and the database-level version
     and fingerprint facts. Everything else counts, defs, maps and files included."""
     oHash = hashlib.sha256()
-    oHash.update(b"homer-library-fingerprint-2\n")
+    oHash.update(b"homer-library-fingerprint-3\n")
     iRows = 0
     oDb = sqlite3.connect("file:%s?mode=ro" % sDb.replace("\\", "/"), uri=True)
     # TEXT AS TEXT, BLOBS AS BYTES: text that is not valid UTF-8 is kept byte for byte rather than failing the read.
@@ -178,6 +180,12 @@ def contentFingerprint(sDb):
             lInfo = [(r[1], r[5]) for r in oDb.execute("PRAGMA table_xinfo(%s)" % sQuoted)]
             lsColumns = [sName for sName, iPk in lInfo if sName not in lsStampColumns]
             lsKeys = [sName for sName, iPk in sorted((t for t in lInfo if t[1]), key=lambda t: t[1])]
+            # FORMAT 3 (30 November 2026): defs and maps are known by their prime, and their ids are only the order
+            # rows were added in, so a fact written again after a rebuild, with a new id, is the same fact. Their id
+            # is left out and their rows are sorted by their own encodings.
+            if sTable in lsPrimeTables:
+                lsColumns = [c for c in lsColumns if c not in lsKeys]
+                lsKeys = []
             oHash.update(b"T" + encodeValue(sTable) + encodeValue(",".join(lsColumns)))
             sSelect = "SELECT %s FROM %s" % (", ".join('"%s"' % c.replace('"', '""') for c in lsColumns), sQuoted)
             bSorted = bool(lsKeys)
@@ -226,6 +234,7 @@ def zipDatabase(sDb, sZip):
 
 
 lsApprovalKeys = ["approved", "approvedBy", "scope", "terms"]
+lsConfigFacts = ["license", "licenseUrl", "notice", "source", "sourceUrl"]
 lsReservedNames = ["aux", "con", "nul", "prn"] + ["com%d" % i for i in range(1, 10)] + ["lpt%d" % i for i in range(1, 10)]
 
 
@@ -258,6 +267,7 @@ def readinessProblems(sName, dConfig, dFacts, lsAllNames, sDb):
     if sum(1 for s in lsAllNames if s.lower() == sName.lower()) > 1: lsProblems.append("another database differs from it only in case")
     lsLacking = [s for s in lsRequiredFacts if s not in dFacts]
     if lsLacking: lsProblems.append("lacks the facts " + ", ".join(lsLacking))
+    if dConfig.get("sidelined"): lsProblems.append("sidelined: " + dConfig["sidelined"])
     lsUnapproved = [s for s in lsApprovalKeys if not dConfig.get(s)]
     if lsUnapproved: lsProblems.append("lacks the approval keys " + ", ".join(lsUnapproved))
     elif not re.match(r"^\d{4}-\d{2}-\d{2}$", dConfig.get("approved", "")): lsProblems.append("its approved= is not a date")
@@ -286,13 +296,45 @@ def stampVersion(sDb, sVersion):
     return True
 
 
+def isApproved(dConfig):
+    """True when an entry carries all four approval keys and is not sidelined."""
+    return all(dConfig.get(s) for s in lsApprovalKeys) and not dConfig.get("sidelined")
+
+
+def stampFacts(sDb, dFacts):
+    """Writes the facts given into the database as database-level defs rows, in one transaction, in DELETE journal
+    mode. Used for the facts an approved entry declares in the app's Library.inix and its database lacks: a builder
+    that writes its own facts (WCAG's) keeps them, and one that does not is given them here, so every published
+    database carries its license and source inside it."""
+    oDb = sqlite3.connect(sDb)
+    try:
+        oDb.execute("PRAGMA journal_mode = DELETE")
+        oDb.execute("BEGIN")
+        for sName, sValue in sorted(dFacts.items()):
+            oDb.execute("DELETE FROM defs WHERE fld = ? AND coalesce(tbl, '') IN ('', '*')", (sName,))
+            oDb.execute("INSERT INTO defs (src, tbl, fld, val) VALUES ('facts', NULL, ?, ?)", (sName, sValue))
+        oDb.commit()
+    finally:
+        oDb.close()
+    return len(dFacts)
+
+
 def prepare(sName, sDb, sFingerprint, dFacts, dRecord, sWork):
     """THE PREPARED COPY (cycle 2, 30 November 2026, as DbDoLibrary_Claude3.md agreed). For a database that is ready but
     for its version, before Setup is built: keep its version when its fingerprint matches the release record and the
     database already carries that version; otherwise issue a version higher than any issued before, withdrawn ones
     included, and stamp it in. Then freeze the database's and the zip's hashes in the record, so the release step
-    publishes exactly the bytes Setup ships. Returns (version, record entry, what happened)."""
+    publishes exactly the bytes Setup ships. A rebuild that drops the version but keeps the records gets its version written
+    back, and a new fingerprint format is a new baseline, never a new version. Returns (version, record entry, what happened)."""
     sFact = dFacts.get("version", "")
+    if dRecord.get("version") and dRecord.get("fingerprintFormat", "2") != sFingerprintFormat and sFact == dRecord["version"]:
+        # A NEW FINGERPRINT FORMAT IS A REBASELINE, NOT A NEW VERSION (as agreed in round 2): the old fingerprint cannot
+        # be compared, so the version stays and the record takes the new fingerprint.
+        iZipBytes, sZipSha = zipDatabase(sDb, os.path.join(sWork, sName + ".zip"))
+        dEntry = dict(dRecord, fingerprint=sFingerprint, fingerprintFormat=sFingerprintFormat, dbSha256=fileSha256(sDb),
+                      dbSize=str(os.path.getsize(sDb)), zipSha256=sZipSha, zipSize=str(iZipBytes),
+                      prepared=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        return sFact, dEntry, "version %s kept; fingerprint format %s taken as its new baseline" % (sFact, sFingerprintFormat)
     if dRecord.get("fingerprint") == sFingerprint and dRecord.get("version") and dRecord.get("version") == sFact:
         # THE SAME RECORDS, PERHAPS NOT THE SAME BYTES: a build's own repairs may rewrite the file without changing a
         # record, so the frozen hashes follow the bytes Setup is about to ship, and the version stays.
@@ -302,12 +344,20 @@ def prepare(sName, sDb, sFingerprint, dFacts, dRecord, sWork):
         dEntry = dict(dRecord, dbSha256=sDbSha, dbSize=str(os.path.getsize(sDb)), zipSha256=sZipSha, zipSize=str(iZipBytes),
                       prepared=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
         return sFact, dEntry, "version %s kept; its file was rewritten with the same records, so its hashes were frozen again" % sFact
+    if dRecord.get("fingerprint") == sFingerprint and dRecord.get("version"):
+        # A REBUILD DROPPED THE VERSION, NOT THE RECORDS: the builder wrote a fresh file with the same records, so the
+        # version issued for them is written back, and no new version is issued.
+        stampVersion(sDb, dRecord["version"])
+        iZipBytes, sZipSha = zipDatabase(sDb, os.path.join(sWork, sName + ".zip"))
+        dEntry = dict(dRecord, dbSha256=fileSha256(sDb), dbSize=str(os.path.getsize(sDb)), zipSha256=sZipSha, zipSize=str(iZipBytes),
+                      prepared=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        return dRecord["version"], dEntry, "version %s written back after a rebuild with the same records" % dRecord["version"]
     sHighest = max([dRecord.get("highest", ""), dRecord.get("version", ""), sFact], key=versionKey)
     sVersion = nextVersion(sHighest)
     while versionKey(sVersion) <= versionKey(sHighest): sVersion = nextVersion(sVersion)
     stampVersion(sDb, sVersion)
     iZipBytes, sZipSha = zipDatabase(sDb, os.path.join(sWork, sName + ".zip"))
-    dEntry = {"version": sVersion, "highest": sVersion, "fingerprint": sFingerprint, "dbSha256": fileSha256(sDb),
+    dEntry = {"version": sVersion, "highest": sVersion, "fingerprint": sFingerprint, "fingerprintFormat": sFingerprintFormat, "dbSha256": fileSha256(sDb),
               "dbSize": str(os.path.getsize(sDb)), "zipSha256": sZipSha, "zipSize": str(iZipBytes),
               "prepared": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "state": "prepared"}
     return sVersion, dEntry, "PREPARED as version %s, stamped into the database before Setup is built" % sVersion
@@ -366,8 +416,17 @@ def main():
                 continue
             nOne = time.time()
             iDbBytes = os.path.getsize(sDb)
-            sFingerprint, iRows = contentFingerprint(sDb)
+            # AN APPROVED ENTRY'S FACTS GO INTO ITS DATABASE FIRST (30 November 2026, Jamal approving every public
+            # database), so the fingerprint below measures the database as it will ship.
             dFacts = readFacts(sDb)
+            sFactsNote = ""
+            if isApproved(dConfig):
+                dMissing = dict((s, dConfig[s]) for s in lsConfigFacts if dConfig.get(s) and s not in dFacts)
+                if dMissing:
+                    stampFacts(sDb, dMissing)
+                    dFacts = readFacts(sDb)
+                    sFactsNote = "; its facts from Library.inix written in: " + ", ".join(sorted(dMissing))
+            sFingerprint, iRows = contentFingerprint(sDb)
             dOld = dCache.get(sName, {})
             sZip = os.path.join(sWork, sName + ".zip")
             # THE FINGERPRINT DECIDES, NOT THE ZIP: the work folder is emptied each session, so a zip being gone says
@@ -388,12 +447,13 @@ def main():
                 iZipBytes, sSha = zipDatabase(sDb, sZip)
                 if dOld.get("fingerprint"):
                     sVersion = nextVersion(dOld.get("version", ""))
-                    sOutcome = "CHANGED since the last measure, so it would be published as version %s" % sVersion
+                    sOutcome = "CHANGED since the last measure"
                     iChanged += 1
                 else:
                     sVersion = nextVersion("")
-                    sOutcome = "measured for the first time; it would be published as version %s" % sVersion
+                    sOutcome = "measured for the first time"
                     iNew += 1
+            sOutcome += sFactsNote
             lsLacking = readinessProblems(sName, dConfig, dFacts, [t[0] for t in lSections], sDb)
             # READY BUT FOR ITS VERSION: prepare it now, before Setup, and measure again what was stamped.
             if lsLacking == ["lacks the facts version"] or (not lsLacking and sName in dRecords):

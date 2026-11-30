@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.332.0 -- 30 November 2026, late morning
+
+- **An approved library entry supplies its own facts.** An entry in an app's Library.inix may give a database's license, license url, notice, source and source url; once the entry is approved, publishLibrary writes any of them the database lacks into it before measuring, so a database whose builder writes no facts still ships carrying them. An entry marked sidelined, with a reason, is never prepared or published.
+- **Fingerprint format 3.** DbDo's own defs and maps rows are known by their prime, so their surrogate ids are left out and their rows sorted by content; a fact written again after a rebuild, under a new id, is the same fact. A new format is a new baseline: a prepared version stays, and only the fingerprint on record changes.
+- **A rebuild that drops a version gets it back.** When a builder writes a fresh file with the same records, the version already issued for them is written back, rather than a new one issued.
+
 ## 1.331.0 -- 30 November 2026, morning
 
 - **publishLibrary prepares an approved database before Setup.** The second cycle of the library plan. A database ready in every way but its version gets a version higher than any issued before, stamped into its own records, and its database and zip hashes are frozen in the app's data\libraryRelease.inix. The app's installer, built later in the same build, packs that same file, so the copy a user installs and the copy the library will publish are identical. A later build keeps the version while the records are unchanged, and freezes the hashes again when the build's own repairs rewrite the file.

@@ -195,6 +195,25 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-late-morning">1.332.0 – 30 November 2026, late
+morning</h2>
+<ul>
+<li><strong>An approved library entry supplies its own facts.</strong>
+An entry in an app’s Library.inix may give a database’s license, license
+url, notice, source and source url; once the entry is approved,
+publishLibrary writes any of them the database lacks into it before
+measuring, so a database whose builder writes no facts still ships
+carrying them. An entry marked sidelined, with a reason, is never
+prepared or published.</li>
+<li><strong>Fingerprint format 3.</strong> DbDo’s own defs and maps rows
+are known by their prime, so their surrogate ids are left out and their
+rows sorted by content; a fact written again after a rebuild, under a
+new id, is the same fact. A new format is a new baseline: a prepared
+version stays, and only the fingerprint on record changes.</li>
+<li><strong>A rebuild that drops a version gets it back.</strong> When a
+builder writes a fresh file with the same records, the version already
+issued for them is written back, rather than a new one issued.</li>
+</ul>
 <h2 id="november-2026-morning">1.331.0 – 30 November 2026, morning</h2>
 <ul>
 <li><strong>publishLibrary prepares an approved database before
@@ -373,7 +392,7 @@ could not decode, such as a curly apostrophe from a zip unpacked on
 Linux, stopped bestMarkdown’s cache. Its key is now made from the name’s
 own bytes.</li>
 </ul>
-<h2 id="november-2026-late-morning">1.320.0 – 29 November 2026, late
+<h2 id="november-2026-late-morning-1">1.320.0 – 29 November 2026, late
 morning</h2>
 <ul>
 <li><strong>criteria is a plural, with criterion_id.</strong> checkDb
