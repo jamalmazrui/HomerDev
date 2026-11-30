@@ -433,6 +433,29 @@ def nextVersion(sOld):
 
 # ---- publishing (cycle 4, 30 November 2026) ------------------------------------------------------------------------
 
+def setupDisagreements(sRoot, sApp, lSections):
+    """Where the app's Setup and Library.inix disagree about which databases Setup carries (30 November 2026). ship=yes
+    says Setup carries a database; a database whose folder the Setup script's templates line excludes is library only.
+    The two are written by hand in two files, so the measure compares them on every build. Answers a list of lines."""
+    sIss = os.path.join(sRoot, "%s_setup.iss" % sApp)
+    if not os.path.isfile(sIss): return []
+    setExcluded = set()
+    for sLine in io.open(sIss, "rb").read().decode("utf-8-sig", "replace").splitlines():
+        oLine = re.match(r'(?i)\s*Source:\s*"templates\\\*".*?Excludes:\s*"([^"]*)"', sLine)
+        if oLine:
+            for sPart in oLine.group(1).split(","):
+                sPart = sPart.strip()
+                if sPart.startswith("\\"): setExcluded.add(sPart[1:].lower())
+    lsOut = []
+    for sName, dConfig in lSections:
+        bShip = dConfig.get("ship", "").lower() == "yes"
+        bExcluded = sName.lower() in setExcluded
+        if bShip and bExcluded: lsOut.append("%s says ship=yes, but %s_setup.iss leaves it out" % (sName, sApp))
+        elif not bShip and not bExcluded and os.path.isdir(os.path.join(sRoot, "templates", sName)):
+            lsOut.append("%s is library only (ship is not yes), but %s_setup.iss still carries it" % (sName, sApp))
+    return lsOut
+
+
 def readGlobals(sPath):
     """The keys an .inix file gives before its first section: {key: value}."""
     dGlobals = {}
@@ -779,6 +802,9 @@ def main():
             len(lPreview), iHeld, iChanged, iNew, "; %d not built here" % iMissing if iMissing else "",
             "; %s not ready to publish" % countNoun(iLacking, "database") if iLacking else "",
             os.path.relpath(sPreview, sRoot)))
+        lsDisagree = setupDisagreements(sRoot, sApp, lSections)
+        for sLine in lsDisagree: say("Library: Setup and Library.inix disagree: " + sLine + ".")
+        if not lsDisagree: log("Setup and Library.inix agree on which databases Setup carries")
         if bPublish: return publish(sRoot, sApp, lPreview, dReady, dRecords, readGlobals(sConfig))
         return 0
     except Exception:

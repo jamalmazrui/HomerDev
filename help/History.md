@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.338.0 -- 30 November 2026, afternoon
+
+- **Setup and the library are checked against each other.** Which databases an app's Setup carries is written twice: as ship=yes in configs\Library.inix, and as the folders the Setup script's templates line leaves out. The library measure now compares the two on every build and says plainly when they disagree, so a database cannot quietly vanish from both Setup and the library, or ship twice.
+
 ## 1.337.0 -- 30 November 2026, midday
 
 - **One way to add a shared database.** DbDo already had Get Database for adding a database from a path or a web address, with its companion files, so the library client's own way of doing that was retired. Two ways of doing one thing broke Homer DRY.
