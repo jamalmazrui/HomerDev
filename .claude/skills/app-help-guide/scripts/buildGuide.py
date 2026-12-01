@@ -762,17 +762,23 @@ def readPoe(sFolder):
     return lArticles
 
 
-def readFireTv(sFolder):
+def readAmazonHelp(sFolder, sProduct, sKeepPattern, sLeaveOutPattern=""):
     """Amazon's help pages: the article is the cs-help-content block, its title is
     the page's h1, and its category is THE LAST CRUMB of the trail Amazon prints
-    above it — "Fire TV Remotes", "Get Started with Fire TV" and so on.
+    above it — "Fire TV Remotes", "Accessibility for Alexa" and so on.
 
-    A page whose trail never mentions Fire TV was saved by the crawl (a page is
-    always saved, only its links are gated) but does not belong in a Fire TV
-    guide, so it is set aside here rather than filed under something invented."""
+    ONE READER FOR AMAZON'S ONE HELP TREE (1 December 2026). Fire TV had this reader
+    to itself; Echo Show is the second guide cut from the same tree, so the reading
+    lives here once and each guide says only what keeps a page and what leaves it
+    out. A page whose title and trail never match sKeepPattern was saved by the
+    crawl (a page is always saved, only its links are gated) but does not belong in
+    this guide, so it is set aside rather than filed under something invented. A
+    page whose title matches sLeaveOutPattern is left out and counted."""
     lArticles = []
     iSetAside = 0
     iLicences = 0
+    iLeftOut = 0
+    iAndroid = 0
     for sName in sorted(os.listdir(sFolder)):
         if not sName.endswith(".html"): continue
         sMarkup = readText(os.path.join(sFolder, sName))
@@ -785,21 +791,51 @@ def readFireTv(sFolder):
         lCrumbs = [sCrumb for sCrumb in lCrumbs if sCrumb]
         sCategory = lCrumbs[-1] if lCrumbs else sMiscellaneous
         sWhole = " ".join(lCrumbs) + " " + sTitle
-        if not re.search(r"(fire tv|fire stick|firestick|recast)", sWhole, re.I):
+        if not re.search(sKeepPattern, sWhole, re.I):
             iSetAside += 1
             continue
         # THE KINDLE LESSON AGAIN: Amazon publishes the open-source licences for
         # its software AS HELP ARTICLES. "Legal Notices for Fire TV Recast" alone
-        # runs to 147,707 words of package names and licence text — half this
+        # runs to 147,707 words of package names and licence text — half the Fire TV
         # guide. Safety and compliance pages are KEPT; they are real device
         # documentation. Only the licence dumps go.
         if re.match(r"(?i)^legal notices\b", sTitle):
             iLicences += 1
             continue
+        if sLeaveOutPattern and re.search(sLeaveOutPattern, sTitle, re.I):
+            iLeftOut += 1
+            continue
+        # The collection's surfaces are Windows, the web, iPhone and iPad and Alexa: Android-only articles go.
+        if re.search(r"(?i)\b(android|fire tablet)\b", sTitle) and not re.search(r"(?i)(iphone|ipad|\bios\b)", sTitle):
+            iAndroid += 1
+            continue
         lArticles.append((sCategory, sTitle, toMarkdown(sBody, 0)))
-    logging.info("Fire TV: %d pages set aside because neither their title nor their trail names Fire TV", iSetAside)
-    logging.info("Fire TV: %d open-source licence pages left out", iLicences)
+    logging.info("%s: %d pages set aside because neither their title nor their trail matches %s", sProduct, iSetAside, sKeepPattern)
+    logging.info("%s: %d open-source licence pages left out", sProduct, iLicences)
+    logging.info("%s: %d pages left out by title (%s)", sProduct, iLeftOut, sLeaveOutPattern or "no pattern")
+    logging.info("%s: %d Android-only pages left out", sProduct, iAndroid)
     return lArticles
+
+
+def readFireTv(sFolder):
+    """Amazon's help tree, held to Fire TV."""
+    return readAmazonHelp(sFolder, "Fire TV", r"(fire tv|fire stick|firestick|recast)")
+
+
+def readEchoShow(sFolder):
+    """ECHO SHOW (1 December 2026). Amazon's help tree, held to the Echo Show and to
+    the accessibility pages for Echo devices with a screen, VoiceView first among
+    them. Jamal has an Echo Show 11 (2025 release), so a page whose title names
+    another Echo Show model, an Echo Spot, an Echo Hub or a Fire device and does not
+    also name the Echo Show 11 is left out: VoiceView's gestures and the buttons
+    differ between models, and an article for the wrong one misleads. A page that
+    names no model — most of them, written for every Echo device with a screen — is
+    kept."""
+    sKeep = (r"(echo show|voiceview|devices? with a screen|accessibility for alexa|screen magnifier|show and tell"
+             r"|support for echo)")
+    sOtherModel = (r"^(?!.*echo show 11)(?=.*(echo show (5|8|10|15|21)\b|echo show \((1st|2nd|3rd)|echo spot|echo hub"
+                   r"|fire tv|fire tablet|kindle|echo auto|echo buds|echo frames))")
+    return readAmazonHelp(sFolder, "Echo Show", sKeep, sOtherModel)
 
 
 def readRollingStone(sFolder):
@@ -4921,6 +4957,9 @@ def main():
          "This guide holds the help that Springer Nature publishes for readers, authors, reviewers and librarians of Nature and its sister journals, gathered on 18 August 2026. The categories are the publisher's own, taken from the trail printed above each article. Material written for librarians and institutions is kept under its own headings rather than left out, so a reader can skip it but does not lose it."),
         ("Fire TV", "FireTvHelp", readFireTv, "FireTv.md", "Fire TV help",
          "This guide holds the help Amazon publishes for Fire TV, gathered on 18 August 2026. Amazon publishes one help estate covering everything it sells, so the gathering was held to Fire TV by reading each page's own heading before following its links, and the build sets aside any page whose title and trail never mention Fire TV. The categories are Amazon's own, taken from the trail printed above each article.\r\n\r\nThe guide covers the streaming sticks and boxes, Fire TV built into televisions and soundbars, the remotes, profiles, settings, app and playback problems, and the Recast recorder. It does not cover Amazon's other devices or its shopping account, which are documented elsewhere in the same estate.\r\n\r\nFour pages are deliberately left out. Amazon publishes the open-source software licences for its devices as help articles, and the one for the Fire TV Recast alone runs to nearly 150,000 words of package names and licence text — half again as long as everything else here put together. Safety and compliance pages are kept, because those are real device documentation; only the licence lists are gone."),
+        # ECHO SHOW (1 December 2026): Jamal's new Echo Show 11, from Amazon's one help tree, as Fire TV was.
+        ("Echo Show", "EchoShowHelp", readEchoShow, "EchoShow.md", "Echo Show 11 help",
+         "This guide holds the help Amazon publishes for the Echo Show 11 (2025 release) and for the features it shares with other Echo devices with a screen, gathered from amazon.com in December 2026. It covers setting up, using and fixing the Echo Show, and its accessibility features, with Amazon's full guide to VoiceView, the screen reader built into the Echo Show. VoiceView is under Accessibility for Alexa. The categories are Amazon's own, taken from the trail printed above each article.\r\n\r\nAmazon publishes one help estate covering everything it sells, so the gathering was held to the Echo Show and its accessibility pages, and the build sets aside any page that never mentions them. Left out on purpose: pages written only for another Echo Show model, the Echo Spot or the Echo Hub, since their buttons and VoiceView gestures differ from the Echo Show 11; pages for Fire TV and Fire tablets, Android-only pages, and the open-source licence lists Amazon publishes as help articles. Pages that name no model, written for every Echo device with a screen, are kept.\r\n\r\nAlexa itself, Fire TV and Amazon Music have guides of their own in this collection. Amazon now offers two versions of Alexa on the Echo Show 11, the original Alexa and Alexa+, and some steps differ between them; where they do, Amazon's article says which is which."),
         ("Rolling Stone", "RollingStoneHelp", readRollingStone, "RollingStone.md", "Rolling Stone subscriber help",
          "Rolling Stone publishes its reader help as a handful of separate pages rather than a help centre, and this guide holds them, gathered on 18 August 2026: the customer service page, the digital subscription questions, the app questions and the charts questions. Its addresses took three attempts to find, because the obvious ones do not exist."),
         ("Airbnb", "AirbnbHelp", readAirbnb, "Airbnb.md", "Airbnb help",

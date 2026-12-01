@@ -1321,6 +1321,31 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
+    # ECHO SHOW (1 December 2026): Jamal's new Echo Show 11 (2025 release), with VoiceView. Amazon's one help tree,
+    # held to the Echo Show and the accessibility pages for Echo devices with a screen by a subject gate, as Fire TV
+    # was. The four seeds were seen answering in Amazon's own help system that day: Support for Echo Show (202138870),
+    # Accessibility for Alexa (GP97Y4RS3R5T7CCP), the Guide to the VoiceView Screen Reader on Your Echo Device with a
+    # Screen (G202158220), and How to Set Up Your Echo Show 11 (2025 release) (TWt5KgH2NryrpzptJZ). Newer node ids mix
+    # upper and lower case; the fence is matched without regard to case, so they pass. buildGuide's readEchoShow leaves
+    # out pages written only for other models.
+    {
+        "sProduct": "Echo Show",
+        "sScriptName": "getEchoShowHelp.py",
+        "sSystem": "Amazon's one help tree, held to the Echo Show and its accessibility pages by a subject gate",
+        "sFolder": "EchoShowHelp",
+        "sZipName": "EchoShowHelp.zip",
+        "iMaxPages": 900,
+        "nDelay": 2.0,
+        "sSeeds": ('"https://www.amazon.com/gp/help/customer/display.html?nodeId=202138870",\n'
+                   '              "https://www.amazon.com/gp/help/customer/display.html?nodeId=GP97Y4RS3R5T7CCP",\n'
+                   '              "https://www.amazon.com/gp/help/customer/display.html?nodeId=G202158220",\n'
+                   '              "https://www.amazon.com/gp/help/customer/display.html?nodeId=TWt5KgH2NryrpzptJZ"'),
+        "sFencePattern": r"^https://www\.amazon\.com/gp/help/customer/display\.html\?nodeId=[A-Za-z0-9]+$",
+        "sSubjectPattern": r"(echo show|voiceview|devices? with a screen|accessibility|vision|screen magnifier|show and tell|support for echo)",
+        "sReadyPattern": r"(help|amazon)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
 {
         "sProduct": "Furnished Finder and KeyCheck",
         "sScriptName": "getFurnishedFinderHelp.py",

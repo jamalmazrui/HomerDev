@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.348.0 -- 1 December 2026, late morning
+
+- **An Echo Show guide is asked for.** makeHarvester has a block for the Echo Show: Amazon's one help tree, held to the Echo Show and the accessibility pages for Echo devices with a screen, VoiceView among them, from four seeds seen answering that day. buildGuide reads it into EchoShow.md, built around the Echo Show 11 (2025 release): a page written only for another Echo Show model, the Echo Spot, the Echo Hub or a Fire device is left out, since buttons and VoiceView gestures differ; a page for every Echo device with a screen is kept.
+- **One reader for Amazon's help.** readAmazonHelp holds what readFireTv did -- the article block, the title, the last crumb of the trail as the category, the licence lists left out -- and each Amazon guide now says only what keeps a page and what leaves it out. Android-only pages go, as the collection's surfaces say.
+
 ## 1.347.0 -- 1 December 2026, morning
 
 - **A checklist for defining a DbDo field.** Checklists.md gains its eleventh: name a field with a real word, let the declared type name the format, and keep Markdown for long or structured text so Browse HTML and Hear Text seldom have to ask which field. notes stays Markdown.
