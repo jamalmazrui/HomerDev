@@ -1,4 +1,4 @@
-﻿r"""harvestQueue.py version 7 -- gathers the help guides a collection has asked for, as the first part of its build.
+﻿r"""harvestQueue.py version 8 -- gathers the help guides a collection has asked for, as the first part of its build.
 
     harvestQueue <collection>       what the kit's projectCycle runs before buildGuide, in a guides collection
     harvestQueue                    the collection in the current folder, by hand
@@ -245,23 +245,34 @@ def writeTrimmedArchive(sRoot, sFolder, sHarvester):
     sArchive = os.path.join(sResults, sFolder + ".zip")
     sTemporary = sArchive + ".part"
     iPages = iBefore = iAfter = 0
+    # NEVER SILENT (version 8): the file count first, the console every hundred files, the log every fifty, and a line
+    # before and after the archive is closed, so a stall names its step.
+    lAll = []
+    for sDir, lDirs, lFiles in os.walk(sHarvest):
+        lDirs.sort()
+        for sName in sorted(lFiles): lAll.append((sDir, sName))
+    say("%s: writing the trimmed archive of %d files..." % (sFolder, len(lAll)))
+    iDone = 0
     with zipfile.ZipFile(sTemporary, "w", zipfile.ZIP_DEFLATED) as oZip:
-        for sDir, lDirs, lFiles in os.walk(sHarvest):
-            lDirs.sort()
-            for sName in sorted(lFiles):
-                sPath = os.path.join(sDir, sName)
-                sInside = os.path.join(sFolder, os.path.relpath(sPath, sHarvest)).replace("\\", "/")
-                binData = io.open(sPath, "rb").read()
-                iBefore += len(binData)
-                if sName.lower().endswith((".html", ".htm")):
-                    binData = trimPage(binData)
-                    iPages += 1
-                iAfter += len(binData)
-                oZip.writestr(sInside, binData)
+        for sDir, sName in lAll:
+            iDone += 1
+            if iDone % 50 == 0: log("trim %s: %d of %d, last %s" % (sFolder, iDone, len(lAll), sName))
+            if iDone % 100 == 0: print("  %d of %d files trimmed and packed" % (iDone, len(lAll)), flush=True)
+            sPath = os.path.join(sDir, sName)
+            sInside = os.path.join(sFolder, os.path.relpath(sPath, sHarvest)).replace("\\", "/")
+            binData = io.open(sPath, "rb").read()
+            iBefore += len(binData)
+            if sName.lower().endswith((".html", ".htm")):
+                binData = trimPage(binData)
+                iPages += 1
+            iAfter += len(binData)
+            oZip.writestr(sInside, binData)
         sLogs = os.path.join(sRoot, "logs")
         if os.path.isdir(sLogs):
             for sName in sorted(os.listdir(sLogs)):
                 if ("-%s-" % sHarvester).lower() in sName.lower(): oZip.write(os.path.join(sLogs, sName), sName)
+        log("trim %s: all %d packed; closing the archive" % (sFolder, iDone))
+    log("trim %s: closed" % sFolder)
     os.replace(sTemporary, sArchive)
     return iPages, iBefore, iAfter
 
@@ -312,7 +323,10 @@ def runCommand(lCommand, sRoot):
     log("RUN " + " ".join('"%s"' % s if " " in s else s for s in lCommand))
     nStart = time.time()
     try:
-        oRun = subprocess.run(lCommand, cwd=sRoot, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        # HOMER_HARVEST_QUEUE (version 8, 1 December 2026): tells a harvester that this script writes the archive to
+        # upload, trimmed, so the harvester need not pack its own first. Echo Show's harvester spent fourteen silent
+        # minutes packing 258 MB of untrimmed pages that would have been rewritten trimmed a moment later.
+        oRun = subprocess.run(lCommand, cwd=sRoot, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1", HOMER_HARVEST_QUEUE="1"))
         iCode = oRun.returncode
     except OSError as oError:
         log("COULD NOT RUN: %s" % oError)

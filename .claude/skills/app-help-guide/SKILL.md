@@ -92,6 +92,11 @@ A collection of guides (C:\AppHelpGuides) keeps the Homer tree (11 November 2026
   A guide from a publisher's `llms.txt` is asked for the same way, with
   `harvester=getLlmsGuide` and `product=` naming its key in getLlmsGuide's
   list; the section's name is the guide's name (harvestQueue version 7).
+- **`data\tidied.inix` and `notes\tidy\<version>`:** the build's tidy step (1 December 2026) mends guides already
+  built -- symbols read as empty headings or bullets, subheadings hidden in text, skipped heading levels,
+  paragraphs printed twice, feedback widgets, garbled characters -- once per tidy version and again when a guide
+  changes. Each original is kept in notes\tidy before it is changed, and a repair that fails a gate the guide had
+  passed is put back. Never pushed.
 - **`logs`:** one log per run, `<Collection>-<task>-yyyyMMdd-HHmmss.log`, in UTF-8
   with a byte order mark and Windows line endings.
 

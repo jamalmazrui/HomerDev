@@ -7,10 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
-## 1.348.0 -- 1 December 2026, late morning
+## 1.349.0 -- 1 December 2026, afternoon
 
-- **An Echo Show guide is asked for.** makeHarvester has a block for the Echo Show: Amazon's one help tree, held to the Echo Show and the accessibility pages for Echo devices with a screen, VoiceView among them, from four seeds seen answering that day. buildGuide reads it into EchoShow.md, built around the Echo Show 11 (2025 release): a page written only for another Echo Show model, the Echo Spot, the Echo Hub or a Fire device is left out, since buttons and VoiceView gestures differ; a page for every Echo device with a screen is kept.
-- **One reader for Amazon's help.** readAmazonHelp holds what readFireTv did -- the article block, the title, the last crumb of the trail as the category, the licence lists left out -- and each Amazon guide now says only what keeps a page and what leaves it out. Android-only pages go, as the collection's surfaces say.
+- **Office 97 formats are read, not offered.** doc, ppt and xls no longer appear in any list of what a file can become -- Conversion's targetsFor, targetLabelsFor, targetsForPaths and allTargets, and conversion.py's targetsFor -- so pressing d in an export or convert list reaches docx. Such files still open and convert to anything, and a script that names one of them as a target still gets it. Conversion.aRetiredTargets and isOfferedTarget say which.
+
+## 1.348.0 -- 1 December 2026, midday
+
+- **homerWiki, a Wikipedia and Wikidata reader.** A new module for any Homer script: an article as plain text, one section of it as Markdown, a cut at a paragraph's end, a Wikidata query's rows, and addresses reduced for matching one site to another. Every request goes through homerFetch's cache, so nothing is asked for twice. DbDo's RadioTrail uses it for station histories.
+- **testWiki** proves it with no network, in every build where it changed.
 
 ## 1.347.0 -- 1 December 2026, morning
 

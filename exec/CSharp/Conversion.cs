@@ -760,6 +760,17 @@ private static readonly string[] aDocumentSources = {
 
 private static readonly string[] aLegacySources = {".doc", ".ppt", ".xls"};
 
+// RETIRED TARGETS (kit 1.349.0, 1 December 2026, Jamal: "drop the Office 97 formats like doc, ppt, and xls from the
+// export target format options of Homer Suite. I want these formats to be importable, but I consider them deprecated.
+// Pressing the letter d on a listbox of export formats should go to docx, not doc"). Every list of what a file can
+// become leaves them out -- targetsFor, targetLabelsFor, targetsForPaths, allTargets -- while reading them stays, and
+// a script that names one as a target still gets it through the routes.
+public static readonly string[] aRetiredTargets = { "doc", "ppt", "xls" };
+
+public static bool isOfferedTarget(string sExt) {
+return Array.IndexOf(aRetiredTargets, (sExt ?? "").TrimStart('.').ToLowerInvariant()) < 0;
+} // isOfferedTarget method
+
 private static readonly string[] aPlainSources = {
 ".m3u", ".m3u8", ".pls", ".url", ".cue", ".srt", ".vtt", ".sub", ".ass",
 ".txt", ".md", ".markdown", ".csv", ".tsv", ".log", ".ini", ".inix", ".json", ".xml",
@@ -841,7 +852,7 @@ string[,] aCurated = curatedTargetsFor(sPath);
 List<string[]> lsAll = new List<string[]>();
 HashSet<string> hsSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 for (int i = 0; i < aCurated.GetLength(0); i++)
-if (hsSeen.Add(typeOf(aCurated[i, 1]))) lsAll.Add(new string[] { aCurated[i, 0], aCurated[i, 1] });
+if (isOfferedTarget(aCurated[i, 1]) && hsSeen.Add(typeOf(aCurated[i, 1]))) lsAll.Add(new string[] { aCurated[i, 0], aCurated[i, 1] });
 string sFrom = typeOf(sPath);
 List<string[]> lsMore = new List<string[]>();
 try {
@@ -851,7 +862,7 @@ foreach (string sRoute in dWays.Keys) {
 // Split by the known source type: a type may hold a digit (mp3, epub3), so the first 2 is not the joint.
 if (!sRoute.StartsWith(sFrom + "2", StringComparison.OrdinalIgnoreCase)) continue;
 string sTo = typeOf(sRoute.Substring(sFrom.Length + 1));
-if (sTo == "" || sTo == sFrom || !hsSeen.Add(sTo)) continue;
+if (sTo == "" || sTo == sFrom || !isOfferedTarget(sTo) || !hsSeen.Add(sTo)) continue;
 string sName = typeName(sTo);
 if (string.IsNullOrEmpty(sName) || sName == sTo) sName = sTo.ToUpperInvariant() + " file";
 lsMore.Add(new string[] { char.ToUpperInvariant(sName[0]) + sName.Substring(1), sTo });
@@ -898,7 +909,7 @@ if (typeName(sLeft) != "") { iJoint = iTry; break; }
 }
 if (iJoint <= 0 || iJoint >= sRoute.Length - 1) continue;
 string sTo = typeOf(sRoute.Substring(iJoint + 1));
-if (sTo == "" || !hsSeen.Add(sTo)) continue;
+if (sTo == "" || !isOfferedTarget(sTo) || !hsSeen.Add(sTo)) continue;
 lsAll.Add(new string[] { targetLabel(sTo, typeName(sTo)), sTo });
 }
 } catch (Exception oError) { Log.warn("allTargets: the route table could not be read: " + oError.Message); }
@@ -906,7 +917,7 @@ lsAll.Add(new string[] { targetLabel(sTo, typeName(sTo)), sTo });
 List<string[]> lsMedia = new List<string[]>();
 mediaAllTargets(lsMedia);
 foreach (string[] aOne in lsMedia) {
-if (!hsSeen.Add(aOne[1])) continue;
+if (!isOfferedTarget(aOne[1]) || !hsSeen.Add(aOne[1])) continue;
 string sName = typeName(aOne[1]);
 if (string.IsNullOrEmpty(sName)) sName = aOne[0];
 lsAll.Add(new string[] { targetLabel(aOne[1], sName), aOne[1] });

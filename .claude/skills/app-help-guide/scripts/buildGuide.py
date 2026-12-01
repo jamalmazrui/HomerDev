@@ -78,6 +78,10 @@ def normalizeHref(sUrl, sBaseUrl=""):
     return ""
 
 
+# A code line's mark while toMarkdown works: a control character no page holds, removed before the lines leave it.
+sCodeMark = "\x07"
+
+
 class markdownParser(html.parser.HTMLParser):
     """Turns a fragment of help markup into Markdown lines."""
 
@@ -169,8 +173,14 @@ class markdownParser(html.parser.HTMLParser):
             # about Markdown puts fences inside its own examples, and no fence
             # length is safe against that; indentation cannot be broken from
             # inside, and a screen reader reads it the same either way.
+            # INSIDE A LIST, ONE INDENT DEEPER (1 December 2026). schema.org writes its examples as a pre inside a list
+            # item; four spaces there only continue the item's text, so Pandoc read the example as prose and its
+            # "<div itemscope ...>" as a real, unclosed div. A code block under a list item needs the item's own
+            # indent plus four. Each code line also carries sCodeMark until toMarkdown is done, so labelAddresses
+            # leaves the addresses in code as typed rather than turning them into links.
+            sLead = "    " * (len(self.lListStack) + 1)
             self.emit("")
-            for sCodeLine in sCode.split("\n"): self.emit("    " + sCodeLine.rstrip())
+            for sCodeLine in sCode.split("\n"): self.emit(sCodeMark + sLead + sCodeLine.rstrip())
             return self.emit("")
         if self.iPre:
             if sTag == "div" and not self.sBuffer.endswith("\n"): self.sBuffer += "\n"
@@ -247,7 +257,7 @@ def toMarkdown(sMarkup, iBaseLevel, sBaseUrl=""):
     oParser = markdownParser(iBaseLevel, sBaseUrl)
     oParser.feed(sMarkup)
     oParser.flush()
-    return labelAddresses(dropLitter(oParser.lLines))
+    return [sLine[len(sCodeMark):] if sLine.startswith(sCodeMark) else sLine for sLine in labelAddresses(dropLitter(oParser.lLines))]
 
 
 def dropLitter(lLines):
@@ -317,7 +327,7 @@ def labelAddresses(lLines):
             bInCode = not bInCode
             lOut.append(sLine)
             continue
-        if bInCode or "http" not in sLine:
+        if bInCode or "http" not in sLine or sLine.startswith(sCodeMark):
             lOut.append(sLine)
             continue
         # An address inside backticks is code the reader must type exactly; it is
@@ -783,11 +793,21 @@ def readAmazonHelp(sFolder, sProduct, sKeepPattern, sLeaveOutPattern=""):
         if not sName.endswith(".html"): continue
         sMarkup = readText(os.path.join(sFolder, sName))
         oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup)
-        oTrail = re.search(r'(?is)<div class="cs-help-breadcrumb"[^>]*>(.*)', sMarkup)
-        sBody = findBalanced(sMarkup, r'<div[^>]*class="[^"]*cs-help-content[^"]*"', "div")
+        # THE TRAIL IS ITS OWN DIV (1 December 2026). Taking the first 3,000 characters after the trail's opening tag
+        # took the article's first links too, so on Echo Show's pages the "last crumb" was a sentence from the body and
+        # a page about an Echo Dot passed as Echo Show. The trail is now the balanced breadcrumb div alone.
+        sTrail = findBalanced(sMarkup, r'<div[^>]*class="[^"]*cs-help-breadcrumb[^"]*"', "div")
+        # THE ARTICLE ELEMENT, NOT ITS FRAME (1 December 2026). The cs-help-content block also holds the help search
+        # box and the trail, so every Echo Show article opened with "Find more solutions" and three trail links, then
+        # its own title again as a heading. Amazon's article is the help-content article inside it; its h1 is the
+        # title, already the article's heading here, so it is dropped from the body. Older pages without the article
+        # element keep the block.
+        sBody = (findBalanced(sMarkup, r'<article[^>]*class="[^"]*\bhelp-content\b[^"]*"', "article")
+                 or findBalanced(sMarkup, r'<div[^>]*class="[^"]*cs-help-content[^"]*"', "div"))
         if not oTitle or not sBody: continue
         sTitle = stripTags(oTitle.group(1))
-        lCrumbs = [stripTags(sCrumb) for sCrumb in re.findall(r"(?is)<a[^>]*>(.*?)</a>", oTrail.group(1)[:3000])] if oTrail else []
+        sBody = re.sub(r"(?is)<h1[^>]*>.*?</h1>", "", sBody, count=1)
+        lCrumbs = [stripTags(sCrumb) for sCrumb in re.findall(r"(?is)<a[^>]*>(.*?)</a>", sTrail)] if sTrail else []
         lCrumbs = [sCrumb for sCrumb in lCrumbs if sCrumb]
         sCategory = lCrumbs[-1] if lCrumbs else sMiscellaneous
         sWhole = " ".join(lCrumbs) + " " + sTitle
@@ -802,14 +822,22 @@ def readAmazonHelp(sFolder, sProduct, sKeepPattern, sLeaveOutPattern=""):
         if re.match(r"(?i)^legal notices\b", sTitle):
             iLicences += 1
             continue
-        if sLeaveOutPattern and re.search(sLeaveOutPattern, sTitle, re.I):
+        # The leave-out pattern reads the category as well as the title (1 December 2026): a page filed under
+        # "Support for Echo Show 15" is for that model even when its own title names none.
+        if sLeaveOutPattern and re.search(sLeaveOutPattern, sCategory + " :: " + sTitle, re.I):
             iLeftOut += 1
             continue
         # The collection's surfaces are Windows, the web, iPhone and iPad and Alexa: Android-only articles go.
         if re.search(r"(?i)\b(android|fire tablet)\b", sTitle) and not re.search(r"(?i)(iphone|ipad|\bios\b)", sTitle):
             iAndroid += 1
             continue
-        lArticles.append((sCategory, sTitle, toMarkdown(sBody, 0)))
+        # A SIGN-IN LINK CARRYING ANOTHER ADDRESS (1 December 2026): Amazon's "Create an Amazon Account" link puts a
+        # whole return address, unencoded, in its query, and the address labeller made a link inside the link. The
+        # sign-up page needs none of that query to open.
+        sBody = re.sub(r'(?i)href="https://www\.amazon\.com/ap/register\?[^"]*"', 'href="https://www.amazon.com/ap/register"', sBody)
+        # "Back to top" ends each part of Amazon's longer articles: furniture, named, removed only as a whole line.
+        lBody = [sLine for sLine in toMarkdown(sBody, 0) if sLine.strip().lower() != "back to top"]
+        lArticles.append((sCategory, sTitle, lBody))
     logging.info("%s: %d pages set aside because neither their title nor their trail matches %s", sProduct, iSetAside, sKeepPattern)
     logging.info("%s: %d open-source licence pages left out", sProduct, iLicences)
     logging.info("%s: %d pages left out by title (%s)", sProduct, iLeftOut, sLeaveOutPattern or "no pattern")
@@ -831,11 +859,74 @@ def readEchoShow(sFolder):
     differ between models, and an article for the wrong one misleads. A page that
     names no model — most of them, written for every Echo device with a screen — is
     kept."""
-    sKeep = (r"(echo show|voiceview|devices? with a screen|accessibility for alexa|screen magnifier|show and tell"
-             r"|support for echo)")
+    sKeep = r"(echo show|voiceview|devices? with a screen|accessibility for alexa|screen magnifier|show and tell)"
     sOtherModel = (r"^(?!.*echo show 11)(?=.*(echo show (5|8|10|15|21)\b|echo show \((1st|2nd|3rd)|echo spot|echo hub"
-                   r"|fire tv|fire tablet|kindle|echo auto|echo buds|echo frames))")
-    return readAmazonHelp(sFolder, "Echo Show", sKeep, sOtherModel)
+                   r"|fire tv|fire tablet|kindle|echo auto|echo buds|echo frames|echo (dot|loop|link|plus|flex|input|sub|studio|pop)\b))")
+    # Amazon's hub pages are lists of links to the articles, which are here in full: "Support for Echo Show" (four
+    # copies, one per way in) and "Accessibility for Alexa".
+    sHubs = r":: (support for echo show\b.*|accessibility for alexa)$"
+    return readAmazonHelp(sFolder, "Echo Show", sKeep, "(" + sOtherModel + ")|(" + sHubs + ")")
+
+
+def schemaOrgTable(oMatch):
+    """One schema.org definition table as headings and a list: each "Properties from X" row becomes a heading, and each
+    property row a list item, "name (expected types): description", so a property is read as one line with its type
+    and meaning together rather than as three loose lines."""
+    sTable = oMatch.group(0)
+    lOut = []
+    bOpen = False
+    for oRow in re.finditer(r"(?is)<tr[^>]*>(.*?)</tr>", sTable):
+        sRow = oRow.group(1)
+        oSuper = re.search(r'(?is)<th[^>]*class="supertype-name"[^>]*>(.*?)</th>', sRow)
+        if oSuper:
+            if bOpen: lOut.append("</ul>")
+            lOut.append("<h2>" + stripTags(oSuper.group(1)) + "</h2><ul>")
+            bOpen = True
+            continue
+        oName = re.search(r'(?is)<th[^>]*class="prop-nam"[^>]*>(.*?)</th>', sRow)
+        oTypes = re.search(r'(?is)<td[^>]*class="prop-ect"[^>]*>(.*?)</td>', sRow)
+        oDesc = re.search(r'(?is)<td[^>]*class="prop-desc"[^>]*>(.*?)</td>', sRow)
+        if not oName: continue
+        if not bOpen:
+            lOut.append("<ul>")
+            bOpen = True
+        sTypes = re.sub(r"\s+", " ", stripTags(oTypes.group(1)).replace("\u00a0", " ")).strip() if oTypes else ""
+        lOut.append("<li><strong>" + stripTags(oName.group(1)) + "</strong>" + (" (" + sTypes + ")" if sTypes else "") + ": " +
+                    (oDesc.group(1) if oDesc else "") + "</li>")
+    if bOpen: lOut.append("</ul>")
+    return "".join(lOut)
+
+
+def readSchemaOrg(sFolder):
+    """SCHEMA.ORG (1 December 2026). The project's own pages: its documentation under /docs/ and the type pages the
+    harvester names. Each page's text is the mainContent div; its title is the page title less " - schema.org" or
+    " - Schema.org Type". Documentation goes under Documentation and type pages under Types, schema.org itself
+    offering no other grouping. A type page's property table is turned into headings and a list (schemaOrgTable).
+    The "old_" documentation pages describe retired extensions and are left out, as the collection keeps only what is
+    current."""
+    lArticles = []
+    iOld = 0
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        # schema_org_rdfa is a sixty-word page pointing at the vocabulary as an RDFa download: developer material.
+        if "_docs_old_" in sName or "_docs_schema_org_rdfa" in sName:
+            iOld += 1
+            continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+        # mainContent is a div on most pages and an article on some (the data model, the style guide, Schemas, and
+        # Health and medical types), which the first build missed.
+        sBody = (findBalanced(sMarkup, r'<div[^>]*id="mainContent"', "div")
+                 or findBalanced(sMarkup, r'<article[^>]*id="mainContent"', "article"))
+        if not oTitle or not sBody: continue
+        sTitle = re.sub(r"(?i)\s*-\s*schema\.org(\s+type)?\s*$", "", stripTags(oTitle.group(1))).strip()
+        bType = "_docs_" not in sName
+        sBody = re.sub(r"(?is)<h1[^>]*>.*?</h1>", "", sBody, count=1)
+        sBody = re.sub(r'(?is)<table[^>]*class="definition-table"[^>]*>.*?</table>', schemaOrgTable, sBody)
+        sUrl = "https://schema.org/" + sName[len("schema.org_"):-len(".html")].replace("_", "/") + (".html" if not bType else "")
+        lArticles.append(("Types" if bType else "Documentation", sTitle, toMarkdown(sBody, 0, sUrl)))
+    logging.info("SchemaOrg: %d articles read; %d retired-extension pages left out", len(lArticles), iOld)
+    return lArticles
 
 
 def readRollingStone(sFolder):
@@ -3991,7 +4082,198 @@ def buildGuide(sProduct, sTitle, sPreamble, lArticles, sOutputPath):
     return sText
 
 
-def runGates(sProduct, sPath, sText):
+# ===== TIDY: repairs to guides already built (1 December 2026) =====
+# Jamal asked that the broken links and other defects in the published guides be tidied. An audit of all 336 pages
+# found no broken in-page link (fixPages already settles those; the clean-up step's "broken internal link" lines were
+# the gates misjudging older guides), but it found defects a screen reader user hears, each repaired here by a named
+# rule. A guide's harvest is usually gone, so the repairs work on the Markdown itself, and each is narrow enough to be
+# safe without seeing the page it came from:
+#   1. symbols read as structure: a line holding only #, ##, ... or only +, - or * is a publisher's symbol (Gmail's
+#      Delete key is "#", Word's "plus sign" is "+"), which Markdown made an empty heading or an empty bullet. It is
+#      escaped, so the symbol is read.
+#   2. subheadings hidden in text: a line starting "#### " to "###### " right after a line of text, with no blank line
+#      between, is printed as "#### Title" inside the paragraph. A blank line is put before it. Levels 1 to 3 are left:
+#      in these guides they are usually comments inside code that lost its fence ("# Set the font path"), and a
+#      category or article heading is never added by a repair, since the contents list must match.
+#   3. heading levels that skip: inside an article, a subheading more than one level below the one before it is
+#      raised to one level below it, as renumberHeadings does for every guide built since.
+#   4. paragraphs printed twice: a paragraph of more than 60 characters identical to the one just before it goes.
+#   5. feedback widgets: cleanFeedback's own rules, unchanged (TripIt still carried 816 lines of Freshdesk's widget).
+#   6. garbled characters: UTF-8 read as Windows-1252 ("unitâ€™s", "90Â°", "ModÃ¨le") is turned back, and only those
+#      byte patterns are touched, so "GÂR" in a pronunciation guide and Portuguese "ÇÃO" stay. A replacement character
+#      between two letters ("character�s") was an apostrophe and becomes one; one between spaces ("worlds � ZoomText")
+#      was a dash and becomes an en dash. Others are left: what they stood for is lost.
+# Fenced and indented code is never changed, nor the front matter. Before a guide is changed its original is copied to
+# notes\tidy\<version>\, and if the changed guide fails a gate it did not fail before, the original is put back and the
+# log says why. A guide is tidied once per iTidyVersion (data\tidied.inix records it), and again whenever it changes.
+iTidyVersion = 1
+oMojibake = re.compile("(?:â€[\u0080-¿–-›ˆ˜ŒœŠšŸŽž™ƒ]"
+                       "|[ÂÃ][\u0080-¿–-›ˆ˜ŒœŠšŸŽž™ƒ€])+")
+
+
+def unMojibake(oMatch):
+    """One run of UTF-8 read as Windows-1252, turned back; the run unchanged when it does not turn back cleanly."""
+    # Five bytes have no Windows-1252 character (0x81, 0x8D, 0x8F, 0x90, 0x9D) and arrive as themselves; the closing
+    # quote's last byte is one of them, so they are put back as bytes.
+    try: return b"".join(bytes([ord(c)]) if ord(c) in (0x81, 0x8D, 0x8F, 0x90, 0x9D) else c.encode("cp1252") for c in oMatch.group(0)).decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError): return oMatch.group(0)
+
+
+def tidyLines(lLines, dCounts):
+    """Applies the tidy rules to a guide's lines and returns the new lines; dCounts gathers how many of each."""
+    lOut = []
+    iFence = 0
+    bFront = bool(lLines) and lLines[0].strip().lstrip("﻿") == "---"
+    iFrontEnd = next((i for i in range(1, len(lLines)) if lLines[i].strip() == "---"), 0) if bFront else -1
+    iLast = 3
+    sLastPara = ""
+    for iIndex, sLine in enumerate(lLines):
+        if iIndex <= iFrontEnd:
+            lOut.append(sLine)
+            continue
+        oFence = re.match(r"\s*(`{3,})", sLine)
+        if oFence:
+            iRun = len(oFence.group(1))
+            if not iFence: iFence = iRun
+            elif iRun >= iFence: iFence = 0
+            lOut.append(sLine)
+            continue
+        sPrev = lOut[-1] if lOut else ""
+        if iFence or (sLine.startswith("    ") and (not sPrev.strip() or sPrev.startswith("    "))):
+            lOut.append(sLine)
+            continue
+        if re.fullmatch(r"#{1,6}|[+*-]", sLine.strip()) and sLine == sLine.lstrip():
+            sLine = "".join("\\" + sCharacter for sCharacter in sLine.strip())
+            dCounts["symbols escaped"] = dCounts.get("symbols escaped", 0) + 1
+        oHeading = re.match(r"^(#{1,6}) \S", sLine)
+        if oHeading:
+            iLevel = len(oHeading.group(1))
+            if iLevel <= 3:
+                iLast = iLevel
+            else:
+                if sPrev.strip() and not sPrev.startswith("#"):
+                    lOut.append("")
+                    dCounts["hidden subheadings shown"] = dCounts.get("hidden subheadings shown", 0) + 1
+                if iLevel > iLast + 1:
+                    sLine = "#" * (iLast + 1) + sLine[iLevel:]
+                    dCounts["heading levels mended"] = dCounts.get("heading levels mended", 0) + 1
+                    iLevel = iLast + 1
+                iLast = iLevel
+            sLastPara = ""
+            lOut.append(sLine)
+            continue
+        if "â€" in sLine or "Â" in sLine or "Ã" in sLine:
+            sNew = oMojibake.sub(unMojibake, sLine)
+            if sNew != sLine:
+                dCounts["garbled characters mended"] = dCounts.get("garbled characters mended", 0) + 1
+                sLine = sNew
+        if "�" in sLine:
+            sNew = re.sub(r"(?<=[A-Za-z])�(?=[A-Za-z])", "’", sLine)
+            sNew = re.sub(r"(?<= )�(?= )", "–", sNew)
+            if sNew != sLine:
+                dCounts["lost characters guessed"] = dCounts.get("lost characters guessed", 0) + 1
+                sLine = sNew
+        if sLine.strip():
+            if len(sLine.strip()) > 60 and sLine.strip() == sLastPara and not sPrev.strip():
+                while lOut and not lOut[-1].strip(): lOut.pop()
+                dCounts["repeated paragraphs removed"] = dCounts.get("repeated paragraphs removed", 0) + 1
+                continue
+            if not sPrev.strip(): sLastPara = sLine.strip()
+            else: sLastPara = ""
+        lOut.append(sLine)
+    return lOut
+
+
+def gateKinds(lFailures):
+    """A gate failure reduced to its kind, so counts that change do not look like a new failure."""
+    return {re.sub(r"\d+", "N", re.sub(r":.*", "", s)) for s in lFailures}
+
+
+def tidyCollection(sOutput):
+    """Tidies every guide at the top of the collection that this tidy version has not seen in its present state.
+    Returns (guides changed, guides put back)."""
+    import importlib.util
+    sRecord = os.path.join(sOutput, "data", "tidied.inix")
+    dDone = {}
+    if os.path.isfile(sRecord):
+        sSection = ""
+        for sLine in readText(sRecord).splitlines():
+            oSection = re.match(r"^\[(.+)\]\s*$", sLine)
+            if oSection: sSection = oSection.group(1); continue
+            if "=" in sLine and sSection: dDone.setdefault(sSection, {})[sLine.split("=", 1)[0].strip()] = sLine.split("=", 1)[1].strip()
+    try:
+        oSpec = importlib.util.spec_from_file_location("cleanFeedback", os.path.join(os.path.dirname(os.path.abspath(__file__)), "cleanFeedback.py"))
+        oFeedback = importlib.util.module_from_spec(oSpec)
+        oSpec.loader.exec_module(oFeedback)
+    except Exception as oError:
+        logging.error("tidy: cleanFeedback could not be loaded, so feedback widgets are not swept: %s", oError)
+        oFeedback = None
+    lGuides = [s for s in sorted(os.listdir(sOutput), key=str.lower) if s.lower().endswith(".md") and os.path.isfile(os.path.join(sOutput, s))]
+    iChanged = iRestored = iSeen = 0
+    dTotals = {}
+    lToDo = []
+    for sName in lGuides:
+        sPath = os.path.join(sOutput, sName)
+        sStamp = "%d %d" % (os.path.getsize(sPath), int(os.path.getmtime(sPath)))
+        dOld = dDone.get(sName, {})
+        if dOld.get("version") == str(iTidyVersion) and dOld.get("stamp") == sStamp: continue
+        lToDo.append(sName)
+    if lToDo: print("Tidying %d guide%s..." % (len(lToDo), "" if len(lToDo) == 1 else "s"), flush=True)
+    for iNumber, sName in enumerate(lToDo, 1):
+        sPath = os.path.join(sOutput, sName)
+        if iNumber % 25 == 0: print("  %d of %d guides tidied" % (iNumber, len(lToDo)), flush=True)
+        binOld = io.open(sPath, "rb").read()
+        nOldTime = os.path.getmtime(sPath)
+        sOld = binOld.decode("utf-8-sig", "replace")
+        if "\n## Contents" not in sOld:
+            dDone[sName] = {"version": str(iTidyVersion), "stamp": "%d %d" % (os.path.getsize(sPath), int(os.path.getmtime(sPath))), "note": "not a guide"}
+            continue
+        iSeen += 1
+        dCounts = {}
+        lLines = tidyLines(sOld.split(sNewLine) if sNewLine in sOld else sOld.split("\n"), dCounts)
+        if oFeedback:
+            lLines, lRemoved = oFeedback.cleanLines(lLines, sName)
+            if lRemoved:
+                dCounts["feedback widget lines removed"] = len(lRemoved)
+                for sPlatform, sLine in lRemoved[:20]: logging.info("tidy %s: feedback (%s) removed: %s", sName, sPlatform, sLine.strip()[:100])
+        sNew = sNewLine.join(lLines)
+        if sNew == sOld:
+            dDone[sName] = {"version": str(iTidyVersion), "stamp": "%d %d" % (len(binOld), int(os.path.getmtime(sPath)))}
+            continue
+        sProduct = os.path.splitext(sName)[0]
+        setBefore = gateKinds(runGates(sProduct, sPath, sOld, True))
+        sBackup = os.path.join(sOutput, "notes", "tidy", str(iTidyVersion))
+        os.makedirs(sBackup, exist_ok=True)
+        if not os.path.isfile(os.path.join(sBackup, sName)): io.open(os.path.join(sBackup, sName), "wb").write(binOld)
+        io.open(sPath, "w", encoding=sEncoding, newline="").write(sNew)
+        setAfter = gateKinds(runGates(sProduct, sPath, sNew, True))
+        setNew = setAfter - setBefore
+        if setNew:
+            io.open(sPath, "wb").write(binOld)
+            os.utime(sPath, (nOldTime, nOldTime))
+            iRestored += 1
+            logging.warning("tidy %s: put back as it was, since the tidied guide failed a gate it had passed: %s", sName, "; ".join(sorted(setNew)))
+        else:
+            iChanged += 1
+            logging.info("tidy %s: %s", sName, "; ".join("%s %d" % (k, v) for k, v in sorted(dCounts.items())))
+            for k, v in dCounts.items(): dTotals[k] = dTotals.get(k, 0) + v
+        dDone[sName] = {"version": str(iTidyVersion), "stamp": "%d %d" % (os.path.getsize(sPath), int(os.path.getmtime(sPath)))}
+    lRecord = ["; tidied.inix -- written by buildGuide's tidy step: the tidy version each guide has been through, and its",
+               "; size and time afterwards, so a guide is tidied again only when it or the rules change."]
+    for sName in sorted(dDone, key=str.lower):
+        lRecord += ["", "[%s]" % sName] + ["%s=%s" % (k, v) for k, v in dDone[sName].items()]
+    os.makedirs(os.path.dirname(sRecord), exist_ok=True)
+    io.open(sRecord, "w", encoding=sEncoding, newline="").write(sNewLine.join(lRecord) + sNewLine)
+    if lToDo:
+        logging.info("tidy: %d guides read, %d changed, %d put back; totals: %s", iSeen, iChanged, iRestored,
+                     "; ".join("%s %d" % (k, v) for k, v in sorted(dTotals.items())) or "nothing to mend")
+        print("Tidied %d guide%s%s." % (iChanged, "" if iChanged == 1 else "s",
+              (", %d put back as they were since a repair failed a gate; the log says which" % iRestored) if iRestored else ""), flush=True)
+        for k, v in sorted(dTotals.items()): print("  %s: %d" % (k, v), flush=True)
+    return iChanged, iRestored
+
+
+def runGates(sProduct, sPath, sText, bQuiet=False):
     """Checks one finished guide and logs every result."""
     lFailures = []
     binHead = io.open(sPath, "rb").read(3)
@@ -4031,11 +4313,25 @@ def runGates(sProduct, sPath, sText):
     if lLines and lLines[0].strip().lstrip("\ufeff") == "---":
         iEnd = next((i for i in range(1, len(lLines)) if lLines[i].strip() == "---"), 0)
         lLines = lLines[iEnd + 1:]
+    # INDENTED CODE IS CODE TOO (1 December 2026). An address a publisher shows in an example is typed as is, and
+    # toMarkdown now leaves it so; the gate reads past such lines as it reads past fenced blocks. A line is indented
+    # code when it follows a blank line or another code line and is indented four spaces past where its text would
+    # sit: four at the top, or eight past the dash of the list item it belongs to.
+    iList, bCodeLine, bAfterBlank = -1, False, True
     for sLine in lLines:
         if sLine.strip().startswith("```"):
             bInCode = not bInCode
             continue
         if bInCode: continue
+        iIndent = len(sLine) - len(sLine.lstrip(" "))
+        if not sLine.strip():
+            bAfterBlank = True
+            continue
+        bCodeLine = (bAfterBlank or bCodeLine) and iIndent >= (iList + 8 if iList >= 0 else 4)
+        bAfterBlank = False
+        if bCodeLine: continue
+        if re.match(r"\s*([-*+]|\d+[.)])\s", sLine): iList = iIndent
+        elif iIndent == 0: iList = -1
         sProse = "".join(sLine.split("`")[0::2])
         if re.search(r"(?<![\(\[])\bhttps?://[A-Za-z0-9-]+\.[A-Za-z]{2,}", sProse) and not re.search(r"\]\(https?://", sProse): lBare.append(sProse)
     if lBare: lFailures.append("%d lines carry a bare address" % len(lBare))
@@ -4057,6 +4353,9 @@ def runGates(sProduct, sPath, sText):
         iThis = len(oMatch.group(1))
         if iThis > iLevel + 1: lFailures.append("heading level jumps from %d to %d" % (iLevel, iThis))
         iLevel = iThis
+    # QUIET (1 December 2026): the tidy step runs the gates before and after a repair only to compare them, so its
+    # results are not the guide's verdict and are not logged as errors.
+    if bQuiet: return lFailures
     for sFailure in lFailures[:10]: logging.error("GATE FAILED for %s: %s", sProduct, sFailure)
     logging.info("%s gates: %d articles, median %d words, %d failures", sProduct, iArticles, iMedian, len(lFailures))
     return lFailures
@@ -4876,6 +5175,10 @@ def pruneHarvests(sParent, sOutput, lPlan, lResults):
     dFolderOk = {}
     for sProduct, sFolder, functionRead, sFile, sTitle, sPreamble in lPlan:
         sGuide = os.path.join(sOutput, sFile)
+        # ONLY GUIDES WITH A HARVEST HERE (1 December 2026): the question is whether a harvest may be deleted, so a
+        # guide whose harvest is already gone has nothing to decide. Checking those 140 guides wrote 287 GATE FAILED
+        # lines into every build's log, and the release check reported buildGuide as FAILED for guides it never built.
+        if not os.path.isdir(os.path.join(sParent, sFolder)): continue
         if sProduct in dBuilt: bOk = dBuilt[sProduct] == 0
         elif os.path.isfile(sGuide):
             try:
@@ -4960,6 +5263,9 @@ def main():
         # ECHO SHOW (1 December 2026): Jamal's new Echo Show 11, from Amazon's one help tree, as Fire TV was.
         ("Echo Show", "EchoShowHelp", readEchoShow, "EchoShow.md", "Echo Show 11 help",
          "This guide holds the help Amazon publishes for the Echo Show 11 (2025 release) and for the features it shares with other Echo devices with a screen, gathered from amazon.com in December 2026. It covers setting up, using and fixing the Echo Show, and its accessibility features, with Amazon's full guide to VoiceView, the screen reader built into the Echo Show. VoiceView is under Accessibility for Alexa. The categories are Amazon's own, taken from the trail printed above each article.\r\n\r\nAmazon publishes one help estate covering everything it sells, so the gathering was held to the Echo Show and its accessibility pages, and the build sets aside any page that never mentions them. Left out on purpose: pages written only for another Echo Show model, the Echo Spot or the Echo Hub, since their buttons and VoiceView gestures differ from the Echo Show 11; pages for Fire TV and Fire tablets, Android-only pages, and the open-source licence lists Amazon publishes as help articles. Pages that name no model, written for every Echo device with a screen, are kept.\r\n\r\nAlexa itself, Fire TV and Amazon Music have guides of their own in this collection. Amazon now offers two versions of Alexa on the Echo Show 11, the original Alexa and Alexa+, and some steps differ between them; where they do, Amazon's article says which is which."),
+        # SCHEMA.ORG (1 December 2026): asked for on 30 November; its first gathering kept 14 of 31 pages.
+        ("SchemaOrg", "SchemaOrgHelp", readSchemaOrg, "SchemaOrg.md", "Schema.org help",
+         "This guide holds the schema.org project's own documentation and a selection of its type definitions, gathered from schema.org in December 2026. Schema.org is a shared vocabulary that web pages use to describe things such as a job posting, a book, a recipe or an event in a form programs can read; DbDo's templates read it to fill in records from a page. Documentation holds the getting-started guide, the FAQ, how schema.org works, its data model, its style guide, the full list of types, and schema.org's notes on particular subjects: cars, banks, datasets, health and medicine, hotels and COVID hospital data. Types holds the twenty types this collection's readers care about, from Article and Book to JobPosting, MusicAlbum, RadioStation and Recipe. Each type lists its properties, grouped by the more general type each comes from, with the kind of value it expects and what it means.\r\n\r\nLeft out on purpose: the other eight hundred or so type pages, which make a reference to look things up in rather than a guide to read; the pages for developers and the vocabulary downloads; the release history; the terms of use; the usage statistics; the feedback form; and the pages about retired extensions. The categories are this guide's own, since schema.org offers no grouping beyond documentation and types."),
         ("Rolling Stone", "RollingStoneHelp", readRollingStone, "RollingStone.md", "Rolling Stone subscriber help",
          "Rolling Stone publishes its reader help as a handful of separate pages rather than a help centre, and this guide holds them, gathered on 18 August 2026: the customer service page, the digital subscription questions, the app questions and the charts questions. Its addresses took three attempts to find, because the obvious ones do not exist."),
         ("Airbnb", "AirbnbHelp", readAirbnb, "Airbnb.md", "Airbnb help",
@@ -5378,6 +5684,12 @@ def main():
     iResult = 1 if any(t[3] != 0 for t in lResults) else 0
     if iResult: print("A guide failed its gates or its build, so this run fails; the log names the failures.")
     if bBuild:
+        # THE TIDY STEP (1 December 2026): before the pages are made, so each guide it mends gets its page rebuilt.
+        try:
+            tidyCollection(sOutput)
+        except Exception as oError:
+            logging.exception("tidy: stopped with an error, and the guides it had not reached are unchanged: %s", oError)
+            print("The tidy step stopped with an error; the log has it. The build goes on.")
         lMasked = maskSecretsInGuides(sOutput)
         if lMasked: print("Cut secret-shaped keys from %s, so the push is not refused." % ", ".join(lMasked))
     # THE .htm OF EVERY CHANGED GUIDE (version 2): the kit's fixPages, which gives each page one level-one heading,

@@ -38,7 +38,7 @@ lsExpected = [
     "exec/CSharp/Log.cs", "exec/CSharp/Mdi.cs", "exec/CSharp/Media.cs", "exec/CSharp/MediaPlayer.cs", "exec/CSharp/Mpv.cs", "exec/CSharp/Paths.cs",
     "exec/CSharp/Say.cs", "exec/CSharp/Util.cs", "exec/CSharp/Web.cs",
     "exec/CSharp/ConversionPdf.cs", "exec/CSharp/PdfReader.cs",
-    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
+    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "scripts/homerWiki.py", "scripts/testWiki.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
     "exec/Python/inix.py", "exec/Python/kdpEpub.py", "scripts/buildBooks.cmd", "scripts/buildBooks.py", "scripts/kdpBooks.cmd", "scripts/kdpBooks.py", "scripts/kdpSubmit.cmd", "scripts/kdpSubmit.py", "scripts/kdpUpdate.cmd", "scripts/kdpUpdate.py", "scripts/testKdpUpdate.py", "templates/books/Book_KDP.inix", "templates/books/books.inix", "templates/books/buildBooks.inix", "templates/books/epub.css", "templates/books/tocEpub.lua", ".claude/skills/homer-books/SKILL.md", "exec/Python/lbc.py", "exec/Python/lbcnet.py", "exec/Python/log.py", "exec/Python/media.py",
     "exec/Python/mdi.py", "exec/Python/elevate.py", "exec/Python/paths.py", "exec/Python/say.py", "exec/Python/util.py", "exec/Python/web.py",
     "templates/build_APP_.cmd", "templates/build_APP_Py.cmd",
@@ -2424,6 +2424,26 @@ def main():
             sayLine("The schema.org reader could not be tested: %s" % oError)
             iSamplesFailed += 1
             lsFailedParts.append("the schema.org reader test, which could not run")
+        # THE WIKIPEDIA AND WIKIDATA READER IS PROVED HERE (1.348.0, for RadioTrail's station histories): scripts\\testWiki
+        # checks homerWiki's sections, trimming, addresses and titles on fixed text, with no network. Its own log is
+        # logs\\HomerDev-testWiki-<time>.log. Tested again when homerWiki or the test changed.
+        sPrint = oCache.fingerprint(["scripts/homerWiki.py", "scripts/testWiki.py"], [sys.version.split()[0]])
+        try:
+            if oCache.isCurrent("wiki reader test", sPrint, []):
+                unchangedLine("The Wikipedia and Wikidata reader", "is unchanged since it last passed; not tested again.")
+            else:
+                oDone = subprocess.run([sys.executable, os.path.join(sScriptDir, "scripts", "testWiki.py")], capture_output=True, text=True, timeout=120)
+                for sLine in (oDone.stdout or "").strip().splitlines(): sayLine(sLine)
+                for sLine in (oDone.stderr or "").strip().splitlines(): logLine("testWiki stderr: " + sLine)
+                logLine("testWiki exit %d" % oDone.returncode)
+                if oDone.returncode == 0: oCache.record("wiki reader test", sPrint, [])
+                else:
+                    iSamplesFailed += 1
+                    lsFailedParts.append("the Wikipedia and Wikidata reader test")
+        except Exception as oError:
+            sayLine("The Wikipedia and Wikidata reader could not be tested: %s" % oError)
+            iSamplesFailed += 1
+            lsFailedParts.append("the Wikipedia and Wikidata reader test, which could not run")
         # THE MACRO SCRIPT PLAYER IS PROVED HERE (1.244.0): scripts\\testRunMacro checks, without pressing a key, that
         # runMacro turns each kind of plain line into the right keys, refuses what it does not understand, and that
         # recordWalk presses Homer's key names as keys. Tested again when runMacro, recordWalk or the test changed.

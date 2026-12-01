@@ -195,6 +195,119 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-late-afternoon">1.353.0 – 1 December 2026, late
+afternoon</h2>
+<ul>
+<li><strong>The guides are tidied.</strong> An audit of all 336
+published pages found no broken in-page link: fixPages already settles
+them, and the clean-up step’s “broken internal link” lines were the
+gates misjudging older guides. It did find defects a screen reader user
+hears, and the build now mends them in the Markdown before the pages are
+made, each by a named rule: a publisher’s symbol read as an empty
+heading or bullet (Gmail’s Delete key “#”, Word’s “plus sign”) is
+escaped so the symbol is read; a subheading printed as “#### Title”
+inside a paragraph gets the blank line it needs; a subheading more than
+one level below the one before it is raised; a paragraph printed twice
+in a row loses the copy; cleanFeedback’s rules sweep the feedback
+widgets still left (816 lines in TripIt); and text that UTF-8 lost to
+Windows-1252 (“unitâ€™s”, “90Â°”) is turned back, with a lost character
+between letters made an apostrophe and one between spaces an en dash.
+Code, front matter, category and article headings are never
+changed.</li>
+<li><strong>Safe to run on 336 guides at once.</strong> Each original is
+copied to notes\1 before it is changed. A tidied guide that fails a gate
+it had passed is put back as it was, with its time, and the log says
+why. data.inix records what each guide has been through, so a guide is
+tidied once per tidy version and again only when it changes. The step’s
+own gate checks are quiet, so they add no error lines to the log. Left
+alone on purpose: the 1,178 double-escaped entities, since Bitwarden and
+Wikipedia show entities on purpose, and bare example addresses such as
+site-name.squarespace.com, which are not real links.</li>
+</ul>
+<h2 id="december-2026-mid-afternoon">1.352.0 – 1 December 2026,
+mid-afternoon</h2>
+<ul>
+<li><strong>schema.org gathered whole.</strong> With compressed answers
+unpacked, the regathering saved all 38 pages, none turned away. The
+reader now also finds the main text when schema.org marks it as an
+article rather than a div, which the data model, the style guide,
+Schemas, and Health and medical types do, and it leaves out the RDFa
+download page. SchemaOrg.md: 36 articles, all gates clean.</li>
+<li><strong>Code examples inside a list stay code.</strong> The
+converter indented a code example by four spaces wherever it stood.
+Inside a list item, four spaces only continue the item’s text, so Pandoc
+read schema.org’s examples as prose, warned of an unclosed div, and the
+addresses in them were turned into links. A code block under a list item
+is now indented four spaces past the item. Code lines are marked while a
+page is converted, so labelAddresses leaves their addresses exactly as
+typed. The bare-address gate skips indented code as it skips fenced
+code. Guides gathered before today keep their old pages until they are
+rebuilt; the Echo Show guide rebuilt byte for byte the same.</li>
+</ul>
+<h2 id="december-2026-later-afternoon">1.351.0 – 1 December 2026, later
+afternoon</h2>
+<ul>
+<li><strong>Compressed answers are unpacked.</strong> Python’s urllib
+does not undo gzip or deflate, so a server that compressed its answer
+gave a harvester bytes, not a page. schema.org’s gathering on 30
+November turned away 17 of its 31 pages as “no title” pages of 87 to
+1,079 “words”, which is what compressed bytes look like when counted as
+text. Harvesters now ask for gzip or deflate only and unpack what comes,
+by its header or by gzip’s own opening bytes. A page still turned away
+is logged with its first bytes, so the next cause shows itself.</li>
+<li><strong>A schema.org guide can be built.</strong> The harvest had no
+reader, so no guide was ever made from it. readSchemaOrg takes each
+page’s main content, files it under Documentation or Types, leaves out
+the pages on retired extensions, and turns each type’s property table
+into headings (“Properties from CreativeWork”) and one list item per
+property: name, expected types, meaning. From the 14 pages already
+gathered it built 13 articles, all gates clean; the regathering asked
+for on 1 December should bring all 31.</li>
+</ul>
+<h2 id="december-2026-afternoon">1.350.0 – 1 December 2026,
+afternoon</h2>
+<ul>
+<li><strong>A resumed harvest keeps its page count.</strong> A harvester
+wrote its manifest from the pages it saved in that run alone, so Echo
+Show’s resumed run, which had nothing new to fetch, emptied a manifest
+of 841 pages, and harvestQueue said “0 pages; no page was saved”. The
+earlier lines are now read back first, keeping only those whose page is
+still on disk.</li>
+<li><strong>No more gate failures for guides that were not
+built.</strong> After a build, the harvest clean-up re-checked every
+guide in the plan, though it only needs to decide about harvests that
+are still there. The 140 guides with no harvest wrote 287 GATE FAILED
+lines into each build’s log, and the release check then reported
+buildGuide as FAILED. It now checks only guides whose harvest is still
+there. The broken internal links it found in about 50 older guides are
+real and remain a cleanup job of their own.</li>
+</ul>
+<h2 id="december-2026-noon">1.349.0 – 1 December 2026, noon</h2>
+<ul>
+<li><strong>A harvest no longer goes quiet at the end.</strong> The Echo
+Show gathering saved about 840 of Amazon’s pages and then said nothing
+for fourteen minutes while the harvester packed its own archive, until
+it was stopped. That archive was never needed under build_release, since
+harvestQueue writes the trimmed one to upload a moment later.
+harvestQueue 8 now tells each harvester so, and makeHarvester 6’s
+harvesters leave the archive to it. Run by hand, a harvester still packs
+its own, and says how many files of how many are packed. harvestQueue
+says the same while it trims, and both log a line before and after
+closing an archive, so a stall names its step. Packing the same 834
+pages took under five seconds in a test, so the stall was not the work
+itself; the new log lines will show where it was if it comes back.</li>
+<li><strong>Amazon pages read right.</strong> The Amazon reader took the
+trail’s next 3,000 characters, so a sentence from the article became the
+category and Echo Dot pages passed as Echo Show. It now reads the
+trail’s own element, takes the article element rather than the frame
+around it (no more “Find more solutions”, trail links and a repeated
+title at the top of each article), and drops Amazon’s “Back to top”
+lines and an account link that carried another address inside it. The
+Echo Show guide also leaves out pages for the Echo Dot, Loop, Link and
+other speakers, pages filed under another model’s support area, and
+Amazon’s hub pages, which only list links. Built from the gathered
+pages: 85 articles, all gates clean.</li>
+</ul>
 <h2 id="december-2026-late-morning">1.348.0 – 1 December 2026, late
 morning</h2>
 <ul>

@@ -1,4 +1,17 @@
-﻿r"""makeHarvester.py version 5
+﻿r"""makeHarvester.py version 6
+
+VERSION 6 ALSO UNPACKS COMPRESSED ANSWERS (unpackBody): see that function for schema.org's seventeen lost pages.
+
+VERSION 6 (1 December 2026). THE ECHO SHOW RUN LOOKED HUNG. It saved about 840 of Amazon's pages (258 MB, since every
+Amazon page carries some 300 KB of script) and then went silent for fourteen minutes while it packed its own archive,
+until it was stopped; the archive it left had every page but no closing directory, so the stall came after the last
+page was packed and before the archive was closed. Under harvestQueue that archive was never wanted: harvestQueue
+writes the trimmed archive, the one to upload, as soon as the harvester returns. So a harvester run by harvestQueue
+(HOMER_HARVEST_QUEUE=1 in its environment) now leaves the archive to harvestQueue, and a harvester run by hand still
+writes its own, saying as it goes how many files of how many are packed, and logging before and after it closes the
+archive, so a stall is never silent and its log names the step.
+
+VERSION 5 HISTORY:
 
 VERSION 5 (22 November 2026, restored here on 23 November). Two ways round a closed door, both in the harvester every
 block writes. A host that refuses Python's TLS handshake has the rest of its pages fetched by curl.exe, Windows' own,
@@ -77,9 +90,10 @@ Nothing is fetched twice: a page already saved is skipped, so the script
 can be stopped and run again.
 """
 
-import hashlib, html, http.client, io, json, logging, os, platform, re, shutil, socket, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, zipfile
+import gzip, hashlib, html, http.client, io, json, logging, os, platform, re, shutil, socket, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, zipfile, zlib
 
 dDefaultHeaders = {{"Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+             "Accept-Encoding": "gzip, deflate",
              "Accept-Language": "en-US,en;q=0.9",
              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"}}
 iBrowserWait = {iBrowserWait}
@@ -265,6 +279,23 @@ def sameAsFirst(sUrl, binBody):
     return False
 
 
+def unpackBody(binBody, sEncoding, sUrl):
+    """A compressed answer, unpacked (version 6, 1 December 2026). Python's urllib does not undo gzip or deflate, so a
+    server that compresses its answer handed the crawler bytes, not a page. schema.org's first gathering turned away 17
+    of its 31 pages as "no title" pages of 87 to 1,079 "words" -- what compressed bytes look like when counted as text.
+    Harvesters now ask for gzip or deflate only (never brotli, which the standard library cannot read) and unpack what
+    comes, by its header or, failing that, by gzip's own opening bytes."""
+    sEncoding = (sEncoding or "").lower()
+    try:
+        if "gzip" in sEncoding or binBody[:2] == b"\x1f\x8b": return gzip.decompress(binBody)
+        if "deflate" in sEncoding:
+            try: return zlib.decompress(binBody)
+            except zlib.error: return zlib.decompress(binBody, -15)
+    except Exception as oError:
+        logging.warning("%s came compressed (%s) and could not be unpacked: %s", sUrl, sEncoding or "gzip bytes", oError)
+    return binBody
+
+
 def fetchAddress(sUrl):
     if hasControlCharacters(sUrl):
         logCapped("unfetchable address", "refused: it carries control characters")
@@ -283,7 +314,7 @@ def fetchAddress(sUrl):
             dHeaders["Referer"] = oParts.scheme + "://" + oParts.netloc + "/"
             oRequest = urllib.request.Request(sUrl, headers=dHeaders)
             with urllib.request.urlopen(oRequest, timeout=nTimeout) as oResponse:
-                binBody = oResponse.read()
+                binBody = unpackBody(oResponse.read(), oResponse.headers.get("Content-Encoding", ""), sUrl)
                 return oResponse.status, binBody, oResponse.headers.get_content_type(), oResponse.geturl()
         except urllib.error.HTTPError as oError:
             binBody = b""
@@ -412,8 +443,8 @@ def gatherEstate(sFolder, lManifest):
             oTitle = re.search(r"(?is)<title[^>]*>(.*?)</title>", sText)
             sPageTitle = re.sub(r"\s+", " ", html.unescape(re.sub(r"(?s)<[^>]+>", "", oTitle.group(1)))).strip() if oTitle else "no title"
             iWords = len(re.sub(r"(?s)<[^>]+>", " ", sText).split())
-            logging.warning("%s answered %d but does not carry the expected content; kept out. It calls itself '%s' and holds %d words",
-                            sUrl, iStatus, sPageTitle[:80], iWords)
+            logging.warning("%s answered %d but does not carry the expected content; kept out. It calls itself '%s' and holds %d words; it starts %s",
+                            sUrl, iStatus, sPageTitle[:80], iWords, binBody[:12].hex())
             continue
         if isPersonCheck(binBody):
             # A CHECK FOR A PERSON (version 4, 15 November 2026): Cloudflare answers "Just a moment..." with a page that
@@ -490,15 +521,24 @@ def findLinks(sUrl, binBody):
 
 
 def writeArchive(sFolder, sZipPath):
-    """Packs the folder at level 6, walking subfolders so nothing is silently dropped."""
+    """Packs the folder at level 6, walking subfolders so nothing is silently dropped. NEVER SILENT (version 6): the
+    console hears every hundred files and the log every fifty, then a line before and after the archive is closed."""
+    lPaths = []
+    for sRoot, lDirs, lFiles in os.walk(sFolder):
+        lDirs.sort()
+        for sFile in sorted(lFiles): lPaths.append(os.path.join(sRoot, sFile))
+    print("Packing %d files into %s ..." % (len(lPaths), os.path.basename(sZipPath)), flush=True)
+    logging.info("archive: packing %d files into %s", len(lPaths), sZipPath)
     oZip = zipfile.ZipFile(sZipPath, "w", zipfile.ZIP_DEFLATED, compresslevel=6)
     iFiles = 0
-    for sRoot, lDirs, lFiles in os.walk(sFolder):
-        for sFile in lFiles:
-            sPath = os.path.join(sRoot, sFile)
-            oZip.write(sPath, os.path.relpath(sPath, os.path.dirname(sFolder)))
-            iFiles += 1
+    for sPath in lPaths:
+        oZip.write(sPath, os.path.relpath(sPath, os.path.dirname(sFolder)))
+        iFiles += 1
+        if iFiles % 50 == 0: logging.info("archive: %d of %d packed, last %s", iFiles, len(lPaths), os.path.basename(sPath))
+        if iFiles % 100 == 0: print("  %d of %d files packed" % (iFiles, len(lPaths)), flush=True)
+    logging.info("archive: all %d packed; closing the archive", iFiles)
     oZip.close()
+    logging.info("archive: closed, %.1f MB", os.path.getsize(sZipPath) / 1048576.0)
     return iFiles
 
 
@@ -539,7 +579,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 5) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 6) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -548,6 +588,17 @@ def main():
     logging.info("places: pages %s; archive %s; log %s", sFolder, os.path.join(sResults, sZipName), sLogPath)
     print("Gathering %s help. Pages go to %s" % (sProduct, sFolder))
     lManifest = []
+    # A RESUMED RUN KEEPS ITS MANIFEST (version 6, 1 December 2026). The manifest was written from this run's pages
+    # alone, so Echo Show's resumed run, which fetched nothing new, emptied a manifest of 841 pages, and harvestQueue,
+    # which counts pages from it, said "0 pages; no page was saved". The earlier lines are read back first.
+    sOldManifest = os.path.join(sFolder, "manifest.txt")
+    if os.path.isfile(sOldManifest):
+        try:
+            lOld = io.open(sOldManifest, encoding="utf-8-sig").read().splitlines()[1:]
+            lManifest.extend(sLine for sLine in lOld if sLine.strip() and os.path.isfile(os.path.join(sFolder, sLine.split("\t")[1] if "\t" in sLine else "")))
+            logging.info("manifest: %d pages from earlier runs kept", len(lManifest))
+        except Exception as oError:
+            logging.warning("manifest: the earlier manifest could not be read, so it is rebuilt from this run: %s", oError)
     iSaved = 0
     iResult = 0
     try:
@@ -573,26 +624,33 @@ def main():
         logging.info("tally: %s occurred %d times", sKind, iCount)
     sZipPath = os.path.join(sResults, sZipName)
     iFiles = 0
-    try:
-        iFiles = writeArchive(sFolder, sZipPath)
-        logging.info("VERDICT: %d pages saved this run, %d files in the archive, %.1f MB",
-                     iSaved, iFiles, os.path.getsize(sZipPath) / 1048576.0)
-    except BaseException as oError:
-        logging.exception("the archive could not be written: %s: %s", type(oError).__name__, oError)
-        iResult = 1
+    # LEFT TO harvestQueue (version 6): it writes the trimmed archive, the one to upload, with this log inside.
+    bQueued = os.environ.get("HOMER_HARVEST_QUEUE", "") == "1"
+    if bQueued:
+        logging.info("archive: left to harvestQueue, which writes the trimmed archive to upload")
+        logging.info("VERDICT: %d pages saved this run", iSaved)
+    else:
+        try:
+            iFiles = writeArchive(sFolder, sZipPath)
+            logging.info("VERDICT: %d pages saved this run, %d files in the archive, %.1f MB",
+                         iSaved, iFiles, os.path.getsize(sZipPath) / 1048576.0)
+        except BaseException as oError:
+            logging.exception("the archive could not be written: %s: %s", type(oError).__name__, oError)
+            iResult = 1
     logging.info("RUN ENDED %s: %d pages saved, %d files archived",
                  "with an error" if iResult else "cleanly", iSaved, iFiles)
     # THE LOG GOES INTO THE ARCHIVE LAST, complete with its RUN ENDED line, so one upload carries the pages and the
     # account of how they were gathered.
     try:
         oHandler.flush()
-        if os.path.isfile(sZipPath):
+        if os.path.isfile(sZipPath) and not bQueued:
             with zipfile.ZipFile(sZipPath, "a", zipfile.ZIP_DEFLATED) as oZip: oZip.write(sLogPath, os.path.basename(sLogPath))
     except BaseException as oError:
         logging.exception("the log could not be added to the archive: %s: %s", type(oError).__name__, oError)
     print("Saved this run: %d" % iSaved)
-    print("Files in the archive: %d" % iFiles)
-    print("UPLOAD THIS FILE: " + sZipPath)
+    if not bQueued:
+        print("Files in the archive: %d" % iFiles)
+        print("UPLOAD THIS FILE: " + sZipPath)
     print("Log: " + sLogPath)
     if iResult: print("THE RUN ENDED WITH AN ERROR. Its reason is written in the log.")
     logging.getLogger().removeHandler(oHandler)

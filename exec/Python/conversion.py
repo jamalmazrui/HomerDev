@@ -1871,13 +1871,18 @@ def canConvert(sSource, sTarget):
     return bool(loadTable().get(typeOf(sSource), {}).get(sTo)) or bool(hubFor(typeOf(sSource), sTo)) or mediaCan(sSource, sTo)
 
 
+# RETIRED TARGETS (1.349.0), as Conversion.cs's aRetiredTargets: the Office 97 formats are read, never offered.
+lsRetiredTargets = ["doc", "ppt", "xls"]
+
+
 def targetsFor(sSource):
     """What a file can become, as extensions, by the same rule as Conversion.cs's targetsFor (1.220.0): the routes the
-    table names for its type, and what the media half makes of it; its own type left out. Alphabetical."""
+    table names for its type, and what the media half makes of it; its own type and the retired targets left out.
+    Alphabetical."""
     sFrom = typeOf(sSource)
-    setOut = set(t for t in loadTable().get(sFrom, {}) if t != sFrom)
+    setOut = set(t for t in loadTable().get(sFrom, {}) if t != sFrom and t not in lsRetiredTargets)
     setOut |= set(t for t in lsTranscriptTargets + lsAudioSources + lsVideoSources + lsSpeechAudioTargets + lsSpeechVideoTargets
-                  if t != sFrom and mediaCan(sSource, t))
+                  if t != sFrom and t not in lsRetiredTargets and mediaCan(sSource, t))
     return sorted(setOut)
 
 
