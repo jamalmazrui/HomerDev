@@ -1,4 +1,4 @@
-﻿r"""publishLibrary.py version 6 -- measures, and publishes, the public databases a Homer app offers in its library.
+﻿r"""publishLibrary.py version 7 -- measures, and publishes, the public databases a Homer app offers in its library.
 
 WHY (29 November 2026). Jamal wants DbDo users to install, update and reinstall his public databases from GitHub
 releases, the way a Homer installer offers its components, with a registry file on GitHub as the catalog. The plan is
@@ -528,6 +528,62 @@ def registryBody(sText):
     return [s.strip() for s in (sText or "").splitlines() if s.strip() and not s.strip().startswith(";")]
 
 
+def readmeText(sApp, lEntries, dGlobals):
+    """THE LIBRARY'S FRONT PAGE (30 November 2026, Jamal: "Are the existing extras mentioned, a hotkey away from the
+    DbDoLibrary site?"). The repository's README lists every database in the registry, in three groups -- those the
+    app's installer carries, the recommended ones, and the extras -- each with its sentence, its download's size, its
+    license and its source, so a person browsing the site learns what each holds and how to get it. readmeIntro= at
+    the top of configs\\Library.inix is the paragraph that says how; the rest is written from the registry, so the page
+    never disagrees with the list the app reads. Written in Markdown, which GitHub shows as the repository's page."""
+    def item(sName, dEntry):
+        iSize = int(dEntry.get("size", "0") or 0)
+        sSize = ("%.1f MB" % (iSize / 1e6)) if iSize >= 1000000 else ("%d KB" % max(1, round(iSize / 1e3)))
+        lsFacts = ["%s download" % sSize, "version %s" % dEntry.get("version", "")]
+        if dEntry.get("license"):
+            lsFacts.append("license: [%s](%s)" % (dEntry["license"], dEntry["licenseUrl"]) if dEntry.get("licenseUrl") else "license: %s" % dEntry["license"])
+        if dEntry.get("source"):
+            lsFacts.append("source: [%s](%s)" % (dEntry["source"], dEntry["sourceUrl"]) if dEntry.get("sourceUrl") else "source: %s" % dEntry["source"])
+        sSummary = dEntry.get("summary", "").strip()
+        return "- **%s** -- %s (%s)" % (sName, sSummary or dEntry.get("title", sName), "; ".join(lsFacts))
+    lShip, lRecommended, lExtra = [], [], []
+    for sName, lPairs in sorted(lEntries, key=lambda t: t[0].lower()):
+        dEntry = dict(lPairs)
+        if dEntry.get("ship", "").lower() == "yes": lShip.append(item(sName, dEntry))
+        elif dEntry.get("offer", "").lower() == "extra": lExtra.append(item(sName, dEntry))
+        else: lRecommended.append(item(sName, dEntry))
+    lsLines = ["# %s Library" % sApp, "",
+               dGlobals.get("readmeintro", "") or ("The public databases %s can install from its library. Each is one SQLite file in a zip, published as a release of this repository and listed in library.inix, which %s reads." % (sApp, sApp)),
+               ""]
+    for sHeading, lItems in (("Comes with %s" % sApp, lShip), ("Recommended", lRecommended), ("Extras", lExtra)):
+        if not lItems: continue
+        lsLines += ["## %s (%d)" % (sHeading, len(lItems)), ""] + lItems + [""]
+    lsLines += ["This page is written by %s's build from the same list the app reads, so the two always agree." % sApp, ""]
+    return "\r\n".join(lsLines)
+
+
+def commitText(sRepo, sMode, sWork, sPath, sText, sMessage):
+    """Commits one text file to the repository when it reads differently from the copy there; answers True when done or
+    not needed."""
+    import base64, json
+    sSha, sThere = "", None
+    iCode, sOut, sErr = runGh(["api", "repos/%s/contents/%s" % (sRepo, sPath)], False, sMode, 120)
+    if iCode == 0:
+        try:
+            dFile = json.loads(sOut)
+            sSha = dFile.get("sha", "")
+            sThere = base64.b64decode(dFile.get("content", "")).decode("utf-8-sig", "replace")
+        except (ValueError, TypeError): pass
+    if sThere is not None and sThere.replace("\r\n", "\n").strip() == sText.replace("\r\n", "\n").strip():
+        log("%s on GitHub already reads this way; not committed" % sPath); return True
+    dBody = {"message": sMessage, "content": base64.b64encode(("\ufeff" + sText).encode("utf-8")).decode("ascii")}
+    if sSha: dBody["sha"] = sSha
+    sBody = os.path.join(sWork, sPath.replace("/", "-") + "-commit.json")
+    with io.open(sBody, "w", encoding="utf-8") as fBody: json.dump(dBody, fBody)
+    iCode, sOut, sErr = runGh(["api", "-X", "PUT", "repos/%s/contents/%s" % (sRepo, sPath), "--input", sBody], True, sMode, 300)
+    if iCode != 0: say("Library: %s could not be committed: %s" % (sPath, sErr.strip())); return False
+    log("%s %s" % (sPath, "would be committed" if sMode == "dry" else "committed")); return True
+
+
 def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
     """Publishes the prepared databases the settings allow, then the registry of every published one.
 
@@ -680,6 +736,10 @@ def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
         with io.open(sBody, "w", encoding="utf-8") as fBody: json.dump(dBody, fBody)
         iCode, sOut, sErr = runGh(["api", "-X", "PUT", "repos/%s/contents/library.inix" % sRepo, "--input", sBody], True, sMode, 300)
         if iCode != 0: say("Library: the registry could not be committed: %s" % sErr.strip()); iFailed += 1
+    # THE FRONT PAGE, from the same entries: committed only when it reads differently, so a repeat run commits nothing.
+    sReadme = readmeText(sApp, lEntries, dGlobals)
+    with io.open(os.path.join(sWork, "README.md"), "w", encoding="utf-8-sig", newline="") as fReadme: fReadme.write(sReadme)
+    if not commitText(sRepo, sMode, sWork, "README.md", sReadme, "README.md: the databases of the library, from library.inix"): iFailed += 1
     say("Library: %s %s, %d kept, %d skipped, %d failed. Registry: %s" % (
         countNoun(iPublished, "database"), "would be published" if sMode == "dry" else "published", iKept, iSkipped, iFailed, os.path.relpath(sRegistryCopy, sRoot)))
     return 1 if iFailed else 0
@@ -697,7 +757,7 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="")
     nStart = time.time()
     try:
-        log("publishLibrary.py version 6; script %s" % os.path.abspath(__file__))
+        log("publishLibrary.py version 7; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s; SQLite %s" % (platform.python_version(), sys.executable, platform.platform(), sqlite3.sqlite_version))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
         # --publish (cycle 4): the release step's last act. The measure runs first, exactly as in a build, so what is

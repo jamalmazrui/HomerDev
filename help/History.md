@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.341.0 -- 30 November 2026, night
+
+- **A library has a front page.** publishLibrary now writes the library repository's README from the same entries as its registry: every database in three groups, those the app's installer carries, the recommended ones and the extras, each with its one-sentence summary, its download's size, its version, its license and its source. readmeIntro= at the top of configs\Library.inix gives the opening paragraph, which says how to get them in the app. The page is committed only when it reads differently from the copy on GitHub, so a repeat run commits nothing.
+
 ## 1.340.0 -- 30 November 2026, evening
 
 - **The library's list follows the settings without a new version.** When a database's title, one-sentence summary, or choice to ship with Setup changes in configs\Library.inix, the release step now updates the library's list on GitHub, even though the database file itself did not change. Its file facts, the web address, sizes and hashes, stay as published. The list is committed only when it reads differently from the copy on GitHub, ignoring the comment lines that carry a date, so a repeat run commits nothing.
