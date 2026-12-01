@@ -1,4 +1,4 @@
-﻿// testStructuredData.cs: proves exec\CSharp\StructuredData.cs (kit 1.345.0), cycle 1 of JobTrail's posting reader:
+﻿// testStructuredData.cs: proves exec\CSharp\StructuredData.cs (kit 1.345.0, extended in 1.346.0), cycle 1 of JobTrail's posting reader:
 // the JSON-LD a job page carries, read into plain fields, before any app relies on it. scripts\testStructuredData.py
 // compiles it with the .NET Framework's own C# 5 compiler beside StructuredData.cs, runs it, and keeps every line it
 // prints in logs\HomerDev-testStructuredData-<time>.log. Each check prints PASS or FAIL with what was expected and
@@ -113,15 +113,34 @@ internal static class TestStructuredData
         same("an escaped accent is decoded", "Café Manager", lPostings.Count == 1 ? StructuredData.text(lPostings[0], "title") : "no posting");
         check("a raw line break inside a string is kept", lPostings.Count == 1 && StructuredData.text(lPostings[0], "description").Contains("\n"), "kept", "lost");
 
+        // ---- fromHtml, the pairs a script reads (kit 1.346.0) ----
+        string[] asPairs = JobPostingReader.fromHtml(sOne);
+        same("fromHtml gives a name and a value for each field", (JobPostingReader.asFields.Length * 2).ToString(), asPairs.Length.ToString());
+        same("fromHtml's first pair is the employer", "employer=Contoso Health", asPairs.Length > 1 ? asPairs[0] + "=" + asPairs[1] : "none");
+        same("fromHtml gives nothing for a page with no posting", "0", JobPostingReader.fromHtml("<html><body>No data</body></html>").Length.ToString());
+        string[] asEscaped = JobPostingReader.fromHtml(page("{\"@type\": \"JobPosting\", \"title\": \"Clerk\", \"description\": \"&lt;p&gt;File &amp;amp; sort&lt;/p&gt;\"}"));
+        string sEscaped = asEscaped.Length > 0 ? asEscaped[Array.IndexOf(asEscaped, "description") + 1] : "none";
+        check("an escaped HTML description is unescaped", sEscaped.StartsWith("<p>"), "<p>File &amp; sort</p>", sEscaped);
+
+        // ---- pageText: a page saved as one MHTML file, quoted-printable (kit 1.346.0) ----
+        string sMht = "MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary=\"b\"\r\n\r\n--b\r\nContent-Type: text/html\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"
+            + "<script type=3D\"application/ld+json\">{\"@type\": \"JobPosting\", \"title\": \"Caf=C3=A9 Ma=\r\nnager\"}</script>\r\n--b--\r\n";
+        string sMhtFile = Path.Combine(Path.GetTempPath(), "testStructuredData-" + System.Diagnostics.Process.GetCurrentProcess().Id + ".mhtml");
+        File.WriteAllText(sMhtFile, sMht);
+        string sMhtText = StructuredData.pageText(sMhtFile);
+        try { File.Delete(sMhtFile); } catch { }
+        lPostings = StructuredData.ofType(sMhtText, "JobPosting", null);
+        same("an MHTML page's posting is read after decoding", "Café Manager", lPostings.Count == 1 ? StructuredData.text(lPostings[0], "title") : lPostings.Count + " postings");
+
         // ---- saved pages, when there are any: logged, not judged ----
         if (aArgs.Length > 0 && Directory.Exists(aArgs[0]))
         {
             foreach (string sFile in Directory.GetFiles(aArgs[0]))
             {
                 string sExt = Path.GetExtension(sFile).ToLowerInvariant();
-                if (sExt != ".htm" && sExt != ".html") continue;
+                if (sExt != ".htm" && sExt != ".html" && sExt != ".mht" && sExt != ".mhtml") continue;
                 List<string> lsPageProblems = new List<string>();
-                string sHtml = File.ReadAllText(sFile);
+                string sHtml = StructuredData.pageText(sFile);
                 List<Dictionary<string, object>> lFound = StructuredData.ofType(sHtml, "JobPosting", lsPageProblems);
                 Console.WriteLine("PAGE " + Path.GetFileName(sFile) + ": " + StructuredData.jsonLdBlocks(sHtml).Count + " JSON-LD blocks, " + lFound.Count + " JobPosting");
                 foreach (string sProblem in lsPageProblems) Console.WriteLine("PROBLEM " + Path.GetFileName(sFile) + ": " + sProblem);

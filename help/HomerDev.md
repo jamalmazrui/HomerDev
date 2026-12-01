@@ -324,6 +324,7 @@ already does.
 - **StructuredData.cs** -- the schema.org data a web page carries for machines: its JSON-LD
   blocks, their objects, the objects of one type, and JobPosting read into plain fields
   (employer, title, location, pay in words), with a small JSON reader of its own.
+  It reads pages saved as HTML or MHTML, and gives a script the fields as plain pairs.
 - **Util.cs** -- string and file helpers, ported from the older HomerLib so the
   names match.
 - **Voice.cs** -- recording a spoken question from the microphone, ending when

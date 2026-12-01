@@ -1,4 +1,4 @@
-﻿// StructuredData.cs -- the schema.org data a web page carries for machines, read for Homer apps (kit 1.345.0).
+﻿// StructuredData.cs -- the schema.org data a web page carries for machines, read for Homer apps (kit 1.346.0).
 //
 // WHY (30 November 2026, Jamal: "Is there a schema or de facto file format for a job vacancy listing?"). The de facto
 // standard is schema.org's JobPosting, written as JSON-LD in a <script type="application/ld+json"> block, because
@@ -12,6 +12,8 @@
 //                     text at a dotted path such as "hiringOrganization.name".
 //   JobPostingReader  a JobPosting's properties as plain text: the employer, the title, the location, the pay in
 //                     words, the dates, the kind of employment, the reference, the address and the description.
+//                     fromHtml gives the first posting in a page as name and value pairs, for a script.
+//   StructuredData.pageText   a saved page's text, whether saved as HTML or as a single-file MHTML archive.
 //
 // Written at C# 5, in Camel Type, compiled by every Homer app's build as it is; scripts\testStructuredData proves it.
 
@@ -188,6 +190,38 @@ public static class StructuredData {
         return false;
     } // isType method
 
+    // pageText (kit 1.346.0, 1 December 2026): the text of a page saved to disk. A browser saves a page as HTML
+    // ("Webpage, HTML only" or "complete") or as one MHTML file (.mht or .mhtml), whose HTML is usually written in
+    // quoted-printable form, where "=3D" stands for "=" and a line may end in "=" to continue; JSON-LD in that form is
+    // unreadable until it is decoded. Either way the result is the page's text, ready for items or ofType.
+    public static string pageText(string sPath) {
+        byte[] binPage = System.IO.File.ReadAllBytes(sPath);
+        string sText = Encoding.UTF8.GetString(binPage);
+        string sExt = (System.IO.Path.GetExtension(sPath) ?? "").ToLowerInvariant();
+        bool bArchive = sExt == ".mht" || sExt == ".mhtml" || Regex.IsMatch(sText, @"^MIME-Version:", RegexOptions.Multiline);
+        if (!bArchive || sText.IndexOf("quoted-printable", StringComparison.OrdinalIgnoreCase) < 0) return sText;
+        return decodeQuotedPrintable(sText);
+    } // pageText method
+
+    // decodeQuotedPrintable: soft line breaks removed and each "=XX" turned back into its byte, read as UTF-8.
+    public static string decodeQuotedPrintable(string sText) {
+        string sJoined = Regex.Replace(sText ?? "", @"=\r?\n", "");
+        List<byte> lBytes = new List<byte>(sJoined.Length);
+        byte[] binChars = Encoding.UTF8.GetBytes(sJoined);
+        for (int iAt = 0; iAt < binChars.Length; iAt++) {
+            if (binChars[iAt] == (byte)'=' && iAt + 2 < binChars.Length && isHex(binChars[iAt + 1]) && isHex(binChars[iAt + 2])) {
+                lBytes.Add((byte)Convert.ToInt32(((char)binChars[iAt + 1]).ToString() + (char)binChars[iAt + 2], 16));
+                iAt += 2;
+            }
+            else lBytes.Add(binChars[iAt]);
+        }
+        return Encoding.UTF8.GetString(lBytes.ToArray());
+    } // decodeQuotedPrintable method
+
+    private static bool isHex(byte iByte) {
+        return (iByte >= (byte)'0' && iByte <= (byte)'9') || (iByte >= (byte)'A' && iByte <= (byte)'F') || (iByte >= (byte)'a' && iByte <= (byte)'f');
+    } // isHex method
+
     // ofType: the page's objects of one schema.org type.
     public static List<Dictionary<string, object>> ofType(string sHtml, string sType, List<string> lsProblems) {
         List<Dictionary<string, object>> lFound = new List<Dictionary<string, object>>();
@@ -267,6 +301,21 @@ public static class JobPostingReader {
         dFields["description"] = StructuredData.text(dPosting, "description");
         return dFields;
     } // read method
+
+    // fromHtml (kit 1.346.0, 1 December 2026): the first JobPosting in a page, as name and value pairs in asFields order
+    // -- { "employer", "Contoso Health", "title", ... } -- for a script, which reads a plain array more easily than a
+    // dictionary through reflection. An empty array when the page has no posting. A description written with its HTML
+    // escaped ("&lt;p&gt;") is unescaped, so it reaches the app as HTML to convert.
+    public static string[] fromHtml(string sHtml) {
+        List<Dictionary<string, object>> lPostings = StructuredData.ofType(sHtml, "JobPosting", null);
+        if (lPostings.Count == 0) return new string[0];
+        Dictionary<string, string> dFields = read(lPostings[0]);
+        string sDescription = dFields["description"];
+        if (sDescription.IndexOf("&lt;", StringComparison.Ordinal) >= 0) dFields["description"] = System.Net.WebUtility.HtmlDecode(sDescription);
+        List<string> lsPairs = new List<string>();
+        foreach (string sField in asFields) { lsPairs.Add(sField); lsPairs.Add(dFields[sField] ?? ""); }
+        return lsPairs.ToArray();
+    } // fromHtml method
 
     private static string datePart(string sDate) {
         Match oMatch = Regex.Match(sDate ?? "", @"^\d{4}-\d{2}-\d{2}");

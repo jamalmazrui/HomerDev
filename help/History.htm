@@ -195,6 +195,22 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-early-morning">1.346.0 – 1 December 2026, early
+morning</h2>
+<ul>
+<li><strong>A job posting for a script.</strong>
+JobPostingReader.fromHtml gives the first JobPosting in a page as name
+and value pairs, which a JScript script reads easily through reflection.
+A description whose HTML was escaped (“&lt;p&gt;”) comes back as HTML.
+JobTrail’s Add Job from Posting script uses it.</li>
+<li><strong>Pages saved as one file.</strong> StructuredData.pageText
+reads a saved page, whether HTML or a single-file MHTML archive (.mht or
+.mhtml), whose quoted-printable text it decodes so its JSON-LD can be
+read.</li>
+<li><strong>testStructuredData</strong> checks both: the pairs, an
+escaped description, a page with none, and an MHTML page. Pages in
+notesmay now be .mht or .mhtml too.</li>
+</ul>
 <h2 id="december-2026">1.345.0 – 1 December 2026</h2>
 <ul>
 <li><strong>The schema.org reader.</strong> StructuredData.cs finds a

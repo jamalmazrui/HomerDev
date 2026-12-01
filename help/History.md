@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.346.0 -- 1 December 2026, early morning
+
+- **A job posting for a script.** JobPostingReader.fromHtml gives the first JobPosting in a page as name and value pairs, which a JScript script reads easily through reflection. A description whose HTML was escaped ("&lt;p&gt;") comes back as HTML. JobTrail's Add Job from Posting script uses it.
+- **Pages saved as one file.** StructuredData.pageText reads a saved page, whether HTML or a single-file MHTML archive (.mht or .mhtml), whose quoted-printable text it decodes so its JSON-LD can be read.
+- **testStructuredData** checks both: the pairs, an escaped description, a page with none, and an MHTML page. Pages in notes\pages may now be .mht or .mhtml too.
+
 ## 1.345.0 -- 1 December 2026
 
 - **The schema.org reader.** StructuredData.cs finds a page's JSON-LD blocks, reads them with a small JSON reader of its own (forgiving of a raw line break, a trailing comma or a comment wrapper), flattens arrays and @graph, finds the objects of one schema.org type, and gives text at a dotted path. JobPostingReader turns a JobPosting into plain fields: the employer, the title, the location ("Seattle, WA, US", "Remote", or "Remote, or" before the places), the pay in words ("$70,000 to $85,000 a year", "$40 an hour"), the dates, the kind of employment, the reference, the address and the description. It is cycle 1 of JobTrail's posting reader, and BookTrail, RecipeTrail and MusicTrail can use it for Book, Recipe and MusicAlbum.
