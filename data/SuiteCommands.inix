@@ -1093,14 +1093,24 @@ status=implemented
 [DbDo sayPosition]
 name=Say Position
 keys=Alt+Delete
-status=current
+shared=sayPosition
+change=says what Say Percent says, kit 1.356.0
+reason=Jamal's Shift+5 pattern of 1 December 2026 holds the number and the percent, all Say Position said ("9 of 74, 12 percent through"); one fact gets one wording across the suite, and Alt+Delete stays as the suite's position key, as in EdSharp; either key can be retired later on its own
+status=implemented
+
+[DbDo sayWhatContent]
+name=Say What Content
+keys=Shift+Slash
+change=renamed from Hear Text and moved from Alt+Shift+H, 1 December 2026
+reason=Jamal asked, 1 December 2026, whether ? should be a what-content command as in FileDir, to be judged on its merits: ? had been free since the 29 November audit retired Show-Where, the command does what FileDir's Say What Content does (the item's content as plain text without leaving the app), the suite rule of 21 November puts the same command on the same key in both apps, and Alt+Shift+H goes back to Read Headed Marked, which restores the W, L, Y and H reading-key pattern; Browse HTML keeps Control+Shift+H
+status=implemented
 
 [DbDo sayPercent]
 name=Say Percent
 keys=Shift+5
 shared=sayPercent
 change=new
-reason=Jamal, 30 November 2026: Shift+5, the percent sign, says how far through the records in view the current one is, "12% of 74 records"; Say Position keeps Alt+Delete and the record's number
+reason=Jamal, 30 November 2026: Shift+5, the percent sign, says how far through the records in view the current one is; Jamal, 1 December 2026: the pattern is "<item number> of <count>", "<percent rounded to an integer>%", so it says "9 of 74", then "12%", and a second press spells "9 of 74, 12.2%" (kit 1.356.0)
 status=implemented
 
 [DbDo sayPrime]
@@ -3864,14 +3874,15 @@ name=Say Percent
 keys=Shift+5
 shared=sayPercent
 change=split from Say Position, which had Shift+5 as its second key
-reason=Jamal, 30 November 2026: Shift+5 says the percent and the count alone, "12% of 74 items", as in DbDo; Say Position keeps Alt+Delete and the item's number, so each command has one job
+reason=Jamal, 30 November 2026: Shift+5 says the percent, as in DbDo; Jamal, 1 December 2026: the pattern is "<item number> of <count>", "<percent rounded to an integer>%", so it says "9 of 74", then "12%" (kit 1.356.0)
 status=implemented
 
 [FileDir sayPosition]
 name=Say Position
 keys=Alt+Delete
 change=renamed from Say Percent Through, was Shift+5 or Alt+Delete
-reason=suite name; Alt+Delete first, passed through by the JAWS key map
+shared=sayPosition
+reason=suite name; Alt+Delete first, passed through by the JAWS key map; since kit 1.356.0 it says what Say Percent says, the number and then the percent, so one fact has one wording
 disposition=accepted with correction: states its denominator; handles empty and one-item lists
 status=implemented
 

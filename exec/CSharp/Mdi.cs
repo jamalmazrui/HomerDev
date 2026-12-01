@@ -414,17 +414,31 @@ public static class SuiteCommands {
     }
 
     // sayPercent: Shift+5, the key with the percent sign (kit 1.344.0, 30 November 2026, Jamal: Shift+5 "should
-    // succinctly say something like 12% of 74 rows"). How far through the list the current item is, and how many there
-    // are: "12% of 74 records". The percent sign is the command's word, so nothing is said before it: a reader says
-    // "12 percent of 74 records", which names the kind of answer in its first words, as the Say pattern asks, without
-    // saying "percent" twice. Whole percents, since the count beside it gives the precision; a quick second press spells
-    // it, through KeyMap.answer. Say Position (Alt+Delete) keeps the item's number; this keeps only the proportion.
-    // iAt is the current item's number from 1, or 0 for none; sSingular and sPlural are the app's word for an item.
+    // succinctly say something like 12% of 74 rows").
+    // THE NUMBER, THEN THE PERCENT (kit 1.356.0, 1 December 2026, Jamal: "<item number> of <count>", "<percent number
+    // rounded to an integer>%"). Two utterances, "9 of 74", then "12%", with no say-word before them: the first words
+    // already say what kind of answer this is, and a word before "12%" would have a reader say "percent" twice. The
+    // app's noun is said only for an empty list, "0 records", since the count alone says nothing there. A quick second
+    // press spells the precise form, the percent to one decimal place, "9 of 74, 12.2%", as every Say key's second
+    // press is more precise (KeyMap.answerUnworded). Say Position (Alt+Delete) calls this too, so the suite says one
+    // position one way; see sayPosition below. iAt is the current item's number from 1, or 0 for none; sSingular and
+    // sPlural are the app's word for an item.
     public static bool sayPercent(int iAt, long iCount, string sSingular, string sPlural) {
-        string sCount = iCount == 1 ? "1 " + sSingular : iCount + " " + sPlural;
-        if (iCount <= 0 || iAt <= 0) return KeyMap.answer("Percent", iCount <= 0 ? "0 " + sPlural : "none of " + sCount);
-        long iPercent = (long)Math.Round(100.0 * iAt / iCount);
-        return KeyMap.answer("Percent", iPercent + "% of " + sCount);
+        if (iCount <= 0) return KeyMap.answerUnworded("Percent", null, "0 " + sPlural);
+        if (iAt < 0) iAt = 0;
+        if (iAt > iCount) iAt = (int)iCount;
+        double nPercent = 100.0 * iAt / iCount;
+        long iPercent = (long)Math.Round(nPercent, MidpointRounding.AwayFromZero);
+        string sPrecise = iAt + " of " + iCount + ", " + Math.Round(nPercent, 1, MidpointRounding.AwayFromZero).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+        return KeyMap.answerUnworded("Percent", sPrecise, iAt + " of " + iCount, iPercent + "%");
+    }
+
+    // sayPosition: Alt+Delete in DbDo and FileDir, the suite's position key (EdSharp's says line, column and percent).
+    // The same answer as Say Percent since kit 1.356.0: Jamal's pattern for Shift+5 holds both the number and the
+    // percent, which is all Say Position said, so two wordings of one fact would only differ for no reason. Kept as its
+    // own entry so either key can be retired later without touching the other.
+    public static bool sayPosition(int iAt, long iCount, string sSingular, string sPlural) {
+        return sayPercent(iAt, iCount, sSingular, sPlural);
     }
 
     // sayTime: Alt+SemiColon. The time, then the date, as two utterances.

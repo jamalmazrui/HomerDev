@@ -262,8 +262,13 @@ def checkDatabase(sPath):
         # A ROW WITH A FIELD BUT NO VALUE DESCRIBES THE FIELD (3 November 2026), and one with no field describes its table,
         # or with tbl * the database; DbDo's data dictionary lives beside the choices. Only rows that name a field are
         # checked against the tables, so a table's or the database's own row is not taken for a choice of field None.
+        # A ROW THAT NAMES NO TABLE IS NOT A TABLE'S (kit 1.357.0, 1 December 2026). DbDo's build of 14:28 warned 85 times
+        # of "values for None.license, but there is no table None": the library's facts (license, source, version,
+        # notice) are database-level rows with tbl NULL, which publishLibrary writes and reads as "a row with no table
+        # named", and data\defs.db keeps its shared state and country choices with tbl '' for any table. Both mean
+        # what tbl * means, so all three are skipped here rather than taken for a table called None.
         for sTbl, sFld, iCount in oCon.execute("SELECT tbl, fld, count(*) FROM defs WHERE coalesce(fld, '') <> '' GROUP BY tbl, fld"):
-            if sTbl == "*": continue
+            if sTbl in ("*", "", None): continue
             if sTbl not in lsTables: note("warn", "defs", "%d values for %s.%s, but there is no table %s" % (iCount, sTbl, sFld, sTbl)); continue
             lsCols = [c[1] for c in oCon.execute('PRAGMA table_xinfo("%s")' % sTbl)]
             if sFld not in lsCols: note("warn", "defs", "%d values for %s.%s, but %s has no field %s" % (iCount, sTbl, sFld, sTbl, sFld))

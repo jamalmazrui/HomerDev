@@ -4114,7 +4114,11 @@ def buildGuide(sProduct, sTitle, sPreamble, lArticles, sOutputPath):
 #      most of their text; quotes lost in pairs become curly quotes; a run of lost characters (a contents line's
 #      leader) becomes one space; and a closing quote that lost its last byte is mended when an opening quote comes
 #      before it on the line.
-iTidyVersion = 2
+# VERSION 3 (1 December 2026): VLC's 832 option names were untouched by rule 7, so its Markdown must carry the marks
+#   escaped (\*\*dshow-fps \*\*), which Pandoc prints as asterisks; rule 7 now mends that form too. Whatever rule 7
+#   still leaves, and every empty or clipped level-six heading (Word's field-code switches), is quoted in the log as
+#   it stands in the Markdown, a few lines per guide, so the next repair is written from the source, not a guess.
+iTidyVersion = 3
 oMojibake = re.compile("(?:â€[\u0080-¿–-›ˆ˜ŒœŠšŸŽž™ƒ]"
                        "|[ÂÃ][\u0080-¿–-›ˆ˜ŒœŠšŸŽž™ƒ€])+")
 
@@ -4150,6 +4154,7 @@ def mendBold(sLine, dCounts):
     """Rule 7: bold whose closing marks are spaced off, or doubled."""
     sNew = re.sub(r"\*{4}([^*\n]{1,120}?)\*{4}", r"**\1**", sLine)
     sNew = re.sub(r"\*\*([^*\s.][^*.]{0,58}?)\s+\*\*(?=[\s:;,)]|$)", r"**\1**", sNew)
+    sNew = re.sub(r"(?<!\\)\\\*\\\*([^*\s.\\][^*.\\]{0,58}?)\s*\\\*\\\*(?=[\s:;,)]|$)", r"**\1**", sNew)
     if sNew != sLine: dCounts["bold mended"] = dCounts.get("bold mended", 0) + 1
     return sNew
 
@@ -4198,7 +4203,7 @@ def tidyLines(lLines, dCounts):
             lOut.append(sLine)
             continue
         sLine = mendCharacters(sLine, dCounts)
-        if "**" in sLine: sLine = mendBold(sLine, dCounts)
+        if "*" in sLine: sLine = mendBold(sLine, dCounts)
         if sLine.strip():
             if len(sLine.strip()) > 60 and sLine.strip() == sLastPara and not sPrev.strip():
                 while lOut and not lOut[-1].strip(): lOut.pop()
@@ -4262,6 +4267,14 @@ def tidyCollection(sOutput):
             if lRemoved:
                 dCounts["feedback widget lines removed"] = len(lRemoved)
                 for sPlatform, sLine in lRemoved[:20]: logging.info("tidy %s: feedback (%s) removed: %s", sName, sPlatform, sLine.strip()[:100])
+        # SAMPLES FOR THE NEXT REPAIR (version 3): a few lines per guide, quoted exactly, that still look wrong.
+        lSamples = []
+        for iLine, sLine in enumerate(lLines):
+            if len(lSamples) >= 4: break
+            if (re.search(r"\\?\*\\?\*\S[^*]{0,58}\s\\?\*\\?\*(?=[\s:;,)]|$)", sLine)
+                    or re.fullmatch(r"#{4,6}\s*|#{4,6} (?!i[A-Z])[a-z].*", sLine)):
+                lSamples.append("%d: %s | next: %s" % (iLine + 1, ascii(sLine[:140]), ascii(lLines[iLine + 1][:100]) if iLine + 1 < len(lLines) else ""))
+        for sSample in lSamples: logging.info("tidy %s: still to look at, line %s", sName, sSample)
         sNew = sNewLine.join(lLines)
         if sNew == sOld:
             dDone[sName] = {"version": str(iTidyVersion), "stamp": "%d %d" % (len(binOld), int(os.path.getmtime(sPath)))}
