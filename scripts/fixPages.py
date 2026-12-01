@@ -112,9 +112,12 @@ def readFixes(sFolder):
 def residue(sHtml, setLocal):
     """What the rules could not settle: in-page links to nothing, repeated IDs, site-relative links."""
     setIds = set(re.findall(r'\sid="([^"]+)"', sHtml))
-    iFragments = sum(1 for s in re.findall(r'href="#([^"]*)"', sHtml) if s not in setIds)
+    # HREF AS AN ATTRIBUTE OF ITS OWN (1 December 2026): Squarespace's editor leaves data-cke-saved-href="/guides/..."
+    # beside the real href, and "\bhref" matched inside it, since a hyphen ends a word; the build failed on two
+    # "site-relative links" that were not links. href now counts only when nothing word-like or a hyphen comes before.
+    iFragments = sum(1 for s in re.findall(r'(?<![\w-])href="#([^"]*)"', sHtml) if s not in setIds)
     iDuplicates = len(re.findall(r'\sid="([^"]+)"', sHtml)) - len(setIds)
-    lsRelative = [s for s in re.findall(r'<a\b[^>]*\bhref="([^"#][^"]*)"', sHtml)
+    lsRelative = [s for s in re.findall(r'<a\b[^>]*(?<![\w-])href="([^"#][^"]*)"', sHtml)
                   if not re.match(r"(?i)(https?:|mailto:|tel:|ftp:|data:|javascript:)", s) and s.split("#")[0].split("?")[0].lower() not in setLocal]
     iRelative = len(lsRelative)
     # Named in the log, so a link the rules left can be found without opening the page (1.287.2).

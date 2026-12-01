@@ -1061,7 +1061,7 @@ import xml.etree.ElementTree as ET
 sIn, sOut = sys.argv[1], sys.argv[2]
 sOutType = os.path.splitext(sOut[:-5] if sOut.lower().endswith('.part') else sOut)[1].lstrip('.').lower()
 sInType = os.path.splitext(sIn)[1].lstrip('.').lower()
-dColumns = {'vcf': ['Name', 'Given', 'Family', 'Organization', 'Title', 'Email', 'Phone', 'Mobile', 'Address', 'Web', 'Birthday', 'Note'],
+dColumns = {'vcf': ['Name', 'Prefix', 'Given', 'Middle', 'Family', 'Organization', 'Title', 'Email', 'Phone', 'Mobile', 'Address', 'Web', 'Birthday', 'Note'],
             'ics': ['Summary', 'Start', 'End', 'Location', 'Description', 'Web', 'Organizer', 'Repeats', 'Id'],
             'playlist': ['Title', 'Location', 'Seconds'],
             'opml': ['Title', 'Feed', 'Site', 'Group'],
@@ -1075,7 +1075,11 @@ dAliases = {'name': 'Name', 'full name': 'Name', 'fn': 'Name', 'display name': '
             'subject': 'Summary', 'event': 'Summary', 'starts': 'Start', 'begin': 'Start', 'ends': 'End', 'finish': 'End',
             'where': 'Location', 'details': 'Description', 'rrule': 'Repeats', 'uid': 'Id', 'file': 'Location', 'path': 'Location',
             'duration': 'Seconds', 'length': 'Seconds', 'xmlurl': 'Feed', 'feed url': 'Feed', 'htmlurl': 'Site', 'category': 'Group',
-            'from': 'Start', 'to': 'End', 'caption': 'Text', 'line': 'Text'}
+            'from': 'Start', 'to': 'End', 'caption': 'Text', 'line': 'Text',
+            # DbDo's field names, underscores read as spaces (1.354.0): ContactTrail's contacts and RadioTrail's stations.
+            'middle name': 'Middle', 'enterprise': 'Organization', 'employer': 'Organization', 'job': 'Title',
+            'business email': 'Email', 'personal email': 'Email', 'office phone': 'Phone', 'home phone': 'Phone',
+            'wireless phone': 'Mobile', 'date of birth': 'Birthday', 'stream url': 'Location', 'honorific': 'Prefix'}
 def base(s):
     return re.split(r'[\\/]', s.rstrip('/\\'))[-1] or s
 def seconds(n):
@@ -1140,7 +1144,7 @@ def readRecords():
                 if sName == 'FN': d['Name'] = sValue
                 elif sName == 'N':
                     lN = (sValue.split(';') + [''] * 5)[:5]
-                    d['Family'], d['Given'] = lN[0], lN[1]
+                    d['Family'], d['Given'], d['Middle'], d['Prefix'] = lN[0], lN[1], lN[2], lN[3]
                 elif sName == 'ORG': d['Organization'] = sValue.replace(';', ', ').strip(', ')
                 elif sName == 'TITLE': d['Title'] = sValue
                 elif sName == 'EMAIL': lEmails.append(sValue)
@@ -1223,10 +1227,24 @@ def readRecords():
 def readTable():
     lAll = [r for r in csv.reader(io.StringIO(decode(open(sIn, 'rb').read()))) if any(c.strip() for c in r)]
     if not lAll: raise SystemExit('the table is empty')
-    lHeads = [dAliases.get(h.strip().lower(), h.strip()) for h in lAll[0]]
+    lRaw = [h.strip().lower().replace('_', ' ') for h in lAll[0]]
+    # A TABLE WITH BOTH title AND job (1.354.0), as DbDo's contact pattern has, keeps the person's job in job, so its
+    # title is the honorific (Dr., Ms.), which a card writes before the given name.
+    dHere = dict(dAliases)
+    if 'job' in lRaw: dHere['title'] = 'Prefix'
+    lHeads = [dHere.get(h, s.strip()) for h, s in zip(lRaw, lAll[0])]
     lKnown = {c.lower(): c for l in dColumns.values() for c in l}
     lHeads = [lKnown.get(h.lower(), h) for h in lHeads]
-    return [dict(zip(lHeads, (r + [''] * len(lHeads))[:len(lHeads)])) for r in lAll[1:]]
+    lRows = []
+    for r in lAll[1:]:
+        d = {}
+        for sHead, sValue in zip(lHeads, (r + [''] * len(lHeads))[:len(lHeads)]):
+            sValue = sValue.strip()
+            # Two columns for one part (business and personal email): both kept, a blank never replacing a value.
+            if d.get(sHead) and sValue and sHead in ('Email', 'Phone'): d[sHead] += '; ' + sValue
+            elif sValue or sHead not in d: d[sHead] = d.get(sHead) or sValue
+        lRows.append(d)
+    return lRows
 def writeRecords(lRows):
     sKind = dKind[sOutType]
     lOut = []
@@ -1235,7 +1253,11 @@ def writeRecords(lRows):
         for d in lRows:
             sName = d.get('Name', '') or (d.get('Given', '') + ' ' + d.get('Family', '')).strip() or d.get('Organization', '')
             if not sName: continue
-            lCard = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + escape(sName), 'N:' + escape(d.get('Family', '')) + ';' + escape(d.get('Given', '')) + ';;;']
+            lCard = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + escape(sName), 'N:' + escape(d.get('Family', '')) + ';' + escape(d.get('Given', '')) + ';' + escape(d.get('Middle', '')) + ';' + escape(d.get('Prefix', '')) + ';']
+            if not d.get('Address'):
+                # An address kept in parts, as DbDo's contact pattern keeps it, is one line on the card.
+                sCityLine = ' '.join(s for s in (d.get('city', ''), d.get('state', ''), d.get('zip', '')) if s.strip())
+                d['Address'] = ', '.join(s.strip() for s in (d.get('address1', ''), d.get('address2', ''), sCityLine, d.get('nation', '')) if s.strip())
             if d.get('Organization'): lCard.append('ORG:' + escape(d['Organization']))
             if d.get('Title'): lCard.append('TITLE:' + escape(d['Title']))
             lCard += ['EMAIL;TYPE=INTERNET:' + s.strip() for s in d.get('Email', '').split(';') if s.strip()]
@@ -1266,11 +1288,11 @@ def writeRecords(lRows):
         lEntries = [d for d in lRows if d.get('Location', '').strip()]
         if sOutType in ('m3u', 'm3u8'):
             lOut = ['#EXTM3U']
-            for d in lEntries: lOut += ['#EXTINF:%s,%s' % (int(float(d['Seconds'])) if re.match(r'^[\d.]+$', d.get('Seconds', '')) else -1, d.get('Title', '')), d['Location']]
+            for d in lEntries: lOut += ['#EXTINF:%s,%s' % (int(float(d['Seconds'])) if re.match(r'^[\d.]+$', d.get('Seconds', '')) else -1, d.get('Title', '') or d.get('Name', '')), d['Location']]
         elif sOutType == 'pls':
             lOut = ['[playlist]']
             for i, d in enumerate(lEntries, 1):
-                lOut += ['File%d=%s' % (i, d['Location']), 'Title%d=%s' % (i, d.get('Title', '')), 'Length%d=%s' % (i, int(float(d['Seconds'])) if re.match(r'^[\d.]+$', d.get('Seconds', '')) else -1)]
+                lOut += ['File%d=%s' % (i, d['Location']), 'Title%d=%s' % (i, d.get('Title', '') or d.get('Name', '')), 'Length%d=%s' % (i, int(float(d['Seconds'])) if re.match(r'^[\d.]+$', d.get('Seconds', '')) else -1)]
             lOut += ['NumberOfEntries=%d' % len(lEntries), 'Version=2']
         else:
             oList = ET.Element('playlist', {'version': '1', 'xmlns': 'http://xspf.org/ns/0/'}); oTracks = ET.SubElement(oList, 'trackList')
