@@ -195,6 +195,23 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="november-2026-late-night">1.342.0 – 30 November 2026, late
+night</h2>
+<ul>
+<li><strong>Spoken progress while one long step runs.</strong>
+SpokenWait says a word such as “Loading” at once, then the time so far
+every 5 seconds – “5 seconds”, “10 seconds”, “1 min 5 seconds” – until
+the step ends: <code>using (new SpokenWait("Loading")) { ... }</code>.
+It is for a step that cannot report its own progress, such as a database
+driver loading a table, so it has no percent and no estimate to give,
+only the honest time so far. The ticks come from a thread of the
+waiter’s own, since the window’s thread is the busy one.</li>
+<li><strong>Speech from a waiting thread.</strong> Say.sayFromWorker
+speaks from a thread other than the window’s: through JAWS with an API
+object of that thread’s own, since the window’s is reached only through
+the busy window thread, or through NVDA’s controller client. SpokenWait
+uses it.</li>
+</ul>
 <h2 id="november-2026-night">1.341.0 – 30 November 2026, night</h2>
 <ul>
 <li><strong>A library has a front page.</strong> publishLibrary now
@@ -443,7 +460,7 @@ has a mark it should not, or lacks one it needs, is fixed in place and
 reported, as a bare line ending already was. The build of 1.326.0 had
 stopped on such a slip in a skill.</li>
 </ul>
-<h2 id="november-2026-late-night">1.326.0 – 29 November 2026, late
+<h2 id="november-2026-late-night-1">1.326.0 – 29 November 2026, late
 night</h2>
 <ul>
 <li><strong>Help guides for four research repositories.</strong>
@@ -846,7 +863,7 @@ what the source holds, measuring how much structure it kept rather than
 inventing any, since a page made from another format can read out of
 order.</li>
 </ul>
-<h2 id="november-2026-late-night-1">1.305.0 – 27 November 2026, late
+<h2 id="november-2026-late-night-2">1.305.0 – 27 November 2026, late
 night</h2>
 <ul>
 <li><strong>The knowledge-base checklist learned from its first full
@@ -938,7 +955,7 @@ Status is retired, every fact it said having its own key, and FileDir’s
 Shift+Z says the timer instead; Alt+Z is free in both. SuiteCatalog and
 SuiteCommands record it.</li>
 </ul>
-<h2 id="november-2026-late-night-2">1.298.0 – 26 November 2026, late
+<h2 id="november-2026-late-night-3">1.298.0 – 26 November 2026, late
 night</h2>
 <ul>
 <li><strong>Many settings saved in one write.</strong> The new
@@ -1177,7 +1194,7 @@ Export.</strong> Import Data and Export Data describe new-table and
 merge choices; Merge Data is retired, hidden with no key; Open Database
 says how each kind of file opens.</li>
 </ul>
-<h2 id="november-2026-late-night-3">1.291.1 – 24 November 2026, late
+<h2 id="november-2026-late-night-4">1.291.1 – 24 November 2026, late
 night</h2>
 <ul>
 <li><p><strong>SuiteCommands.inix spells DbDo’s Say id one way,</strong>
@@ -1191,7 +1208,7 @@ Active Cursor is Alt+Delete, which every Homer key map already hands to
 the app; JAWS+Number Pad Delete is Route Virtual to PC and is left
 alone.</p></li>
 </ul>
-<h2 id="november-2026-late-night-4">1.291.0 – 24 November 2026, late
+<h2 id="november-2026-late-night-5">1.291.0 – 24 November 2026, late
 night</h2>
 <ul>
 <li><strong>Shows to add can come in a file of their own.</strong> A
@@ -1204,7 +1221,7 @@ in hand, which a whole new file would have replaced, dropping the shows
 already listed. Tested on a scratch collection: one show appended, one
 already listed left alone, and the file retired.</li>
 </ul>
-<h2 id="november-2026-late-night-5">1.290.0 – 24 November 2026, late
+<h2 id="november-2026-late-night-6">1.290.0 – 24 November 2026, late
 night</h2>
 <ul>
 <li><strong>A screen reader’s own key can be answered by the
@@ -1410,7 +1427,7 @@ plot’s points with a table of where they fall. The page puts it under
 “What the chart shows”, before the numbers, and the script prints it as
 description= for the log.</li>
 </ul>
-<h2 id="november-2026-late-night-6">1.283.0 – 23 November 2026, late
+<h2 id="november-2026-late-night-7">1.283.0 – 23 November 2026, late
 night</h2>
 <ul>
 <li><strong>askTable.py is retired.</strong> It answered a question

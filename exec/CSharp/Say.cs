@@ -151,6 +151,40 @@ public static class Say
         logSpoken(sText ?? "", " (not spoken: " + sWhy + ")");
     }
 
+    // sayFromWorker (kit 1.342.0, 30 November 2026): speech from a thread other than the window's, for progress said
+    // while the window's thread is busy -- SpokenWait's ticks while DbDo's grid loads a table of documents. The JAWS API
+    // object Say keeps was made on the window's thread, and a call through it from another thread waits for that thread,
+    // which is the one that is busy, so this thread makes and keeps its own. NVDA's controller client is a plain DLL call
+    // and needs nothing more. Narrator and SAPI are not used here: a tick is a courtesy, never worth a risk to the work.
+    [ThreadStatic] private static object oWorkerJawsApi;
+
+    public static void sayFromWorker(string sText)
+    {
+        if (string.IsNullOrEmpty(sText)) return;
+        logSpoken(sText, " (from a waiting thread)");
+        try
+        {
+            if (isJawsRunning())
+            {
+                if (oWorkerJawsApi == null)
+                {
+                    Type comType = Type.GetTypeFromProgID("FreedomSci.JawsApi");
+                    if (comType != null) oWorkerJawsApi = Activator.CreateInstance(comType);
+                }
+                if (oWorkerJawsApi != null) { dynamic oJaws = oWorkerJawsApi; oJaws.SayString(sText, false); return; }
+            }
+            if (isNvdaRunning()) nvdaController_speakText(sText);
+        }
+        catch (Exception) { oWorkerJawsApi = null; }
+    }
+
+    // releaseWorkerSpeech: lets go of this thread's JAWS API object; SpokenWait calls it as its thread ends.
+    public static void releaseWorkerSpeech()
+    {
+        try { if (oWorkerJawsApi != null) Marshal.FinalReleaseComObject(oWorkerJawsApi); } catch (Exception) { }
+        oWorkerJawsApi = null;
+    }
+
     private static void logSpoken(string sText, string sHow)
     {
         try
@@ -1436,6 +1470,76 @@ public static class ReadAloud
         fFinished = null;
         if (oParts != null) { try { oParts.Dispose(); } catch { } oParts = null; }
         if (fDone != null) try { fDone(iSent, bStopped); } catch { }
+    }
+}
+
+// SpokenWait (kit 1.342.0, 30 November 2026): speech while a program waits on one long step it cannot divide -- a
+// database driver loading a table, say -- so a screen reader user hears that work goes on, as a sighted user sees a
+// busy pointer. Jamal: "simply indicate that a process is occurring like Loading and then either give percent
+// updates, or estimate the time remaining or say the time that has occurred periodically". A step that cannot report
+// its own progress has no percent and no honest estimate, so the time so far is what is said:
+//
+//     using (new SpokenWait("Loading")) { ...the long step... }
+//
+// says "Loading" at once, then "5 seconds", "10 seconds" and so on, every 5 seconds, until the step ends; past a
+// minute, "1 min 5 seconds", in HomerScribe's word for minutes. The ticks are said from a thread of the waiter's own,
+// since the window's thread is the busy one (Say.sayFromWorker). Five seconds is LaunchProgress's least gap between
+// spoken steps: often enough that a pause never seems a hang, rare enough to be no torrent. Control, as ever, stops
+// whatever is being said. A wait that outlives iLongestSeconds stops speaking, in case its owner never ends it.
+public sealed class SpokenWait : IDisposable
+{
+    private const int iLongestSeconds = 1800;
+    private readonly System.Threading.ManualResetEvent evDone = new System.Threading.ManualResetEvent(false);
+    private readonly System.Threading.Thread thTicks;
+    private readonly int iGapSeconds;
+    private bool bDisposed;
+
+    public SpokenWait(string sFirst) : this(sFirst, 5)
+    {
+    }
+
+    public SpokenWait(string sFirst, int iSeconds)
+    {
+        iGapSeconds = Math.Max(1, iSeconds);
+        if (!string.IsNullOrEmpty(sFirst)) Say.sayForced(sFirst);
+        thTicks = new System.Threading.Thread(tick);
+        thTicks.IsBackground = true;
+        thTicks.Name = "SpokenWait";
+        thTicks.SetApartmentState(System.Threading.ApartmentState.STA);
+        thTicks.Start();
+    }
+
+    // elapsedWords: "5 seconds", "1 min", "1 min 5 seconds"; the noun matches the count.
+    public static string elapsedWords(int iSeconds)
+    {
+        int iMinutes = iSeconds / 60, iRest = iSeconds % 60;
+        string sSeconds = iRest == 1 ? "1 second" : iRest + " seconds";
+        if (iMinutes == 0) return sSeconds;
+        return iMinutes + " min" + (iRest > 0 ? " " + sSeconds : "");
+    }
+
+    private void tick()
+    {
+        System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            while (!evDone.WaitOne(iGapSeconds * 1000))
+            {
+                int iSeconds = (int)Math.Round(sw.Elapsed.TotalSeconds / iGapSeconds) * iGapSeconds;
+                if (iSeconds > iLongestSeconds) break;
+                Say.sayFromWorker(elapsedWords(iSeconds));
+            }
+        }
+        catch (Exception) { }
+        finally { Say.releaseWorkerSpeech(); }
+    }
+
+    public void Dispose()
+    {
+        if (bDisposed) return;
+        bDisposed = true;
+        evDone.Set();
+        try { thTicks.Join(3000); } catch (Exception) { }
     }
 }
 

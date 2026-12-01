@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.342.0 -- 30 November 2026, late night
+
+- **Spoken progress while one long step runs.** SpokenWait says a word such as "Loading" at once, then the time so far every 5 seconds -- "5 seconds", "10 seconds", "1 min 5 seconds" -- until the step ends: `using (new SpokenWait("Loading")) { ... }`. It is for a step that cannot report its own progress, such as a database driver loading a table, so it has no percent and no estimate to give, only the honest time so far. The ticks come from a thread of the waiter's own, since the window's thread is the busy one.
+- **Speech from a waiting thread.** Say.sayFromWorker speaks from a thread other than the window's: through JAWS with an API object of that thread's own, since the window's is reached only through the busy window thread, or through NVDA's controller client. SpokenWait uses it.
+
 ## 1.341.0 -- 30 November 2026, night
 
 - **A library has a front page.** publishLibrary now writes the library repository's README from the same entries as its registry: every database in three groups, those the app's installer carries, the recommended ones and the extras, each with its one-sentence summary, its download's size, its version, its license and its source. readmeIntro= at the top of configs\Library.inix gives the opening paragraph, which says how to get them in the app. The page is committed only when it reads differently from the copy on GitHub, so a repeat run commits nothing.
