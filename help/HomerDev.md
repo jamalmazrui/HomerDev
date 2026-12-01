@@ -321,6 +321,9 @@ already does.
 - **Paths.cs** -- the Homer folders: the installed ones, and the per-user ones
   under `%LOCALAPPDATA%\<App>`.
 - **Say.cs** -- direct speech to whichever screen reader is running.
+- **StructuredData.cs** -- the schema.org data a web page carries for machines: its JSON-LD
+  blocks, their objects, the objects of one type, and JobPosting read into plain fields
+  (employer, title, location, pay in words), with a small JSON reader of its own.
 - **Util.cs** -- string and file helpers, ported from the older HomerLib so the
   names match.
 - **Voice.cs** -- recording a spoken question from the microphone, ending when
@@ -883,6 +886,7 @@ than guessed at. Folders are in the order you meet them.
 ### help -- the documents
 
 - **HomerDev.md** -- this guide: the classes, the conventions, the three shapes, the layout, the evidence
+- **Checklists.md** -- the rules to go through before naming, describing or binding a command, choosing a menu letter, deciding what a command says, building a dialog, writing documentation, saving a text file, or writing a script
 - **Announce.md** -- three ready-to-post announcements, at measured lengths
 - **FAQ.md** -- the questions people ask, including why Windows only
 - **Developer.md** -- how to rebuild or change the kit

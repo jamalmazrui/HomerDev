@@ -21,6 +21,8 @@ Code is written to be read by ear. A screen reader user hears `sPath`,
 `bFound`, `lsFiles` and knows each type without seeking back to a declaration;
 one complete statement per line; lists and names in alphabetical order.
 
+**Before delivering, go through the kit's checklists** in `help\Checklists.md`, above all the ones on saving a text file (encoding, byte order mark, line endings), writing a script or build step, and adding a command to every app.
+
 ## The rules that matter most
 
 - **Convention over configuration, and don't repeat yourself.** Follow the

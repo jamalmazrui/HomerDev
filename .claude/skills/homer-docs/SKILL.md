@@ -20,6 +20,8 @@ metadata:
 A Homer document is read with a screen reader, usually by heading. It says
 things plainly, in the order a reader needs them, with nothing to decode.
 
+**Before delivering, go through the kit's checklists** in `help\Checklists.md`, above all the one on writing documentation and the one on saving a text file.
+
 ## The set
 
 Every app ships these, each as `.md` with a `.htm` made from it by Pandoc

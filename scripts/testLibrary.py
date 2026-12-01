@@ -53,7 +53,7 @@ def main():
     if not sCsc:
         sayLine("The library client test could not run: no .NET Framework csc.exe under %SystemRoot%\\Microsoft.NET.")
         return 1
-    lsSources = [os.path.join(sRoot, "exec", "CSharp", "Inix.cs"), os.path.join(sRoot, "exec", "CSharp", "Library.cs"),
+    lsSources = [os.path.join(sRoot, "exec", "CSharp", "Inix.cs"), os.path.join(sRoot, "exec", "CSharp", "Library.cs"), os.path.join(sRoot, "exec", "CSharp", "Web.cs"),
                  os.path.join(sScriptDir, "testLibrary.cs")]
     for sSource in lsSources:
         if not os.path.isfile(sSource):

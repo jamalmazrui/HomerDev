@@ -38,7 +38,7 @@ lsExpected = [
     "exec/CSharp/Log.cs", "exec/CSharp/Mdi.cs", "exec/CSharp/Media.cs", "exec/CSharp/MediaPlayer.cs", "exec/CSharp/Mpv.cs", "exec/CSharp/Paths.cs",
     "exec/CSharp/Say.cs", "exec/CSharp/Util.cs", "exec/CSharp/Web.cs",
     "exec/CSharp/ConversionPdf.cs", "exec/CSharp/PdfReader.cs",
-    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
+    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
     "exec/Python/inix.py", "exec/Python/kdpEpub.py", "scripts/buildBooks.cmd", "scripts/buildBooks.py", "scripts/kdpBooks.cmd", "scripts/kdpBooks.py", "scripts/kdpSubmit.cmd", "scripts/kdpSubmit.py", "scripts/kdpUpdate.cmd", "scripts/kdpUpdate.py", "scripts/testKdpUpdate.py", "templates/books/Book_KDP.inix", "templates/books/books.inix", "templates/books/buildBooks.inix", "templates/books/epub.css", "templates/books/tocEpub.lua", ".claude/skills/homer-books/SKILL.md", "exec/Python/lbc.py", "exec/Python/lbcnet.py", "exec/Python/log.py", "exec/Python/media.py",
     "exec/Python/mdi.py", "exec/Python/elevate.py", "exec/Python/paths.py", "exec/Python/say.py", "exec/Python/util.py", "exec/Python/web.py",
     "templates/build_APP_.cmd", "templates/build_APP_Py.cmd",
@@ -2384,7 +2384,7 @@ def main():
         # exec\\CSharp\\Library.cs at C# 5 with a test that installs, updates, refuses, defers, cancels, recovers, adds
         # and removes databases against a local fixture standing in for GitHub. Its own log is
         # logs\\HomerDev-testLibrary-<time>.log. Tested again when the client, Inix.cs or the test changed.
-        sPrint = oCache.fingerprint(["exec/CSharp/Inix.cs", "exec/CSharp/Library.cs", "scripts/testLibrary.cs", "scripts/testLibrary.py"], [sys.version.split()[0]])
+        sPrint = oCache.fingerprint(["exec/CSharp/Inix.cs", "exec/CSharp/Library.cs", "exec/CSharp/Web.cs", "scripts/testLibrary.cs", "scripts/testLibrary.py"], [sys.version.split()[0]])
         try:
             if oCache.isCurrent("library test", sPrint, []):
                 unchangedLine("The library client", "is unchanged since it last passed; not tested again.")
@@ -2401,6 +2401,29 @@ def main():
             sayLine("The library client could not be tested: %s" % oError)
             iSamplesFailed += 1
             lsFailedParts.append("the library client test, which could not run")
+        # THE SCHEMA.ORG READER IS PROVED HERE (1.345.0, cycle 1 of JobTrail's posting reader): scripts\\testStructuredData
+        # compiles exec\\CSharp\\StructuredData.cs at C# 5 with sample job pages in the shapes job sites use, and logs the
+        # fields of any page saved in notes\\pages. Its own log is logs\\HomerDev-testStructuredData-<time>.log. Tested again
+        # when the reader, the test or a saved page changed.
+        lsPages = sorted(glob.glob(os.path.join(sScriptDir, "notes", "pages", "*.htm*")))
+        sPrint = oCache.fingerprint(["exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cs", "scripts/testStructuredData.py"]
+                                    + [os.path.relpath(s, sScriptDir).replace("\\", "/") for s in lsPages], [sys.version.split()[0]])
+        try:
+            if oCache.isCurrent("structured data test", sPrint, []):
+                unchangedLine("The schema.org reader", "is unchanged since it last passed; not tested again.")
+            else:
+                oDone = subprocess.run([sys.executable, os.path.join(sScriptDir, "scripts", "testStructuredData.py")], capture_output=True, text=True, timeout=600)
+                for sLine in (oDone.stdout or "").strip().splitlines(): sayLine(sLine)
+                for sLine in (oDone.stderr or "").strip().splitlines(): logLine("testStructuredData stderr: " + sLine)
+                logLine("testStructuredData exit %d" % oDone.returncode)
+                if oDone.returncode == 0: oCache.record("structured data test", sPrint, [])
+                else:
+                    iSamplesFailed += 1
+                    lsFailedParts.append("the schema.org reader test")
+        except Exception as oError:
+            sayLine("The schema.org reader could not be tested: %s" % oError)
+            iSamplesFailed += 1
+            lsFailedParts.append("the schema.org reader test, which could not run")
         # THE MACRO SCRIPT PLAYER IS PROVED HERE (1.244.0): scripts\\testRunMacro checks, without pressing a key, that
         # runMacro turns each kind of plain line into the right keys, refuses what it does not understand, and that
         # recordWalk presses Homer's key names as keys. Tested again when runMacro, recordWalk or the test changed.

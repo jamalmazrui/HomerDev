@@ -2052,6 +2052,53 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
+    # SCHEMA.ORG (30 November 2026, Jamal: "Please do an app help guide for schema.org"; JobTrail is to read schema.org's
+    # JobPosting). Probed first: schema.org/docs/documents.html answered with the documentation's own list -- about,
+    # getting started, the FAQ, how schema.org works, the schemas, the full type hierarchy, the data model, the style
+    # guide, the extension mechanism, and the topic notes (datasets, health, hotels, autos, banks). LEFT OUT, by the
+    # collection's rules: the developers' page and vocabulary downloads (developer material), the releases page (a
+    # version history), the terms (legal), the usage statistics and the feedback form. The vocabulary itself is some
+    # eight hundred type pages, each a table of properties; the guide keeps the twenty types DbDo's templates match --
+    # JobPosting for JobTrail, Book for BookTrail, MusicAlbum for MusicTrail, RadioStation, Recipe and their kin --
+    # rather than a reference manual nobody reads through.
+    {
+        "sProduct": "SchemaOrg",
+        "sScriptName": "getSchemaOrgHelp.py",
+        "sSystem": "the project's own documentation",
+        "sFolder": "SchemaOrgHelp",
+        "sLogName": "getSchemaOrgHelp.log",
+        "sZipName": "SchemaOrgHelp.zip",
+        "iMaxPages": 120,
+        "nDelay": 1.5,
+        "sSeeds": ('"https://schema.org/docs/documents.html",\n'
+                   '              "https://schema.org/docs/gs.html",\n'
+                   '              "https://schema.org/docs/faq.html",\n'
+                   '              "https://schema.org/Article",\n'
+                   '              "https://schema.org/Book",\n'
+                   '              "https://schema.org/CreativeWork",\n'
+                   '              "https://schema.org/Dataset",\n'
+                   '              "https://schema.org/Event",\n'
+                   '              "https://schema.org/JobPosting",\n'
+                   '              "https://schema.org/Movie",\n'
+                   '              "https://schema.org/MusicAlbum",\n'
+                   '              "https://schema.org/MusicGroup",\n'
+                   '              "https://schema.org/MusicRecording",\n'
+                   '              "https://schema.org/Organization",\n'
+                   '              "https://schema.org/Person",\n'
+                   '              "https://schema.org/Place",\n'
+                   '              "https://schema.org/PodcastEpisode",\n'
+                   '              "https://schema.org/PodcastSeries",\n'
+                   '              "https://schema.org/PostalAddress",\n'
+                   '              "https://schema.org/RadioStation",\n'
+                   '              "https://schema.org/Recipe",\n'
+                   '              "https://schema.org/Thing",\n'
+                   '              "https://schema.org/VideoObject"'),
+        "sFencePattern": r"^https://schema\.org/(docs/(?!developers|terms|feedback|releases|usage_stats)[a-z_-]+\.html|(Article|Book|CreativeWork|Dataset|Event|JobPosting|Movie|MusicAlbum|MusicGroup|MusicRecording|Organization|Person|Place|PodcastEpisode|PodcastSeries|PostalAddress|RadioStation|Recipe|Thing|VideoObject))$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(schema\.org|property|type|vocabulary)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     {
         "sProduct": "WeasyPrint",
         "sScriptName": "getWeasyPrintHelp.py",

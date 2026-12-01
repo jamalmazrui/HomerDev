@@ -34,6 +34,8 @@ KeyOwnership.inix for reserved keys, checkDescriptions for wording, jawsKeys'
 audit for JAWS key maps, and the live tests in each app's scripts\tests for what
 a person actually hears.
 
+**Before delivering, go through the kit's checklists** in `help\Checklists.md`: naming a command, describing it, choosing its key and menu letter, deciding what it says, building a dialog, writing documentation, saving a text file, and adding a command to every app. They gather the rules below and in the other Homer skills into one list per decision.
+
 ## Dialogs (Lbc)
 
 - **Build every dialog from Lbc**, never a designer. **Add order is focus

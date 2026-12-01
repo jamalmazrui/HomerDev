@@ -32,7 +32,7 @@ Learned from an app built from the kit by another AI that had only these documen
 - `exec/CSharp/` and `exec/Python/` -- the shared code: Lbc dialogs, Say (speech through any screen reader), Log, Inix settings, Elevate (updates), the Homer Player, Mdi windows, Paths, Web, Ollama.
 - `Templates/` -- a new app's starting files: source, build script, installer (`_APP__setup.iss` with `HomerComponents.iss`), acceptance checks, and the ten tutorial walks.
 - `scripts/` -- the build, check, tidy, push, release, conversion, tutorial and book tools every app shares.
-- `help/` -- the kit's documents: `HomerDev.md` (the guide), `Developer.md`, `FinishPage.md`, `Logging.md`, `Inix.md`, `BookPattern.md`, the Camel Type guides, `Hotkeys.md`, `History.md`.
+- `help/` -- the kit's documents: `HomerDev.md` (the guide), `Checklists.md` (the rules to go through before naming, describing or binding a command, choosing a menu letter, deciding what it says, or saving a text file), `Developer.md`, `FinishPage.md`, `Logging.md`, `Inix.md`, `BookPattern.md`, the Camel Type guides, `Hotkeys.md`, `History.md`.
 - `.claude/skills/` -- the skills, one folder each, a `SKILL.md` with its rules and often `references/` and `scripts/`.
 - `.claude/agents/` -- the subagents.
 

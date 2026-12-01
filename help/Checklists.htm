@@ -1,0 +1,482 @@
+﻿<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="Jamal Mazrui" />
+  <title>Checklists</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
+      background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a, a:visited {
+      color: inherit;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
+      color: #606060;
+      color: light-dark(#606060, #b6b6b6);
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid currentColor;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+    th {
+      border-top: 1px solid currentColor;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }  </style>
+</head>
+<body>
+<header id="title-block-header">
+<p class="subtitle">The rules to check before naming, describing,
+binding, saying, writing or saving</p>
+<p class="author">Jamal Mazrui</p>
+</header>
+<main>
+<h1 id="homer-checklists">Homer Checklists</h1>
+<p>Homer’s rules live in many places: the kit’s skills, its guides, its
+rulings and the checks a build runs. This page gathers them into short
+checklists, one for each decision a developer, or an AI helping one,
+makes again and again. Go through the list that fits before the work is
+delivered, not after a build refuses it.</p>
+<p>The lists follow the order the decisions come up when a command is
+added: name it, describe it, give it a key, put it on a menu, decide
+what it says. The rest follow the same idea, from dialogs to the files a
+project saves.</p>
+<p>Each rule here is a summary. Where a rule has a fuller home, the list
+says where. Where a check in the build enforces a rule, the list names
+the check, so a failure points back here.</p>
+<p>These are weighed rules, not a formula. Optimize under the
+constraints; when two rules pull against each other, say which won, and
+why, in a comment or the history.</p>
+<h2 id="contents">Contents</h2>
+<ol type="1">
+<li><a href="#naming-a-command">Naming a command</a></li>
+<li><a href="#describing-a-command">Describing a command</a></li>
+<li><a href="#choosing-a-key">Choosing a key</a></li>
+<li><a href="#choosing-a-menu-trigger-letter">Choosing a menu trigger
+letter</a></li>
+<li><a href="#deciding-what-a-command-says">Deciding what a command
+says</a></li>
+<li><a href="#building-a-dialog">Building a dialog</a></li>
+<li><a href="#writing-documentation">Writing documentation</a></li>
+<li><a
+href="#saving-a-text-file-encoding-byte-order-mark-and-line-endings">Saving
+a text file: encoding, byte order mark and line endings</a></li>
+<li><a href="#writing-a-script-or-a-build-step">Writing a script or a
+build step</a></li>
+<li><a href="#adding-a-command-to-every-app">Adding a command to every
+app</a></li>
+</ol>
+<h2 id="naming-a-command">Naming a command</h2>
+<ul>
+<li><strong>Use the same name in every Homer app for the same
+act.</strong> DbDo, EdSharp, FileDir and HomerView make one suite. A
+command that exists in another app takes that app’s name, key and
+description, and runs the kit’s one piece of code for it. Check
+<code>data\SuiteCommands.inix</code> first.</li>
+<li><strong>Start with a verb, or with Say for a command that only
+speaks.</strong> Open Table, Browse HTML, Say Shown.</li>
+<li><strong>Make the hotkey’s letter the first letter of one of its
+words.</strong> Never a letter from inside a word. If no good name fits
+the key, change the key or the name, not the rule. A check gives no
+exceptions without a ruling, and an exception is never a substitute for
+a better name (Browse HTML replaced Preview Markdown in Web Browser on
+30 November 2026 for this reason).</li>
+<li><strong>Know the documented exceptions:</strong> X for the sound of
+Export, Z for a toggle (sleep) or the status bar (the bottom of the
+alphabet), V for Invoke and Script, Control+Z for Undo, Shift added to a
+command whose name begins Un-. A symbol key is named for its symbol:
+Shift+5 is Say Percent.</li>
+<li><strong>Keep it short, with no word that tells nothing.</strong>
+Hear Text, not Hear Plain Text: everything Homer says is plain text
+already.</li>
+<li><strong>Prefer parallel names for partner commands.</strong> Browse
+HTML and Hear Text; Read Lean and Read Wide.</li>
+<li><strong>Use the suite’s terms:</strong> record, field, table and
+marked in DbDo; item and marked in FileDir; script, never snippet;
+marked, never tagged or ticked; url in lowercase.</li>
+<li><strong>A rename keeps the old name findable.</strong> Add
+<code>KeyMap.addFormerName(new, old)</code>, so the Alternate Menu still
+finds it.</li>
+</ul>
+<h2 id="describing-a-command">Describing a command</h2>
+<ul>
+<li><strong>One sentence, starting with the command’s own verb.</strong>
+“Say how far through the records in view the current one is, and their
+count.”</li>
+<li><strong>Parallel with its siblings.</strong> Commands of one family
+share the shape of their sentence, so the set reads as one list.</li>
+<li><strong>Say what it does, and why its key fits when that helps
+memory.</strong> Nothing else: no history, no implementation, no
+hedging.</li>
+<li><strong>The same sentence in every app</strong> that has the
+command, word for word.</li>
+<li><strong>The fuller hint</strong>, shown by the Key Describer and the
+guide, may add the key’s reason and what a second press does, in a
+sentence or two.</li>
+<li><strong>Checked by</strong> checkDescriptions in the kit’s
+build.</li>
+</ul>
+<h2 id="choosing-a-key">Choosing a key</h2>
+<ul>
+<li><strong>Review the whole keymap first.</strong> Read the app’s
+<code>configs</code> key file and the other suite apps’ before proposing
+a key.</li>
+<li><strong>Never take a key from Windows, JAWS or NVDA.</strong> The
+kit’s <code>data\KeyOwnership.inix</code> says which keys they own.
+Never break a screen reader’s own key in the host program.</li>
+<li><strong>Alt+Control is for desktop shortcuts</strong>, except with
+arrow and other navigation keys inside a window.</li>
+<li><strong>Shift+letter only says or moves.</strong> A command that
+acts takes another modifier.</li>
+<li><strong>Weigh the modifier.</strong> A command that only speaks
+prefers Alt; one that changes data prefers Control; a pick list may take
+either. A plain Alt+letter should not lead to a box for free typing.
+When dropping a screen reader’s modifier, prefer Alt+Shift+letter to
+Alt+letter, which a browser takes.</li>
+<li><strong>Add a modifier for the more destructive twin.</strong> Zip
+on Control+Z; Zip then Delete on Control+Shift+Z.</li>
+<li><strong>Keep families together.</strong> Function-key families (F1
+help, F2 edit, F3 search, F4 pick, F5 refresh, F6 panels, F7 review, F8
+selection, F9 readable view, F10 menus, F11 version, F12 files or AI);
+W, L and Y for reading wide, lean and yield; Alt from the first record,
+Control from the current one, Shift added for marked only.</li>
+<li><strong>Follow mainstream conventions where they exist:</strong>
+Control+P plays media, Control+Slash lists keys, Control+Tab moves among
+an app’s windows, Control+Shift+I imports and Control+Shift+X
+exports.</li>
+<li><strong>Never leave a command menu-only</strong> when it had a key;
+a lost key is lost function. A command with no key is an exception,
+recorded with its reason.</li>
+<li><strong>Give one key one job.</strong> No two commands that do the
+same thing; a second key for one command only where a convention calls
+for it.</li>
+<li><strong>Checked by</strong> checkKeys (against KeyOwnership.inix and
+the suite manifest), and each app’s own pattern audit.</li>
+</ul>
+<h2 id="choosing-a-menu-trigger-letter">Choosing a menu trigger
+letter</h2>
+<ul>
+<li><strong>Use the hotkey’s letter</strong> when the command has a
+letter key.</li>
+<li><strong>No trigger letter for a key that is not a letter:</strong> a
+function key, a digit, a symbol or Enter.</li>
+<li><strong>One letter per menu.</strong> The first item to claim a
+letter keeps it; a later item that would repeat it gets none. A keyed
+command placed first keeps its letter rather than lose it to a keyless
+one.</li>
+<li><strong>The first letter of a word</strong>, never a letter inside
+one.</li>
+<li><strong>OK, Cancel and Close never get one</strong> in a dialog; Yes
+is Y and No is N.</li>
+<li><strong>Checked by</strong> checkMenuLetters and the app’s pattern
+audit.</li>
+</ul>
+<h2 id="deciding-what-a-command-says">Deciding what a command says</h2>
+<ul>
+<li><strong>A Say command speaks its word, then the answer, as separate
+utterances:</strong> “Shown”, then each column. When the answer already
+begins with its kind, say it once: “12% of 74 records”, not “Percent,
+12%”.</li>
+<li><strong>Say what the screen reader cannot.</strong> No dialog title
+or focused control’s name; the reader says those.</li>
+<li><strong>Match the noun to the count:</strong> “1 record”, “74
+records”. Zero is a plain answer, not an error, and absence is said by
+saying nothing: no “no related records”, no “(no look)”.</li>
+<li><strong>Succinct beats complete.</strong> Leave out what few people
+need; it belongs in the log or Developer.md (engine and driver versions
+left Say Database on 30 November 2026).</li>
+<li><strong>Plain text only</strong>, never Markdown or other markup.
+Long text is read a paragraph at a time with the kit’s ReadAloud, so
+Control stops it.</li>
+<li><strong>Confirm the command ran</strong>, by its name spoken at once
+when nothing else shows it, or by the dialog or control that
+appears.</li>
+<li><strong>A second press spells or shows</strong>, through
+KeyMap.answer; a first press reads everything.</li>
+<li><strong>Progress for a long wait:</strong> say what is happening
+(“Loading”, “Downloading”), then the time so far or a percent, never
+“this can take a minute”. The kit’s SpokenWait does this for a step that
+cannot report its own progress. No “about” before an estimate.</li>
+<li><strong>What is said is also logged</strong>, through Say, so the
+log shows what the person heard.</li>
+</ul>
+<h2 id="building-a-dialog">Building a dialog</h2>
+<ul>
+<li><strong>Build it from Lbc.</strong> The order of adding is the tab
+order.</li>
+<li><strong>Bands, left to right and top to bottom:</strong> the main
+input, then its button, then choices, then the overall buttons, then OK,
+Cancel and Help.</li>
+<li><strong>Name each control in at least two words</strong>, except OK,
+Cancel, Help and Close, with a trigger letter from the start of a
+word.</li>
+<li><strong>No accessible name equal to a control’s own caption or
+label</strong>; it would be read twice.</li>
+<li><strong>Control+Enter is OK, Escape is Cancel and F1 is Help from
+any control</strong>; Shift+F1 gives the focused control’s one-sentence
+hint, stored in the app’s Hints.inix by dialog and control.</li>
+<li><strong>Fixed choices are buttons; dynamic choices are a pick
+list</strong>, which opens on the item last chosen.</li>
+<li><strong>A confirmation is Lbc</strong>, which may wrap the Windows
+message box.</li>
+<li><strong>Initial focus in a long text box is at its
+start.</strong></li>
+</ul>
+<h2 id="writing-documentation">Writing documentation</h2>
+<ul>
+<li><strong>Stay in the doc set:</strong> ReadMe, the app’s guide,
+Developer, History, Hotkeys, FAQ, Tutorials, License. No stray files
+beside them; notes for the developer go in <code>notes</code>.</li>
+<li><strong>Write at a ninth-grade level</strong> for users: plain
+words, short sentences, technical accuracy kept. Developer and history
+documents may be more technical.</li>
+<li><strong>Prefer lists to tables</strong>, in parallel form and
+alphabetical order unless another order is clearly more logical.</li>
+<li><strong>One level-one heading per page.</strong></li>
+<li><strong>Links with readable text</strong>, never a bare address, and
+only to an address checked to work.</li>
+<li><strong>Say “marked”, “url” and the app’s own terms</strong>, as the
+commands do.</li>
+<li><strong>Change the docs with the code:</strong> a renamed command, a
+new key or a changed answer updates the guide, the hotkeys, the
+tutorials and the history in the same delivery.</li>
+<li><strong>Never name a personal database</strong> in a public
+document.</li>
+</ul>
+<h2
+id="saving-a-text-file-encoding-byte-order-mark-and-line-endings">Saving
+a text file: encoding, byte order mark and line endings</h2>
+<p>The authoritative list is in the kit’s
+<code>scripts\fixEncoding.py</code>, which every build runs over the
+project’s own files.</p>
+<ul>
+<li><strong>UTF-8 with a byte order mark and Windows line endings
+(CRLF)</strong> for the project’s own text: .cs, .css, .csv, .htm,
+.inix, .iss, .js, .json, .lua, .m3u, .md, .ps1, .py, .spec, .tsv, .txt
+and .xml.</li>
+<li><strong>No byte order mark, but CRLF,</strong> for .bat and .cmd
+files, which Windows’ command processor would read wrongly with
+one.</li>
+<li><strong>No byte order mark</strong> for .gitattributes and
+.gitignore (git reads a mark as part of the first line), for SKILL.md
+(its front matter must start the file) and for version.txt (scripts read
+it raw).</li>
+<li><strong>Another program’s file keeps its encoding.</strong> A file
+named in KeepEncoding.txt, such as a third-party filter or dictionary,
+is left exactly as it came.</li>
+<li><strong>A file written for another program follows that program’s
+rule.</strong> Pandoc writes .htm without a mark; the build adds it. A
+file another tool must read raw, as a JSON file a web service parses, is
+written the way that tool needs.</li>
+<li><strong>Reading a file</strong>, detect its encoding with Ude, the
+detector the kit carries, rather than assume.</li>
+<li><strong>Inix values spanning lines are kept exactly as
+written</strong>; trimming is the reading program’s choice.</li>
+</ul>
+<h2 id="writing-a-script-or-a-build-step">Writing a script or a build
+step</h2>
+<ul>
+<li><strong>Put it inside the cycle:</strong> build, tidy, push or
+release. No other script for the developer to remember, and no arguments
+needed for the usual job.</li>
+<li><strong>Repairs go in the build:</strong> a rename, a retired file
+or a moved folder is done and logged by the build, never by a one-off
+script.</li>
+<li><strong>Log in detail:</strong> the environment, every setting,
+every command with its exit code, every error, in
+<code>logs\&lt;App&gt;-&lt;task&gt;-&lt;date&gt;-&lt;time&gt;.log</code>.
+The console stays short and friendly.</li>
+<li><strong>Speak or print progress</strong> about every 10 seconds in a
+long step, with a time estimate when it will take more than 10
+minutes.</li>
+<li><strong>Fetch what is needed</strong>, by winget, NuGet or a direct
+download, comparing versions first and fetching only what is newer.</li>
+<li><strong>Test and learn:</strong> when unsure, build a test with
+guards into the cycle and read the next log, rather than asking for a
+manual check.</li>
+<li><strong>Never close a running Homer app</strong> from a build.</li>
+<li><strong>A .ps1 always comes with a .cmd</strong> that passes its
+arguments on.</li>
+</ul>
+<h2 id="adding-a-command-to-every-app">Adding a command to every
+app</h2>
+<ul>
+<li><strong>Add it to the suite manifest</strong>,
+<code>data\SuiteCommands.inix</code>, for each app that has it, with
+<code>shared=</code> naming the kit method it runs.</li>
+<li><strong>Write the code once in the kit</strong>, as a SuiteCommands
+method in Mdi.cs, and call it from each app.</li>
+<li><strong>Use the same name, key, description and answer</strong> in
+each app, with the app’s own noun (records in DbDo, items in
+FileDir).</li>
+<li><strong>Update each app’s key file, guide, history and live
+test</strong>, and raise each app’s required kit version.</li>
+<li><strong>Checked by</strong> checkKeys, which fails when a manifest
+entry’s method is missing or an app does not call it.</li>
+</ul>
+</main>
+</body>
+</html>

@@ -413,6 +413,20 @@ public static class SuiteCommands {
         return KeyMap.answer("Clipboard", sText);
     }
 
+    // sayPercent: Shift+5, the key with the percent sign (kit 1.344.0, 30 November 2026, Jamal: Shift+5 "should
+    // succinctly say something like 12% of 74 rows"). How far through the list the current item is, and how many there
+    // are: "12% of 74 records". The percent sign is the command's word, so nothing is said before it: a reader says
+    // "12 percent of 74 records", which names the kind of answer in its first words, as the Say pattern asks, without
+    // saying "percent" twice. Whole percents, since the count beside it gives the precision; a quick second press spells
+    // it, through KeyMap.answer. Say Position (Alt+Delete) keeps the item's number; this keeps only the proportion.
+    // iAt is the current item's number from 1, or 0 for none; sSingular and sPlural are the app's word for an item.
+    public static bool sayPercent(int iAt, long iCount, string sSingular, string sPlural) {
+        string sCount = iCount == 1 ? "1 " + sSingular : iCount + " " + sPlural;
+        if (iCount <= 0 || iAt <= 0) return KeyMap.answer("Percent", iCount <= 0 ? "0 " + sPlural : "none of " + sCount);
+        long iPercent = (long)Math.Round(100.0 * iAt / iCount);
+        return KeyMap.answer("Percent", iPercent + "% of " + sCount);
+    }
+
     // sayTime: Alt+SemiColon. The time, then the date, as two utterances.
     public static bool sayTime() {
         DateTime dtNow = DateTime.Now;

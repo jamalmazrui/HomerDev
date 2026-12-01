@@ -123,6 +123,57 @@ if (sAbs == sSource) return;
 if (hsSeen.Add(sAbs)) lsLinks.Add(new string[] {sAbs, ""});
 } // addLink method
 
+// directDownloadUrl (kit 1.343.0, 30 November 2026): the address that hands over a shared file itself, for a share link
+// from a cloud drive, which opens a preview page instead. Jamal asked how DbDo users without a GitHub account could
+// share a large database through Google Drive, OneDrive, Dropbox or Box; each gives an ordinary share link, and Get
+// Database should take the link exactly as the service gives it. What each service documents or is known to honor:
+//   Dropbox: dl=1 in place of dl=0 forces a download (Dropbox's help, "How to force a shared link to download").
+//   Google Drive: drive.usercontent.google.com/download with the file's id, export=download and confirm=t, which also
+//     passes the warning Google shows instead of a file too large to scan for viruses.
+//   OneDrive and SharePoint: download=1 added to the link, which works for many links and not all; the caller checks
+//     what came back and says so when it was a page rather than the file.
+//   Box: a shared link's /s/<id> becomes /shared/static/<id>, the form of Box's direct link; Box offers it only on some
+//     plans, so the same check applies.
+// Any other address comes back unchanged.
+public static string directDownloadUrl(string sUrl) {
+if (string.IsNullOrEmpty(sUrl)) return sUrl ?? "";
+string sTrimmed = sUrl.Trim();
+Match oDrive = Regex.Match(sTrimmed, @"^https?://drive\.google\.com/(?:file/d/([\w-]+)|(?:open|uc)\?(?:[^#]*&)?id=([\w-]+))", RegexOptions.IgnoreCase);
+if (oDrive.Success) {
+string sId = oDrive.Groups[1].Value.Length > 0 ? oDrive.Groups[1].Value : oDrive.Groups[2].Value;
+return "https://drive.usercontent.google.com/download?id=" + sId + "&export=download&confirm=t";
+}
+if (Regex.IsMatch(sTrimmed, @"^https?://(www\.)?dropbox\.com/", RegexOptions.IgnoreCase)) {
+if (Regex.IsMatch(sTrimmed, @"[?&]dl=0(&|#|$)")) return Regex.Replace(sTrimmed, @"([?&])dl=0(?=&|#|$)", "${1}dl=1");
+if (Regex.IsMatch(sTrimmed, @"[?&](dl|raw)=1(&|#|$)")) return sTrimmed;
+return addQuery(sTrimmed, "dl=1");
+}
+if (Regex.IsMatch(sTrimmed, @"^https?://(1drv\.ms|onedrive\.live\.com|[\w-]+\.sharepoint\.com)/", RegexOptions.IgnoreCase)) {
+if (Regex.IsMatch(sTrimmed, @"[?&]download=1(&|#|$)")) return sTrimmed;
+return addQuery(sTrimmed, "download=1");
+}
+Match oBox = Regex.Match(sTrimmed, @"^https?://(?:[\w-]+\.)?box\.com/s/(\w+)", RegexOptions.IgnoreCase);
+if (oBox.Success) return "https://app.box.com/shared/static/" + oBox.Groups[1].Value;
+return sTrimmed;
+} // directDownloadUrl method
+
+// cloudServiceName: "Google Drive", "Dropbox", "OneDrive" or "Box" for a share link from one of them, else "".
+public static string cloudServiceName(string sUrl) {
+string s = (sUrl ?? "").Trim();
+if (Regex.IsMatch(s, @"^https?://(drive\.google\.com|drive\.usercontent\.google\.com)/", RegexOptions.IgnoreCase)) return "Google Drive";
+if (Regex.IsMatch(s, @"^https?://(www\.)?dropbox\.com/", RegexOptions.IgnoreCase)) return "Dropbox";
+if (Regex.IsMatch(s, @"^https?://(1drv\.ms|onedrive\.live\.com|[\w-]+\.sharepoint\.com)/", RegexOptions.IgnoreCase)) return "OneDrive";
+if (Regex.IsMatch(s, @"^https?://(?:[\w-]+\.)?box\.com/", RegexOptions.IgnoreCase)) return "Box";
+return "";
+} // cloudServiceName method
+
+// addQuery: an address with one more query parameter, placed before any #fragment.
+private static string addQuery(string sUrl, string sPair) {
+int iHash = sUrl.IndexOf('#');
+string sBase = iHash >= 0 ? sUrl.Substring(0, iHash) : sUrl, sFragment = iHash >= 0 ? sUrl.Substring(iHash) : "";
+return sBase + (sBase.Contains("?") ? "&" : "?") + sPair + sFragment;
+} // addQuery method
+
 public static string download(string sUrl, string sDir, string sSuggestedName) {
 // Download one URL into sDir, following redirects. The saved name comes from
 // Content-Disposition when present, otherwise from the suggested name or the

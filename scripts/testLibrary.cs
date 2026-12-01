@@ -298,6 +298,16 @@ internal static class TestLibrary
         same("and the shipped copy is what opens", Path.Combine(sFixture, "shipped", "Shipped.db"), library.resolvePath("Shipped"));
         check("the shipped copy itself is untouched", File.Exists(Path.Combine(sFixture, "shipped", "Shipped.db")), "present", "gone");
 
+        // ---- share links from cloud drives (kit 1.343.0): Get Database takes the link as the service gives it ----
+        same("Dropbox dl=0 becomes dl=1", "https://www.dropbox.com/scl/fi/abc/Recipes.db?rlkey=xyz&dl=1", Web.directDownloadUrl("https://www.dropbox.com/scl/fi/abc/Recipes.db?rlkey=xyz&dl=0"));
+        same("Dropbox with no dl gets dl=1", "https://www.dropbox.com/s/abc/Recipes.db?dl=1", Web.directDownloadUrl("https://www.dropbox.com/s/abc/Recipes.db"));
+        same("Google Drive's file link becomes its download address", "https://drive.usercontent.google.com/download?id=1AbC_d-9&export=download&confirm=t", Web.directDownloadUrl("https://drive.google.com/file/d/1AbC_d-9/view?usp=sharing"));
+        same("Google Drive's open?id= link too", "https://drive.usercontent.google.com/download?id=1AbC&export=download&confirm=t", Web.directDownloadUrl("https://drive.google.com/open?id=1AbC"));
+        same("OneDrive gets download=1", "https://1drv.ms/u/c/abc/XyZ?e=Qw&download=1", Web.directDownloadUrl("https://1drv.ms/u/c/abc/XyZ?e=Qw"));
+        same("Box's shared link becomes its static link", "https://app.box.com/shared/static/abc123", Web.directDownloadUrl("https://app.box.com/s/abc123"));
+        same("any other address is unchanged", "https://example.org/Recipes.zip", Web.directDownloadUrl("https://example.org/Recipes.zip"));
+        same("the service is named", "Google Drive", Web.cloudServiceName("https://drive.google.com/file/d/1AbC/view"));
+
         return finish();
     }
 

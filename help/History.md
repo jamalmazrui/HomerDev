@@ -7,6 +7,23 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.345.0 -- 1 December 2026
+
+- **The schema.org reader.** StructuredData.cs finds a page's JSON-LD blocks, reads them with a small JSON reader of its own (forgiving of a raw line break, a trailing comma or a comment wrapper), flattens arrays and @graph, finds the objects of one schema.org type, and gives text at a dotted path. JobPostingReader turns a JobPosting into plain fields: the employer, the title, the location ("Seattle, WA, US", "Remote", or "Remote, or" before the places), the pay in words ("$70,000 to $85,000 a year", "$40 an hour"), the dates, the kind of employment, the reference, the address and the description. It is cycle 1 of JobTrail's posting reader, and BookTrail, RecipeTrail and MusicTrail can use it for Book, Recipe and MusicAlbum.
+- **testStructuredData** proves it in every build at C# 5, with sample pages in the shapes job sites use: one posting, an @graph, an array block, a broken block before a good one, a page with none, and careless JSON. Any page saved in the kit's notes\pages, which is never pushed, is read too and its fields logged.
+- **The library test reruns when Web.cs changes,** since it now checks Web.cs's share links.
+
+## 1.344.0 -- 30 November 2026, near midnight
+
+- **Say Percent, shared.** SuiteCommands.sayPercent says how far through a list the current item is and how many there are, "12% of 74 records", with the app's own noun; DbDo and FileDir call it on Shift+5, the key with the percent sign. The suite manifest records both, and FileDir's Say Position keeps Alt+Delete alone, so each command has one job.
+- **Homer Checklists.** help\Checklists.md gathers the rules into one short list for each recurring decision: naming a command, describing it, choosing its key, choosing its menu letter, deciding what it says, building a dialog, writing documentation, saving a text file (encoding, byte order mark and line endings), writing a script or build step, and adding a command to every app. Each rule names the check that enforces it, where one does. The guide's list of documents, AGENTS.md and the homer-ui, homer-code and homer-docs skills point to it.
+
+## 1.343.0 -- 30 November 2026, later still
+
+- **Share links from cloud drives.** Web.directDownloadUrl turns a share link from Google Drive, OneDrive, Dropbox or Box into the address that hands over the file, and Web.cloudServiceName names the service. Dropbox gets dl=1, Google Drive its download address with confirm=t, OneDrive download=1, and Box its static link; any other address is unchanged. testLibrary checks eight cases.
+- **A schema.org guide is asked for.** makeHarvester has a block for schema.org: its documentation pages and the twenty types DbDo's templates match, such as JobPosting, Book, MusicAlbum, RadioStation and Recipe. Left out: the developers' page, the releases page, the terms, the usage statistics and the feedback form.
+- **A guide's name spells out its product.** The collection build renames Drive.md and Drive.htm to GoogleDrive.md and GoogleDrive.htm once, pointing any link in the ReadMe at the new name.
+
 ## 1.342.0 -- 30 November 2026, late night
 
 - **Spoken progress while one long step runs.** SpokenWait says a word such as "Loading" at once, then the time so far every 5 seconds -- "5 seconds", "10 seconds", "1 min 5 seconds" -- until the step ends: `using (new SpokenWait("Loading")) { ... }`. It is for a step that cannot report its own progress, such as a database driver loading a table, so it has no percent and no estimate to give, only the honest time so far. The ticks come from a thread of the waiter's own, since the window's thread is the busy one.

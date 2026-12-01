@@ -4653,6 +4653,10 @@ def ensureLines(sPath, lsWanted, lsUnwanted, sHeader):
     return "%s: added %s; removed %d line%s" % (os.path.basename(sPath), ", ".join(lAdded) or "nothing", lRemoved, "" if lRemoved == 1 else "s")
 
 
+# dGuideRenames: guides whose file name is renamed once by the build, old name to new.
+dGuideRenames = {"Drive": "GoogleDrive"}
+
+
 def settleLayout(sRoot):
     """Moves an older collection's loose files into the Homer folders. Returns the list of (source, target)."""
     lMoves, lsRetired = [], []
@@ -4705,6 +4709,23 @@ def settleLayout(sRoot):
             elif (sStem in ("buildguide", "buildmagazines", "cleanfeedback", "makeharvester") and sExtension in (".py", ".cmd")) \
                     or sName.lower() in ("getllmsguide.py", "removestrays.cmd"):
                 moveInto(sPath, os.path.join(sRoot, "notes", "retired"), lMoves)
+    # A GUIDE'S NAME SPELLS OUT ITS PRODUCT (30 November 2026, Jamal's rule of 27 November: Google.md became
+    # GoogleApp.md). The Google Drive guide, gathered in August, was still Drive.md and Drive.htm, a name that does not
+    # say whose drive. Each pair here is renamed once, with any link to the old page in the ReadMe pointed at the new.
+    for sOld, sNew in dGuideRenames.items():
+        for sExtension in (".md", ".htm"):
+            sFrom, sTo = os.path.join(sRoot, sOld + sExtension), os.path.join(sRoot, sNew + sExtension)
+            if os.path.isfile(sFrom) and not os.path.exists(sTo):
+                os.rename(sFrom, sTo)
+                lMoves.append((sFrom, sTo))
+                logging.info("RENAMED %s to %s: a guide's name spells out its product", sFrom, sTo)
+        sReadme = os.path.join(sRoot, "README.md")
+        if os.path.isfile(sReadme):
+            sText = io.open(sReadme, "rb").read().decode("utf-8-sig", errors="replace")
+            sFixed = re.sub(r"(?<![\w/])" + re.escape(sOld) + r"\.(htm|md)\b", sNew + r".\1", sText)
+            if sFixed != sText:
+                io.open(sReadme, "wb").write(b"\xef\xbb\xbf" + sFixed.encode("utf-8"))
+                logging.info("POINTED README.md's links from %s to %s", sOld, sNew)
     # AN ANNOUNCEMENT IS A DRAFT, NOT A GUIDE (1.208.0): Announce.md and its .htm, written to post about the collection,
     # would have been published with the guides by *.htm.
     for sName in sorted(os.listdir(sRoot)):

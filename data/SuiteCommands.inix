@@ -1095,6 +1095,14 @@ name=Say Position
 keys=Alt+Delete
 status=current
 
+[DbDo sayPercent]
+name=Say Percent
+keys=Shift+5
+shared=sayPercent
+change=new
+reason=Jamal, 30 November 2026: Shift+5, the percent sign, says how far through the records in view the current one is, "12% of 74 records"; Say Position keeps Alt+Delete and the record's number
+status=implemented
+
 [DbDo sayPrime]
 name=Say Prime
 keys=Shift+P
@@ -3851,9 +3859,17 @@ name=Say Path
 keys=Alt+P
 status=current
 
+[FileDir sayPercent]
+name=Say Percent
+keys=Shift+5
+shared=sayPercent
+change=split from Say Position, which had Shift+5 as its second key
+reason=Jamal, 30 November 2026: Shift+5 says the percent and the count alone, "12% of 74 items", as in DbDo; Say Position keeps Alt+Delete and the item's number, so each command has one job
+status=implemented
+
 [FileDir sayPosition]
 name=Say Position
-keys=Alt+Delete or Shift+5
+keys=Alt+Delete
 change=renamed from Say Percent Through, was Shift+5 or Alt+Delete
 reason=suite name; Alt+Delete first, passed through by the JAWS key map
 disposition=accepted with correction: states its denominator; handles empty and one-item lists
