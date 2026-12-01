@@ -4106,7 +4106,15 @@ def buildGuide(sProduct, sTitle, sPreamble, lArticles, sOutputPath):
 # Fenced and indented code is never changed, nor the front matter. Before a guide is changed its original is copied to
 # notes\tidy\<version>\, and if the changed guide fails a gate it did not fail before, the original is put back and the
 # log says why. A guide is tidied once per iTidyVersion (data\tidied.inix records it), and again whenever it changes.
-iTidyVersion = 1
+# VERSION 2 (1 December 2026, after the first run's pages were audited on GitHub):
+#   7. bold that never closes: "**dshow-config ** :" (VLC's 832 option names) has a space before its closing marks,
+#      and "****Change your email****" (Pandora's headings) doubled marks, so the asterisks were read aloud. Only a
+#      short run with no full stop is mended, so a footnote's "**Depends on the device." stays as it is.
+#   8. the character repairs reach preformatted text too, where PDF-born manuals (HumanWare, Hartgen, the TI-84) keep
+#      most of their text; quotes lost in pairs become curly quotes; a run of lost characters (a contents line's
+#      leader) becomes one space; and a closing quote that lost its last byte is mended when an opening quote comes
+#      before it on the line.
+iTidyVersion = 2
 oMojibake = re.compile("(?:â€[\u0080-¿–-›ˆ˜ŒœŠšŸŽž™ƒ]"
                        "|[ÂÃ][\u0080-¿–-›ˆ˜ŒœŠšŸŽž™ƒ€])+")
 
@@ -4117,6 +4125,33 @@ def unMojibake(oMatch):
     # quote's last byte is one of them, so they are put back as bytes.
     try: return b"".join(bytes([ord(c)]) if ord(c) in (0x81, 0x8D, 0x8F, 0x90, 0x9D) else c.encode("cp1252") for c in oMatch.group(0)).decode("utf-8")
     except (UnicodeEncodeError, UnicodeDecodeError): return oMatch.group(0)
+
+
+def mendCharacters(sLine, dCounts):
+    """Rules 6 and 8, the character repairs: safe in prose and in preformatted text alike."""
+    if "\u00e2\u20ac" in sLine or "\u00c2" in sLine or "\u00c3" in sLine:
+        sNew = oMojibake.sub(unMojibake, sLine)
+        if "\u201c" in sNew: sNew = re.sub("(\u201c[^\u201d\u00e2]*?)\u00e2\u20ac\u009d?(?=[\\s\\]\\[.,;:!?)]|$)", "\\1\u201d", sNew)
+        if sNew != sLine:
+            dCounts["garbled characters mended"] = dCounts.get("garbled characters mended", 0) + 1
+            sLine = sNew
+    if "\ufffd" in sLine:
+        sNew = re.sub("\ufffd{2,}", " ", sLine)
+        sNew = re.sub("(?<=[A-Za-z])\ufffd(?=[A-Za-z])", "\u2019", sNew)
+        sNew = re.sub("\ufffd(\\S[^\ufffd\\n]{0,118}?\\S|\\S)\ufffd", "\u201c\\1\u201d", sNew)
+        sNew = re.sub("(?<= )\ufffd(?= )", "\u2013", sNew)
+        if sNew != sLine:
+            dCounts["lost characters guessed"] = dCounts.get("lost characters guessed", 0) + 1
+            sLine = sNew
+    return sLine
+
+
+def mendBold(sLine, dCounts):
+    """Rule 7: bold whose closing marks are spaced off, or doubled."""
+    sNew = re.sub(r"\*{4}([^*\n]{1,120}?)\*{4}", r"**\1**", sLine)
+    sNew = re.sub(r"\*\*([^*\s.][^*.]{0,58}?)\s+\*\*(?=[\s:;,)]|$)", r"**\1**", sNew)
+    if sNew != sLine: dCounts["bold mended"] = dCounts.get("bold mended", 0) + 1
+    return sNew
 
 
 def tidyLines(lLines, dCounts):
@@ -4140,7 +4175,7 @@ def tidyLines(lLines, dCounts):
             continue
         sPrev = lOut[-1] if lOut else ""
         if iFence or (sLine.startswith("    ") and (not sPrev.strip() or sPrev.startswith("    "))):
-            lOut.append(sLine)
+            lOut.append(mendCharacters(sLine, dCounts))
             continue
         if re.fullmatch(r"#{1,6}|[+*-]", sLine.strip()) and sLine == sLine.lstrip():
             sLine = "".join("\\" + sCharacter for sCharacter in sLine.strip())
@@ -4162,17 +4197,8 @@ def tidyLines(lLines, dCounts):
             sLastPara = ""
             lOut.append(sLine)
             continue
-        if "â€" in sLine or "Â" in sLine or "Ã" in sLine:
-            sNew = oMojibake.sub(unMojibake, sLine)
-            if sNew != sLine:
-                dCounts["garbled characters mended"] = dCounts.get("garbled characters mended", 0) + 1
-                sLine = sNew
-        if "�" in sLine:
-            sNew = re.sub(r"(?<=[A-Za-z])�(?=[A-Za-z])", "’", sLine)
-            sNew = re.sub(r"(?<= )�(?= )", "–", sNew)
-            if sNew != sLine:
-                dCounts["lost characters guessed"] = dCounts.get("lost characters guessed", 0) + 1
-                sLine = sNew
+        sLine = mendCharacters(sLine, dCounts)
+        if "**" in sLine: sLine = mendBold(sLine, dCounts)
         if sLine.strip():
             if len(sLine.strip()) > 60 and sLine.strip() == sLastPara and not sPrev.strip():
                 while lOut and not lOut[-1].strip(): lOut.pop()
