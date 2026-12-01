@@ -37,6 +37,7 @@ the history.
 8. [Saving a text file: encoding, byte order mark and line endings](#saving-a-text-file-encoding-byte-order-mark-and-line-endings)
 9. [Writing a script or a build step](#writing-a-script-or-a-build-step)
 10. [Adding a command to every app](#adding-a-command-to-every-app)
+11. [Defining a field in a DbDo database](#defining-a-field-in-a-dbdo-database)
 
 ## Naming a command
 
@@ -239,3 +240,24 @@ build runs over the project's own files.
   app's required kit version.
 - **Checked by** checkKeys, which fails when a manifest entry's method is
   missing or an app does not call it.
+
+## Defining a field in a DbDo database
+
+- **Name it with a real word,** never an abbreviation: description, not
+  descrip. An abbreviation adds a moment of decoding every time it is heard.
+- **Let the declared type name the format:** TEXTLINE for one line, TEXTMEMO
+  for plain lines of text, TEXTMARKDOWN for Markdown, TEXTURL for an address,
+  and so on, so any program reading the file knows what it holds.
+- **Use TEXTMARKDOWN only for long or structured text:** an article, a job
+  posting, recipe steps, a list of links. A sentence or two with no headings,
+  lists or links is TEXTMEMO.
+- **Avoid making Browse HTML and Hear Text ask.** They act at once on a
+  record's one Markdown field with text and ask when several have text, so a
+  table should seldom have two filled Markdown fields. A choice is allowed but
+  avoided.
+- **Keep notes as TEXTMARKDOWN.** It is the person's own field, usually empty,
+  and an empty field is skipped, so it costs no question.
+- **Place it by the data:** a fact most records have gets a field of its own,
+  words that vary go in tags one per line, and free-form text goes in notes.
+- **Checked by** DbDo's retypeText build step, which warns of a Markdown field
+  other than notes that is short and plain.

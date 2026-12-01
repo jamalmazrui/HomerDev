@@ -228,6 +228,8 @@ a text file: encoding, byte order mark and line endings</a></li>
 build step</a></li>
 <li><a href="#adding-a-command-to-every-app">Adding a command to every
 app</a></li>
+<li><a href="#defining-a-field-in-a-dbdo-database">Defining a field in a
+DbDo database</a></li>
 </ol>
 <h2 id="naming-a-command">Naming a command</h2>
 <ul>
@@ -476,6 +478,32 @@ FileDir).</li>
 test</strong>, and raise each app’s required kit version.</li>
 <li><strong>Checked by</strong> checkKeys, which fails when a manifest
 entry’s method is missing or an app does not call it.</li>
+</ul>
+<h2 id="defining-a-field-in-a-dbdo-database">Defining a field in a DbDo
+database</h2>
+<ul>
+<li><strong>Name it with a real word,</strong> never an abbreviation:
+description, not descrip. An abbreviation adds a moment of decoding
+every time it is heard.</li>
+<li><strong>Let the declared type name the format:</strong> TEXTLINE for
+one line, TEXTMEMO for plain lines of text, TEXTMARKDOWN for Markdown,
+TEXTURL for an address, and so on, so any program reading the file knows
+what it holds.</li>
+<li><strong>Use TEXTMARKDOWN only for long or structured text:</strong>
+an article, a job posting, recipe steps, a list of links. A sentence or
+two with no headings, lists or links is TEXTMEMO.</li>
+<li><strong>Avoid making Browse HTML and Hear Text ask.</strong> They
+act at once on a record’s one Markdown field with text and ask when
+several have text, so a table should seldom have two filled Markdown
+fields. A choice is allowed but avoided.</li>
+<li><strong>Keep notes as TEXTMARKDOWN.</strong> It is the person’s own
+field, usually empty, and an empty field is skipped, so it costs no
+question.</li>
+<li><strong>Place it by the data:</strong> a fact most records have gets
+a field of its own, words that vary go in tags one per line, and
+free-form text goes in notes.</li>
+<li><strong>Checked by</strong> DbDo’s retypeText build step, which
+warns of a Markdown field other than notes that is short and plain.</li>
 </ul>
 </main>
 </body>

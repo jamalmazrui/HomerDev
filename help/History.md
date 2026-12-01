@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.347.0 -- 1 December 2026, morning
+
+- **A checklist for defining a DbDo field.** Checklists.md gains its eleventh: name a field with a real word, let the declared type name the format, and keep Markdown for long or structured text so Browse HTML and Hear Text seldom have to ask which field. notes stays Markdown.
+
 ## 1.346.0 -- 1 December 2026, early morning
 
 - **A job posting for a script.** JobPostingReader.fromHtml gives the first JobPosting in a page as name and value pairs, which a JScript script reads easily through reflection. A description whose HTML was escaped ("&lt;p&gt;") comes back as HTML. JobTrail's Add Job from Posting script uses it.
