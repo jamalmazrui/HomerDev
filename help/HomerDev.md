@@ -2579,6 +2579,9 @@ guidance for skills and the Homer rules together:
   each skill with a zip for Claude or ChatGPT, one zip of all, an Agent
   Skills discovery index and an llms.txt. MyPages' post runs it before each
   post, so the page always shows the current skills.
+  `scripts\libraryPage` writes the [DbDo Library page](https://JamalMazrui.github.io/DbDoLibrary/)
+  the same way, from the library's published list and DbDo's walks: each
+  database a direct download, and each walk a direct link to its recording.
 
 Two documents in the help folder look beyond the kit's own skills.
 [Accessibility Skills for AI Agents](https://github.com/JamalMazrui/A11ySkills), in its own repository, gathers 175 published

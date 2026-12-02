@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.361.0 -- 2 December 2026
+
+- **The DbDo Library page.** The new scripts\libraryPage makes a Homer directory page of a Homer app's database library: every database with a direct download, its sentence, size, license, source and version, grouped as knowledge bases, trails and samples, with the numbers and two appendixes, by title and by size, and the app's spoken tutorials, each heading opening its recording. It reads the library's list as published on GitHub, so a download always points at the current version, and the app's own walks. MyPages' post runs it before posting, as it runs skillsPage for Homer Skills.
+
 ## 1.360.0 -- 1 December 2026, late night
 
 - **checkDb knows every column type the kit knows.** Its own list of DbDo's field types was written by hand and fell behind, so DbDo's build of 21:33 warned 161 times that marked, now INTEGERBOOL, and dates, now TEXTDATE, were "not one of DbDo's field types". It now adds every name and alias in the kit's columnTypes, read from the kit it ships in.
