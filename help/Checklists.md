@@ -219,8 +219,10 @@ build runs over the project's own files.
 - **Log in detail:** the environment, every setting, every command with its
   exit code, every error, in `logs\<App>-<task>-<date>-<time>.log`. The
   console stays short and friendly.
-- **Speak or print progress** about every 10 seconds in a long step, with a
-  time estimate when it will take more than 10 minutes.
+- **Speak or print progress** at the kit's pace in a long step: every 5 seconds
+  for the first half minute, then every 10, then every 30 after two minutes
+  (`ProgressPacer`, in C# and Python), with a time estimate when it will take
+  more than 10 minutes.
 - **Fetch what is needed**, by winget, NuGet or a direct download, comparing
   versions first and fetching only what is newer.
 - **Test and learn:** when unsure, build a test with guards into the cycle and

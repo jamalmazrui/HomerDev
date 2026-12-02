@@ -1473,6 +1473,133 @@ public static class ReadAloud
     }
 }
 
+// TIMING (kit 1.362.0, 2 December 2026): the one place every Homer app gets its double-press window and how often it
+// speaks progress, so all of them behave alike. Jamal asked for consistent timing from the kit, frequent enough for a
+// person who sees no progress bar or busy pointer, but not so frequent that it adds verbosity or takes time from the work.
+//
+// DOUBLE PRESS. JAWS and NVDA both count a second press of the same key within half a second; NVDA 2024.4 made that
+// window a setting, "Multiple key press timeout", because people with limited dexterity could not press twice quickly
+// enough. Homer apps had three windows of their own: Windows' double-click time in the key router, 1.2 seconds in Lbc's
+// hints, and 2 seconds in DbDo's virtual-cell key. multiPressMs is now the one window: the longest of half a second,
+// Windows' double-click time (the Mouse setting a person already uses to slow double clicks) and NVDA's own timeout when
+// it has been set in nvda.ini, so a person who has asked either one for more time gets it here too, capped at 2 seconds.
+// Like JAWS, a Homer app acts on the first press at once and never waits to see if a second will come, so a longer
+// window costs nothing on a single press. Presses are timed from when Windows queued the key (pressTick), so time the
+// app spends answering the first press does not split a double press.
+//
+// PROGRESS. Nielsen's limits: an answer within 1 second keeps the flow; past 10 seconds attention wanders and a person
+// needs to know how far the work has got. Sighted users get that from a bar that moves continuously; a screen reader
+// user gets only what is said. Orca speaks a progress bar every 10 seconds by default; Doug Lee's JGauge for JAWS
+// repeats a stalled bar after 5 seconds; NVDA beeps on every change. A user on the Orca list put it well: quick news
+// for fast work, much slower news for long work. So progressGapSeconds backs off: 5 seconds apart for the first half
+// minute, when "has it hung?" is the live question; then 10 seconds until two minutes; then 30 seconds, when the person
+// has turned to other things and a steady voice is only noise. The start ("Loading") is said at once and the end is
+// always said. ProgressPacer keeps the clock, so a loop only asks it whether a line is due -- one clock read, no timer
+// thread, nothing taken from the work.
+public static class Timing
+{
+    public const int iMultiPressCeilingMs = 2000, iMultiPressFloorMs = 500;
+    public const int iProgressFirstSeconds = 5, iProgressLongSeconds = 30, iProgressMiddleSeconds = 10;
+    public const int iProgressLongAfter = 120, iProgressMiddleAfter = 30;
+    private static int iMultiPress = 0;
+
+    [DllImport("user32.dll")]
+    private static extern int GetDoubleClickTime();
+    [DllImport("user32.dll", EntryPoint = "GetMessageTime")]
+    private static extern int getQueuedTime();
+
+    // multiPressMs: the window, in milliseconds, within which a second press of the same key counts as a double press.
+    public static int multiPressMs()
+    {
+        if (iMultiPress > 0) return iMultiPress;
+        int iWindows = 0, iNvda = 0;
+        try { iWindows = GetDoubleClickTime(); } catch (Exception) { }
+        try { iNvda = nvdaMultiPressMs(); } catch (Exception) { }
+        iMultiPress = Math.Min(iMultiPressCeilingMs, Math.Max(iMultiPressFloorMs, Math.Max(iWindows, iNvda)));
+        return iMultiPress;
+    }
+
+    // multiPressWhy: how the window was chosen, for an app's log.
+    public static string multiPressWhy()
+    {
+        int iWindows = 0, iNvda = 0;
+        try { iWindows = GetDoubleClickTime(); } catch (Exception) { }
+        try { iNvda = nvdaMultiPressMs(); } catch (Exception) { }
+        return "double-press window " + multiPressMs() + " ms (Windows double-click time " + iWindows + " ms"
+            + (iNvda > 0 ? ", NVDA multiple key press timeout " + iNvda + " ms" : ", no NVDA timeout set") + ")";
+    }
+
+    // nvdaMultiPressMs: NVDA's "Multiple key press timeout", from [keyboard] multiPressTimeout in an installed NVDA's
+    // nvda.ini; 0 when NVDA is not configured or the line is absent (NVDA then uses 500 ms).
+    private static int nvdaMultiPressMs()
+    {
+        string sIni = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "nvda"), "nvda.ini");
+        if (!File.Exists(sIni)) return 0;
+        bool bKeyboard = false;
+        foreach (string sRaw in File.ReadAllLines(sIni))
+        {
+            string sLine = sRaw.Trim();
+            if (sLine.StartsWith("[")) { bKeyboard = string.Compare(sLine, "[keyboard]", true) == 0; continue; }
+            if (!bKeyboard) continue;
+            Match m = Regex.Match(sLine, @"^multiPressTimeout\s*=\s*(\d+)", RegexOptions.IgnoreCase);
+            if (m.Success) return int.Parse(m.Groups[1].Value);
+        }
+        return 0;
+    }
+
+    // pressTick: when Windows queued the key being handled, on Environment.TickCount's clock; now, if that is unknown.
+    public static int pressTick()
+    {
+        int iNow = Environment.TickCount;
+        try { int iQueued = getQueuedTime(); if (iQueued != 0 && unchecked(iNow - iQueued) >= 0 && unchecked(iNow - iQueued) < 5000) return iQueued; } catch (Exception) { }
+        return iNow;
+    }
+
+    // progressGapSeconds: the least time between spoken progress lines, nElapsed seconds into the work.
+    public static int progressGapSeconds(double nElapsed)
+    {
+        if (nElapsed < iProgressMiddleAfter) return iProgressFirstSeconds;
+        if (nElapsed < iProgressLongAfter) return iProgressMiddleSeconds;
+        return iProgressLongSeconds;
+    }
+
+    // timeLeftWords: ", 2 min left" from the share done so far and the time taken; "" when too early or under a minute.
+    public static string timeLeftWords(double nShare, double nElapsed)
+    {
+        if (nShare <= 0.02 || nShare >= 1 || nElapsed < 5) return "";
+        double nLeft = nElapsed * (1 - nShare) / nShare;
+        return nLeft >= 60 ? ", " + (int)Math.Round(nLeft / 60) + " min left" : "";
+    }
+}
+
+// ProgressPacer: one per long task. Ask due() at each step (cheap); when it says true, speak a line and call said().
+//
+//     ProgressPacer pacer = new ProgressPacer();
+//     foreach (...) { ...; if (pacer.due()) { Say.say(...); pacer.said(); } }
+public sealed class ProgressPacer
+{
+    private readonly Stopwatch sw = Stopwatch.StartNew();
+    private double nLastSaid = 0;
+
+    public double elapsed { get { return sw.Elapsed.TotalSeconds; } }
+
+    public bool due()
+    {
+        double nNow = sw.Elapsed.TotalSeconds;
+        return nNow - nLastSaid >= Timing.progressGapSeconds(nNow);
+    }
+
+    public void said() { nLastSaid = sw.Elapsed.TotalSeconds; }
+
+    // nextGapMs: how long until the next line is due, for a thread that sleeps between lines.
+    public int nextGapMs()
+    {
+        double nNow = sw.Elapsed.TotalSeconds;
+        double nWait = nLastSaid + Timing.progressGapSeconds(nNow) - nNow;
+        return Math.Max(100, (int)(nWait * 1000));
+    }
+}
+
 // SpokenWait (kit 1.342.0, 30 November 2026): speech while a program waits on one long step it cannot divide -- a
 // database driver loading a table, say -- so a screen reader user hears that work goes on, as a sighted user sees a
 // busy pointer. Jamal: "simply indicate that a process is occurring like Loading and then either give percent
@@ -1481,7 +1608,8 @@ public static class ReadAloud
 //
 //     using (new SpokenWait("Loading")) { ...the long step... }
 //
-// says "Loading" at once, then "5 seconds", "10 seconds" and so on, every 5 seconds, until the step ends; past a
+// says "Loading" at once, then "5 seconds", "10 seconds" and so on, at the kit's paced gaps (Timing, kit 1.362.0: every
+// 5 seconds for the first half minute, then 10, then 30 past two minutes), until the step ends; past a
 // minute, "1 min 5 seconds", in HomerScribe's word for minutes. The ticks are said from a thread of the waiter's own,
 // since the window's thread is the busy one (Say.sayFromWorker). Five seconds is LaunchProgress's least gap between
 // spoken steps: often enough that a pause never seems a hang, rare enough to be no torrent. Control, as ever, stops
@@ -1494,13 +1622,13 @@ public sealed class SpokenWait : IDisposable
     private readonly int iGapSeconds;
     private bool bDisposed;
 
-    public SpokenWait(string sFirst) : this(sFirst, 5)
+    public SpokenWait(string sFirst) : this(sFirst, 0)
     {
     }
 
     public SpokenWait(string sFirst, int iSeconds)
     {
-        iGapSeconds = Math.Max(1, iSeconds);
+        iGapSeconds = Math.Max(0, iSeconds);   // 0: the kit's paced gaps (Timing.progressGapSeconds)
         if (!string.IsNullOrEmpty(sFirst)) Say.sayForced(sFirst);
         thTicks = new System.Threading.Thread(tick);
         thTicks.IsBackground = true;
@@ -1520,14 +1648,17 @@ public sealed class SpokenWait : IDisposable
 
     private void tick()
     {
-        System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+        ProgressPacer pacer = new ProgressPacer();
         try
         {
-            while (!evDone.WaitOne(iGapSeconds * 1000))
+            while (!evDone.WaitOne(iGapSeconds > 0 ? iGapSeconds * 1000 : pacer.nextGapMs()))
             {
-                int iSeconds = (int)Math.Round(sw.Elapsed.TotalSeconds / iGapSeconds) * iGapSeconds;
+                if (iGapSeconds == 0 && !pacer.due()) continue;
+                int iStep = iGapSeconds > 0 ? iGapSeconds : Timing.iProgressFirstSeconds;
+                int iSeconds = (int)Math.Round(pacer.elapsed / iStep) * iStep;
                 if (iSeconds > iLongestSeconds) break;
                 Say.sayFromWorker(elapsedWords(iSeconds));
+                pacer.said();
             }
         }
         catch (Exception) { }

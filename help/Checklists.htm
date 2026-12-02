@@ -451,8 +451,10 @@ script.</li>
 every command with its exit code, every error, in
 <code>logs\&lt;App&gt;-&lt;task&gt;-&lt;date&gt;-&lt;time&gt;.log</code>.
 The console stays short and friendly.</li>
-<li><strong>Speak or print progress</strong> about every 10 seconds in a
-long step, with a time estimate when it will take more than 10
+<li><strong>Speak or print progress</strong> at the kit’s pace in a long
+step: every 5 seconds for the first half minute, then every 10, then
+every 30 after two minutes (<code>ProgressPacer</code>, in C# and
+Python), with a time estimate when it will take more than 10
 minutes.</li>
 <li><strong>Fetch what is needed</strong>, by winget, NuGet or a direct
 download, comparing versions first and fetching only what is newer.</li>

@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.362.0 -- 2 December 2026, evening
+
+- **One double-press window for every Homer app.** Apps had three: Windows' double-click time in the key router, 1.2 seconds in Lbc's Shift+F1 and Control+Slash hints, and 2 seconds in DbDo's virtual-cell key. The new `Timing.multiPressMs` in Say.cs, and `say.multiPressMs` in Python, is the one window: the longest of half a second, Windows' double-click time and NVDA's "Multiple key press timeout" when set, up to 2 seconds. The hints now time a press from when Windows queued it, as the key router does.
+- **Progress spoken at one pace.** `Timing.progressGapSeconds` and the new `ProgressPacer` (Python: `say.ProgressPacer`) speak every 5 seconds for the first half minute, then every 10 seconds, then every 30 seconds after two minutes. SpokenWait and LaunchProgress follow it by default; a LaunchProgress given its own speakGapSeconds keeps it. Apps had used 5, 10, 15, 20 and 25 seconds. `Timing.timeLeftWords` says ", 2 min left".
+- **The research behind both** is written up in Say.cs and in HomerDev.md, under Timing: double presses and progress.
+
 ## 1.361.0 -- 2 December 2026
 
 - **The DbDo Library page.** The new scripts\libraryPage makes a Homer directory page of a Homer app's database library: every database with a direct download, its sentence, size, license, source and version, grouped as knowledge bases, trails and samples, with the numbers and two appendixes, by title and by size, and the app's spoken tutorials, each heading opening its recording. It reads the library's list as published on GitHub, so a download always points at the current version, and the app's own walks. MyPages' post runs it before posting, as it runs skillsPage for Homer Skills.

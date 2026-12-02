@@ -416,8 +416,8 @@ private static string kitContext()
 // KEYS, after The Chat Place's (Kelly Ford's accessible companion for Claude Code): Control+Period stops waiting,
 // Control+Shift+R says the last answer again, Control+Shift+C copies it. Enter sends, as before.
 //
-// PROGRESS. Every ten seconds a soft tick sounds and the wait is said and logged, so a log shows it ran even if
-// speech was lost.
+// PROGRESS. At the kit's paced gaps (Timing, kit 1.362.0: every 5 seconds for the first half minute, then 10, then 30)
+// a soft tick sounds and the wait is said and logged, so a log shows it ran even if speech was lost.
 
 private static readonly HashSet<string> setStrippedVariables = new HashSet<string> {
     "CLAUDECODE", "CLAUDE_PID", "CLAUDE_EFFORT", "CLAUDE_AGENT_SDK_VERSION", "CLAUDE_PREVIEW_CLASSIFIER_FLOOR",
@@ -568,16 +568,18 @@ private static bool runChat(IWin32Window owner)
             int iThis = ++iAsk;
             btnSend.Enabled = false;
             txtQuestion.ReadOnly = true;
-            int iWaited = 0;
+            ProgressPacer pacer = new ProgressPacer();
             oTicker = new System.Windows.Forms.Timer();
-            oTicker.Interval = 10000;
+            oTicker.Interval = 1000;
             oTicker.Tick += delegate(object oTickSender, EventArgs evTick)
             {
-                iWaited += 10;
+                if (!pacer.due()) return;
+                pacer.said();
+                int iWaited = (int)Math.Round(pacer.elapsed / 5) * 5;
                 Log.info("Progress: waiting for " + sEngine + ", " + iWaited + " seconds");
                 dlg.setStatusText("Waiting for " + sEngine + ", " + iWaited + " seconds");
                 Console.Beep(880, 40);
-                Say.say(iWaited + " seconds");
+                Say.say(SpokenWait.elapsedWords(iWaited));
             };
             Say.say("Asking " + sEngine + "; it may take a minute");
             dlg.setStatusText("Waiting for " + sEngine);

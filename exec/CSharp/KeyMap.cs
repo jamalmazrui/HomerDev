@@ -674,7 +674,7 @@ public static class KeyMap {
     // ------------------------------------------------------------- presses
 
     // iPressCount: 1 for a first press, 2 for the same key again within the
-    // Windows double-click time in the same window, and so on. A key held
+    // kit's double-press window (Timing.multiPressMs, kit 1.362.0) in the same window, and so on. A key held
     // down is not a second press. Read it from inside a command.
     public static int iPressCount = 1;
     // bRunningCommand: true while runCommand clicks a command's menu item for a key (kit 1.87.7).
@@ -725,7 +725,7 @@ public static class KeyMap {
         if (bAutoRepeat) {
             iPressCount = 1;
         }
-        else if (bSeen && bSameWindow && iGap > 0 && iGap <= SystemInformation.DoubleClickTime) {
+        else if (bSeen && bSameWindow && iGap > 0 && iGap <= Timing.multiPressMs()) {   // the kit's one window (kit 1.362.0)
             iPressCount = iSameCount + 1;
             if (keyLast != keyData) note("press: " + friendlyKey(keyData) + " is press " + iPressCount + ", " + iGap + " ms after its last, though " + friendlyKey(keyLast) + " came between");
         }
@@ -734,8 +734,8 @@ public static class KeyMap {
         }
         else {
             if (bSeen && iGap > 0 && iGap <= 1500 && (keyData & Keys.Modifiers) != Keys.None)
-                note("press counted as a first press: " + friendlyKey(keyData) + ", " + iGap + " ms after its last (double-click time "
-                     + SystemInformation.DoubleClickTime + " ms)" + (bSameWindow ? "" : ", in another window"));
+                note("press counted as a first press: " + friendlyKey(keyData) + ", " + iGap + " ms after its last ("
+                     + Timing.multiPressWhy() + ")" + (bSameWindow ? "" : ", in another window"));
             iPressCount = 1;
         }
         dKeyTick[keyData] = iNow;

@@ -195,6 +195,27 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-evening">1.362.0 – 2 December 2026, evening</h2>
+<ul>
+<li><strong>One double-press window for every Homer app.</strong> Apps
+had three: Windows’ double-click time in the key router, 1.2 seconds in
+Lbc’s Shift+F1 and Control+Slash hints, and 2 seconds in DbDo’s
+virtual-cell key. The new <code>Timing.multiPressMs</code> in Say.cs,
+and <code>say.multiPressMs</code> in Python, is the one window: the
+longest of half a second, Windows’ double-click time and NVDA’s
+“Multiple key press timeout” when set, up to 2 seconds. The hints now
+time a press from when Windows queued it, as the key router does.</li>
+<li><strong>Progress spoken at one pace.</strong>
+<code>Timing.progressGapSeconds</code> and the new
+<code>ProgressPacer</code> (Python: <code>say.ProgressPacer</code>)
+speak every 5 seconds for the first half minute, then every 10 seconds,
+then every 30 seconds after two minutes. SpokenWait and LaunchProgress
+follow it by default; a LaunchProgress given its own speakGapSeconds
+keeps it. Apps had used 5, 10, 15, 20 and 25 seconds.
+<code>Timing.timeLeftWords</code> says “, 2 min left”.</li>
+<li><strong>The research behind both</strong> is written up in Say.cs
+and in HomerDev.md, under Timing: double presses and progress.</li>
+</ul>
 <h2 id="december-2026">1.361.0 – 2 December 2026</h2>
 <ul>
 <li><strong>The DbDo Library page.</strong> The new scriptsmakes a Homer
@@ -258,7 +279,7 @@ ordinal, descrip, pattern, src, as DbDo’s templates have it, with
 pattern watched by the edited trigger, rather than src first and no
 pattern.</li>
 </ul>
-<h2 id="december-2026-evening">1.358.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.358.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>Garbled text is refused as a document’s body.</strong>
 bestMarkdown.pick turned down nothing that converted, so DbDo’s
@@ -350,7 +371,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening-1">1.354.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-2">1.354.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
 href.</strong> The first tidy run mended 207 guides, and fixPages then

@@ -230,12 +230,62 @@ Magazine, November 2026), adapted from web pages to Homer's direct speech.
   words at a time is spoken whole when the last words arrive, never piece by
   piece, which judders and is hard to follow. Speak it the moment it is done,
   not at the next progress notice.
-- **Say an AI is working when it takes a while.** If nothing has come back after
-  five seconds, say "Working", then the time so far about every ten seconds, so
-  the wait never sounds like a crash.
+- **Say an AI is working when it takes a while.** Say "Working" at once, then
+  the time so far at the kit's pace (see Timing, below), so the wait never
+  sounds like a crash.
 - **Keep every reply where it can be read again.** Each turn of a conversation
   starts with who spoke, "You:" or "AI:", in a read-only text box, and F6 moves
   between the prompt and that text, as F6 moves between panes in every Homer app.
+
+### Timing: double presses and progress
+
+Every Homer app gets two timings from the kit, so they all behave alike. Both
+live in `Say.cs` as `Timing`, and in Python as functions in `say.py`. An app
+does not keep numbers of its own.
+
+**Double presses.** A second press of the same key counts as a double press if
+it comes within the kit's window, `Timing.multiPressMs()`.
+
+- **The window is half a second, unless you asked for more.** Half a second is
+  what JAWS and NVDA use. If you slowed the double-click speed in Windows' Mouse
+  settings, or set NVDA's "Multiple key press timeout", the longer time is used,
+  up to 2 seconds. NVDA added its setting because some people could not press
+  twice quickly enough.
+- **The first press acts at once.** As in JAWS, an app never waits to see if a
+  second press is coming. So a longer window does not slow a single press.
+- **A press is timed from when you pressed it,** not when the app got to it. A
+  slow first answer does not split a double press.
+
+**Progress.** A long task says what it is doing at once, such as "Loading".
+Then it speaks progress at a pace that slows down as the task goes on.
+
+- **Every 5 seconds for the first half minute.** Early on, the question is
+  whether the task started or hung.
+- **Every 10 seconds until two minutes.** Ten seconds is about how long
+  attention holds without news.
+- **Every 30 seconds after that.** By now you have turned to other things, and
+  a steady voice is only noise.
+- **The end is always said.** A percent and time left are said when the task
+  knows them; otherwise, the time so far.
+
+In code, make a `ProgressPacer` when the task starts. At each step, ask
+`pacer.due()`, which only reads a clock; when it says yes, speak and call
+`pacer.said()`. `SpokenWait` and `LaunchProgress` already use this pace.
+
+    ProgressPacer pacer = new ProgressPacer();
+    foreach (string sFile in lFiles) {
+        copyOne(sFile);
+        if (pacer.due()) { Say.say(iDone + " of " + lFiles.Count); pacer.said(); }
+    }
+
+**Why these numbers.** JAWS and NVDA count a double press within half a second.
+Orca speaks a progress bar every 10 seconds by default. Doug Lee's JGauge for
+JAWS repeats a stalled bar after 5 seconds. Jakob Nielsen's research found that
+1 second keeps a person's flow and 10 seconds is the limit of attention, past
+which people need to see how far a task has got. Studies of sound-only progress
+bars found that people can follow progress by ear alone. No study we found
+measured how often blind users want progress spoken, so the pace is a judgment
+from these sources, and easy to change in one place.
 
 ## Three kinds of Homer app
 

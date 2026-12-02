@@ -986,17 +986,19 @@ public static class LbcHints
     }
 
     // PRESSED ONCE, TWICE, THREE TIMES (3 November 2026). Shift+F1 and Alt+Shift+Slash both answer more the
-    // more often they are pressed in a row, as JAWS's own keys do: a press within 1.2 seconds of the last press
-    // of the same key counts as the next, up to three.
+    // more often they are pressed in a row, as JAWS's own keys do. ONE WINDOW (kit 1.362.0): a press within the kit's
+    // double-press window (Timing.multiPressMs, the same as every other key) of the last press of the same key counts
+    // as the next, timed from when Windows queued the key; this was 1.2 seconds of its own, timed when handled.
     private static string sLastKey = "";
-    private static DateTime dtLast = DateTime.MinValue;
+    private static int iTickLast = 0;
     private static int iCount;
     public static int pressCount(string sKey)
     {
-        DateTime dtNow = DateTime.Now;
-        if (sKey == sLastKey && (dtNow - dtLast).TotalMilliseconds <= 1200) iCount = Math.Min(iCount + 1, 2);
+        int iNow = Timing.pressTick();
+        int iGap = unchecked(iNow - iTickLast);
+        if (sKey == sLastKey && iGap >= 0 && iGap <= Timing.multiPressMs()) iCount = Math.Min(iCount + 1, 2);
         else iCount = 1;
-        sLastKey = sKey; dtLast = dtNow;
+        sLastKey = sKey; iTickLast = iNow;
         return iCount;
     }
 
@@ -5904,7 +5906,7 @@ public class LaunchDialog : IDisposable
 //     but nothing is said. Coming back (Alt+Tab) speaks the latest status once.
 //   * NOT A TORRENT. The first three messages and every change of phase are
 //     spoken at once, so the start of a run is never silent; after that, a step
-//     is spoken at most every `speakGapSeconds` (5 by default), and the newest
+//     is spoken at most every `speakGapSeconds` (the kit's paced gaps by default), and the newest
 //     waiting message wins. Nothing spoken is longer than 300 characters.
 //   * THE MESSAGE PUMP. Setting text is not enough: until the message queue is
 //     pumped, Windows has not repainted the window or told anyone its title
@@ -5970,8 +5972,11 @@ public class LaunchProgress : IDisposable
     // not every program that compiles Lbc compiles Log.
     public Action<string> logLine;
 
-    // speakGapSeconds: the least time between spoken steps.
-    public int speakGapSeconds = 5;
+    // speakGapSeconds: the least time between spoken steps. 0, the default since kit 1.362.0, follows the kit's paced
+    // gaps (Timing.progressGapSeconds: 5 seconds for the first half minute, then 10, then 30 past two minutes); a
+    // number fixes the gap, for a program that needs one.
+    public int speakGapSeconds = 0;
+    private readonly Stopwatch swSinceStart = Stopwatch.StartNew();
 
     // cancelled: true once Cancel or Escape is pressed. Check it between items.
     public bool cancelled { get { return bCancelled; } }
@@ -6233,7 +6238,8 @@ public class LaunchProgress : IDisposable
         lock (oLock)
         {
             if (sPending == "") return;
-            if (DateTime.Now.Subtract(dtLastSpoken).TotalSeconds < speakGapSeconds) return;
+            int iGap = speakGapSeconds > 0 ? speakGapSeconds : Timing.progressGapSeconds(swSinceStart.Elapsed.TotalSeconds);
+            if (DateTime.Now.Subtract(dtLastSpoken).TotalSeconds < iGap) return;
             sText = sPending;
             sPending = "";
         }
