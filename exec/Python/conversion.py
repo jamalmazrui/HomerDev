@@ -1003,7 +1003,7 @@ if open(sIn, 'rb').read(16) != b'SQLite format 3\x00':
     if os.path.exists(sOut): os.remove(sOut)
     oDb = sqlite3.connect(sOut)
     oDb.execute('CREATE TABLE defs (def_id INTEGER PRIMARY KEY AUTOINCREMENT, added TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, edited TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, '
-        'src TEXTLINE, tbl TEXTLINE, fld TEXTLINE, val TEXTLINE, ordinal INTEGER, descrip TEXTMEMO, notes TEXTMARKDOWN, tags TEXTMEMO, url TEXTLINE, '
+        'tbl TEXTLINE, fld TEXTLINE, val TEXTLINE, ordinal INTEGER, descrip TEXTMEMO, pattern TEXTLINE, src TEXTLINE, notes TEXTMARKDOWN, tags TEXTMEMO, url TEXTLINE, '
         "look TEXT GENERATED ALWAYS AS (rtrim(iif(tbl IS NOT NULL AND length(tbl)>0, tbl || ' | ', '') || iif(fld IS NOT NULL AND length(fld)>0, fld || ' | ', '') || iif(val IS NOT NULL AND length(val)>0, val || ' | ', ''), ' | ')) STORED, "
         "prime TEXT GENERATED ALWAYS AS (coalesce(src,'') || '|' || coalesce(tbl,'') || '|' || coalesce(fld,'') || '|' || coalesce(val,'')) STORED, marked INTEGERBOOL NOT NULL DEFAULT 0)")
     oDb.execute('CREATE UNIQUE INDEX idx_defs_prime ON defs (prime)')
@@ -1014,7 +1014,7 @@ if open(sIn, 'rb').read(16) != b'SQLite format 3\x00':
     oDb.execute('CREATE UNIQUE INDEX idx_maps_prime ON maps (prime)')
     oDb.execute('CREATE INDEX idx_maps_1 ON maps (tbl1, prime1)')
     oDb.execute('CREATE INDEX idx_maps_2 ON maps (tbl2, prime2)')
-    for sOwn, sOwnId, lsOwn in (('defs', 'def_id', ['src', 'tbl', 'fld', 'val', 'ordinal', 'descrip', 'url', 'notes', 'tags']), ('maps', 'map_id', ['tbl1', 'prime1', 'kind', 'tbl2', 'prime2', 'notes', 'tags'])):
+    for sOwn, sOwnId, lsOwn in (('defs', 'def_id', ['tbl', 'fld', 'val', 'ordinal', 'descrip', 'pattern', 'src', 'notes', 'tags', 'url']), ('maps', 'map_id', ['tbl1', 'prime1', 'kind', 'tbl2', 'prime2', 'notes', 'tags'])):
         oDb.execute('CREATE TRIGGER %s AFTER UPDATE OF %s ON %s FOR EACH ROW WHEN %s BEGIN UPDATE %s SET edited = CURRENT_TIMESTAMP WHERE %s = NEW.%s; END'
             % (q('trg_' + sOwn + '_edited'), ', '.join(lsOwn), sOwn, ' OR '.join('OLD.%s IS NOT NEW.%s' % (s, s) for s in lsOwn), sOwn, sOwnId, sOwnId))
     lsSeeds = [('DbDo', '*', 'type', s) for s in lsTypes] + [('DbDo', 'maps', 'kind', s) for s in lsKinds]

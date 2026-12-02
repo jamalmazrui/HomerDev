@@ -27,11 +27,41 @@ line endings, so EdSharp and the screen reader read it like any other Homer sett
 THE RESULT of fetch is a dictionary: status ("new", "changed", "unchanged", "kept" when bTrustKept let the kept copy
 stand without asking, "cached" when the fetch failed and the last good copy was used, "missing" when it failed with no copy, or "skipped" when bOffline), body (bytes or None),
 hash, path, code (the HTTP status, or 0), and error (text, or "").
+
+COMPRESSED BODIES AND A FRESH LOOK (kit 1.359.0, 1 December 2026). DbDo's TalkingBookTopics build kept loc.gov's
+July-August 2022 issue as compressed bytes, though it asked for Accept-Encoding identity, and read no books from it;
+it kept the July-August 2023 issue as a page with only the site's menu. Two remedies:
+  - A body sent compressed (Content-Encoding gzip, deflate or br, or gzip's own first two bytes) is unpacked before it
+    is kept, and a kept gzip file is unpacked when read. A br body is kept only when Python's brotli module is there
+    to unpack it; otherwise the fetch counts as failed, and the last good copy is used.
+  - fetch(sUrl, bFresh=True) asks for the address as if nothing were kept: no If-None-Match or If-Modified-Since, so
+    a server cannot answer 304 with the bad copy, and bTrustKept does not stand in. A script calls it when what it
+    read from a kept copy makes no sense, such as an issue with no books.
 """
 
-import datetime, hashlib, io, os, time, urllib.error, urllib.request
+import datetime, gzip, hashlib, io, os, time, urllib.error, urllib.request, zlib
 
-sVersion = "1.292.0"
+sVersion = "1.359.0"
+
+
+def unpacked(binBody, sEncoding=""):
+    """A body as its server meant it: gzip, deflate or br unpacked, by the Content-Encoding header or gzip's own first
+    two bytes. Raises ValueError for br when the brotli module is missing, so the caller keeps nothing unreadable."""
+    sEncoding = (sEncoding or "").strip().lower()
+    if binBody is None: return None
+    if sEncoding in ("gzip", "x-gzip") or binBody[:2] == b"\x1f\x8b":
+        try: return gzip.decompress(binBody)
+        except Exception:
+            if sEncoding in ("gzip", "x-gzip"): raise
+            return binBody
+    if sEncoding == "deflate":
+        try: return zlib.decompress(binBody)
+        except zlib.error: return zlib.decompress(binBody, -zlib.MAX_WBITS)
+    if sEncoding == "br":
+        try: import brotli
+        except ImportError: raise ValueError("the server sent a brotli body, and Python's brotli module is not here to unpack it")
+        return brotli.decompress(binBody)
+    return binBody
 
 
 def stamp():
@@ -105,6 +135,7 @@ class Cache:
         if dEntry.get("hash") and hashlib.sha256(binBody).hexdigest() != dEntry["hash"]:
             self.fLog("FETCH damaged %s: the kept file %s no longer matches its recorded hash, so it is fetched afresh" % (sUrl, sFile))
             return None
+        if binBody[:2] == b"\x1f\x8b": binBody = unpacked(binBody)   # kept before 1.359.0, still compressed
         return binBody
 
     def wait(self):
@@ -145,23 +176,24 @@ class Cache:
         self.dManifest[sUrl] = dNew
         return sStatus
 
-    def fetch(self, sUrl):
-        """One address, as the module's notes describe."""
+    def fetch(self, sUrl, bFresh=False):
+        """One address, as the module's notes describe. bFresh asks as if no copy were kept (kit 1.359.0)."""
         dOld = self.known(sUrl)
         binKept = self.body(sUrl)
-        if self.bTrustKept and binKept is not None: return self.result(sUrl, "kept", binKept, 0, "")
+        if self.bTrustKept and binKept is not None and not bFresh: return self.result(sUrl, "kept", binKept, 0, "")
         if self.bOffline:
             return self.result(sUrl, "cached" if binKept is not None else "skipped", binKept, 0, "" if binKept is not None else "offline, and no copy is kept")
         dHeaders = {"User-Agent": self.sUserAgent, "Accept-Encoding": "identity"}
-        if binKept is not None and dOld.get("etag"): dHeaders["If-None-Match"] = dOld["etag"]
-        if binKept is not None and dOld.get("modified"): dHeaders["If-Modified-Since"] = dOld["modified"]
+        if binKept is not None and dOld.get("etag") and not bFresh: dHeaders["If-None-Match"] = dOld["etag"]
+        if binKept is not None and dOld.get("modified") and not bFresh: dHeaders["If-Modified-Since"] = dOld["modified"]
+        if bFresh: self.fLog("FETCH fresh %s: asked as if no copy were kept" % sUrl)
         sError, iCode = "", 0
         for iTry in range(1, self.iRetries + 1):
             self.wait()
             try:
                 oResponse = urllib.request.urlopen(urllib.request.Request(sUrl, headers=dHeaders), timeout=self.iTimeout)
                 iCode = oResponse.getcode() or 200
-                binBody = oResponse.read()
+                binBody = unpacked(oResponse.read(), oResponse.headers.get("Content-Encoding", ""))
                 sStatus = self.keep(sUrl, binBody, oResponse.headers, iCode)
                 return self.result(sUrl, sStatus, binBody, iCode, "")
             except urllib.error.HTTPError as oError:

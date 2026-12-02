@@ -223,6 +223,18 @@ TIMESTAMP, DATE, NUMERIC and NUMBERINTEGER, as evidence; those are never
 failed.</li>
 <li>help.md explains the INTEGER names and the choice of
 INTEGERBOOL.</li>
+<li><strong>homerFetch unpacks compressed pages and can look
+afresh.</strong> A page sent compressed, though the module asks for
+none, is unpacked before it is kept (gzip, deflate, or br when Python’s
+brotli module is there; otherwise the fetch counts as failed), and a
+gzip copy kept earlier is unpacked when read. fetch(sUrl, bFresh=True)
+asks as if no copy were kept, so a script can replace a bad copy, such
+as a page that came back with only a site’s menu.</li>
+<li><strong>defs in its settled order.</strong> The records engine, the
+same in Conversion.cs and conversion.py, makes defs as tbl, fld, val,
+ordinal, descrip, pattern, src, as DbDo’s templates have it, with
+pattern watched by the edited trigger, rather than src first and no
+pattern.</li>
 </ul>
 <h2 id="december-2026-evening">1.358.0 – 1 December 2026, evening</h2>
 <ul>

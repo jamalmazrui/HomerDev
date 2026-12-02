@@ -14,6 +14,8 @@ Each version is a level-2 heading, newest first, so your screen reader's heading
 - **TEXTDATE for a date alone.** YYYY-MM-DD, or a year and month, or a year, beside TEXTTIME for a date and time. Until now a TEXTDATE column, unknown to the vocabulary, was taken for multiline text.
 - **checkTypes proves the new prefix and logs the de facto names.** It checks that each INTEGER name stores a number and turns the text '1' into one, and on Windows that ADO reads it as an integer. It also logs what ADO makes of BOOLEAN, BOOL, BIT, DATETIME, TIMESTAMP, DATE, NUMERIC and NUMBERINTEGER, as evidence; those are never failed.
 - help\ColumnTypes.md explains the INTEGER names and the choice of INTEGERBOOL.
+- **homerFetch unpacks compressed pages and can look afresh.** A page sent compressed, though the module asks for none, is unpacked before it is kept (gzip, deflate, or br when Python's brotli module is there; otherwise the fetch counts as failed), and a gzip copy kept earlier is unpacked when read. fetch(sUrl, bFresh=True) asks as if no copy were kept, so a script can replace a bad copy, such as a page that came back with only a site's menu.
+- **defs in its settled order.** The records engine, the same in Conversion.cs and conversion.py, makes defs as tbl, fld, val, ordinal, descrip, pattern, src, as DbDo's templates have it, with pattern watched by the edited trigger, rather than src first and no pattern.
 
 ## 1.358.0 -- 1 December 2026, evening
 
