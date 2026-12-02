@@ -4,7 +4,7 @@ A Homer database says what a column holds through its declared type. The names f
 
 ## How a name is built
 
-- **The prefix states storage.** SQLite decides how to store a value from words inside its column's declared type. A name beginning TEXT stores UTF-8 text; a name beginning BLOB keeps bytes exactly as given.
+- **The prefix states storage.** SQLite decides how to store a value from words inside its column's declared type. A name beginning TEXT stores UTF-8 text; a name beginning BLOB keeps bytes exactly as given; a name beginning INTEGER stores whole numbers.
 - **The rest names the format,** by its usual file extension: the convention of downloads, and the one Windows uses to choose a program. So it is BLOBJPG, not BLOBJPEG, though BLOBJPEG is accepted and read as BLOBJPG.
 - **Each type records its MIME type,** such as image/png or application/json, for exporting and for web headers.
 - **Text formats are TEXT, whatever MIME's first word says.** JSON is application/json, yet it is text, so TEXTJSON; an SVG drawing is image/svg+xml, yet text, so TEXTSVG. A zip file is binary, so BLOBZIP.
@@ -14,11 +14,19 @@ A Homer database says what a column holds through its declared type. The names f
 
 SQLite reads a declared type by looking for words in it, in this order, and the first match wins:
 
-- **INT anywhere means a number.** TEXTPOINT, TEXTPRINT and BLOBPOINT all turned the text 123 into the number 123. No Homer type contains INT.
+- **INT anywhere means a number.** TEXTPOINT, TEXTPRINT and BLOBPOINT all turned the text 123 into the number 123. No Homer type contains INT, except the INTEGER types, where a number is the point.
 - **CHAR, CLOB or TEXT anywhere means text,** even after BLOB: BLOBTEXT and BLOBCHART store text. No BLOB type contains them.
 - **BLOB comes before REAL,** so BLOBFLOAT would still keep bytes; Homer has no such type, but the order is safe.
 
 A STRICT table refuses all of these names, so a Homer table is never STRICT.
+
+## Why INTEGERBOOL, not BOOLEAN
+
+Most tools call a yes-or-no field BOOLEAN, and SQLite accepts the name: it stores the field as a number, 1 or 0. DbDo, though, reads a database through the SQLite ODBC driver, and that driver looks at the start of a type's name. A name starting with "int" comes back as an integer; one starting with "bool" or "bit" comes back as a bit, which reaches DbDo as True or False instead of 1 or 0. So a Homer yes-or-no field is INTEGERBOOL: SQLite stores it as a number, and DbDo reads 1 or 0, just as it reads marked. INTEGERBOOLEAN and INTEGERLOGICAL are read as INTEGERBOOL.
+
+The same driver knows no name starting with "number", so a name such as NUMBERINTEGER would reach DbDo as text. A whole number is INTEGER, and a number with a decimal point is REAL.
+
+An id is always plain INTEGER. Only the exact words INTEGER PRIMARY KEY make a column the row's own number, so no id gets a longer name.
 
 ## The types
 
@@ -64,8 +72,13 @@ Each type below gives its extension, its MIME type where it has one, and what it
 - **TEXTVTT** (.vtt, text/vtt): WebVTT captions.
 - **TEXTXML** (.xml, application/xml): XML.
 
+### Whole numbers
+
+- **INTEGERBOOL**: Yes or no, stored as 1 or 0. DbDo's marked field is one.
+
 ### Single values
 
+- **TEXTDATE**: A date alone, as YYYY-MM-DD, or a year and month, or a year.
 - **TEXTEMAIL**: An email address, written to with mailto. Written to with the default mail program.
 - **TEXTLINE** (text/plain): One line of plain text.
 - **TEXTPATH**: The path of a file or folder, opened by Windows. Opened by Windows.
@@ -75,11 +88,11 @@ Each type below gives its extension, its MIME type where it has one, and what it
 
 ### Aliases
 
-These names are read as the type after them: BLOBJPEG as BLOBJPG, TEXTJAVASCRIPT as TEXTJSCRIPT, TEXTJS as TEXTJSCRIPT, TEXTMD as TEXTMARKDOWN, TEXTPLAIN as TEXTMEMO, TEXTTEL as TEXTPHONE, TEXTTXT as TEXTMEMO. These extensions are read as the type after them: .html as TEXTHTML, .ini as TEXTINIX, .jpeg as BLOBJPG, .m3u8 as TEXTM3U, .markdown as TEXTMARKDOWN, .text as TEXTMEMO. A file whose extension is not listed is TEXTMEMO.
+These names are read as the type after them: BLOBJPEG as BLOBJPG, INTEGERBOOLEAN as INTEGERBOOL, INTEGERLOGICAL as INTEGERBOOL, TEXTJAVASCRIPT as TEXTJSCRIPT, TEXTJS as TEXTJSCRIPT, TEXTMD as TEXTMARKDOWN, TEXTPLAIN as TEXTMEMO, TEXTTEL as TEXTPHONE, TEXTTXT as TEXTMEMO. These extensions are read as the type after them: .html as TEXTHTML, .ini as TEXTINIX, .jpeg as BLOBJPG, .m3u8 as TEXTM3U, .markdown as TEXTMARKDOWN, .text as TEXTMEMO. A file whose extension is not listed is TEXTMEMO.
 
 ## Where the vocabulary lives
 
-The kit keeps it in two twins: Homer.ColumnTypes in exec\Schema.cs, for programs, and scripts\columnTypes.py, for scripts. The kit's build runs scripts\checkTypes.py, which proves that the twins agree and that a real SQLite gives every name the storage it says. On Windows it also logs how the SQLite ODBC driver reports each type to ADO, which is how DbDo reads a database. The conversion to DbDo format seeds every type into each database's defs, as rows with src DbDo and fld type, so a database describes its own types.
+The kit keeps it in two twins: Homer.ColumnTypes in exec\Schema.cs, for programs, and scripts\columnTypes.py, for scripts. The kit's build runs scripts\checkTypes.py, which proves that the twins agree and that a real SQLite gives every name the storage it says. On Windows it also logs how the SQLite ODBC driver reports each type to ADO, which is how DbDo reads a database, and how it reports the names other tools use, such as BOOLEAN and DATETIME. The conversion to DbDo format seeds every type into each database's defs, as rows with src DbDo and fld type, so a database describes its own types.
 
 ## One column, many formats
 

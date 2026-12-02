@@ -195,6 +195,49 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-night">1.359.0 – 1 December 2026, night</h2>
+<ul>
+<li><strong>INTEGER names join TEXT and BLOB.</strong> The column-type
+vocabulary gains a third storage prefix. INTEGERBOOL is a yes or no,
+stored as 1 or 0, and DbDo’s marked field now uses it everywhere a table
+is made: the records engine (the same in Conversion.cs and
+conversion.py), the homer-db skill and its checker. INTEGERBOOLEAN and
+INTEGERLOGICAL are read as INTEGERBOOL.</li>
+<li><strong>Why not BOOLEAN.</strong> SQLite would store BOOLEAN as a
+number too, but the SQLite ODBC driver DbDo reads through matches the
+start of a type’s name, and reports a name starting with “bool” or “bit”
+to ADO as a bit, which reads back as True or False. A name starting with
+“int” reads back as an integer, and the driver knows no name starting
+with “number”, so NUMBERINTEGER would read back as text. An id stays
+plain INTEGER, since only INTEGER PRIMARY KEY makes a column the row’s
+own number.</li>
+<li><strong>TEXTDATE for a date alone.</strong> YYYY-MM-DD, or a year
+and month, or a year, beside TEXTTIME for a date and time. Until now a
+TEXTDATE column, unknown to the vocabulary, was taken for multiline
+text.</li>
+<li><strong>checkTypes proves the new prefix and logs the de facto
+names.</strong> It checks that each INTEGER name stores a number and
+turns the text ‘1’ into one, and on Windows that ADO reads it as an
+integer. It also logs what ADO makes of BOOLEAN, BOOL, BIT, DATETIME,
+TIMESTAMP, DATE, NUMERIC and NUMBERINTEGER, as evidence; those are never
+failed.</li>
+<li>help.md explains the INTEGER names and the choice of
+INTEGERBOOL.</li>
+</ul>
+<h2 id="december-2026-evening">1.358.0 – 1 December 2026, evening</h2>
+<ul>
+<li><strong>Garbled text is refused as a document’s body.</strong>
+bestMarkdown.pick turned down nothing that converted, so DbDo’s
+AccessICT build kept two .htm bodies of 116,201 and 64,921 words with
+not one word of four letters or more, scored -69 and -21, because their
+PDFs were not real PDFs. A copy of 200 words or more in which fewer than
+1 word in 100 is a run of four or more letters is now refused, as a
+failed conversion is, and the log says why. Letters of any alphabet
+count, so a page in Russian or Chinese is still read. scriptsproves it
+without Pandoc, and the kit’s build runs it when either file changes.
+Each collection built by docCollection is rebuilt once, since the kit
+module changed.</li>
+</ul>
 <h2 id="december-2026-late-night">1.357.0 – 1 December 2026, late
 night</h2>
 <ul>
@@ -207,7 +250,7 @@ choices, kept with an empty table for any table, the same way. A row
 with tbl empty, NULL or * now counts as database-wide and is not checked
 against the tables.</li>
 </ul>
-<h2 id="december-2026-night">1.356.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-1">1.356.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>Say Percent says the number, then the percent.</strong>
 SuiteCommands.sayPercent, Shift+5 in DbDo and FileDir, follows Jamal’s
@@ -273,7 +316,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening">1.354.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.354.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
 href.</strong> The first tidy run mended 207 guides, and fixPages then

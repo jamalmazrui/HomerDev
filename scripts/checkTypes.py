@@ -4,9 +4,12 @@
 
 It checks three things and logs every finding in logs\\HomerDev-checkTypes-<time>.log:
   1. scripts\\columnTypes.py and Homer.ColumnTypes in exec\\CSharp\\Schema.cs list the same types, in the same order.
-  2. A real SQLite gives each declared type the affinity its name says: TEXT names store text, BLOB names keep bytes.
+  2. A real SQLite gives each declared type the affinity its name says: TEXT names store text, BLOB names keep bytes,
+     INTEGER names store whole numbers (kit 1.359.0).
   3. On Windows, with the SQLite3 ODBC Driver, the ADO type DbDo would see for each column: text types should come
-     back as text, BLOB types as binary. This is logged and said, not failed, since the driver may be absent.
+     back as text, BLOB types as binary, INTEGER types as integers. This is logged and said, not failed, since the
+     driver may be absent. The de facto names other tools use -- BOOLEAN, DATETIME, TIMESTAMP, DATE, NUMBERINTEGER --
+     are logged beside them, as evidence for the vocabulary's choices; they are never failed.
 Exit 0 when 1 and 2 hold; 1 otherwise."""
 
 import datetime, importlib.util, os, platform, re, sqlite3, sys, tempfile, traceback
@@ -26,6 +29,13 @@ def sayLine(sText):
     print(sText); logLine("CONSOLE: " + sText)
 
 
+def prefixOf(sName):
+    """The storage a type's name states: INTEGER, TEXT or BLOB."""
+    for sPrefix in ("INTEGER", "TEXT", "BLOB"):
+        if sName.startswith(sPrefix): return sPrefix
+    return ""
+
+
 def main():
     logLine("checkTypes %s, python %s, %s, cwd %s, args %s" % (sys.argv[0], sys.version.split()[0], platform.platform(), os.getcwd(), sys.argv[1:]))
     logLine("SQLite %s" % sqlite3.sqlite_version)
@@ -34,7 +44,7 @@ def main():
     lsProblems = []
     # 1. the twins agree
     sCs = open(os.path.join(sRoot, "exec", "CSharp", "Schema.cs"), encoding="utf-8-sig").read()
-    lCs = [tuple(m) for m in re.findall(r'new string\[\] \{ "((?:TEXT|BLOB)\w+)", "([^"]*)", "([^"]*)", "([^"]*)", "([^"]*)", "([^"]*)" \}', sCs)]
+    lCs = [tuple(m) for m in re.findall(r'new string\[\] \{ "((?:TEXT|BLOB|INTEGER)\w+)", "([^"]*)", "([^"]*)", "([^"]*)", "([^"]*)", "([^"]*)" \}', sCs)]
     if lCs != [tuple(t) for t in oTypes.lTypes]:
         lsProblems.append("columnTypes.py and Schema.cs differ: %d types in one, %d in the other" % (len(oTypes.lTypes), len(lCs)))
     else: logLine("twins agree: %d types" % len(lCs))
@@ -45,11 +55,20 @@ def main():
     oConn.execute("INSERT INTO t VALUES (%s)" % ", ".join(["123"] * len(lsNames)))
     lsStored = oConn.execute("SELECT %s FROM t" % ", ".join('typeof("c%d")' % i for i in range(len(lsNames)))).fetchone()
     for sName, sStored in zip(lsNames, lsStored):
-        sWanted = "text" if sName.startswith("TEXT") else "integer"   # a number put in: TEXT affinity makes it text; BLOB keeps it
+        sPrefix = prefixOf(sName)
+        sWanted = "text" if sPrefix == "TEXT" else "integer"   # a number put in: TEXT affinity makes it text; BLOB and INTEGER keep it
         sSaid = oTypes.affinityOf(sName)
         logLine("%-13s affinity %-7s; the number 123 stored as %s" % (sName, sSaid, sStored))
         if sStored != sWanted: lsProblems.append("%s: SQLite stored a number as %s, so its affinity is not what the name says" % (sName, sStored))
-        if sSaid != ("TEXT" if sName.startswith("TEXT") else "BLOB"): lsProblems.append("%s: affinityOf says %s" % (sName, sSaid))
+        if sSaid != sPrefix: lsProblems.append("%s: affinityOf says %s" % (sName, sSaid))
+    # An INTEGER name must also turn the text '123', as an app may send it, into a number.
+    lsInteger = [s for s in lsNames if prefixOf(s) == "INTEGER"]
+    if lsInteger:
+        oConn.execute("CREATE TABLE i (%s)" % ", ".join('"c%d" %s' % (i, s) for i, s in enumerate(lsInteger)))
+        oConn.execute("INSERT INTO i VALUES (%s)" % ", ".join(["'1'"] * len(lsInteger)))
+        for sName, sStored in zip(lsInteger, oConn.execute("SELECT %s FROM i" % ", ".join('typeof("c%d")' % i for i in range(len(lsInteger)))).fetchone()):
+            logLine("%-13s the text '1' stored as %s" % (sName, sStored))
+            if sStored != "integer": lsProblems.append("%s: SQLite kept the text '1' as %s, not a number" % (sName, sStored))
     # 3. the ODBC driver, as DbDo reads it
     if os.name == "nt":
         try:
@@ -62,18 +81,35 @@ def main():
             oAdo.Open("DRIVER=SQLite3 ODBC Driver;Database=%s;" % sDb)
             oRs = win32com.client.Dispatch("ADODB.Recordset")
             oRs.Open("SELECT * FROM t", oAdo, 0, 1)
-            setText, setBinary = {129, 130, 200, 201, 202, 203}, {128, 204, 205}
+            setText, setBinary, setInteger = {129, 130, 200, 201, 202, 203}, {128, 204, 205}, {2, 3, 16, 17, 18, 19, 20, 21}
+            dWanted = {"TEXT": setText, "BLOB": setBinary, "INTEGER": setInteger}
             lsOdd = []
             for i, sName in enumerate(lsNames):
                 iType = oRs.Fields.Item(i).Type
-                bOk = (iType in setText) if sName.startswith("TEXT") else (iType in setBinary)
+                bOk = iType in dWanted[prefixOf(sName)]
                 logLine("ODBC %-13s ADO type %d %s" % (sName, iType, "as expected" if bOk else "NOT as expected"))
                 if not bOk: lsOdd.append("%s (ADO type %d)" % (sName, iType))
-            oRs.Close(); oAdo.Close()
+            oRs.Close()
+            # THE DE FACTO NAMES, AS EVIDENCE (kit 1.359.0). What ADO makes of the names other tools use, with 1 put in:
+            # logged so the vocabulary's choice of INTEGERBOOL over BOOLEAN, and of no NUMBER names, rests on this
+            # computer's driver, not only on its source code.
+            try:
+                lsDeFacto = ["BOOLEAN", "BOOL", "BIT", "DATETIME", "TIMESTAMP", "DATE", "NUMERIC", "NUMBERINTEGER", "INTEGERBOOL", "TEXTTIME", "TEXTDATE"]
+                oAdo.Execute("CREATE TABLE f (%s)" % ", ".join('"c%d" %s' % (i, s) for i, s in enumerate(lsDeFacto)))
+                oAdo.Execute("INSERT INTO f VALUES (1, 1, 1, '2026-12-01 17:00:00', '2026-12-01 17:00:00', '2026-12-01', 1, 1, 1, '2026-12-01 17:00:00', '2026-12-01')")
+                oRs = win32com.client.Dispatch("ADODB.Recordset")
+                oRs.Open("SELECT * FROM f", oAdo, 0, 1)
+                for i, sName in enumerate(lsDeFacto):
+                    oField = oRs.Fields.Item(i)
+                    logLine("DE FACTO %-13s ADO type %d, value %r" % (sName, oField.Type, oField.Value))
+                oRs.Close()
+            except Exception as oError:
+                logLine("DE FACTO names not probed: %s" % oError)
+            oAdo.Close()
             try: os.remove(sDb)
             except Exception: pass
             if lsOdd: sayLine("Column types: the SQLite ODBC driver reports %d type%s unexpectedly to ADO: %s; the log has each one." % (len(lsOdd), "" if len(lsOdd) == 1 else "s", ", ".join(lsOdd)))
-            else: sayLine("Column types: the SQLite ODBC driver reports all %d types to ADO as text or binary, as their names say." % len(lsNames))
+            else: sayLine("Column types: the SQLite ODBC driver reports all %d types to ADO as text, binary or integer, as their names say." % len(lsNames))
         except Exception as oError:
             logLine("ODBC check not run: %s" % oError); logLine(traceback.format_exc())
             sayLine("Column types: the ODBC check could not run (%s); the log has why." % str(oError).splitlines()[0][:120])

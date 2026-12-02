@@ -7,6 +7,18 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.359.0 -- 1 December 2026, night
+
+- **INTEGER names join TEXT and BLOB.** The column-type vocabulary gains a third storage prefix. INTEGERBOOL is a yes or no, stored as 1 or 0, and DbDo's marked field now uses it everywhere a table is made: the records engine (the same in Conversion.cs and conversion.py), the homer-db skill and its checker. INTEGERBOOLEAN and INTEGERLOGICAL are read as INTEGERBOOL.
+- **Why not BOOLEAN.** SQLite would store BOOLEAN as a number too, but the SQLite ODBC driver DbDo reads through matches the start of a type's name, and reports a name starting with "bool" or "bit" to ADO as a bit, which reads back as True or False. A name starting with "int" reads back as an integer, and the driver knows no name starting with "number", so NUMBERINTEGER would read back as text. An id stays plain INTEGER, since only INTEGER PRIMARY KEY makes a column the row's own number.
+- **TEXTDATE for a date alone.** YYYY-MM-DD, or a year and month, or a year, beside TEXTTIME for a date and time. Until now a TEXTDATE column, unknown to the vocabulary, was taken for multiline text.
+- **checkTypes proves the new prefix and logs the de facto names.** It checks that each INTEGER name stores a number and turns the text '1' into one, and on Windows that ADO reads it as an integer. It also logs what ADO makes of BOOLEAN, BOOL, BIT, DATETIME, TIMESTAMP, DATE, NUMERIC and NUMBERINTEGER, as evidence; those are never failed.
+- help\ColumnTypes.md explains the INTEGER names and the choice of INTEGERBOOL.
+
+## 1.358.0 -- 1 December 2026, evening
+
+- **Garbled text is refused as a document's body.** bestMarkdown.pick turned down nothing that converted, so DbDo's AccessICT build kept two .htm bodies of 116,201 and 64,921 words with not one word of four letters or more, scored -69 and -21, because their PDFs were not real PDFs. A copy of 200 words or more in which fewer than 1 word in 100 is a run of four or more letters is now refused, as a failed conversion is, and the log says why. Letters of any alphabet count, so a page in Russian or Chinese is still read. scripts\testBestMarkdown proves it without Pandoc, and the kit's build runs it when either file changes. Each collection built by docCollection is rebuilt once, since the kit module changed.
+
 ## 1.357.0 -- 1 December 2026, late night
 
 - **A defs row with no table is the whole database's.** checkDb took the library's facts (license, source, version, notice), which publishLibrary writes with no table named, for values of a field in a table called None, and warned 85 times across 16 of DbDo's databases in the 14:28 build. It took data\defs.db's shared state and country choices, kept with an empty table for any table, the same way. A row with tbl empty, NULL or * now counts as database-wide and is not checked against the tables.

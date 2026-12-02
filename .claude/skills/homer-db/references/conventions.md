@@ -26,7 +26,7 @@ For a table `books` with fields `title` and `author`, look and prime on both:
         ' | ')) STORED,
       prime TEXT GENERATED ALWAYS AS (
         coalesce(CAST("title" AS TEXT),'') || '|' || coalesce(CAST("author" AS TEXT),'')) STORED,
-      marked INTEGER NOT NULL DEFAULT 0
+      marked INTEGERBOOL NOT NULL DEFAULT 0
     );
     CREATE TRIGGER "trg_books_edited" AFTER UPDATE OF "title", "author", "notes", "tags"
       ON "books" FOR EACH ROW

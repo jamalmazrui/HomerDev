@@ -38,7 +38,7 @@ lsExpected = [
     "exec/CSharp/Log.cs", "exec/CSharp/Mdi.cs", "exec/CSharp/Media.cs", "exec/CSharp/MediaPlayer.cs", "exec/CSharp/Mpv.cs", "exec/CSharp/Paths.cs",
     "exec/CSharp/Say.cs", "exec/CSharp/Util.cs", "exec/CSharp/Web.cs",
     "exec/CSharp/ConversionPdf.cs", "exec/CSharp/PdfReader.cs",
-    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "scripts/homerWiki.py", "scripts/testWiki.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
+    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "scripts/homerWiki.py", "scripts/testWiki.py", "scripts/testBestMarkdown.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
     "exec/Python/inix.py", "exec/Python/kdpEpub.py", "scripts/buildBooks.cmd", "scripts/buildBooks.py", "scripts/kdpBooks.cmd", "scripts/kdpBooks.py", "scripts/kdpSubmit.cmd", "scripts/kdpSubmit.py", "scripts/kdpUpdate.cmd", "scripts/kdpUpdate.py", "scripts/testKdpUpdate.py", "templates/books/Book_KDP.inix", "templates/books/books.inix", "templates/books/buildBooks.inix", "templates/books/epub.css", "templates/books/tocEpub.lua", ".claude/skills/homer-books/SKILL.md", "exec/Python/lbc.py", "exec/Python/lbcnet.py", "exec/Python/log.py", "exec/Python/media.py",
     "exec/Python/mdi.py", "exec/Python/elevate.py", "exec/Python/paths.py", "exec/Python/say.py", "exec/Python/util.py", "exec/Python/web.py",
     "templates/build_APP_.cmd", "templates/build_APP_Py.cmd",
@@ -2444,6 +2444,27 @@ def main():
             sayLine("The Wikipedia and Wikidata reader could not be tested: %s" % oError)
             iSamplesFailed += 1
             lsFailedParts.append("the Wikipedia and Wikidata reader test, which could not run")
+        # THE BEST-MARKDOWN PICKER REFUSES GARBLED TEXT (1.357.0): scripts\\testBestMarkdown checks, without Pandoc, that a
+        # copy broken into lone letters is refused while English, a short note and another alphabet are kept, since
+        # DbDo's AccessICT build kept two such bodies on 1 December 2026. Its own log is
+        # logs\\HomerDev-testBestMarkdown-<time>.log. Tested again when bestMarkdown or the test changed.
+        sPrint = oCache.fingerprint(["exec/Python/bestMarkdown.py", "scripts/testBestMarkdown.py"], [sys.version.split()[0]])
+        try:
+            if oCache.isCurrent("best markdown test", sPrint, []):
+                unchangedLine("The best-Markdown picker", "is unchanged since it last passed; not tested again.")
+            else:
+                oDone = subprocess.run([sys.executable, os.path.join(sScriptDir, "scripts", "testBestMarkdown.py")], capture_output=True, text=True, timeout=120)
+                for sLine in (oDone.stdout or "").strip().splitlines(): sayLine(sLine)
+                for sLine in (oDone.stderr or "").strip().splitlines(): logLine("testBestMarkdown stderr: " + sLine)
+                logLine("testBestMarkdown exit %d" % oDone.returncode)
+                if oDone.returncode == 0: oCache.record("best markdown test", sPrint, [])
+                else:
+                    iSamplesFailed += 1
+                    lsFailedParts.append("the best-Markdown picker test")
+        except Exception as oError:
+            sayLine("The best-Markdown picker could not be tested: %s" % oError)
+            iSamplesFailed += 1
+            lsFailedParts.append("the best-Markdown picker test, which could not run")
         # THE MACRO SCRIPT PLAYER IS PROVED HERE (1.244.0): scripts\\testRunMacro checks, without pressing a key, that
         # runMacro turns each kind of plain line into the right keys, refuses what it does not understand, and that
         # recordWalk presses Homer's key names as keys. Tested again when runMacro, recordWalk or the test changed.

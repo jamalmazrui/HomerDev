@@ -197,7 +197,7 @@ data, and the web’s de facto conventions for naming formats.</p>
 <li><strong>The prefix states storage.</strong> SQLite decides how to
 store a value from words inside its column’s declared type. A name
 beginning TEXT stores UTF-8 text; a name beginning BLOB keeps bytes
-exactly as given.</li>
+exactly as given; a name beginning INTEGER stores whole numbers.</li>
 <li><strong>The rest names the format,</strong> by its usual file
 extension: the convention of downloads, and the one Windows uses to
 choose a program. So it is BLOBJPG, not BLOBJPEG, though BLOBJPEG is
@@ -220,7 +220,8 @@ order, and the first match wins:</p>
 <ul>
 <li><strong>INT anywhere means a number.</strong> TEXTPOINT, TEXTPRINT
 and BLOBPOINT all turned the text 123 into the number 123. No Homer type
-contains INT.</li>
+contains INT, except the INTEGER types, where a number is the
+point.</li>
 <li><strong>CHAR, CLOB or TEXT anywhere means text,</strong> even after
 BLOB: BLOBTEXT and BLOBCHART store text. No BLOB type contains
 them.</li>
@@ -229,6 +230,21 @@ keep bytes; Homer has no such type, but the order is safe.</li>
 </ul>
 <p>A STRICT table refuses all of these names, so a Homer table is never
 STRICT.</p>
+<h2 id="why-integerbool-not-boolean">Why INTEGERBOOL, not BOOLEAN</h2>
+<p>Most tools call a yes-or-no field BOOLEAN, and SQLite accepts the
+name: it stores the field as a number, 1 or 0. DbDo, though, reads a
+database through the SQLite ODBC driver, and that driver looks at the
+start of a type’s name. A name starting with “int” comes back as an
+integer; one starting with “bool” or “bit” comes back as a bit, which
+reaches DbDo as True or False instead of 1 or 0. So a Homer yes-or-no
+field is INTEGERBOOL: SQLite stores it as a number, and DbDo reads 1 or
+0, just as it reads marked. INTEGERBOOLEAN and INTEGERLOGICAL are read
+as INTEGERBOOL.</p>
+<p>The same driver knows no name starting with “number”, so a name such
+as NUMBERINTEGER would reach DbDo as text. A whole number is INTEGER,
+and a number with a decimal point is REAL.</p>
+<p>An id is always plain INTEGER. Only the exact words INTEGER PRIMARY
+KEY make a column the row’s own number, so no id gets a longer name.</p>
 <h2 id="the-types">The types</h2>
 <p>Each type below gives its extension, its MIME type where it has one,
 and what it holds.</p>
@@ -302,8 +318,15 @@ events.</li>
 <li><strong>TEXTVTT</strong> (.vtt, text/vtt): WebVTT captions.</li>
 <li><strong>TEXTXML</strong> (.xml, application/xml): XML.</li>
 </ul>
+<h3 id="whole-numbers">Whole numbers</h3>
+<ul>
+<li><strong>INTEGERBOOL</strong>: Yes or no, stored as 1 or 0. DbDo’s
+marked field is one.</li>
+</ul>
 <h3 id="single-values">Single values</h3>
 <ul>
+<li><strong>TEXTDATE</strong>: A date alone, as YYYY-MM-DD, or a year
+and month, or a year.</li>
 <li><strong>TEXTEMAIL</strong>: An email address, written to with
 mailto. Written to with the default mail program.</li>
 <li><strong>TEXTLINE</strong> (text/plain): One line of plain text.</li>
@@ -318,6 +341,7 @@ browser. Opened in the default browser.</li>
 </ul>
 <h3 id="aliases">Aliases</h3>
 <p>These names are read as the type after them: BLOBJPEG as BLOBJPG,
+INTEGERBOOLEAN as INTEGERBOOL, INTEGERLOGICAL as INTEGERBOOL,
 TEXTJAVASCRIPT as TEXTJSCRIPT, TEXTJS as TEXTJSCRIPT, TEXTMD as
 TEXTMARKDOWN, TEXTPLAIN as TEXTMEMO, TEXTTEL as TEXTPHONE, TEXTTXT as
 TEXTMEMO. These extensions are read as the type after them: .html as
@@ -329,10 +353,11 @@ not listed is TEXTMEMO.</p>
 programs, and scripts.py, for scripts. The kit’s build runs scripts.py,
 which proves that the twins agree and that a real SQLite gives every
 name the storage it says. On Windows it also logs how the SQLite ODBC
-driver reports each type to ADO, which is how DbDo reads a database. The
-conversion to DbDo format seeds every type into each database’s defs, as
-rows with src DbDo and fld type, so a database describes its own
-types.</p>
+driver reports each type to ADO, which is how DbDo reads a database, and
+how it reports the names other tools use, such as BOOLEAN and DATETIME.
+The conversion to DbDo format seeds every type into each database’s
+defs, as rows with src DbDo and fld type, so a database describes its
+own types.</p>
 <h2 id="one-column-many-formats">One column, many formats</h2>
 <p>When one column holds rows of different formats, as DbDo’s files
 table does, the column is declared for what they share, and a kind

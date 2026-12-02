@@ -58,7 +58,7 @@ before the design and again before the first full build.
    `_id` -- each is a number that differs for every record or in another
    database, so the prime could never find the record already there. The only
    exception is a table whose records are nothing but a pair of links.
-9. `marked INTEGER NOT NULL DEFAULT 0`, always last.
+9. `marked INTEGERBOOL NOT NULL DEFAULT 0`, always last: a yes or no, stored as 1 or 0 (INTEGER affinity; see ColumnTypes).
 
 A trigger `trg_<table>_edited` sets `edited` when a data field, `notes` or
 `tags` changes, and an index `idx_<table>_prime` makes `prime` unique.
@@ -97,8 +97,10 @@ singular, person_id, in the engine and in checkDb alike (kit 1.91.0).
 - **Each user table gets its own first letter**, because the table list is
   reached by typing one.
 - Field types decide the editor: `TEXTLINE` one line, `TEXTMEMO` several short
-  lines, `TEXTMARKDOWN` prose, `TEXTTIME` a timestamp, `INTEGER` a number or a
-  yes/no, and `REAL`, `NUMERIC`, `BOOLEAN`, `BLOB`, `TEXT` as usual.
+  lines, `TEXTMARKDOWN` prose, `TEXTTIME` a timestamp, `TEXTDATE` a date alone,
+  `INTEGER` a whole number, `INTEGERBOOL` a yes or no stored as 1 or 0 (not
+  `BOOLEAN`, which the SQLite ODBC driver hands ADO as True or False), and
+  `REAL`, `NUMERIC`, `BLOB`, `TEXT` as usual. An id is always plain `INTEGER`.
 
 ## DbDo's own tables
 

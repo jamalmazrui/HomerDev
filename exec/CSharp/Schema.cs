@@ -46,6 +46,18 @@ namespace Homer {
 // scripts\columnTypes.py; change both together; the kit's build checks that they agree and that SQLite gives each
 // name the affinity it says. Each row: type, file extension, MIME type, lines (multi, single, binary), action
 // (browse, call, edit, mail, open, show, or none), meaning.
+// INTEGER NAMES (kit 1.359.0, 1 December 2026, Jamal: "if there are columns intended to be integer only, can they have a
+// integer column subtype"). A third prefix, INTEGER, for whole numbers, as TEXT and BLOB name theirs. It is the one
+// prefix that may contain INT, since INTEGER affinity is what it means. INTEGERBOOL is a yes or no, stored as 1 or 0:
+// DbDo's marked, and any field like it. Why not BOOLEAN, the name most tools use (SQLAlchemy, Django, Rails, and the
+// SQLite documentation's own example)? SQLite gives BOOLEAN NUMERIC affinity, which is harmless, but the SQLite ODBC
+// driver DbDo reads through matches the start of a name -- "int" first, then "bool" or "bit" -- and reports BOOLEAN to
+// ADO as a bit, which ADO hands back as True or False rather than 1 or 0; every name starting with INTEGER comes back
+// as an integer (sqlite3odbc.c, mapsqltype). And why not NUMBERINTEGER or NUMBERREAL? The driver knows no name
+// starting with "number", so ADO would see text. INTEGER is never extended on a primary key: only the exact name
+// INTEGER makes INTEGER PRIMARY KEY the rowid, so every id stays INTEGER. TEXTDATE is a date alone, YYYY-MM-DD, or a
+// year and month, or a year, beside TEXTTIME for a date and time. scripts\checkTypes proves each prefix, and logs what ADO makes
+// of the de facto names, on every kit build.
 public static class ColumnTypes {
     public static readonly string[][] aTypes = new string[][] {
         new string[] { "BLOBDOCX", ".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "binary", "show", "a Word document" },
@@ -64,7 +76,9 @@ public static class ColumnTypes {
         new string[] { "BLOBWEBP", ".webp", "image/webp", "binary", "show", "a WebP picture" },
         new string[] { "BLOBXLSX", ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "binary", "show", "an Excel workbook" },
         new string[] { "BLOBZIP", ".zip", "application/zip", "binary", "show", "a zip archive" },
+        new string[] { "INTEGERBOOL", "", "", "single", "", "yes or no, stored as 1 or 0" },
         new string[] { "TEXTCSV", ".csv", "text/csv", "multi", "edit", "comma-separated values" },
+        new string[] { "TEXTDATE", "", "", "single", "", "a date, as YYYY-MM-DD, or a year and month, or a year alone" },
         new string[] { "TEXTDBDO", ".dbdo", "text/x-dbdo", "multi", "edit", "a DbDo routine of dot-prompt commands" },
         new string[] { "TEXTEMAIL", "", "", "single", "mail", "an email address, written to with mailto" },
         new string[] { "TEXTHTML", ".htm", "text/html", "multi", "edit", "a web page" },
@@ -99,6 +113,8 @@ public static class ColumnTypes {
     };
     private static readonly Dictionary<string, string> dTypeAlias = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
         { "BLOBJPEG", "BLOBJPG" },
+        { "INTEGERBOOLEAN", "INTEGERBOOL" },
+        { "INTEGERLOGICAL", "INTEGERBOOL" },
         { "TEXTJAVASCRIPT", "TEXTJSCRIPT" },
         { "TEXTJS", "TEXTJSCRIPT" },
         { "TEXTMD", "TEXTMARKDOWN" },

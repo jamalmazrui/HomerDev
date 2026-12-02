@@ -1,7 +1,8 @@
 ﻿"""columnTypes: Homer"s vocabulary of declared column types (5 November 2026), the Python twin of Homer.ColumnTypes in
 exec\\CSharp\\Schema.cs; change both together. The prefix states storage, as SQLite decides it from the name (TEXT for
 UTF-8 text, BLOB for bytes); the rest names the format by its usual file extension, and each type records its MIME type.
-No name may contain INT, and no BLOB name CHAR, CLOB or TEXT, or SQLite stores it otherwise. See help\\ColumnTypes.md."""
+No name but an INTEGER one may contain INT, and no BLOB name CHAR, CLOB or TEXT, or SQLite stores it otherwise. INTEGER
+names (kit 1.359.0) hold whole numbers; Schema.cs says why INTEGERBOOL rather than BOOLEAN. See help\\ColumnTypes.md."""
 
 import os
 
@@ -23,7 +24,9 @@ lTypes = [
     ("BLOBWEBP", ".webp", "image/webp", "binary", "show", "a WebP picture"),
     ("BLOBXLSX", ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "binary", "show", "an Excel workbook"),
     ("BLOBZIP", ".zip", "application/zip", "binary", "show", "a zip archive"),
+    ("INTEGERBOOL", "", "", "single", "", "yes or no, stored as 1 or 0"),
     ("TEXTCSV", ".csv", "text/csv", "multi", "edit", "comma-separated values"),
+    ("TEXTDATE", "", "", "single", "", "a date, as YYYY-MM-DD, or a year and month, or a year alone"),
     ("TEXTDBDO", ".dbdo", "text/x-dbdo", "multi", "edit", "a DbDo routine of dot-prompt commands"),
     ("TEXTEMAIL", "", "", "single", "mail", "an email address, written to with mailto"),
     ("TEXTHTML", ".htm", "text/html", "multi", "edit", "a web page"),
@@ -49,7 +52,7 @@ lTypes = [
     ("TEXTXML", ".xml", "application/xml", "multi", "edit", "XML"),
 ]
 dExtAlias = {".html": "TEXTHTML", ".ini": "TEXTINIX", ".jpeg": "BLOBJPG", ".m3u8": "TEXTM3U", ".markdown": "TEXTMARKDOWN", ".text": "TEXTMEMO"}
-dTypeAlias = {"BLOBJPEG": "BLOBJPG", "TEXTJS": "TEXTJSCRIPT", "TEXTJAVASCRIPT": "TEXTJSCRIPT", "TEXTMD": "TEXTMARKDOWN", "TEXTPLAIN": "TEXTMEMO", "TEXTTEL": "TEXTPHONE", "TEXTTXT": "TEXTMEMO"}
+dTypeAlias = {"BLOBJPEG": "BLOBJPG", "INTEGERBOOLEAN": "INTEGERBOOL", "INTEGERLOGICAL": "INTEGERBOOL", "TEXTJS": "TEXTJSCRIPT", "TEXTJAVASCRIPT": "TEXTJSCRIPT", "TEXTMD": "TEXTMARKDOWN", "TEXTPLAIN": "TEXTMEMO", "TEXTTEL": "TEXTPHONE", "TEXTTXT": "TEXTMEMO"}
 
 
 def names(): return [t[0] for t in lTypes]

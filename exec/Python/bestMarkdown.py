@@ -69,6 +69,7 @@ import conversion
 sVersion = "2026-11-29 version 8"
 iNoWindow = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 iTimeoutSeconds = 600
+iUnreadableFloor = 200
 nCompleteShare = 0.9
 iListCap, iRowCap = 300, 300
 nWordsPerPdfHeading = 40
@@ -494,6 +495,22 @@ def candidateFiles(sStemPath):
     return sorted(lsFound, key=lambda s: lsCandidateTypes.index(conversion.typeOf(s)) if conversion.typeOf(s) in lsCandidateTypes else 99)
 
 
+def unreadable(sMarkdown, dMetrics):
+    """Why a converted copy is not readable text, or "" when it is.
+    WHY (kit 1.357.0, 1 December 2026). DbDo's AccessICT build of 1 December kept two .htm bodies, of 116,201 and 64,921
+    words, with not one word of four letters or more: "0% of the vocabulary", scores of -69 and -21. Text like that
+    is garbled -- a page in one encoding read as another, which leaves letters standing alone -- and it went into a
+    public database because it was the only copy that converted. A copy of 200 words or more in which fewer than
+    1 word in 100 is a run of four or more letters is now refused, as a failed conversion is. Letters of any
+    alphabet count, so a page in Arabic, Chinese or Russian is still read; only text broken into lone letters is not."""
+    if not sMarkdown: return ""
+    iWords = (dMetrics or {}).get("words", 0)
+    if iWords < iUnreadableFloor: return ""
+    iRuns = len(re.findall(r"[^\W\d_]{4,}", plainWords(sMarkdown)))
+    if iRuns * 100 >= iWords: return ""
+    return "not readable text: %d words, but only %d of four letters or more, so it is likely garbled" % (iWords, iRuns)
+
+
 def pick(lsPaths, fnLog=None, sCacheDir="", sPandoc=""):
     """The best Markdown of one publication's files. Returns {markdown, path, route, why, candidates}; markdown is ""
     when no file could be converted, and why says so."""
@@ -527,6 +544,10 @@ def pick(lsPaths, fnLog=None, sCacheDir="", sPandoc=""):
                 if sCache and not re.search(r"not present|no route|not on this computer", dOne["error"]):
                     open(sCache + ".fail", "w", encoding="utf-8").write(dOne["error"])
         if dOne["markdown"]: dOne["metrics"] = measure(dOne["markdown"], sType)
+        sUnreadable = unreadable(dOne["markdown"], dOne["metrics"])
+        if sUnreadable:
+            dOne["error"], dOne["markdown"] = sUnreadable, ""
+            fnLog("MARKDOWN REJECTED %s: %s" % (os.path.basename(sPath), sUnreadable))
         lCandidates.append(dOne)
     lMade = [d for d in lCandidates if d["markdown"]]
     if not lMade:

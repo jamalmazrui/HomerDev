@@ -196,7 +196,7 @@ def checkDatabase(sPath):
         elif "marked" in lsNames and dCol["marked"][3] == 1 and lsAfter and all(dCol[s][6] == 0 and s not in ("notes", "tags", "url", "look", "prime") for s in lsAfter):
             note("warn", sSub, "marked is followed by %s, added by an upgrade; a table made from the template ends with marked" % ", ".join(lsAfter))
         else:
-            note("fail", sSub, "marked should be the last column, INTEGER NOT NULL DEFAULT 0")
+            note("fail", sSub, "marked should be the last column, INTEGERBOOL NOT NULL DEFAULT 0")
         for sName in ("look", "prime"):
             if sName in dCol and dCol[sName][6] == 3:
                 note("pass", sSub, "%s is a stored generated column" % sName)
