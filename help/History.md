@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.360.0 -- 1 December 2026, late night
+
+- **checkDb knows every column type the kit knows.** Its own list of DbDo's field types was written by hand and fell behind, so DbDo's build of 21:33 warned 161 times that marked, now INTEGERBOOL, and dates, now TEXTDATE, were "not one of DbDo's field types". It now adds every name and alias in the kit's columnTypes, read from the kit it ships in.
+
 ## 1.359.0 -- 1 December 2026, night
 
 - **INTEGER names join TEXT and BLOB.** The column-type vocabulary gains a third storage prefix. INTEGERBOOL is a yes or no, stored as 1 or 0, and DbDo's marked field now uses it everywhere a table is made: the records engine (the same in Conversion.cs and conversion.py), the homer-db skill and its checker. INTEGERBOOLEAN and INTEGERLOGICAL are read as INTEGERBOOL.

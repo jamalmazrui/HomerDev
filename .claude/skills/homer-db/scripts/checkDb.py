@@ -17,7 +17,21 @@ database outside any project still logs beside itself, in <folder>\logs.
 """
 import datetime, glob, os, platform, re, sqlite3, sys
 
-lsFieldTypes = ["BLOB", "BOOLEAN", "INTEGER", "NUMERIC", "REAL", "TEXT", "TEXTLINE", "TEXTMARKDOWN", "TEXTMEMO", "TEXTTIME"]
+lsFieldTypes = ["BLOB", "BOOLEAN", "INTEGER", "INTEGERBOOL", "NUMERIC", "REAL", "TEXT", "TEXTDATE", "TEXTLINE", "TEXTMARKDOWN", "TEXTMEMO", "TEXTTIME"]
+# THE KIT'S WHOLE VOCABULARY (kit 1.360.0, 1 December 2026). The list above was written by hand and fell behind: the
+# 21:33 build warned 161 times that marked, now INTEGERBOOL, was "not one of DbDo's field types". Every name in the
+# kit's columnTypes (and its aliases) counts as well, read from the kit this script ships in, so a new type is known
+# here the day it is added there. The list above stays for a copy of this script used outside the kit.
+try:
+    import os as _os, sys as _sys
+    _sKitScripts = _os.path.normpath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "..", "..", "scripts"))
+    if _os.path.isfile(_os.path.join(_sKitScripts, "columnTypes.py")):
+        _sys.path.insert(0, _sKitScripts)
+        import columnTypes as _oTypes
+        lsFieldTypes = sorted(set(lsFieldTypes) | set(_oTypes.names()) | set(_oTypes.dTypeAlias))
+        _sys.path.remove(_sKitScripts)
+except Exception:
+    pass
 # DbDo's own tables are defs and maps (4 November 2026): a table named views, which kept saved columns, sort and filter
 # inside the database, was never approved for the schema and is retired; a table of that name is now checked like any other.
 lsOwnTables = ["defs", "files", "maps"]  # files, the files a database carries (5 November 2026)

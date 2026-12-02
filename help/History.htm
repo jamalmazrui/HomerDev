@@ -195,6 +195,16 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-late-night">1.360.0 – 1 December 2026, late
+night</h2>
+<ul>
+<li><strong>checkDb knows every column type the kit knows.</strong> Its
+own list of DbDo’s field types was written by hand and fell behind, so
+DbDo’s build of 21:33 warned 161 times that marked, now INTEGERBOOL, and
+dates, now TEXTDATE, were “not one of DbDo’s field types”. It now adds
+every name and alias in the kit’s columnTypes, read from the kit it
+ships in.</li>
+</ul>
 <h2 id="december-2026-night">1.359.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>INTEGER names join TEXT and BLOB.</strong> The column-type
@@ -250,7 +260,7 @@ without Pandoc, and the kit’s build runs it when either file changes.
 Each collection built by docCollection is rebuilt once, since the kit
 module changed.</li>
 </ul>
-<h2 id="december-2026-late-night">1.357.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-1">1.357.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>A defs row with no table is the whole database’s.</strong>
