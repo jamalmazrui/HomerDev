@@ -365,34 +365,24 @@ apps=DbDo, EdSharp
 key=Alt+V
 description=Pick a script to {what}
 
-[command Jump]
-apps=FileDir
-key=Control+J
-description=Go to the next {thing} whose {where} holds the text
-
-; FORWARD JUMP AND FORWARD KEYWORDS (kit 1.365.0, 3 December 2026): DbDo's Jump and Keywords became Forward Jump and
-; Forward Keywords, beside Reverse Jump and Reverse Keywords, by the rule of two words in a command's name; they start
-; at the current record. FileDir keeps Jump and Keywords until it is renamed to match; then it joins these apps= lines
-; and the two entries above and below go.
+; FORWARD JUMP AND FORWARD KEYWORDS (kit 1.365.0 for DbDo, 1.367.0 for FileDir, 3 December 2026): Jump and Keywords
+; became Forward Jump and Forward Keywords, beside Reverse Jump and Reverse Keywords, by the rule of two words in a
+; command's name. Where each starts is the app's own word, {start}: DbDo's start at the current record, FileDir's at
+; the next item.
 [command Forward Jump]
-apps=DbDo
+apps=DbDo, FileDir
 key=Control+J
-description=Go to the first {thing} from the current one on whose {where} holds the text
+description=Go to {start} whose {where} holds the text
 
 [command Forward Keywords]
-apps=DbDo
+apps=DbDo, FileDir
 key=Control+K
-description=Go to the first {thing} from the current one on with the keywords in its {where}
+description=Go to {start} with the keywords in its {where}
 
 [command Key Describer Toggle]
 apps=DbDo, EdSharp, FileDir, HomerView
 key=Control+F1
 description=Turn key describing on or off: a key says its command instead of running it
-
-[command Keywords]
-apps=FileDir
-key=Control+K
-description=Go to the next {thing} with the keywords in its {where}
 
 [command Launch {app}]
 apps=EdSharp, FileDir, HomerView
@@ -424,7 +414,9 @@ apps=DbDo, FileDir
 key=Control+Shift+P
 description=Play as Play Media does, and record what plays to Music, Homer Player
 
-[command Mail]
+[command Mail File]
+; MAIL FILE (3 December 2026): Mail became Mail File in EdSharp and FileDir, two words as Homer's menu rules ask, beside
+; DbDo's Mail Record.
 ; ONE MAIL (21 November 2026): Mail Body and Mail Attachment became Mail on Control+M, which puts the text in the body
 ; and attaches the file, so Control+Shift+M is free for FileDir's Move to Folder.
 ; CONTROL+M IS MAIL IN EVERY HOMER APP (24 November 2026, Jamal), DbDo's Mail Record included.
@@ -787,9 +779,11 @@ what=run
 what=run or paste
 
 [words Forward Jump|DbDo]
+start=the first record from the current one on
 where=current field
 
-[words Jump|FileDir]
+[words Forward Jump|FileDir]
+start=the next item
 where=name
 
 [words New Copy|DbDo]
@@ -805,9 +799,11 @@ where=current field
 where=name
 
 [words Forward Keywords|DbDo]
+start=the first record from the current one on
 where=fields
 
-[words Keywords|FileDir]
+[words Forward Keywords|FileDir]
+start=the next item
 where=content
 
 [words List Bookmarks|DbDo]
@@ -894,10 +890,10 @@ what=items are marked, and their total size
 [words Copy Append|DbDo]
 targets=the current cell's value
 
-[words Mail|EdSharp]
+[words Mail File|EdSharp]
 mailwhat=the current file, its text in the body and the file attached when it is saved
 
-[words Mail|FileDir]
+[words Mail File|FileDir]
 mailwhat=the current item or the marked ones as attachments, a lone file's text in the body as well
 
 [words Play Media|DbDo]

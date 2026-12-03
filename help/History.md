@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.369.0 -- 3 December 2026, afternoon
+
+- **Mail File in the suite catalog.** EdSharp and FileDir renamed Mail to Mail File, with their other one-word commands, by Homer's rule of two words in a command's name, so SuiteCatalog.inix names the shared command Mail File.
+
 ## 1.368.0 -- 3 December 2026, afternoon
 
 - **The Homer Suite page's subtitle begins "A Directory of 4"**, as MyPages' build requires of every page: "A Directory of 4 Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and HomerView". The first build of MyPages with the page stopped on it.
