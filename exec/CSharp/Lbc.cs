@@ -7837,4 +7837,158 @@ return (iAt >= 0) ? lsDirs[iAt] : "";
 
 }
 
+// FIELD AND RECORD SEPARATORS FOR ROWS OF TEXT (kit 1.364.0, 3 December 2026).
+//
+// Copying records to the clipboard and writing them to a plain text file need a field separator and a record
+// separator. Jamal asked for the best pair, judged by Homer's habit of verbatim text with nothing escaped -- inix's
+// way -- for values that may hold several lines, Markdown, urls and Say commands. The choices compared:
+//
+//   Comma and newline (CSV, RFC 4180): commas fill prose and urls, so values are quoted and quotes doubled. Escaping.
+//   Tab and newline (TSV): what spreadsheets, Word tables and editors paste best, and a tab is almost never typed in
+//     a value. But IANA's TSV allows no tab or line break inside a value, so a note of two lines breaks the row;
+//     DbDo used to put a literal \n in its place, which changed the text.
+//   Pipe and newline: pipes are Markdown's table cells, and still no line breaks.
+//   Visible symbols such as the Unicode pictures of the separators (U+241F, U+241E, as USV does): printable, so they
+//     can be typed into data, and screen readers name them oddly.
+//   The ASCII separators, Unit Separator (31, U+001F) between fields and Record Separator (30, U+001E) between
+//     records: made for exactly this in 1963, never typed in text, so any value -- tabs, line breaks, Markdown, a url,
+//     a Say command -- goes in verbatim, with nothing escaped. Their cost: they are invisible, and a spreadsheet does
+//     not split on them.
+//
+// THE CONCLUSION, INIX'S OWN: a default that suits most data, and an automatic fallback, as an inix list switches from
+// the ` fence to the triple quote when an item holds a `. The defaults are Tab between fields and a line break between
+// records, because most values are one line and that is what other programs paste. When any value holds the field
+// separator or a line break the records would split on, the whole copy uses the ASCII pair instead -- each Record
+// Separator followed by a line break, so each record still starts a line in an editor -- and nothing is escaped or
+// changed. split() reads either form: text holding a Unit or Record Separator is read by them, other text by the
+// separators given. Both are settings an app offers (DbDo: FieldSeparator and RecordSeparator in [General], Edit
+// Settings); fromName takes a name from aNames or any literal text.
+public static class Delimited
+{
+    public const string sUnitSeparator = "\u001F";
+    public const string sRecordSeparator = "\u001E";
+    public static readonly string[] aNames = { "Tab", "Newline", "Blank line", "Unit separator", "Record separator", "Pipe", "Comma", "Semicolon" };
+
+    // fromName: the separator a setting names; a value not in aNames is taken literally, \t and \n spelled as such.
+    public static string fromName(string sName, string sDefault)
+    {
+        string sTrim = (sName ?? "").Trim();
+        if (sTrim.Length == 0) return sDefault;
+        switch (sTrim.ToLowerInvariant().Replace(" ", "").Replace("-", ""))
+        {
+            case "tab": return "\t";
+            case "newline": case "linebreak": case "crlf": return "\r\n";
+            case "blankline": return "\r\n\r\n";
+            case "unitseparator": case "us": return sUnitSeparator;
+            case "recordseparator": case "rs": return sRecordSeparator + "\r\n";
+            case "pipe": return "|";
+            case "comma": return ",";
+            case "semicolon": return ";";
+        }
+        return sTrim.Replace("\\t", "\t").Replace("\\n", "\r\n");
+    }
+
+    // nameOf: the name a separator is shown by, for a setting's box and for speech.
+    public static string nameOf(string sSeparator)
+    {
+        foreach (string sName in aNames) if (fromName(sName, null) == sSeparator) return sName;
+        return sSeparator ?? "";
+    }
+
+    private static string lf(string s) { return (s ?? "").Replace("\r\n", "\n").Replace("\r", "\n"); }
+
+    // collides: true when a value cannot be written verbatim between these separators.
+    private static bool collides(string sValue, string sField, string sRecord)
+    {
+        string sValueLf = lf(sValue), sRecordLf = lf(sRecord), sFieldLf = lf(sField);
+        if (sFieldLf.Length > 0 && sValueLf.Contains(sFieldLf)) return true;
+        if (sRecordLf == "\n" && sValueLf.Contains("\n")) return true;
+        if (sRecordLf.Length > 0 && sValueLf.Contains(sRecordLf.Trim('\n').Length > 0 ? sRecordLf.Trim('\n') : sRecordLf)) return true;
+        if (sRecordLf.StartsWith("\n") && (sValueLf.StartsWith("\n") || sValueLf.EndsWith("\n"))) return true;
+        return false;
+    }
+
+    // join: rows of values as one text. bFellBack is true when a value held a separator, so the ASCII pair was used.
+    // A value holding a Unit or Record Separator itself -- control characters no one types -- has it made a space,
+    // the one change ever made, and counted in iChanged.
+    public static string join(IList<IList<string>> lRows, string sField, string sRecord, out bool bFellBack, out int iChanged)
+    {
+        bFellBack = false;
+        iChanged = 0;
+        if (string.IsNullOrEmpty(sField)) sField = "\t";
+        if (string.IsNullOrEmpty(sRecord)) sRecord = "\r\n";
+        foreach (IList<string> lRow in lRows)
+        {
+            foreach (string sValue in lRow)
+                if (sValue != null && collides(sValue, lRow.Count > 1 ? sField : "", sRecord)) { bFellBack = true; break; }
+            if (bFellBack) break;
+        }
+        string sUseField = bFellBack ? sUnitSeparator : sField;
+        string sUseRecord = bFellBack ? sRecordSeparator + "\r\n" : sRecord;
+        StringBuilder sb = new StringBuilder();
+        for (int iRow = 0; iRow < lRows.Count; iRow++)
+        {
+            if (iRow > 0) sb.Append(sUseRecord);
+            IList<string> lRow = lRows[iRow];
+            for (int iCol = 0; iCol < lRow.Count; iCol++)
+            {
+                if (iCol > 0) sb.Append(sUseField);
+                string sValue = lRow[iCol] ?? "";
+                if (sValue.IndexOf('\u001F') >= 0 || sValue.IndexOf('\u001E') >= 0)
+                {
+                    iChanged++;
+                    sValue = sValue.Replace('\u001F', ' ').Replace('\u001E', ' ');
+                }
+                if (bFellBack) sValue = sValue.Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", "\r\n");
+                sb.Append(sValue);
+            }
+        }
+        return sb.ToString();
+    }
+
+    public static string join(IList<IList<string>> lRows, string sField, string sRecord, out bool bFellBack)
+    {
+        int iChanged;
+        return join(lRows, sField, sRecord, out bFellBack, out iChanged);
+    }
+
+    // split: text back into rows. Text holding a Unit or Record Separator is read by them, whatever is passed;
+    // otherwise by sField and sRecord. A last empty record, from a trailing separator, is dropped.
+    public static List<List<string>> split(string sText, string sField, string sRecord)
+    {
+        List<List<string>> lRows = new List<List<string>>();
+        string sAll = sText ?? "";
+        if (sAll.StartsWith("﻿")) sAll = sAll.Substring(1);
+        string[] aRecords;
+        string sSplitField;
+        if (sAll.IndexOf('\u001E') >= 0 || sAll.IndexOf('\u001F') >= 0)
+        {
+            aRecords = sAll.Split('\u001E');
+            for (int i = 1; i < aRecords.Length; i++)
+            {
+                if (aRecords[i].StartsWith("\r\n")) aRecords[i] = aRecords[i].Substring(2);
+                else if (aRecords[i].StartsWith("\n")) aRecords[i] = aRecords[i].Substring(1);
+            }
+            sSplitField = sUnitSeparator;
+        }
+        else
+        {
+            string sRecordLf = lf(string.IsNullOrEmpty(sRecord) ? "\r\n" : sRecord);
+            aRecords = lf(sAll).Split(new string[] { sRecordLf }, StringSplitOptions.None);
+            sSplitField = string.IsNullOrEmpty(sField) ? "\t" : lf(sField);
+        }
+        foreach (string sRec in aRecords)
+            lRows.Add(new List<string>(sRec.Split(new string[] { sSplitField }, StringSplitOptions.None)));
+        while (lRows.Count > 0 && lRows[lRows.Count - 1].Count == 1 && lRows[lRows.Count - 1][0].Trim().Length == 0)
+            lRows.RemoveAt(lRows.Count - 1);
+        return lRows;
+    }
+
+    // fellBackWords: the sentence an app says after a copy that fell back, the same in every app.
+    public static string fellBackWords()
+    {
+        return "Some values hold tabs or line breaks, so they are kept whole, with the ASCII unit and record separators between them.";
+    }
+}
+
 } // namespace Homer (Lbc.cs)

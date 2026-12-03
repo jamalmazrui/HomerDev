@@ -650,7 +650,7 @@ public static class KeyMap {
     public static readonly string[] aSearchWords = { "Find", "Go", "Jump", "Keywords", "Search" };
     public static readonly string[] aWindowVerbs = { "Chat", "Describe", "Inspect", "Mail", "Pick", "Play", "Show", "Statistics", "Test", "Where" };
     public static readonly string[] aWindowNames = {
-        "About", "Developer Guide", "Documentation", "Frequently Asked Questions", "History of Changes",
+        "About", "Alternate Menu", "Developer Guide", "Documentation", "Frequently Asked Questions", "History of Changes",
         "Hotkeys", "License", "ReadMe", "Tutorials", "Tutorials Transcript" };
 
     public static bool shouldEcho(string sName, bool bOpensDialog) {
@@ -661,7 +661,10 @@ public static class KeyMap {
         // " Properties" too (kit 1.77.4): Alt+Enter's Properties window names itself throughout Windows,
         // which is why DbDo's Table Properties sat in the CommandEcho review as a gap in the Window group.
         if (sPlain.EndsWith(" Console", StringComparison.OrdinalIgnoreCase) || sPlain.EndsWith(" Summary", StringComparison.OrdinalIgnoreCase)
-            || sPlain.EndsWith(" Properties", StringComparison.OrdinalIgnoreCase)) return false;
+            || sPlain.EndsWith(" Properties", StringComparison.OrdinalIgnoreCase)
+            // " Settings" and " Options" too (kit 1.364.0): by Microsoft's rule such a command takes no ellipsis -- it
+            // only shows a window, which names itself -- so the ellipsis can no longer be what keeps it from echoing.
+            || sPlain.EndsWith(" Settings", StringComparison.OrdinalIgnoreCase) || sPlain.EndsWith(" Options", StringComparison.OrdinalIgnoreCase)) return false;
         foreach (string sWindow in aWindowNames) if (string.Compare(sPlain, sWindow, true) == 0) return false;
         string[] aWords = sPlain.Split(' ');
         foreach (string sVerb in aFocusVerbs) if (string.Compare(aWords[0], sVerb, true) == 0) return false;

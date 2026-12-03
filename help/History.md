@@ -7,6 +7,15 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.364.0 -- 3 December 2026, afternoon
+
+- **Homer.MenuSpeech** says a menu item's description after a pause on it, queued behind the screen reader's own words for the item, through JAWS's or NVDA's speech, or a UI Automation notification for Narrator. Moving on or closing the menu cancels it. `Say.sayQueuedAs` queues text with its own tag in the log.
+- **Homer.Delimited** writes and reads rows of values with chosen field and record separators, Tab and Newline by default, and falls back to the ASCII unit and record separators when a value holds one, so nothing is escaped or changed. HomerDev.md, "Separators: Homer.Delimited", gives the comparison behind the choice.
+- **Menu rules, written down and checked.** HomerDev.md, "Building a menu item", gives five rules: the letter comes from the key, or none; a name has at least two words; one name and description everywhere; three dots only when the command will ask for something; the description is heard. check.py has a new **menu names** check: it fails on a name twice in one menu or a caption that differs from its command's name, and warns on a one-word name or dots after a command that only shows a window.
+- **The menu readers read the code that runs.** check.py and recordWalk.py, through the new scripts\menuCode.py, leave out a branch a constant turns off and an item made invisible. DbDo's walk had expected Read Headed twice and a hidden Transfer Import, which put every later File menu step one item out.
+- **recordWalk's menu audit** names keys as Homer does (Control+Apostrophe, not Control+OemQuotes), checks names as well as letters, and says what JAWS says for an item with no letter.
+- **Command Echo** stays quiet for a command ending in Settings or Options, and for Alternate Menu, which show windows that name themselves, now that they carry no dots.
+
 ## 1.363.0 -- 3 December 2026
 
 - **Search.literal** turns a value into a Homer pattern that finds it as written: its first line, at most 200 characters, in quotes when it holds a symbol of the syntax (& | ! * ? : % = ~). DbDo uses it to search for the current cell's value when Jump or Keywords has no text yet.

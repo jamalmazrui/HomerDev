@@ -195,6 +195,40 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-afternoon">1.364.0 – 3 December 2026,
+afternoon</h2>
+<ul>
+<li><strong>Homer.MenuSpeech</strong> says a menu item’s description
+after a pause on it, queued behind the screen reader’s own words for the
+item, through JAWS’s or NVDA’s speech, or a UI Automation notification
+for Narrator. Moving on or closing the menu cancels it.
+<code>Say.sayQueuedAs</code> queues text with its own tag in the
+log.</li>
+<li><strong>Homer.Delimited</strong> writes and reads rows of values
+with chosen field and record separators, Tab and Newline by default, and
+falls back to the ASCII unit and record separators when a value holds
+one, so nothing is escaped or changed. HomerDev.md, “Separators:
+Homer.Delimited”, gives the comparison behind the choice.</li>
+<li><strong>Menu rules, written down and checked.</strong> HomerDev.md,
+“Building a menu item”, gives five rules: the letter comes from the key,
+or none; a name has at least two words; one name and description
+everywhere; three dots only when the command will ask for something; the
+description is heard. check.py has a new <strong>menu names</strong>
+check: it fails on a name twice in one menu or a caption that differs
+from its command’s name, and warns on a one-word name or dots after a
+command that only shows a window.</li>
+<li><strong>The menu readers read the code that runs.</strong> check.py
+and recordWalk.py, through the new scripts.py, leave out a branch a
+constant turns off and an item made invisible. DbDo’s walk had expected
+Read Headed twice and a hidden Transfer Import, which put every later
+File menu step one item out.</li>
+<li><strong>recordWalk’s menu audit</strong> names keys as Homer does
+(Control+Apostrophe, not Control+OemQuotes), checks names as well as
+letters, and says what JAWS says for an item with no letter.</li>
+<li><strong>Command Echo</strong> stays quiet for a command ending in
+Settings or Options, and for Alternate Menu, which show windows that
+name themselves, now that they carry no dots.</li>
+</ul>
 <h2 id="december-2026">1.363.0 – 3 December 2026</h2>
 <ul>
 <li><strong>Search.literal</strong> turns a value into a Homer pattern
@@ -475,7 +509,7 @@ property: name, expected types, meaning. From the 14 pages already
 gathered it built 13 articles, all gates clean; the regathering asked
 for on 1 December should bring all 31.</li>
 </ul>
-<h2 id="december-2026-afternoon">1.350.0 – 1 December 2026,
+<h2 id="december-2026-afternoon-1">1.350.0 – 1 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A resumed harvest keeps its page count.</strong> A harvester

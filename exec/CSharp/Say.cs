@@ -621,12 +621,16 @@ public static class Say
     // queue like sayForced, but past the repeat guard -- two records with the same value must both be heard -- without
     // a log line each, since a reading of fifty thousand values would bury the log (ReadAloud logs the reading
     // instead), and without a braille flash each, which would replace itself faster than anyone could read it.
-    public static bool sayQueued(string sText)
+    public static bool sayQueued(string sText) { return sayQueuedAs(sText, " (reading)"); }
+
+    // sayQueuedAs: sayQueued with its own tag in the log (kit 1.364.0), so a menu item's description, queued behind
+    // the reader's own words for the item, is logged as " (menu)" and not as part of a reading.
+    public static bool sayQueuedAs(string sText, string sTag)
     {
         if (string.IsNullOrEmpty(sText)) return false;
         // EVERY PART IN THE LOG (kit 1.313.0, 28 November 2026): testSay's Say Column read 46 values and the app's log
         // held none of them, so the walk's report showed the app as silent. Each part is logged as it is handed over.
-        logSpoken(sText, " (reading)");
+        logSpoken(sText, sTag ?? "");
         if (isJawsRunning() && jawsSay(sText, false)) return true;
         if (isNvdaRunning() && nvdaSay(sText, false)) return true;
         sayViaUia(sText);
@@ -1671,6 +1675,54 @@ public sealed class SpokenWait : IDisposable
         bDisposed = true;
         evDone.Set();
         try { thTicks.Join(3000); } catch (Exception) { }
+    }
+}
+
+// MENU DESCRIPTIONS, SPOKEN AS THE FOCUS MOVES (kit 1.364.0, 3 December 2026).
+//
+// An app shows the description of the menu item with the focus on its status bar, but a screen reader reads the item
+// -- its name, its key and its letter -- and not the status bar, so the description was there only for the eyes.
+// Jamal asked for it to be heard as one arrows through a menu, under JAWS, NVDA or Narrator alike. focused() is called
+// with the description each time an item gets the focus; after iDelayMs with no further move, the description goes to
+// the reader's queue through Say.sayQueuedAs -- JAWS's and NVDA's own speech, else a UI Automation notification for
+// Narrator -- so it follows the reader's words for the item and never cuts them off. The delay is what lets a person
+// arrow past items without hearing each description: a new item, or the menu closing, cancels the one pending, and
+// the readers themselves silence queued speech at the next key press.
+//
+// bEnabled is the app's setting (DbDo: SpeakMenuDescriptions in [General], Edit Settings). The text is the same
+// description the status bar, Control+F1, the Alternate Menu and the hotkey list use; the caller passes it, so there
+// is one description per command everywhere.
+public static class MenuSpeech
+{
+    public static bool bEnabled = true;
+    public static int iDelayMs = 450;
+    private static System.Windows.Forms.Timer tmrPending;
+    private static string sPending = "";
+
+    public static void focused(string sDescription)
+    {
+        if (!bEnabled || string.IsNullOrEmpty(sDescription)) { cancel(); return; }
+        sPending = sDescription.Trim();
+        if (tmrPending == null)
+        {
+            tmrPending = new System.Windows.Forms.Timer();
+            tmrPending.Tick += delegate(object oSender, EventArgs evArgs)
+            {
+                tmrPending.Stop();
+                string sNow = sPending;
+                sPending = "";
+                if (sNow.Length > 0) Say.sayQueuedAs(sNow, " (menu)");
+            };
+        }
+        tmrPending.Stop();
+        tmrPending.Interval = Math.Max(50, iDelayMs);
+        tmrPending.Start();
+    }
+
+    public static void cancel()
+    {
+        sPending = "";
+        if (tmrPending != null) tmrPending.Stop();
     }
 }
 

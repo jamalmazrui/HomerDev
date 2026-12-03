@@ -589,6 +589,29 @@ Magazine, November 2026), adapted from web pages to Homer's direct speech.
   starts with who spoke, "You:" or "AI:", in a read-only text box, and F6 moves
   between the prompt and that text, as F6 moves between panes in every Homer app.
 
+### Separators: Homer.Delimited
+
+`Homer.Delimited` (in Lbc.cs, kit 1.364.0) writes rows of values as text for
+the clipboard or a plain text file, and reads them back. `join(rows, field,
+record, out bFellBack)` uses the separators given, Tab and Newline by
+default. When any value holds the field separator or a line break the records
+would split on, the whole text uses the ASCII **unit separator** (31) between
+values and the ASCII **record separator** (30, then a line break) between
+records instead, and `bFellBack` is true. Nothing is escaped or changed, in
+the inix spirit, so values with several lines, Markdown, urls or Say commands
+go in whole. `split(text, field, record)` reads either form. `fromName` turns
+a setting's name (Tab, Newline, Blank line, Unit separator, Record separator,
+Pipe, Comma, Semicolon) or any literal text into a separator, `nameOf` the
+reverse, and `fellBackWords()` is the sentence to say after a copy that fell
+back. Standard files keep their own rules: a `.csv` or `.tsv` is still
+written to RFC 4180.
+
+Why these defaults: comma needs quoting in prose and urls; Tab and Newline
+paste best into spreadsheets and editors but cannot hold a line break; a pipe
+is Markdown's table cell; the printable pictures of the separators can be
+typed into data. Only the ASCII separators can never meet a value, so they are
+the fallback, and Tab and Newline, which suit most data, the default.
+
 ### Timing: double presses and progress
 
 Every Homer app gets two timings from the kit, so they all behave alike. Both
@@ -1817,6 +1840,48 @@ dialog: the first control to claim a letter keeps it.
 
 `check` counts letters per menu and per dialog, never across a file,
 and fails on a duplicate, since a duplicate is now always a mistake.
+
+### Building a menu item: letter, name, dots and description
+
+Every Homer menu item follows the same five rules (3 December 2026). `check`
+enforces the first four as far as code can tell, and recordWalk's menu audit
+lists any it finds.
+
+1. **The letter comes from the key.** When a command has a key with a
+   modifier and a letter, such as Control+Shift+P, its trigger letter is that
+   letter, P, or nothing. If an earlier item in the same menu or submenu
+   already has the letter, the item takes no letter: Play Media keeps P, so
+   Record Playback has none, and a person arrows to it. A command with no key,
+   or with a function, arrow or symbol key, takes the first letter of a word
+   in its name if no other item has it, else nothing. Save has S, so Save As
+   has none.
+2. **A name has at least two words**, in the menu and everywhere else, so it
+   says what it does: Forward Jump, not Jump. Windows' own one-word commands
+   (New, Open, Save, Print, Cut, Copy, Paste, Undo, Redo, Delete, Rename,
+   Find, Replace, Properties, Refresh, Close, Exit) keep their names, and so do
+   a submenu's caption and the Help menu's documents. `check` warns on the rest
+   and fails on a name that appears twice in one menu.
+3. **One name and one description everywhere.** The caption, less its
+   ampersand and dots, is the command's name, and the menu, the Alternate
+   Menu, Control+F1 and the hotkey list all use that name and the same
+   one-sentence description. `check` fails on a caption that differs from its
+   command's name.
+4. **Three dots mean the command will ask for something** before it acts:
+   Filter Records..., Save As..., Delete Record... (it asks you to confirm).
+   A command that only shows a window takes none, as Microsoft's guidelines
+   say: About, Properties, Options, Settings, Edit Settings, Alternate Menu.
+   `check` warns on dots after such a name.
+5. **The description is heard.** The item's description goes on the status
+   bar and, through `Homer.MenuSpeech.focused`, to the screen reader after a
+   short pause, queued behind the reader's own words for the item. Moving on
+   or closing the menu cancels it. The app offers a setting to turn it off.
+
+**What JAWS says in a menu.** JAWS reads an item's name, its key, then its
+trigger letter: "Save, Control+S, S". For an item with no letter it says the
+item's first letter anyway, "Save As, Control+Shift+S, S", a guess from the
+Windows rule that typing a first letter can reach an item. That letter does
+not choose the item, since S belongs to Save. No app setting changes what
+JAWS guesses; the rules above keep the real letters right.
 
 ### Alt+Control, and the one exception
 

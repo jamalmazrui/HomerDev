@@ -237,6 +237,29 @@ Magazine, November 2026), adapted from web pages to Homer's direct speech.
   starts with who spoke, "You:" or "AI:", in a read-only text box, and F6 moves
   between the prompt and that text, as F6 moves between panes in every Homer app.
 
+### Separators: Homer.Delimited
+
+`Homer.Delimited` (in Lbc.cs, kit 1.364.0) writes rows of values as text for
+the clipboard or a plain text file, and reads them back. `join(rows, field,
+record, out bFellBack)` uses the separators given, Tab and Newline by
+default. When any value holds the field separator or a line break the records
+would split on, the whole text uses the ASCII **unit separator** (31) between
+values and the ASCII **record separator** (30, then a line break) between
+records instead, and `bFellBack` is true. Nothing is escaped or changed, in
+the inix spirit, so values with several lines, Markdown, urls or Say commands
+go in whole. `split(text, field, record)` reads either form. `fromName` turns
+a setting's name (Tab, Newline, Blank line, Unit separator, Record separator,
+Pipe, Comma, Semicolon) or any literal text into a separator, `nameOf` the
+reverse, and `fellBackWords()` is the sentence to say after a copy that fell
+back. Standard files keep their own rules: a `.csv` or `.tsv` is still
+written to RFC 4180.
+
+Why these defaults: comma needs quoting in prose and urls; Tab and Newline
+paste best into spreadsheets and editors but cannot hold a line break; a pipe
+is Markdown's table cell; the printable pictures of the separators can be
+typed into data. Only the ASCII separators can never meet a value, so they are
+the fallback, and Tab and Newline, which suit most data, the default.
+
 ### Timing: double presses and progress
 
 Every Homer app gets two timings from the kit, so they all behave alike. Both
