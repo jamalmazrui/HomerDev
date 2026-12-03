@@ -2387,6 +2387,27 @@ ends listed apart, under Loose Ends in Quieter Projects, so Needs Attention is t
 `homerReport --fresh` writes one now. It also shows, for each app, how many of its commands `exploreUi` has tried, and
 lists the ones that need a person's ear.
 
+## Answering GitHub issues
+
+HomerReport also reads each Homer project's GitHub issues, through the gh command signed in as you: every open issue,
+and every one active in the last 30 days, with its comments. Its Issues section lists them, the ones waiting for your
+reply first, and Needs Attention counts them.
+
+- **The drafts file.** `notes\IssueReplies.inix` holds one section per issue: its facts, which HomerReport refreshes,
+  and a draft reply between two lines holding a single backtick. The notes folder is never pushed.
+- **Who drafts.** When Claude Code is installed, HomerReport asks it, in print mode with no tools, one turn and no
+  saved session, to draft a reply for each open issue waiting on you that has none, from the conversation and the
+  project's History lines that name the issue. You can also write or rewrite a draft yourself, or upload the file to
+  Claude in a chat. `HomerIssueDrafts=3` drafts at most three a run; `HomerIssues=0` leaves GitHub alone.
+- **Saying that AI helped.** Every draft ends with "This reply was drafted with help from Claude, an AI assistant, and
+  reviewed by me before posting." GitHub's Community Code of Conduct asks people who post AI-generated content to take
+  responsibility for it, read and revise it, check that it is right, and not mislead anyone about whose answer it
+  is. Reviewing and approving each draft, and that closing line, do those things.
+- **Posting.** Set `approved=yes` on a draft, and `close=yes` to close the issue after it, then run `replyIssues`.
+  It posts only approved replies, through GitHub's REST API, and records each one. Before posting, it reads the issue
+  again: if someone has commented since the draft was written, it posts nothing, marks the draft stale and takes the
+  approval back. `replyIssues --list` says what would be posted.
+
 ## Exploring an app's commands
 
 An app's live tests in `scripts\tests` press the same keys each time, and only after something changed. So each tidy

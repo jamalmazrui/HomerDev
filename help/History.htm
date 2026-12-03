@@ -228,6 +228,23 @@ never played are uncounted.</li>
 <li><strong>recordWalk –results</strong> writes each step’s outcome as
 JSON, for exploreUi to learn from, and says why when it pressed
 nothing.</li>
+<li><strong>HomerReport summarizes GitHub issues, and drafts a reply to
+each.</strong> For every Homer project on GitHub it reads the open
+issues and those active in the last 30 days, with their comments,
+through the gh command. Its new Issues section lists each one, the open
+ones waiting for your reply first, with how long each has waited, and
+Needs Attention counts them. Each issue gets a section in notes.inix
+with a draft reply: written by Claude Code in print mode, with no tools
+and no saved session, when it is installed, or by Claude in chat. Every
+draft ends with a line saying it was drafted with AI help and reviewed
+by you. A draft older than the issue’s newest comment is marked stale
+and its approval taken back. HomerIssues=0 leaves GitHub alone;
+HomerIssueDrafts=N drafts at most N a run.</li>
+<li><strong>replyIssues posts only the replies you approve.</strong> Set
+approved=yes on a draft, and close=yes to close the issue after it, then
+run scripts; replyIssues –list says what it would post. It reads each
+issue’s comments again first and posts nothing to a conversation that
+has moved on, records each posted reply, and never posts one twice.</li>
 <li><strong>HomerReport’s page has one level-one heading.</strong> Its
 own “# HomerReport” line made two, beside the title pandoc writes, and
 the kit’s page check stopped the build on it.</li>

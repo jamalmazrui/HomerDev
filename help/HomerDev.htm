@@ -2783,6 +2783,39 @@ Quieter Projects, so Needs Attention is the work in hand.
 <code>homerReport --fresh</code> writes one now. It also shows, for each
 app, how many of its commands <code>exploreUi</code> has tried, and
 lists the ones that need a person’s ear.</p>
+<h2 id="answering-github-issues">Answering GitHub issues</h2>
+<p>HomerReport also reads each Homer project’s GitHub issues, through
+the gh command signed in as you: every open issue, and every one active
+in the last 30 days, with its comments. Its Issues section lists them,
+the ones waiting for your reply first, and Needs Attention counts
+them.</p>
+<ul>
+<li><strong>The drafts file.</strong>
+<code>notes\IssueReplies.inix</code> holds one section per issue: its
+facts, which HomerReport refreshes, and a draft reply between two lines
+holding a single backtick. The notes folder is never pushed.</li>
+<li><strong>Who drafts.</strong> When Claude Code is installed,
+HomerReport asks it, in print mode with no tools, one turn and no saved
+session, to draft a reply for each open issue waiting on you that has
+none, from the conversation and the project’s History lines that name
+the issue. You can also write or rewrite a draft yourself, or upload the
+file to Claude in a chat. <code>HomerIssueDrafts=3</code> drafts at most
+three a run; <code>HomerIssues=0</code> leaves GitHub alone.</li>
+<li><strong>Saying that AI helped.</strong> Every draft ends with “This
+reply was drafted with help from Claude, an AI assistant, and reviewed
+by me before posting.” GitHub’s Community Code of Conduct asks people
+who post AI-generated content to take responsibility for it, read and
+revise it, check that it is right, and not mislead anyone about whose
+answer it is. Reviewing and approving each draft, and that closing line,
+do those things.</li>
+<li><strong>Posting.</strong> Set <code>approved=yes</code> on a draft,
+and <code>close=yes</code> to close the issue after it, then run
+<code>replyIssues</code>. It posts only approved replies, through
+GitHub’s REST API, and records each one. Before posting, it reads the
+issue again: if someone has commented since the draft was written, it
+posts nothing, marks the draft stale and takes the approval back.
+<code>replyIssues --list</code> says what would be posted.</li>
+</ul>
 <h2 id="exploring-an-apps-commands">Exploring an app’s commands</h2>
 <p>An app’s live tests in <code>scripts\tests</code> press the same keys
 each time, and only after something changed. So each tidy also runs the

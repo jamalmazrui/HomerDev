@@ -21,13 +21,15 @@ logs\HomerDev-homerReport-yyyyMMdd-HHmmss.log. Projects are found as auditTree f
 that data\Projects.inix names, kind.py knows by role, or that carry a Homer mark.
 """
 
-import datetime, glob, hashlib, io, os, platform, re, shutil, subprocess, sys
+import datetime, glob, hashlib, io, os, platform, re, shutil, subprocess, sys, traceback
 
 sKit = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sStateFolder = os.path.join(sKit, "work", "HomerReport")
 iKeep = 20
 lsLeftOut = []
+# ISSUES (3 December 2026): what HomerReport learned from GitHub this run, for the Issues section.
+dIssueRun = {"issues": [], "problems": [], "drafted": 0, "file": "", "checked": False}
 iRecentDays = 7
 # QUIET PROJECTS (3 December 2026): one with no log, cycle or commit in this many days has its loose ends listed
 # apart, so Needs Attention is the work in hand. The first report put 20 of 42 projects there, most of them old.
@@ -205,8 +207,84 @@ def attention(d):
     for s in d["failed"]: ls.append("its last check failed: " + s)
     if d["unpushed"]: ls.append(countNoun(d["unpushed"], "commit") + " not pushed")
     if d["uncommitted"]: ls.append(countNoun(d["uncommitted"], "changed file") + " not committed")
+    iWaiting = len([o for o in d.get("issues", []) if o["needsReply"]])
+    if iWaiting: ls.append("%s waiting for your reply" % countNoun(iWaiting, "open issue"))
     if d.get("explore") and d["explore"]["look"]: ls.append(countNoun(d["explore"]["look"], "explored command") + " to listen to: " + ", ".join(d["explore"]["lookNames"][:4]))
     return ls
+
+
+def gatherIssues(lFacts, sKit, oNow):
+    """THE ISSUES OF EVERY HOMER PROJECT (3 December 2026). Each project whose origin is on GitHub is asked, through gh,
+    for its open issues and those active in the last 30 days, with their comments. They are merged into
+    notes\\IssueReplies.inix, where each keeps its draft reply and Jamal's approval, and Claude Code drafts a reply for
+    each open issue waiting on Jamal that has none. HomerIssues=0 leaves GitHub alone; a failure is reported, never fatal."""
+    if os.environ.get("HomerIssues", "") == "0":
+        dIssueRun["problems"].append("HomerIssues=0, so GitHub was not asked")
+        return
+    try:
+        import homerIssues
+        homerIssues.fnLog = logLine
+        if not homerIssues.findGh():
+            dIssueRun["problems"].append("the gh command was not found, so GitHub was not asked")
+            return
+        dIssueRun["checked"] = True
+        dRoots = {}
+        for d in lFacts:
+            sRepo = homerIssues.repoOf(d["root"], git)
+            d["repo"], d["issues"] = sRepo, []
+            if not sRepo: continue
+            dRoots[sRepo] = d["root"]
+            lIssues, sProblem = homerIssues.fetchIssues(sRepo, oNow)
+            if sProblem:
+                dIssueRun["problems"].append("%s: %s" % (sRepo, sProblem))
+                continue
+            d["issues"] = lIssues
+            dIssueRun["issues"] += lIssues
+        sPath = homerIssues.repliesPath(sKit)
+        dAll = homerIssues.mergeIssues(homerIssues.readReplies(sPath), dIssueRun["issues"])
+        dIssueRun["drafted"] = homerIssues.draftMissing(dAll, dIssueRun["issues"], dRoots, oNow)
+        homerIssues.writeReplies(sPath, dAll)
+        dIssueRun["file"], dIssueRun["replies"] = sPath, dAll
+        logLine("issues: %d read, %d drafted, written to %s" % (len(dIssueRun["issues"]), dIssueRun["drafted"], sPath))
+    except Exception:
+        logLine("issues not gathered: " + traceback.format_exc())
+        dIssueRun["problems"].append("the issues could not be gathered; the log says why")
+
+
+def issuesText(oNow):
+    """The Issues section: open issues first, those waiting on Jamal leading, then those closed lately."""
+    lsOut = ["", "## Issues {#issues}", ""]
+    if not dIssueRun["checked"]:
+        lsOut.append("GitHub was not asked this time: " + "; ".join(dIssueRun["problems"] or ["no reason was logged"]) + ".")
+        return lsOut
+    lOpen = [o for o in dIssueRun["issues"] if o["state"] == "open"]
+    lClosed = [o for o in dIssueRun["issues"] if o["state"] != "open"]
+    iWaiting = len([o for o in lOpen if o["needsReply"]])
+    dAll = dIssueRun.get("replies", {})
+    lsOut.append("%s open in the Homer projects, %s waiting for your reply; %s closed in the last 30 days." % (
+        countNoun(len(lOpen), "issue"), countNoun(iWaiting, "issue") if iWaiting != 1 else "1 issue", countNoun(len(lClosed), "issue")))
+    lsOut += ["", "Each open issue has a draft reply in notes\\IssueReplies.inix. Read and edit a draft there, set approved=yes, "
+              "and set close=yes if the issue should be closed after it; then run scripts\\replyIssues, which posts only approved replies.", ""]
+    if dIssueRun["problems"]: lsOut += ["Not read: " + "; ".join(dIssueRun["problems"]) + ".", ""]
+    def line(o):
+        dEntry = dAll.get("%s#%d" % (o["repo"].split("/")[1], o["number"]), {})
+        oOpened = datetime.datetime.strptime(o["opened"][:10], "%Y-%m-%d")
+        sState = "draft ready" if dEntry.get("draft") and dEntry.get("stale") != "yes" else ("draft stale" if dEntry.get("stale") == "yes" else "no draft yet")
+        if dEntry.get("approved", "").startswith("yes"): sState += ", approved"
+        if dEntry.get("posted"): sState = "reply posted " + dEntry["posted"]
+        sWait = ""
+        if o["needsReply"]:
+            oLast = datetime.datetime.strptime(o["lastAt"][:10], "%Y-%m-%d")
+            sWait = "; waiting %s for your reply" % countNoun((oNow - oLast).days, "day")
+        sComments = ("%s, the last by %s" % (countNoun(len(o["comments"]), "comment"), o["lastBy"])) if o["comments"] else "no comments yet"
+        return "- **[%s #%d: %s](%s)**, opened %s by %s; %s%s. %s *Reply: %s.*" % (
+            o["repo"].split("/")[1], o["number"], o["title"], o["url"], oOpened.strftime("%d %B %Y").lstrip("0"), o["by"],
+            sComments, sWait, (dEntry.get("summary", "") or "").rstrip(".") + ".", sState)
+    if lOpen:
+        lsOut += ["### Open", ""] + [line(o) for o in sorted(lOpen, key=lambda o: (not o["needsReply"], o["lastAt"]))]
+    if lClosed:
+        lsOut += ["", "### Closed in the Last 30 Days", ""] + [line(o) for o in sorted(lClosed, key=lambda o: o["closed"], reverse=True)]
+    return lsOut
 
 
 def reportText(lFacts, oNow):
@@ -224,8 +302,7 @@ def reportText(lFacts, oNow):
     oNewest = max([d for d in lFacts if d["releaseWhen"]], key=lambda d: d["releaseWhen"], default=None)
     lsOut += ["## Table of Contents {#table-of-contents}", "", "- [Summary](#summary)", "- [Needs Attention](#needs-attention)"]
     if lQuiet: lsOut.append("- [Loose Ends in Quieter Projects](#loose-ends)")
-    lsOut += [
-              "- [Projects](#projects)"]
+    lsOut += ["- [Issues](#issues)", "- [Projects](#projects)"]
     lsOut += ["    - [%s](#p-%s)" % (d["name"], d["name"].lower()) for d in lFacts]
     lsOut += ["- [How This Report Was Made](#how-made)", "", "## Summary {#summary}", ""]
     lsOut.append("- %s found on this computer; %s had a build and release cycle in the last %d days." % (
@@ -246,6 +323,7 @@ def reportText(lFacts, oNow):
                   "Projects with no log, cycle or commit in %d days that still have work not pushed, not committed, or a last cycle that stopped." % iQuietDays, ""]
         for d, ls in lQuiet:
             lsOut.append("- **[%s](#p-%s)**, last active %s: %s." % (d["name"], d["name"].lower(), whenText(d["lastActive"]) if d.get("lastActive") else "never, by its logs and git", "; ".join(ls)))
+    lsOut += issuesText(oNow)
     lsOut += ["", "## Projects {#projects}", "", "In alphabetical order, case ignored."]
     for d in lFacts:
         lsOut += ["", "### %s {#p-%s}" % (d["name"], d["name"].lower()), ""]
@@ -270,9 +348,9 @@ def reportText(lFacts, oNow):
         if d.get("explore"): lsOut.append("- **Commands explored:** " + d["explore"]["text"])
         lsOut.append("- **Activity, last %d days:** %s, %s" % (iRecentDays, countNoun(d["recentCycles"], "build and release cycle"), countNoun(d["recentLogs"], "log")))
     lsOut += ["", "## How This Report Was Made {#how-made}", "",
-              "scripts\\homerReport in the HomerDev kit wrote this from what is on this computer only: each project's version.txt, "
-              "the newest build_release, release and evidence files in its logs folder, its History, its tutorials, the commands exploreUi has tried (notes\\<App>-uiLedger.inix), and git. "
-              "Nothing was asked of GitHub. The kit's build writes a new report when any project's version, newest logs or git "
+              "scripts\\homerReport in the HomerDev kit wrote this from what is on this computer -- each project's version.txt, "
+              "the newest build_release, release and evidence files in its logs folder, its History, its tutorials, the commands exploreUi has tried (notes\\<App>-uiLedger.inix), and git -- "
+              "and from each project's open and recent GitHub issues, read through the gh command, the only thing asked of GitHub. The kit's build writes a new report when any project's version, newest logs or git "
               "state has changed since the last one, or a day has passed."]
     if lsLeftOut:
         lsOut += ["", "Left out as copies of other projects, since their work belongs to the project they copy:", ""]
@@ -339,6 +417,7 @@ def main(lsArgs):
     sResults = os.path.join(sKit, "results")
     os.makedirs(sResults, exist_ok=True)
     sBase = os.path.join(sResults, "HomerDev-HomerReport-%s" % sStamp)
+    gatherIssues(lFacts, sKit, oNow)
     sText = reportText(lFacts, oNow)
     with open(sBase + ".md", "wb") as f: f.write(b"\xef\xbb\xbf" + sText.replace("\n", "\r\n").encode("utf-8"))
     sPandoc = findPandoc()
