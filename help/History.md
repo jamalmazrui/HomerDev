@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.366.0 -- 3 December 2026, noon
+
+- **The Homer Suite page.** The new scripts\suitePage writes MyPages' Homer Suite page: DbDo, EdSharp, FileDir and HomerView, a few things they share, and under each a Tutorials heading linking to every spoken tutorial, with its length. It reads each app's walks with libraryPage's walks(), so its links are made exactly as DbDo Library's are, and counts the commands two or more of the four share from SuiteCatalog.inix. MyPages' post runs it before posting.
+- **libraryPage knows each repository's branch.** walks() took every app's recordings from main; EdSharp and FileDir serve master. It now reads the branch from the app's git checkout, with master for those two when it cannot.
+
 ## 1.365.0 -- 3 December 2026, midday
 
 - **The suite catalog knows DbDo's new names.** SuiteCatalog.inix gives DbDo Forward Jump (Control+J) and Forward Keywords (Control+K), and keeps Jump and Keywords for FileDir until it is renamed to match. DbDo's release had stopped at the suite commands check, which still expected Jump and Keywords from DbDo.

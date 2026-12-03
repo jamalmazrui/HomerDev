@@ -2697,6 +2697,11 @@ guidance for skills and the Homer rules together:
   `scripts\libraryPage` writes the [DbDo Library page](https://JamalMazrui.github.io/DbDoLibrary/)
   the same way, from the library's published list and DbDo's walks: each
   database a direct download, and each walk a direct link to its recording.
+  `scripts\suitePage` writes the [Homer Suite page](https://JamalMazrui.github.io/HomerSuite/)
+  the same way: DbDo, EdSharp, FileDir and HomerView, what they share, and
+  each one's walks, read by libraryPage's own reader, which takes each
+  repository's branch from the app's git checkout (EdSharp and FileDir serve
+  master).
 
 Two documents in the help folder look beyond the kit's own skills.
 [Accessibility Skills for AI Agents](https://github.com/JamalMazrui/A11ySkills), in its own repository, gathers 175 published

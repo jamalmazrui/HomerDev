@@ -141,8 +141,27 @@ def githubAnchor(sHeading):
     return sOut.replace(" ", "-")
 
 
-def walks(sApp, sAppName):
-    """The app's spoken tutorials: [{number, title, intro, mp3, transcript, minutes}], in order."""
+# THE BRANCH THE REPOSITORY SERVES (3 December 2026): EdSharp and FileDir serve master, the rest main. The project's own
+# git checkout says which; these are the answers when it cannot be read. suitePage reads every Homer Suite app's walks
+# through walks() below, so its links and this page's are made the same way.
+dBranches = {"EdSharp": "master", "FileDir": "master"}
+
+
+def branchOf(sApp, sAppName):
+    """The branch the app's repository serves: from its checkout's .git/HEAD, else dBranches, else main."""
+    try:
+        sHead = io.open(os.path.join(sApp, ".git", "HEAD"), encoding="utf-8").read().strip()
+        oMatch = re.match(r"^ref: refs/heads/(.+)$", sHead)
+        if oMatch: return oMatch.group(1)
+    except OSError:
+        pass
+    return dBranches.get(sAppName, sBranch)
+
+
+def walks(sApp, sAppName, sBranchName=""):
+    """The app's spoken tutorials: [{number, title, intro, mp3, transcript, minutes}], in order. sBranchName is the
+    repository's branch, by default the one branchOf reads."""
+    sServed = sBranchName or branchOf(sApp, sAppName)
     sHelp = os.path.join(sApp, "help")
     dLengths, dFiles = {}, {}
     sFeed = os.path.join(sHelp, "TutorialFeed.xml")
@@ -170,8 +189,8 @@ def walks(sApp, sAppName):
         sFile = dFiles.get(sTitle, "tutorials/%s_%s.mp3" % (oMatch.group(1), oMatch.group(2)))
         sHeading = next((s for s in lsHeadings if s.strip() == sTitle), "")
         lOut.append({"number": int(oMatch.group(1)), "title": sTitle, "intro": dAbout.get("Intro", "").strip(),
-                     "mp3": "https://github.com/%s/%s/raw/%s/help/%s" % (sOwner, sAppName, sBranch, sFile),
-                     "transcript": "https://github.com/%s/%s/blob/%s/help/Tutorials.md%s" % (sOwner, sAppName, sBranch, ("#" + githubAnchor(sHeading)) if sHeading else ""),
+                     "mp3": "https://github.com/%s/%s/raw/%s/help/%s" % (sOwner, sAppName, sServed, sFile),
+                     "transcript": "https://github.com/%s/%s/blob/%s/help/Tutorials.md%s" % (sOwner, sAppName, sServed, ("#" + githubAnchor(sHeading)) if sHeading else ""),
                      "minutes": dLengths.get(sTitle, 0)})
         logLine("WALK %s: %s minutes, %s" % (sTitle, dLengths.get(sTitle, "?"), sFile))
     return lOut
