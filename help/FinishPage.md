@@ -196,6 +196,7 @@ when it was not. The app adds each result to the box and skips the empty ones.
 - **A running copy of the program is closed** for the update, as the install would otherwise stop on it.
 - **The second copy keeps its own log,** in %TEMP% as HomerSetupDefault-<date>.log; the first copy's log names it.
 - **`/verysilent /default`** shows no progress window either.
+- **`/nolaunch`** leaves the program unstarted, Launch marked or not, as `HomerSuite_setup.exe` asks when it runs each app's own setup: `DbDo_setup.exe /silent /default /nolaunch`. The Launch entry says `Check: homerLaunchWanted`.
 
 In the `.iss`, each finish-page entry says `Check: homerFinishRuns`, or `Check: homerFinishRuns and` its own test, in place of the `skipifsilent` flag. `homerFinishRuns` and `homerDefaults` live in HomerComponents.iss.
 

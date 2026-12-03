@@ -28,6 +28,7 @@ import datetime, io, os, platform, re, string, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import libraryPage
+import suiteSetup
 
 sOwner = "JamalMazrui"
 sPage = "HomerSuite"
@@ -84,7 +85,7 @@ def sharedCommands(sKit):
     """How many commands of the suite catalog two or more of the four apps have; 0 when the catalog cannot be read."""
     sCatalog = os.path.join(sKit, "data", "SuiteCatalog.inix")
     if not os.path.isfile(sCatalog): return 0
-    setApps = set(sName for sName, _, _, _ in lApps)
+    setApps = set(sName for sName, _, _, _ in suiteMembers())
     iCount, bCommand = 0, False
     for sLine in io.open(sCatalog, encoding="utf-8-sig"):
         sLine = sLine.strip()
@@ -96,6 +97,26 @@ def sharedCommands(sKit):
     return iCount
 
 
+def suiteMembers():
+    """lApps in the order and membership data\\Projects.inix gives (suite=yes), the one list of the suite's apps (3 December
+    2026), so the page and HomerSuite_setup.exe always name the same apps. An app the list adds that has no sentence
+    here gets its summary from the list."""
+    dOwn = dict((t[0], t) for t in lApps)
+    lOut = []
+    for d in suiteSetup.suiteApps():
+        lOut.append(dOwn.get(d["name"], (d["name"], d["name"].lower(), "", "%s_setup.exe" % d["name"])))
+    return lOut or list(lApps)
+
+
+def installerLine():
+    """A sentence linking HomerSuite_setup.exe, only when suiteSetup has published it; "" otherwise."""
+    dState = suiteSetup.readState()
+    if not dState.get("url"): return ""
+    return ("To install or update all %d at once, download [HomerSuite_setup.exe](%s). It looks at what is on your computer, "
+            "offers Install, Update or Reinstall for each app, and runs each app's own newest setup program."
+            % (len(suiteMembers()), dState["url"]))
+
+
 def pageText(dWalks, iShared):
     """The page's Markdown."""
     iWalks = sum(len(l) for l in dWalks.values())
@@ -103,29 +124,30 @@ def pageText(dWalks, iShared):
     lsOut = ["---", 'title: "Homer Suite"',
              # A DIRECTORY'S SUBTITLE (3 December 2026): MyPages' build requires every page's subtitle to begin "A Directory of"
              # and its count, so the count of programs comes first and the names after.
-             'subtitle: "A Directory of %d Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and HomerView"' % len(lApps),
+             'subtitle: "A Directory of %d Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and HomerView"' % len(suiteMembers()),
              'description: "Four free Windows programs for screen reader users -- a database manager, a text editor, a file manager and a web page reader -- that share their keys, speech, dialogs and help, with links to each one\'s spoken tutorials."',
              'author: "Jamal Mazrui"', 'date: "%s"' % datetime.date.today().strftime("%B %Y"),
              'license: "%s"' % libraryPage.sLicense, 'license_url: "%s"' % libraryPage.sLicenseUrl, "lang: en", "---", "",
              "# Homer Suite", "", "## Table of Contents {#table-of-contents}", "",
              "- [Introduction](#introduction)", "- [By the Numbers](#by-the-numbers)", "- [What They Share](#what-they-share)"]
-    for sName, sAnchor, _, _ in lApps:
+    for sName, sAnchor, _, _ in suiteMembers():
         lsOut += ["- [%s](#%s)" % (sName, sAnchor), "    - [Tutorials](#%s-tutorials)" % sAnchor]
     lsOut += ["", "## Introduction {#introduction}", "",
               "The Homer Suite is four free Windows programs for people who work by keyboard and screen reader: **DbDo** for databases, **EdSharp** for text and code, **FileDir** for files and folders, and **HomerView** for web pages. Each does its own job, but they are built on one kit, so they share keys, speech, dialogs and help. What you learn in one, you already know in the others.",
               "",
               "Each program teaches itself in spoken tutorials, recorded walks through the program with a screen reader. Each tutorial below links straight to its audio, and each program's transcript holds the text of them all.",
               "",
+              ] + ([installerLine(), ""] if installerLine() else []) + [
               "The suite is part of [Homer Apps][p-apps], and everything Homer is listed in [Homer Resources][p-resources]. This page's own text and arrangement are available under [%s](%s)." % (libraryPage.sLicense, libraryPage.sLicenseUrl),
               "", "## By the Numbers {#by-the-numbers}", ""]
-    lsOut.append("- %s, each with %s: %d in all%s." % (libraryPage.countNoun(len(lApps), "program"),
+    lsOut.append("- %s, each with %s: %d in all%s." % (libraryPage.countNoun(len(suiteMembers()), "program"),
         " or ".join(sorted(set(libraryPage.countNoun(len(l), "spoken tutorial") for l in dWalks.values()))), iWalks,
         (", running %s" % libraryPage.countNoun(iMinutes, "minute")) if iMinutes else ""))
     if iShared: lsOut.append("- %s that two or more of the four share, each with the same key and wording wherever it appears." % libraryPage.countNoun(iShared, "command"))
     lsOut += ["", "## What They Share {#what-they-share}", "",
               "A few of the things that work the same in all four, or in all that have the need, in alphabetical order:", ""]
     lsOut += ["- " + s for s in lsShared]
-    for sName, sAnchor, sAbout, sSetup in lApps:
+    for sName, sAnchor, sAbout, sSetup in suiteMembers():
         sBase = "https://github.com/%s/%s" % (sOwner, sName)
         lsOut += ["", "## %s {#%s}" % (sName, sAnchor), "", sAbout, "",
                   "[Project page](%s). [Installer](%s/releases/latest/download/%s)." % (sBase, sBase, sSetup), "",
@@ -164,7 +186,7 @@ def main(lsArgs):
         lsFolders.append(sArg); i += 1
     sOut = os.path.abspath(lsFolders[0]) if lsFolders else libraryPage.defaultFolder(sKit, sPage)
     dWalks, lsMissing = {}, []
-    for sName, _, _, _ in lApps:
+    for sName, _, _, _ in suiteMembers():
         sApp = os.path.abspath(dGiven[sName.lower()]) if sName.lower() in dGiven else appFolder(sName, sOut, sKit)
         logLine("app %s at %s" % (sName, sApp or "(not found)"))
         if not sApp:
@@ -178,7 +200,7 @@ def main(lsArgs):
     logLine("commands two or more of the four share: %d" % iShared)
     sText = pageText(dWalks, iShared)
     iWritten = libraryPage.writeIfChanged(os.path.join(sOut, sPage + ".md"), b"\xef\xbb\xbf" + sText.replace("\n", "\r\n").encode("utf-8"))
-    say("Homer Suite page: %s and %s in %s; %s." % (libraryPage.countNoun(len(lApps), "app"),
+    say("Homer Suite page: %s and %s in %s; %s." % (libraryPage.countNoun(len(suiteMembers()), "app"),
         libraryPage.countNoun(sum(len(l) for l in dWalks.values()), "walk"), sOut, "the page was written" if iWritten else "nothing changed"))
     return 0
 

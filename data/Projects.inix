@@ -3,6 +3,11 @@
 ; project's own one-line description, from its ReadMe; repo is its GitHub repository. Its
 ; installer is <name>_setup.exe on the repository's latest release. Add a project here and the
 ; dialog lists it, with no change to code.
+;
+; THE HOMER SUITE (kit 1.370.0, 3 December 2026): suite=yes marks the apps of the Homer Suite. The kit's
+; scripts\suiteSetup builds HomerSuite_setup.exe from these sections, and scripts\suitePage the Homer Suite page, so a
+; suite app is named in this one place. For a suite app, use is three or four words for the finish page ("Install DbDo
+; 1.0.540 (database manager)"); what is installed is read from the uninstall key the app's own installer wrote.
 
 [2htm]
 kind=app
@@ -16,16 +21,22 @@ repo=JamalMazrui/bookFido
 
 [DbDo]
 kind=app
+suite=yes
+use=database manager
 summary=A keyboard-first database manager: read, add to, sort, filter and follow a database.
 repo=JamalMazrui/DbDo
 
 [EdSharp]
 kind=app
+suite=yes
+use=text and code editor
 summary=A text and code editor for Windows, built for people who work by keyboard and screen reader.
 repo=JamalMazrui/EdSharp
 
 [FileDir]
 kind=app
+suite=yes
+use=file and folder manager
 summary=A file and folder manager for keyboard and screen reader users.
 repo=JamalMazrui/FileDir
 
@@ -41,6 +52,8 @@ repo=JamalMazrui/HomerScribe
 
 [HomerView]
 kind=app
+suite=yes
+use=web page reader
 summary=Reads and works the web with a screen reader through Microsoft Edge.
 repo=JamalMazrui/HomerView
 

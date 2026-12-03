@@ -2725,6 +2725,57 @@ binary.</li>
 <p>The homer-page skill has the steps, the front matter fields, and the
 reasons behind each rule. Blind Vibe Coding, linked above, is a page
 project published this way.</p>
+<h2 id="the-homer-suites-installer">The Homer Suite’s installer</h2>
+<p><code>HomerSuite_setup.exe</code> installs, updates or reinstalls the
+apps of the Homer Suite – DbDo, EdSharp, FileDir and HomerView – from
+one finish page, worded Install, Update or Reinstall for each app
+exactly as an app’s own installer words its components. It carries no
+app code. Each marked box downloads that app’s own newest
+<code>&lt;App&gt;_setup.exe</code> from its latest release and runs it
+with <code>/silent /default /nolaunch</code>, so the app’s installer
+does all the work, every default taken, and the suite installer is never
+behind the apps.</p>
+<ul>
+<li><strong>Where it lives: the kit, not a repository of its
+own.</strong> <code>data\Projects.inix</code> already names every Homer
+project, and <code>suite=yes</code> marks the suite’s apps, with
+<code>use</code>, the few words on its box. The installer logic is the
+kit’s <code>HomerComponents.iss</code>, which every app includes;
+<code>homerAppVersion</code> reads an app’s installed version from the
+uninstall key its own installer wrote, asked for with
+<code>app:&lt;App&gt;</code>. A separate repository would have had to
+copy both.</li>
+<li><strong>How it is built.</strong> <code>scripts\suiteSetup</code>
+writes the app list from Projects.inix into
+<code>work\HomerSuite\HomerSuite_apps_*.iss</code>, compiles
+<code>scripts\HomerSuite_setup.iss</code> into
+<code>work\HomerSuite\HomerSuite_setup.exe</code>, and publishes it on
+the HomerDev repository’s release tagged <code>homersuite</code>, which
+is never marked latest, so the kit’s own releases and F11 are untouched.
+The kit’s build runs it, and it rebuilds only when the script, the list,
+HomerComponents.iss or the kit’s version changed.</li>
+<li><strong>Where to get it:</strong> the HomerDev repository’s
+<code>homersuite</code> release, at an address that never changes.
+<code>scripts\suitePage</code> links it from the Homer Suite page once
+<code>work\HomerSuite\published.inix</code> says it is there.</li>
+<li><strong>Nothing to uninstall.</strong> It installs no files of its
+own; each app keeps its own uninstaller. Its log goes to
+<code>%LOCALAPPDATA%\HomerSuite\logs</code>, as every Homer installer’s
+goes to its app’s.</li>
+</ul>
+<h2 id="homerreport">HomerReport</h2>
+<p><code>scripts\homerReport</code> writes
+<code>results\HomerDev-HomerReport-&lt;yyyyMMdd-HHmmss&gt;.md</code> and
+<code>.htm</code>: recent activity in every Homer project on this
+computer – a summary, the projects that need attention (a cycle that
+stopped, a check that failed, work not pushed or committed), then one
+heading per project with its version, last cycle, last release, last
+check, last commit, newest History entry, tutorials and the week’s
+activity. It reads only local files and git, and finds the projects as
+<code>scripts\auditTree</code> does. The kit’s build runs it; it writes
+a new report only when a project’s version, newest logs or git state
+changed since the last one, or a day has passed, and keeps the newest
+20. <code>homerReport --fresh</code> writes one now.</p>
 <h2 id="the-installer">The installer</h2>
 <p><code>Templates\_APP__setup.iss</code> is the Inno Setup script every
 app starts from. What it settles, so no app has to decide again:</p>

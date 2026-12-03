@@ -1005,6 +1005,20 @@ def findIscc():
     return look()
 
 
+def runKitScript(sName, lsArgs):
+    """Runs one of the kit's scripts with this Python: its console lines said, its errors logged. Its exit code."""
+    try:
+        oDone = subprocess.run([sys.executable, os.path.join(sScriptDir, "scripts", sName)] + lsArgs, capture_output=True,
+                               text=True, encoding="utf-8", errors="replace", timeout=3600)
+    except Exception as oError:
+        sayLine("%s could not run: %s" % (sName, oError))
+        return 1
+    for sLine in (oDone.stdout or "").strip().splitlines(): sayLine(sLine)
+    for sLine in (oDone.stderr or "").strip().splitlines(): logLine("%s stderr: %s" % (sName, sLine))
+    logLine("%s exit %d" % (sName, oDone.returncode))
+    return oDone.returncode
+
+
 def buildHomerDevSetup():
     """Compile HomerDev_setup.exe at the top of the kit, when anything it ships or the script itself changed, or the
     setup program is missing. It is built last, since it ships everything the build made. Returns a problem or ""."""
@@ -1012,7 +1026,8 @@ def buildHomerDevSetup():
     sScript = os.path.join(sScriptDir, "HomerDev_setup.iss")
     if not os.path.isfile(sScript): return ""
     oCache = kitCache()
-    lsInputs = [s for s in sorted(os.listdir(sScriptDir)) if s.lower() not in ("homerdev_setup.exe", "homerdev_setup.building.exe", "build_release.bat", "logs", "notes", ".git")]
+    # NOT WORK OR RESULTS (1.370.0): HomerSuite_setup.exe and HomerReport are made there by this build, and setup ships neither.
+    lsInputs = [s for s in sorted(os.listdir(sScriptDir)) if s.lower() not in ("homerdev_setup.exe", "homerdev_setup.building.exe", "build_release.bat", "logs", "notes", ".git", "work", "results")]
     sPrint = oCache.fingerprint(lsInputs)
     if oCache.isCurrent("HomerDev_setup.exe", sPrint, ["HomerDev_setup.exe"]):
         unchangedLine("HomerDev_setup.exe")
@@ -2571,6 +2586,14 @@ def main():
             sayLine(sSetupProblem)
             iSamplesFailed += 1
             lsFailedParts.append("HomerDev_setup.exe")
+        # THE HOMER SUITE'S INSTALLER (1.370.0, 3 December 2026): scripts\suiteSetup builds HomerSuite_setup.exe from
+        # data\Projects.inix when anything it is made from changed, and publishes it on the homersuite release.
+        if runKitScript("suiteSetup.py", []) != 0:
+            iSamplesFailed += 1
+            lsFailedParts.append("HomerSuite_setup.exe")
+        # HOMERREPORT (1.370.0, 3 December 2026): recent activity in every Homer project, in results, written when a
+        # project changed since the last report or a day has passed. A report that cannot be written fails nothing.
+        if runKitScript("homerReport.py", []) != 0: sayLine("HomerReport could not be written; its log says why.")
 
     sayUnchanged()
     lsProblems = checkKit()

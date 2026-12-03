@@ -195,7 +195,36 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
-<h2 id="december-2026-afternoon">1.369.0 – 3 December 2026,
+<h2 id="december-2026-afternoon">1.370.0 – 3 December 2026,
+afternoon</h2>
+<ul>
+<li><strong>HomerSuite_setup.exe.</strong> One installer for DbDo,
+EdSharp, FileDir and HomerView, worded Install, Update or Reinstall for
+each, as every Homer installer words its components. It carries no app
+code: each marked box downloads that app’s own newest setup program and
+runs it with /silent /default /nolaunch. It lives in the kit –
+scripts_setup.iss, with the app list written from data.inix (suite=yes)
+by the new scripts– and the kit’s build publishes it on the HomerDev
+repository’s homersuite release, an address that never changes.
+HomerDev.md, “The Homer Suite’s installer”, says why it is the
+kit’s.</li>
+<li><strong>HomerComponents.iss</strong> finds a Homer app’s installed
+version by its name (homerAppVersion, a component’s ‘app:<App>’), reads
+a GitHub release tag as its number in an Install label, and has
+homerLaunchWanted: an app’s Launch entry is skipped when setup is given
+/nolaunch. The template’s Launch entry uses it.</li>
+<li><strong>HomerReport.</strong> The new scriptswrites
+results-HomerReport-<stamp>.md and .htm: a summary of every Homer
+project’s recent activity, what needs attention, and each project’s
+version, last cycle, release, check, commit and History. The build runs
+it when a project changed since the last report, or once a day.</li>
+<li><strong>suitePage</strong> takes the suite’s apps from
+Projects.inix, as the installer does, and links HomerSuite_setup.exe
+once it is published.</li>
+<li>HomerDev_setup.exe no longer ships the work and results
+folders.</li>
+</ul>
+<h2 id="december-2026-afternoon-1">1.369.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Mail File in the suite catalog.</strong> EdSharp and FileDir
@@ -203,7 +232,7 @@ renamed Mail to Mail File, with their other one-word commands, by
 Homer’s rule of two words in a command’s name, so SuiteCatalog.inix
 names the shared command Mail File.</li>
 </ul>
-<h2 id="december-2026-afternoon-1">1.368.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-2">1.368.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The Homer Suite page’s subtitle begins “A Directory of
@@ -211,7 +240,7 @@ afternoon</h2>
 Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and
 HomerView”. The first build of MyPages with the page stopped on it.</li>
 </ul>
-<h2 id="december-2026-afternoon-2">1.367.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-3">1.367.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>FileDir’s Forward Jump and Forward Keywords in the suite
@@ -243,7 +272,7 @@ Keywords (Control+K), and keeps Jump and Keywords for FileDir until it
 is renamed to match. DbDo’s release had stopped at the suite commands
 check, which still expected Jump and Keywords from DbDo.</li>
 </ul>
-<h2 id="december-2026-afternoon-3">1.364.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-4">1.364.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Homer.MenuSpeech</strong> says a menu item’s description
@@ -557,7 +586,7 @@ property: name, expected types, meaning. From the 14 pages already
 gathered it built 13 articles, all gates clean; the regathering asked
 for on 1 December should bring all 31.</li>
 </ul>
-<h2 id="december-2026-afternoon-4">1.350.0 – 1 December 2026,
+<h2 id="december-2026-afternoon-5">1.350.0 – 1 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A resumed harvest keeps its page count.</strong> A harvester

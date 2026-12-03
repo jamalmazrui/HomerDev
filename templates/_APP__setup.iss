@@ -330,7 +330,7 @@ FileName: "{app}\scripts\installModels.cmd"; \
 FileName: "{cmd}"; \
   Parameters: "/c md ""{localappdata}\{#AppName}\logs"" 2>nul & echo launch > ""{localappdata}\{#AppName}\logs\{#AppName}_launch.flag"""; \
   Description: "Launch {#AppName} (desktop hotkey {#HotKeyDisplay})"; \
-  Flags: postinstall runhidden runasoriginaluser; Check: homerFinishRuns
+  Flags: postinstall runhidden runasoriginaluser; Check: homerLaunchWanted
 
 ; ---- 5. Open the user guide, unmarked -----------------------------------------
 FileName: "{app}\ReadMe.htm"; \

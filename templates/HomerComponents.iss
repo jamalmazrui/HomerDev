@@ -448,6 +448,37 @@ begin
   end;
 end;
 
+function homerAppVersion(sName: String): String;
+(* A HOMER APP'S INSTALLED VERSION, BY ITS NAME (kit 1.370.0, 3 December 2026), for HomerSuite_setup.exe, whose
+   components are the suite's apps. Every Homer installer writes its app's uninstall key with DisplayName "<App>
+   <version>" and DisplayVersion, under an AppId that differs by app; so the uninstall keys are read -- the 64-bit
+   view, the 32-bit view and the user's own -- and the first whose DisplayName is the name, or the name then a space,
+   gives its DisplayVersion. '' when the app is not installed. A component asks for this with sRegKey 'app:<App>'. *)
+var
+  aRoots: array[0..2] of Integer;
+  aKeys: TArrayOfString;
+  i, j: Integer;
+  sBase, sDisplay, sFound: String;
+begin
+  Result := '';
+  aRoots[0] := HKLM64; aRoots[1] := HKLM32; aRoots[2] := HKCU;
+  sBase := 'Software\Microsoft\Windows\CurrentVersion\Uninstall';
+  for i := 0 to 2 do
+  begin
+    if (i = 0) and not IsWin64 then continue;
+    if not RegGetSubkeyNames(aRoots[i], sBase, aKeys) then continue;
+    for j := 0 to GetArrayLength(aKeys) - 1 do
+      if RegQueryStringValue(aRoots[i], sBase + '\' + aKeys[j], 'DisplayName', sDisplay) then
+        if (CompareText(sDisplay, sName) = 0) or (CompareText(Copy(sDisplay, 1, Length(sName) + 1), sName + ' ') = 0) then
+          if RegQueryStringValue(aRoots[i], sBase + '\' + aKeys[j], 'DisplayVersion', sFound) and (sFound <> '') then
+          begin
+            Result := sFound;
+            Log('App ' + sName + ': ' + sFound + ' found in the uninstall key ' + aKeys[j]);
+            exit;
+          end;
+  end;
+end;
+
 function homerState(iAt: Integer): Integer;
 (* 0 absent, 1 outdated, 2 current. Worked out once and remembered, because
    winget is slow enough that asking repeatedly shows as a pause.
@@ -511,7 +542,21 @@ begin
   // key is written by the component's own installer and is readable from
   // anywhere. This is what stopped Ollama being offered as "Install" on a
   // machine that runs it every day.
-  if (Result = 0) and (gHomer[iAt].sRegKey <> '') then
+  // A HOMER APP, FOUND BY NAME (kit 1.370.0): sRegKey 'app:<App>' reads the version its own installer recorded, and
+  // compares it with the app's newest release, so the suite installer words each app Install, Update or Reinstall.
+  if (Result = 0) and (Pos('app:', gHomer[iAt].sRegKey) = 1) then
+  begin
+    sVersion := homerAppVersion(Copy(gHomer[iAt].sRegKey, 5, Length(gHomer[iAt].sRegKey)));
+    if sVersion <> '' then
+    begin
+      gHomer[iAt].sLocal := sVersion;
+      Result := 2;
+      sRest := gHomer[iAt].sIdList;
+      if sRest <> '' then gHomer[iAt].sRemote := homerVersionIn(homerLatestOf(homerNextId(sRest)));
+      if homerVersionOrder(gHomer[iAt].sLocal, gHomer[iAt].sRemote) = -1 then Result := 1;
+    end;
+  end;
+  if (Result = 0) and (gHomer[iAt].sRegKey <> '') and (Pos('app:', gHomer[iAt].sRegKey) <> 1) then
   begin
     if RegKeyExists(HKEY_LOCAL_MACHINE,
          'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + gHomer[iAt].sRegKey)
@@ -563,6 +608,8 @@ begin
   begin
     sRest := gHomer[iAt].sIdList;
     if sRest <> '' then gHomer[iAt].sRemote := homerLatestOf(homerNextId(sRest));
+    // A RELEASE TAG READS AS ITS NUMBER (kit 1.370.0): "Install DbDo 1.0.540", not "v1.0.540".
+    if Pos('github:', gHomer[iAt].sIdList) = 1 then gHomer[iAt].sRemote := homerVersionIn(gHomer[iAt].sRemote);
   end;
 
   gHomer[iAt].iState := Result;
@@ -655,6 +702,29 @@ function homerFinishRuns(): Boolean;
 (* A finish-page entry may run: the page is shown, or /defaults stands in for it. *)
 begin
   Result := (not WizardSilent) or homerDefaults();
+end;
+
+function homerLaunchWanted(): Boolean;
+(* THE LAUNCH BOX MAY RUN (kit 1.370.0, 3 December 2026): as homerFinishRuns, except when the command line says
+   /nolaunch -- in any case, with or without leading slashes or hyphens. HomerSuite_setup.exe runs each app's own setup
+   with /silent /default /nolaunch, so installing the suite does not start every app it installed. An app's Launch
+   entry says Check: homerLaunchWanted. *)
+var
+  i: Integer;
+  sArg: String;
+begin
+  Result := homerFinishRuns();
+  if not Result then exit;
+  for i := 1 to ParamCount do
+  begin
+    sArg := Uppercase(Trim(ParamStr(i)));
+    while (Length(sArg) > 0) and ((sArg[1] = '/') or (sArg[1] = '-')) do sArg := Copy(sArg, 2, Length(sArg) - 1);
+    if sArg = 'NOLAUNCH' then
+    begin
+      Log('/nolaunch: the program is not started at the end');
+      Result := False;
+    end;
+  end;
 end;
 
 function homerStartForDefaults(): Boolean;

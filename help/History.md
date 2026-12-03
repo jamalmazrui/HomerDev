@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.370.0 -- 3 December 2026, afternoon
+
+- **HomerSuite_setup.exe.** One installer for DbDo, EdSharp, FileDir and HomerView, worded Install, Update or Reinstall for each, as every Homer installer words its components. It carries no app code: each marked box downloads that app's own newest setup program and runs it with /silent /default /nolaunch. It lives in the kit -- scripts\HomerSuite_setup.iss, with the app list written from data\Projects.inix (suite=yes) by the new scripts\suiteSetup -- and the kit's build publishes it on the HomerDev repository's homersuite release, an address that never changes. HomerDev.md, "The Homer Suite's installer", says why it is the kit's.
+- **HomerComponents.iss** finds a Homer app's installed version by its name (homerAppVersion, a component's 'app:<App>'), reads a GitHub release tag as its number in an Install label, and has homerLaunchWanted: an app's Launch entry is skipped when setup is given /nolaunch. The template's Launch entry uses it.
+- **HomerReport.** The new scripts\homerReport writes results\HomerDev-HomerReport-<stamp>.md and .htm: a summary of every Homer project's recent activity, what needs attention, and each project's version, last cycle, release, check, commit and History. The build runs it when a project changed since the last report, or once a day.
+- **suitePage** takes the suite's apps from Projects.inix, as the installer does, and links HomerSuite_setup.exe once it is published.
+- HomerDev_setup.exe no longer ships the work and results folders.
+
 ## 1.369.0 -- 3 December 2026, afternoon
 
 - **Mail File in the suite catalog.** EdSharp and FileDir renamed Mail to Mail File, with their other one-word commands, by Homer's rule of two words in a command's name, so SuiteCatalog.inix names the shared command Mail File.

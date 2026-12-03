@@ -412,6 +412,11 @@ update, as the install would otherwise stop on it.</li>
 HomerSetupDefault-<date>.log; the first copy’s log names it.</li>
 <li><strong><code>/verysilent /default</code></strong> shows no progress
 window either.</li>
+<li><strong><code>/nolaunch</code></strong> leaves the program
+unstarted, Launch marked or not, as <code>HomerSuite_setup.exe</code>
+asks when it runs each app’s own setup:
+<code>DbDo_setup.exe /silent /default /nolaunch</code>. The Launch entry
+says <code>Check: homerLaunchWanted</code>.</li>
 </ul>
 <p>In the <code>.iss</code>, each finish-page entry says
 <code>Check: homerFinishRuns</code>, or
