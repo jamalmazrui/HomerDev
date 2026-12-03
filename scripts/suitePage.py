@@ -101,7 +101,9 @@ def pageText(dWalks, iShared):
     iWalks = sum(len(l) for l in dWalks.values())
     iMinutes = sum(w["minutes"] for l in dWalks.values() for w in l)
     lsOut = ["---", 'title: "Homer Suite"',
-             'subtitle: "DbDo, EdSharp, FileDir and HomerView: Four Free Windows Programs That Work Alike"',
+             # A DIRECTORY'S SUBTITLE (3 December 2026): MyPages' build requires every page's subtitle to begin "A Directory of"
+             # and its count, so the count of programs comes first and the names after.
+             'subtitle: "A Directory of %d Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and HomerView"' % len(lApps),
              'description: "Four free Windows programs for screen reader users -- a database manager, a text editor, a file manager and a web page reader -- that share their keys, speech, dialogs and help, with links to each one\'s spoken tutorials."',
              'author: "Jamal Mazrui"', 'date: "%s"' % datetime.date.today().strftime("%B %Y"),
              'license: "%s"' % libraryPage.sLicense, 'license_url: "%s"' % libraryPage.sLicenseUrl, "lang: en", "---", "",

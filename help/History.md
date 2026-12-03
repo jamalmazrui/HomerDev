@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.368.0 -- 3 December 2026, afternoon
+
+- **The Homer Suite page's subtitle begins "A Directory of 4"**, as MyPages' build requires of every page: "A Directory of 4 Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and HomerView". The first build of MyPages with the page stopped on it.
+
+## 1.367.0 -- 3 December 2026, afternoon
+
+- **FileDir's Forward Jump and Forward Keywords in the suite catalog.** FileDir renamed Jump and Keywords to match DbDo, so SuiteCatalog.inix now gives Forward Jump and Forward Keywords to both, with where each starts as the app's own word: DbDo's at the current record, FileDir's at the next item. The FileDir-only Jump and Keywords entries are gone.
+
 ## 1.366.0 -- 3 December 2026, noon
 
 - **The Homer Suite page.** The new scripts\suitePage writes MyPages' Homer Suite page: DbDo, EdSharp, FileDir and HomerView, a few things they share, and under each a Tutorials heading linking to every spoken tutorial, with its length. It reads each app's walks with libraryPage's walks(), so its links are made exactly as DbDo Library's are, and counts the commands two or more of the four share from SuiteCatalog.inix. MyPages' post runs it before posting.
