@@ -2380,8 +2380,43 @@ Homer project on this computer -- a summary, the projects that need attention (a
 failed, work not pushed or committed), then one heading per project with its version, last cycle, last release, last
 check, last commit, newest History entry, tutorials and the week's activity. It reads only local files and git, and
 finds the projects as `scripts\auditTree` does. The kit's build runs it; it writes a new report only when a project's
-version, newest logs or git state changed since the last one, or a day has passed, and keeps the newest 20.
-`homerReport --fresh` writes one now.
+version, newest logs or git state changed since the last one, or a day has passed, and keeps the newest 20. A folder
+that is a copy of another project -- its GitHub remote has another name, or with no remote its name says backup, save,
+test or copy -- is left out and named at the end. A project with no log, cycle or commit in 30 days has its loose
+ends listed apart, under Loose Ends in Quieter Projects, so Needs Attention is the work in hand.
+`homerReport --fresh` writes one now. It also shows, for each app, how many of its commands `exploreUi` has tried, and
+lists the ones that need a person's ear.
+
+## Exploring an app's commands
+
+An app's live tests in `scripts\tests` press the same keys each time, and only after something changed. So each tidy
+also runs the kit's `scripts\exploreUi`, which tries one or two commands that have never been tried, and keeps what
+each one did. The next build reads that record and tries different ones.
+
+- **How it chooses.** It reads the app's key file. Commands never tried come first, in an order that changes with
+  each build. When all have been tried, it goes back to the ones that need a second look, then to the one tried
+  longest ago, so a change in what a command says is noticed.
+- **What it never presses.** Anything whose name or description says it deletes, moves, renames, pastes, saves,
+  quits, mails, prints, installs, goes online, runs code, uses AI, plays media, changes files or their attributes,
+  opens another program, or replaces the clipboard. In DbDo, anything that could change a record. A command that
+  opened another program or closed the app on its last try is never pressed again.
+- **How it presses.** Each command gets a fresh copy of the build just made, and only when the app is closed and a
+  screen reader is running. A toggle is pressed twice, so the setting ends as it began. Every try ends with Escape,
+  which cancels a dialog and answers a Yes or No question No. A copy that will not close is ended, since the try
+  started it and nothing of yours is in it.
+- **What it keeps.** `notes\<App>-uiLedger.inix`, one section per command: the result (spoke, window, question,
+  reader only, silent, closed, or left the app), what the app said, what was heard, the window and focus after,
+  whether Escape came back, what changed since the last try, and whether it needs a look. The notes folder is never
+  pushed. Set `skip=yes` and `by=hand` in a section to keep a command from being pressed; `skip=no` and `by=hand` lets
+  one the rules skipped be tried.
+- **What it reports.** `logs\<App>-exploreUi-<stamp>.md` says what was tried, why, and what came of it, beside its
+  log and recordWalk's own report for each try.
+- **One at a time, and only when it can learn.** A machine-wide lock lets one app's live tests run at a time, so
+  cycles started together take turns. If a program that was already running comes to the front during a try, such as
+  Edge, the try is not counted and the command waits for a later tidy; only a program the command itself started marks
+  it never to press again. An app with no window of its own, such as HomerView, is noted once and not explored.
+- **Settings.** `HomerExplore=3` tries three commands a build; `HomerExplore=0` tries none. `HomerLive=0` leaves out
+  every live test, this one included. `exploreUi --list` says what would be tried next and presses nothing.
 
 ## The installer
 

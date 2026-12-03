@@ -88,8 +88,8 @@ def findProjects(sKit, oKind):
     ONLY HOMER PROJECTS (1.205.0). Version 1 asked kind.py about every folder beside the kit, and C:\\HomerDev sits at
     the top of drive C, beside Windows, Program Files and the rest; its first real run stopped on C:\\Config.Msi,
     which an account may not read. A folder is audited now when Projects.inix names it, kind.py knows its name as a
-    role (MyBooks, MyPages, AppHelpGuides, PodcastDirectories), or it carries a Homer mark: build_release.bat,
-    RepoFiles.txt or LocalFiles.txt. A folder that cannot be read is skipped and logged, never fatal."""
+    role (MyBooks, MyPages, AppHelpGuides, PodcastDirectories), or it carries a Homer mark: RepoFiles.txt or
+    LocalFiles.txt (or a *_setup.iss). A folder that cannot be read is skipped and logged, never fatal."""
     sParent = os.path.dirname(sKit)
     setNames = set(registeredNames(sKit)) | set(oKind.dRolesByName)
     lsFound = []

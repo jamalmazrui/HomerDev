@@ -1722,7 +1722,28 @@ public static class MenuSpeech
     public static void cancel()
     {
         sPending = "";
+        itemLast = null;
         if (tmrPending != null) tmrPending.Stop();
+    }
+
+    // watchItem (kit 1.371.0, 3 December 2026): calls aSelected each time the item becomes the selected one, by arrow
+    // key or by mouse. DbDo had wired its menu descriptions to MouseEnter, which Windows Forms raises for the mouse
+    // only, so with the keyboard nothing was said: its walk of 3 December heard "File menu, new database" and no
+    // description, and its log had none. A menu item repaints when it is selected or left, so its Paint event, with
+    // the Selected property, is the one signal both keys and mouse give -- EdSharp's and FileDir's way, now the kit's.
+    // An item repaints often while selected; it is reported once until another item is selected or the menu closes.
+    private static System.Windows.Forms.ToolStripItem itemLast;
+
+    public static void watchItem(System.Windows.Forms.ToolStripMenuItem mi, Action aSelected)
+    {
+        if (mi == null || aSelected == null) return;
+        mi.Paint += delegate(object oSender, System.Windows.Forms.PaintEventArgs evArgs)
+        {
+            if (!mi.Selected) { if (object.ReferenceEquals(itemLast, mi)) itemLast = null; return; }
+            if (object.ReferenceEquals(itemLast, mi)) return;
+            itemLast = mi;
+            try { aSelected(); } catch (Exception oError) { try { Homer.Log.exception(oError); } catch { } }
+        };
     }
 }
 

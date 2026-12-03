@@ -509,7 +509,14 @@ def scanProgramWindow(sExe, sRoot, sApp, sLogDir, iLimit=300):
     if dScan["sProblem"]:
         return "skip", "the window %s: %s" % (sTitle, dScan["sProblem"]), ""
     sReport = os.path.join(sLogDir, sApp + "-a11yScan-" + sStamp + ".md")
-    iNew = axeScan.writeReport(sReport, sApp, "the window " + sTitle, dScan["iErrors"], "", dScan["lFindings"], axeScan.acceptedIn(sRoot), dScan["sFile"])
+    # NEW SINCE THE LAST CHECK, HERE TOO (3 December 2026): EdSharp's check said "4 errors, 4 new" in the same breath
+    # as "unchanged since its scan on 01 December", since this path never gave writeReport the last findings, so every
+    # finding read as new every time. The main window's findings are kept under their own name, <App>-main, so a full
+    # axeScan of every window and this one-window check never stand in for each other.
+    sLastKey = sApp + "-main"
+    iNew = axeScan.writeReport(sReport, sApp, "the window " + sTitle, dScan["iErrors"], "", dScan["lFindings"], axeScan.acceptedIn(sRoot), dScan["sFile"],
+                               axeScan.lastFindings(sRoot, sLastKey))
+    axeScan.keepFindings(sRoot, sLastKey, dScan["lFindings"])
     if dScan["iErrors"] == 0: return "pass", "Axe.Windows found 0 errors in the window %s" % sTitle, sReport
     # ONE FORMAT, ALL ITS VALUES (10 November 2026): the count to review had been joined on with +, and % bound only to
     # the last piece of text, so the line raised an error instead of being written.
@@ -563,8 +570,11 @@ def main():
     sReport = os.path.join(sLogDir, "%s-a11yScan-%s.md" % (sApp, sStamp))
     if dResult["sProblem"]:
         print("No scan: " + dResult["sProblem"] + ". The log says why: " + os.path.basename(sLog)); return 2
+    # The window in front is compared with the last window scanned this way, under <App>-window (3 December 2026).
+    sLastKey = sApp + "-window"
     iNew = axeScan.writeReport(sReport, sApp, "the window " + (windowTitle(hWnd) or hex(hWnd)), dResult["iErrors"], "",
-                               dResult["lFindings"], axeScan.acceptedIn(sRoot), dResult["sFile"])
+                               dResult["lFindings"], axeScan.acceptedIn(sRoot), dResult["sFile"], axeScan.lastFindings(sRoot, sLastKey))
+    axeScan.keepFindings(sRoot, sLastKey, dResult["lFindings"])
     print("%d error%s, %d new; the report is %s." % (dResult["iErrors"], "" if dResult["iErrors"] == 1 else "s", iNew, os.path.basename(sReport)))
     return 0
 

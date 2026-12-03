@@ -2775,7 +2775,65 @@ activity. It reads only local files and git, and finds the projects as
 <code>scripts\auditTree</code> does. The kit’s build runs it; it writes
 a new report only when a project’s version, newest logs or git state
 changed since the last one, or a day has passed, and keeps the newest
-20. <code>homerReport --fresh</code> writes one now.</p>
+20. A folder that is a copy of another project – its GitHub remote has
+another name, or with no remote its name says backup, save, test or copy
+– is left out and named at the end. A project with no log, cycle or
+commit in 30 days has its loose ends listed apart, under Loose Ends in
+Quieter Projects, so Needs Attention is the work in hand.
+<code>homerReport --fresh</code> writes one now. It also shows, for each
+app, how many of its commands <code>exploreUi</code> has tried, and
+lists the ones that need a person’s ear.</p>
+<h2 id="exploring-an-apps-commands">Exploring an app’s commands</h2>
+<p>An app’s live tests in <code>scripts\tests</code> press the same keys
+each time, and only after something changed. So each tidy also runs the
+kit’s <code>scripts\exploreUi</code>, which tries one or two commands
+that have never been tried, and keeps what each one did. The next build
+reads that record and tries different ones.</p>
+<ul>
+<li><strong>How it chooses.</strong> It reads the app’s key file.
+Commands never tried come first, in an order that changes with each
+build. When all have been tried, it goes back to the ones that need a
+second look, then to the one tried longest ago, so a change in what a
+command says is noticed.</li>
+<li><strong>What it never presses.</strong> Anything whose name or
+description says it deletes, moves, renames, pastes, saves, quits,
+mails, prints, installs, goes online, runs code, uses AI, plays media,
+changes files or their attributes, opens another program, or replaces
+the clipboard. In DbDo, anything that could change a record. A command
+that opened another program or closed the app on its last try is never
+pressed again.</li>
+<li><strong>How it presses.</strong> Each command gets a fresh copy of
+the build just made, and only when the app is closed and a screen reader
+is running. A toggle is pressed twice, so the setting ends as it began.
+Every try ends with Escape, which cancels a dialog and answers a Yes or
+No question No. A copy that will not close is ended, since the try
+started it and nothing of yours is in it.</li>
+<li><strong>What it keeps.</strong>
+<code>notes\&lt;App&gt;-uiLedger.inix</code>, one section per command:
+the result (spoke, window, question, reader only, silent, closed, or
+left the app), what the app said, what was heard, the window and focus
+after, whether Escape came back, what changed since the last try, and
+whether it needs a look. The notes folder is never pushed. Set
+<code>skip=yes</code> and <code>by=hand</code> in a section to keep a
+command from being pressed; <code>skip=no</code> and
+<code>by=hand</code> lets one the rules skipped be tried.</li>
+<li><strong>What it reports.</strong>
+<code>logs\&lt;App&gt;-exploreUi-&lt;stamp&gt;.md</code> says what was
+tried, why, and what came of it, beside its log and recordWalk’s own
+report for each try.</li>
+<li><strong>One at a time, and only when it can learn.</strong> A
+machine-wide lock lets one app’s live tests run at a time, so cycles
+started together take turns. If a program that was already running comes
+to the front during a try, such as Edge, the try is not counted and the
+command waits for a later tidy; only a program the command itself
+started marks it never to press again. An app with no window of its own,
+such as HomerView, is noted once and not explored.</li>
+<li><strong>Settings.</strong> <code>HomerExplore=3</code> tries three
+commands a build; <code>HomerExplore=0</code> tries none.
+<code>HomerLive=0</code> leaves out every live test, this one included.
+<code>exploreUi --list</code> says what would be tried next and presses
+nothing.</li>
+</ul>
 <h2 id="the-installer">The installer</h2>
 <p><code>Templates\_APP__setup.iss</code> is the Inno Setup script every
 app starts from. What it settles, so no app has to decide again:</p>

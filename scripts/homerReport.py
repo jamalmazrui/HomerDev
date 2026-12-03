@@ -27,7 +27,11 @@ sKit = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sStateFolder = os.path.join(sKit, "work", "HomerReport")
 iKeep = 20
+lsLeftOut = []
 iRecentDays = 7
+# QUIET PROJECTS (3 December 2026): one with no log, cycle or commit in this many days has its loose ends listed
+# apart, so Needs Attention is the work in hand. The first report put 20 of 42 projects there, most of them old.
+iQuietDays = 30
 sLogPath = ""
 
 
@@ -137,10 +141,18 @@ def projectFacts(sRoot):
             d["history"] = oHead.group(1).strip()
             break
     d["tutorials"] = len(glob.glob(os.path.join(sRoot, "help", "Tutorial_*.inix")))
+    # How much of the app exploreUi has tried, from its ledger in notes (3 December 2026).
+    try:
+        import exploreUi
+        d["explore"] = exploreUi.ledgerSummary(sRoot)
+    except Exception:
+        d["explore"] = None
     # Logs of the last week: how busy the project has been.
     oSince = datetime.datetime.now() - datetime.timedelta(days=iRecentDays)
     lsRecent = [s for s in glob.glob(os.path.join(sRoot, "logs", "*-2*.*")) if (stampOf(s) or datetime.datetime.min) >= oSince]
     d["recentLogs"] = len(lsRecent)
+    lWhens = [stampOf(s) for s in glob.glob(os.path.join(sRoot, "logs", "*-2*.*"))]
+    d["lastActive"] = max([o for o in lWhens if o] or [None], key=lambda o: o or datetime.datetime.min)
     d["recentCycles"] = len([s for s in lsRecent if "-build_release-" in os.path.basename(s)])
     # Git: the branch, the last commit, and work not yet pushed or committed.
     d["git"] = os.path.isdir(os.path.join(sRoot, ".git"))
@@ -150,12 +162,39 @@ def projectFacts(sRoot):
     d["unpushed"] = int(sAhead) if sAhead.isdigit() else 0
     sStatus = git(sRoot, ["status", "--porcelain"]) if d["git"] else ""
     d["uncommitted"] = len([s for s in sStatus.splitlines() if s.strip()])
+    if d["commit"]:
+        try:
+            oCommit = datetime.datetime.strptime(d["commit"].split("|")[1], "%Y-%m-%d %H:%M")
+            if d["lastActive"] is None or oCommit > d["lastActive"]: d["lastActive"] = oCommit
+        except (IndexError, ValueError): pass
     return d
+
+
+def isQuiet(d, oNow):
+    return d.get("lastActive") is None or (oNow - d["lastActive"]).days >= iQuietDays
+
+
+def copyReason(sRoot, setKept):
+    """Why a folder is a copy of another project and left out, or "" when it is a project of its own.
+    COPIES ARE NOT PROJECTS (3 December 2026). The first report listed seven EdSharp_backup_ folders, two of HomerView,
+    save_KeyLine and the like, each "needing attention" for work no one will push. A folder whose GitHub remote is a
+    repository of another name is a copy of that one; with no remote, a name that says backup, save, test or copy is.
+    Projects.inix's names and the kit's roles are always kept."""
+    sName = os.path.basename(os.path.normpath(sRoot))
+    if sName.lower() in setKept: return ""
+    sOrigin = git(sRoot, ["remote", "get-url", "origin"]) if os.path.isdir(os.path.join(sRoot, ".git")) else ""
+    if sOrigin:
+        sRepo = re.sub(r"\.git$", "", sOrigin.rstrip("/").split("/")[-1].split(":")[-1])
+        if sRepo and sRepo.lower() != sName.lower(): return "a copy of %s (its remote is %s)" % (sRepo, sRepo)
+        return ""
+    if re.search(r"_backup_|^save_|^test_|^copy|_copy$|_old$", sName, re.I): return "named as a copy"
+    return ""
 
 
 def fingerprintOf(d):
     sKey = "|".join([d["name"], d["version"], os.path.basename(d["cycleLog"]), os.path.basename(d["releaseLog"]),
-                     os.path.basename(d["evidenceLog"]), d["commit"].split("|")[0] if d["commit"] else "", str(d["uncommitted"])])
+                     os.path.basename(d["evidenceLog"]), d["commit"].split("|")[0] if d["commit"] else "", str(d["uncommitted"]),
+                     str((d.get("explore") or {}).get("tried", "")), str((d.get("explore") or {}).get("look", ""))])
     return hashlib.sha256(sKey.encode("utf-8")).hexdigest()[:16]
 
 
@@ -166,16 +205,26 @@ def attention(d):
     for s in d["failed"]: ls.append("its last check failed: " + s)
     if d["unpushed"]: ls.append(countNoun(d["unpushed"], "commit") + " not pushed")
     if d["uncommitted"]: ls.append(countNoun(d["uncommitted"], "changed file") + " not committed")
+    if d.get("explore") and d["explore"]["look"]: ls.append(countNoun(d["explore"]["look"], "explored command") + " to listen to: " + ", ".join(d["explore"]["lookNames"][:4]))
     return ls
 
 
 def reportText(lFacts, oNow):
     lsOut = ["---", 'title: "HomerReport"', 'subtitle: "Activity in every Homer project, %s"' % whenText(oNow),
-             'author: "The HomerDev kit, scripts\\homerReport"', "lang: en", "---", "", "# HomerReport", ""]
-    lNeed = [(d, attention(d)) for d in lFacts if attention(d)]
+             # NO BACKSLASH IN THE FRONT MATTER (3 December 2026): "scripts\\homerReport" in double quotes is a YAML
+             # escape pandoc refuses ("found unknown escape character"), so the first report had no .htm.
+             "author: 'The HomerDev kit, homerReport'", "lang: en", "---", ""]
+    # ONE LEVEL-ONE HEADING (3 December 2026): pandoc makes the front matter's title the page's heading, so a "# HomerReport"
+    # line under it made two, and the kit's page check stopped the build of 13:37 on it. The body begins at level two,
+    # as every Homer page does.
+    lAll = [(d, attention(d)) for d in lFacts if attention(d)]
+    lNeed = [(d, ls) for d, ls in lAll if not isQuiet(d, oNow)]
+    lQuiet = [(d, ls) for d, ls in lAll if isQuiet(d, oNow)]
     lBuilt = [d for d in lFacts if d["recentCycles"]]
     oNewest = max([d for d in lFacts if d["releaseWhen"]], key=lambda d: d["releaseWhen"], default=None)
-    lsOut += ["## Table of Contents {#table-of-contents}", "", "- [Summary](#summary)", "- [Needs Attention](#needs-attention)",
+    lsOut += ["## Table of Contents {#table-of-contents}", "", "- [Summary](#summary)", "- [Needs Attention](#needs-attention)"]
+    if lQuiet: lsOut.append("- [Loose Ends in Quieter Projects](#loose-ends)")
+    lsOut += [
               "- [Projects](#projects)"]
     lsOut += ["    - [%s](#p-%s)" % (d["name"], d["name"].lower()) for d in lFacts]
     lsOut += ["- [How This Report Was Made](#how-made)", "", "## Summary {#summary}", ""]
@@ -185,11 +234,18 @@ def reportText(lFacts, oNow):
         len([d for d in lFacts if d["cycleOk"]]), len([d for d in lFacts if d["cycleOk"] is False]),
         len([d for d in lFacts if d["cycleLog"] and d["cycleOk"] is None])))
     if oNewest: lsOut.append("- The newest release: %s, on %s." % (oNewest["release"] or oNewest["name"], whenText(oNewest["releaseWhen"])))
-    lsOut.append("- %s." % (countNoun(len(lNeed), "project") + (" needs" if len(lNeed) == 1 else " need") + " attention"))
+    lsOut.append("- %s." % (countNoun(len(lNeed), "active project") + (" needs" if len(lNeed) == 1 else " need") + " attention"))
+    if lQuiet: lsOut.append("- %s with no activity in %d days %s loose ends." % (countNoun(len(lQuiet), "quieter project"), iQuietDays, "has" if len(lQuiet) == 1 else "have"))
+    if lsLeftOut: lsOut.append("- %s left out as copies of other projects; How This Report Was Made names them." % countNoun(len(lsLeftOut), "folder"))
     lsOut += ["", "## Needs Attention {#needs-attention}", ""]
     if not lNeed: lsOut.append("Nothing: every project's last cycle finished, its check passed, and its work is pushed.")
     for d, ls in lNeed:
         lsOut.append("- **[%s](#p-%s)**: %s." % (d["name"], d["name"].lower(), "; ".join(ls)))
+    if lQuiet:
+        lsOut += ["", "## Loose Ends in Quieter Projects {#loose-ends}", "",
+                  "Projects with no log, cycle or commit in %d days that still have work not pushed, not committed, or a last cycle that stopped." % iQuietDays, ""]
+        for d, ls in lQuiet:
+            lsOut.append("- **[%s](#p-%s)**, last active %s: %s." % (d["name"], d["name"].lower(), whenText(d["lastActive"]) if d.get("lastActive") else "never, by its logs and git", "; ".join(ls)))
     lsOut += ["", "## Projects {#projects}", "", "In alphabetical order, case ignored."]
     for d in lFacts:
         lsOut += ["", "### %s {#p-%s}" % (d["name"], d["name"].lower()), ""]
@@ -211,12 +267,16 @@ def reportText(lFacts, oNow):
             lsOut.append("- **Git:** not a repository here")
         if d["history"]: lsOut.append("- **Newest history entry:** " + d["history"])
         if d["tutorials"]: lsOut.append("- **Spoken tutorials:** %d" % d["tutorials"])
+        if d.get("explore"): lsOut.append("- **Commands explored:** " + d["explore"]["text"])
         lsOut.append("- **Activity, last %d days:** %s, %s" % (iRecentDays, countNoun(d["recentCycles"], "build and release cycle"), countNoun(d["recentLogs"], "log")))
     lsOut += ["", "## How This Report Was Made {#how-made}", "",
               "scripts\\homerReport in the HomerDev kit wrote this from what is on this computer only: each project's version.txt, "
-              "the newest build_release, release and evidence files in its logs folder, its History, its tutorials, and git. "
+              "the newest build_release, release and evidence files in its logs folder, its History, its tutorials, the commands exploreUi has tried (notes\\<App>-uiLedger.inix), and git. "
               "Nothing was asked of GitHub. The kit's build writes a new report when any project's version, newest logs or git "
               "state has changed since the last one, or a day has passed."]
+    if lsLeftOut:
+        lsOut += ["", "Left out as copies of other projects, since their work belongs to the project they copy:", ""]
+        lsOut += ["- " + s for s in lsLeftOut]
     return "\n".join(lsOut) + "\n"
 
 
@@ -252,8 +312,16 @@ def main(lsArgs):
     bFresh = any(s.lower().lstrip("-/") == "fresh" for s in lsArgs)
     import auditTree, kind as oKind
     lsRoots = []
+    global lsLeftOut
+    setKept = set(auditTree.registeredNames(sKit)) | set(s.lower() for s in oKind.dRolesByName) | set(["homerdev"])
     for sRoot in [sKit] + auditTree.findProjects(sKit, oKind):
-        if os.path.normcase(os.path.abspath(sRoot)) not in [os.path.normcase(os.path.abspath(s)) for s in lsRoots]: lsRoots.append(sRoot)
+        if os.path.normcase(os.path.abspath(sRoot)) in [os.path.normcase(os.path.abspath(s)) for s in lsRoots]: continue
+        sWhy = copyReason(sRoot, setKept)
+        if sWhy:
+            lsLeftOut.append("%s, %s" % (os.path.basename(os.path.normpath(sRoot)), sWhy))
+            logLine("left out %s: %s" % (sRoot, sWhy))
+            continue
+        lsRoots.append(sRoot)
     logLine("projects: " + ", ".join(lsRoots))
     lFacts = []
     for sRoot in sorted(lsRoots, key=lambda s: os.path.basename(s).lower()):
@@ -288,7 +356,7 @@ def main(lsArgs):
             except OSError: pass
         logLine("removed the older report " + os.path.basename(sOld))
     writeState({"fingerprint": sPrint, "written": oNow.strftime("%Y-%m-%d %H:%M:%S"), "report": os.path.basename(sBase) + ".md"})
-    iNeed = len([d for d in lFacts if attention(d)])
+    iNeed = len([d for d in lFacts if attention(d) and not isQuiet(d, oNow)])
     say("HomerReport: %s, %s needing attention, in results\\%s.md%s." % (countNoun(len(lFacts), "project"), iNeed,
         os.path.basename(sBase), " and .htm" if os.path.isfile(sBase + ".htm") else ""))
     return 0
