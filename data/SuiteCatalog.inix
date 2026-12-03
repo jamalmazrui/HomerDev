@@ -366,9 +366,23 @@ key=Alt+V
 description=Pick a script to {what}
 
 [command Jump]
-apps=DbDo, FileDir
+apps=FileDir
 key=Control+J
 description=Go to the next {thing} whose {where} holds the text
+
+; FORWARD JUMP AND FORWARD KEYWORDS (kit 1.365.0, 3 December 2026): DbDo's Jump and Keywords became Forward Jump and
+; Forward Keywords, beside Reverse Jump and Reverse Keywords, by the rule of two words in a command's name; they start
+; at the current record. FileDir keeps Jump and Keywords until it is renamed to match; then it joins these apps= lines
+; and the two entries above and below go.
+[command Forward Jump]
+apps=DbDo
+key=Control+J
+description=Go to the first {thing} from the current one on whose {where} holds the text
+
+[command Forward Keywords]
+apps=DbDo
+key=Control+K
+description=Go to the first {thing} from the current one on with the keywords in its {where}
 
 [command Key Describer Toggle]
 apps=DbDo, EdSharp, FileDir, HomerView
@@ -376,7 +390,7 @@ key=Control+F1
 description=Turn key describing on or off: a key says its command instead of running it
 
 [command Keywords]
-apps=DbDo, FileDir
+apps=FileDir
 key=Control+K
 description=Go to the next {thing} with the keywords in its {where}
 
@@ -772,7 +786,7 @@ what=run
 [words Invoke Script|EdSharp]
 what=run or paste
 
-[words Jump|DbDo]
+[words Forward Jump|DbDo]
 where=current field
 
 [words Jump|FileDir]
@@ -790,7 +804,7 @@ where=current field
 [words Reverse Jump|FileDir]
 where=name
 
-[words Keywords|DbDo]
+[words Forward Keywords|DbDo]
 where=fields
 
 [words Keywords|FileDir]

@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.365.0 -- 3 December 2026, midday
+
+- **The suite catalog knows DbDo's new names.** SuiteCatalog.inix gives DbDo Forward Jump (Control+J) and Forward Keywords (Control+K), and keeps Jump and Keywords for FileDir until it is renamed to match. DbDo's release had stopped at the suite commands check, which still expected Jump and Keywords from DbDo.
+
 ## 1.364.0 -- 3 December 2026, afternoon
 
 - **Homer.MenuSpeech** says a menu item's description after a pause on it, queued behind the screen reader's own words for the item, through JAWS's or NVDA's speech, or a UI Automation notification for Narrator. Moving on or closing the menu cancels it. `Say.sayQueuedAs` queues text with its own tag in the log.
