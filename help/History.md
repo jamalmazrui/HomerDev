@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.363.0 -- 3 December 2026
+
+- **Search.literal** turns a value into a Homer pattern that finds it as written: its first line, at most 200 characters, in quotes when it holds a symbol of the syntax (& | ! * ? : % = ~). DbDo uses it to search for the current cell's value when Jump or Keywords has no text yet.
+- **A Hints.inix section may name another.** A line "See = Filter Records" in a dialog's section makes Shift+F1 also look in that section, so a dialog that offers the same buttons under another title, such as DbDo's And Condition, finds its hints in one place.
+
 ## 1.362.0 -- 2 December 2026, evening
 
 - **The DbDo Library page says how to get a database, and gives one size.** A new section, Getting a Database, gives the two ways: copy a heading's link from the browser's context menu (Shift+F10) and paste it into Get Database (Control+Shift+G), or download the zip and choose Browse local file there. Each database's Download field is gone, since its heading is the download; Size is the database unzipped.

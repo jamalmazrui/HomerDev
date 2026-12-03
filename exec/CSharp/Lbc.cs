@@ -957,7 +957,11 @@ public static class LbcHints
         string sFile = hintsFile();
         if (sFile.Length > 0 && System.IO.File.Exists(sFile) && (sPlain.Length > 0 || sRole.Length > 0))
         {
-            foreach (string sSection in new string[] { sDialog, sMain, "All dialogs" })
+            // A SECTION MAY NAME ANOTHER (kit 1.363.0, 3 December 2026): "See = Filter Records" in [And Condition] makes a
+            // dialog that offers the same buttons under another title find their hints in one place, not a copy.
+            string sSee = "";
+            try { if (sDialog.Length > 0) sSee = (InixCodec.readValue(sFile, sDialog, "See", "") ?? "").Trim(); } catch { }
+            foreach (string sSection in new string[] { sDialog, sSee, sMain, "All dialogs" })
             {
                 if (sSection.Length == 0) continue;
                 foreach (string sKey in new string[] { sPlain + " (" + sKind + ")", sPlain, sRole })
@@ -6331,6 +6335,20 @@ public static class Search
     public static List<List<Term>> parse(string sPattern)
     {
         return parse(sPattern, null);
+    }
+
+    // literal (kit 1.363.0, 3 December 2026): a value to search for as itself, as a pattern. A value with a symbol of the
+    // syntax -- & | ! * ? : % = ~ -- is put in quotes, so "AT&T" is found as
+    // AT&T rather than AT and T; a value holding a quote of its own cannot be quoted, so its symbols are left to be
+    // read as written. Only the first line of a value is used, at most 200 characters, since a pattern is one line.
+    // DbDo uses it when Jump or Keywords has no text yet and the current cell's value is searched instead.
+    public static string literal(string sValue)
+    {
+        string sLine = (sValue ?? "").Replace("\r\n", "\n").Split('\n')[0];
+        if (sLine.Length > 200) sLine = sLine.Substring(0, 200);
+        sLine = sLine.Trim();
+        if (sLine.Length == 0 || sLine.IndexOf('"') >= 0) return sLine;
+        return sLine.IndexOfAny("&|!*?:%=~".ToCharArray()) >= 0 ? "\"" + sLine + "\"" : sLine;
     }
 
     // parse with fields: lsFields names the fields a caller can search, so field: field% and field= and a leading %
