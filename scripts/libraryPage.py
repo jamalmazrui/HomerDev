@@ -210,7 +210,7 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
     sMonth = datetime.date.today().strftime("%B %Y")
     lsOut = ["---",
              'title: "%s"' % sPage,
-             'subtitle: "A Directory of %d Free Databases for %s, the Database Program Built for Working by Ear"' % (iDbs, sAppName),
+             'subtitle: "A Directory of %d Free Databases for %s, the Database Program Built for Working by Ear or by Touch"' % (iDbs, sAppName),
              'description: "Free knowledge bases and ready-made databases for %s, each heading a direct download, with what each holds, its size, license and source, and the spoken tutorials that teach %s."' % (sAppName, sAppName),
              'author: "Jamal Mazrui"',
              'date: "%s"' % sMonth,
@@ -226,7 +226,7 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
     sIntro = re.sub(r"\s*Each database is one SQLite file in a zip.*$", "", sIntro, flags=re.S)
     lsOut += ["## Introduction {#introduction}", "",
               "%s is a directory of %d free databases for %s, a database program for Windows designed for people who "
-              "work by ear with a screen reader, by speech or braille. Some are knowledge bases, collections to search and read "
+              "use a screen reader, by ear through speech or by touch through braille. Some are knowledge bases, collections to search and read "
               "such as talking books, accessibility guidelines and audio-described films. Others are ready-made databases for your "
               "own records, such as a job search, books you read and internet radio stations to play." % (sPage, iDbs, sAppName), "",
               "Each database is one file that carries everything it needs: its tables, its saved searches and reports, and the "
@@ -235,13 +235,12 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
               "a download away." % (len(lShipped), sAppName), ""]
     if sIntro.strip(): lsOut += [sIntro.strip(), ""]
     lsOut += ["After the databases come %s's spoken tutorials, %s that teach the program by walking through the databases, then "
-              "notes and two appendixes, which list the databases again by title and by size. In time, this directory may also "
-              "list databases that %s users build and share." % (sAppName, countNoun(len(lWalks), "walk"), sAppName), "",
+              "notes and two appendixes, which list the databases again by title and by size." % (sAppName, countNoun(len(lWalks), "walk")), "",
               "The databases belong to their sources, under the licenses each names. This directory's own text and arrangement "
               "are available under [%s](%s)." % (sLicense, sLicenseUrl), ""]
     # Table of contents
     lsOut += ["## Table of Contents {#table-of-contents}", "", "- [Introduction](#introduction)", "- [By the Numbers](#by-the-numbers)",
-              "- [Getting %s](#getting-the-app)" % sAppName]
+              "- [Getting %s](#getting-the-app)" % sAppName, "- [Getting a Database](#getting-a-database)"]
     for sKind, sHeading, _ in lKinds:
         if dGroups[sKind]: lsOut.append("- [%s (%d)](#kind-%s)" % (sHeading, len(dGroups[sKind]), sKind.replace(" ", "-")))
     if lOther: lsOut.append("- [Other Databases (%d)](#kind-other)" % len(lOther))
@@ -271,13 +270,25 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
               "history." % (sAppName, sAppName, sOwner, sAppName, sAppName, sAppName, sAppName, sOwner, sAppName), "",
               "A database here is a SQLite file, so any program that reads SQLite can open it too; %s is the one built for a "
               "screen reader." % sAppName, ""]
+    # Getting a database (2 December 2026, as Jamal asked): the two ways from this page into the app, in alphabetical
+    # order. Get Database (Control+Shift+G) takes a zip on this computer or at a web address, so a listener can either
+    # download a database or copy its link from the browser's context menu and paste it there.
+    lsOut += ["## Getting a Database {#getting-a-database}", "",
+              "Each heading below links to a database's zip file. There are two ways to bring one into %s:" % sAppName, "",
+              "- **Copy its address, then paste it.** On a database's heading, press Shift+F10 for the browser's context "
+              "menu and choose Copy link (in Chrome, Copy link address). In %s, press Control+Shift+G for Get Database, paste "
+              "the address into Source path or url with Control+V, and press Control+Enter. %s downloads the database, "
+              "checks it and opens it." % (sAppName, sAppName),
+              "- **Download it, then install it.** Press Enter on a database's heading to download its zip file. In %s, "
+              "press Control+Shift+G for Get Database, choose Browse local file, and pick the zip you downloaded. %s "
+              "checks the database, copies it into its own folder and opens it." % (sAppName, sAppName), ""]
     # The databases
     def entry(d):
         ls = ["### [%s](%s) {#%s}" % (d["title"], d["url"], anchorOf(d)), "", d.get("summary", "").strip() or d["title"], ""]
         dFields = {}
         if d.get("ship", "").lower() == "yes": dFields["Comes with %s" % sAppName] = "yes"
-        if d["size"]: dFields["Download"] = "%s zip" % sizeText(d["size"])
         if d.get("license"): dFields["License"] = linked(d["license"], d.get("licenseUrl", ""))
+        # One size, the database's own (2 December 2026: no Download field, as Jamal asked; the heading is the download).
         if d["dbSize"]: dFields["Size"] = "%s unzipped" % sizeText(d["dbSize"])
         if d.get("source"): dFields["Source"] = linked(d["source"], d.get("sourceUrl", ""))
         if d.get("version"): dFields["Version"] = d["version"]

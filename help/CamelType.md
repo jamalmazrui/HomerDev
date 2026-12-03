@@ -1,7 +1,7 @@
 ﻿# Camel Type
 
 Camel Type is the coding style of every Homer program and script: a style for
-reading code by ear and in braille as quickly as by eye. It carries each name's
+reading code by ear and by touch, through speech or braille, as quickly as by eye. It carries each name's
 type in the name itself, keeps related things together on one line, and puts
 things in an order a reader can predict, so a screen reader user hears `sPath`,
 `bFound` or `iCount` and knows what it holds without seeking back to where it
