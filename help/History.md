@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.378.0 -- 4 December 2026, late morning
+
+- **An app installed by the Homer Suite installer now says what it is doing.** Jamal heard long silent pauses while each app installed: the suite said "Installing DbDo", and then nothing until the Results box. homerSay, which speaks a short status through JAWS or else the Windows voice, returned at once in any silent run. Now it speaks whenever a person is watching (`homerResultsShown`: with screens, or `/silent /default`), and stays quiet in a plain `/silent` run and under `/verysilent`.
+  - **Each component is announced as it starts:** "Installing whisper.cpp", "Updating pandoc", "Installing the JAWS scripts", and "Downloading the qwen2.5vl:7b model, which can take several minutes". The component Checks (homerIs, homerReaderIs and homerModelIs) are asked just before their entry runs in a silent install, so a true answer is that moment. Reinstall entries are not announced, since a silent run may ask their Check without running them.
+  - The checks before them were already spoken every four seconds ("Checking which components are installed", "Checking DbDo's AI models").
+  - homerDefaults, homerVerySilent and homerResultsShown now come before homerSay in HomerComponents.iss, which needs them.
+- **The Homer Suite installer asks UAC once, not once per app.** Inno runs a finish-page entry as the person who started setup, not as administrator, unless the entry says runascurrentuser; so each app's setup asked UAC again. Each app's entry now says runascurrentuser. A setup started as administrator would start its app as administrator too, in another account's profile when an administrator approved UAC over the shoulder; so each app's setup runs with `/nolaunch` and waits for its Results box to be closed, and the suite then starts the app itself, as the person (launchApp, using the new homerAppExe, which reads the program from the app's uninstall key).
+
 ## 1.377.0 -- 4 December 2026, morning
 
 - **`/default` is Enter on every screen, Results box included.** Jamal asked that each app run by the Homer Suite installer behave as pressing Enter on its screens would: its default boxes run, its Results box is shown, and when that box is closed the app starts. A silent run never showed the box, so `/default` took it as read, and the suite's `/nolaunch` kept every app from starting. Now:

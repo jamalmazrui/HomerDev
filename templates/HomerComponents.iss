@@ -83,12 +83,63 @@ var
    "Unknown identifier 'GetTickCount'" -- so it is taken from Windows itself. *)
 function homerTickCount: Cardinal; external 'GetTickCount@kernel32.dll stdcall';
 
+(* WHO IS WATCHING (kit 1.377.0). These three come before homerSay, which asks homerResultsShown whether anyone is
+   there to hear it; homerDefaults is described with the defaults switch, below. *)
+function homerDefaults(): Boolean;
+var
+  i: Integer;
+  sArg: String;
+begin
+  Result := False;
+  for i := 1 to ParamCount do
+  begin
+    sArg := Uppercase(Trim(ParamStr(i)));
+    while (Length(sArg) > 0) and ((sArg[1] = '/') or (sArg[1] = '-')) do sArg := Copy(sArg, 2, Length(sArg) - 1);
+    if (sArg = 'D') or (sArg = 'DEFAULT') or (sArg = 'DEFAULTS') then Result := True;
+  end;
+end;
+
+function homerVerySilent(): Boolean;
+(* /VERYSILENT on the command line, in any case and with any leading slashes or hyphens: no window at all, so nobody is
+   there to read a box. *)
+var
+  i: Integer;
+  sArg: String;
+begin
+  Result := False;
+  for i := 1 to ParamCount do
+  begin
+    sArg := Uppercase(Trim(ParamStr(i)));
+    while (Length(sArg) > 0) and ((sArg[1] = '/') or (sArg[1] = '-')) do sArg := Copy(sArg, 2, Length(sArg) - 1);
+    if sArg = 'VERYSILENT' then Result := True;
+  end;
+end;
+
+function homerResultsShown(): Boolean;
+(* THE RESULTS BOX IN A /DEFAULT RUN (kit 1.377.0, 4 December 2026). Jamal asked that /default behave as pressing Enter
+   on every screen does: the default boxes run, the Results box is shown, and when it is closed the program starts.
+   Until now a silent run never showed the box (kit 1.72.12), since a /VERYSILENT install had stopped on it waiting
+   for an OK nobody could see -- so /default, which runs silently, took the box as read, and the Homer Suite's
+   installer, which runs each app's setup with /silent /default, showed no app's results. Now the box shows in a
+   silent run that says /default, unless it also says /VERYSILENT: /SILENT shows a progress window, so a person is
+   watching, while /VERYSILENT shows nothing and still writes the box to the log alone. Each installer's Results
+   summary asks this, in place of WizardSilent, and the launch that follows the box comes with it. Elevate Version
+   (F11) starts setup with no switches, so it is unchanged.
+   ROLLBACK: return not WizardSilent. *)
+begin
+  Result := (not WizardSilent) or (homerDefaults() and not homerVerySilent());
+end;
+
 procedure homerSay(sText: String; bAlways: Boolean);
 var
   iNow: Cardinal;
 begin
   Log('Status: ' + sText);
-  if WizardSilent() then exit;
+  (* SPOKEN IN A WATCHED SILENT RUN TOO (kit 1.377.0, 4 December 2026). The Homer Suite installer runs each app's setup
+     with /silent /default, and Jamal heard long silent pauses while an app installed: this returned at once in any
+     silent run. Now it speaks whenever a person is watching -- with screens, or /silent /default -- and stays quiet
+     only in a plain silent run or under /verysilent. *)
+  if not homerResultsShown() then exit;
   iNow := homerTickCount();
   if (not bAlways) and (gHomerSaidAt <> 0) and (iNow - gHomerSaidAt < 4000) then exit;
   gHomerSaidAt := iNow;
@@ -479,6 +530,40 @@ begin
   end;
 end;
 
+function homerAppExe(sName: String): String;
+(* A HOMER APP'S PROGRAM, BY ITS NAME (kit 1.378.0, 4 December 2026), for HomerSuite_setup.exe, which starts each app
+   itself once that app's setup has finished. Read as homerAppVersion reads the version: the uninstall key whose
+   DisplayName is the name, or the name then a space, gives DisplayIcon, which every Homer installer sets to its
+   program (UninstallDisplayIcon). Quotes and an icon index such as ",0" are set aside. '' when it is not found. *)
+var
+  aRoots: array[0..2] of Integer;
+  aKeys: TArrayOfString;
+  i, j, iComma: Integer;
+  sBase, sDisplay, sFound: String;
+begin
+  Result := '';
+  aRoots[0] := HKLM64; aRoots[1] := HKLM32; aRoots[2] := HKCU;
+  sBase := 'Software\Microsoft\Windows\CurrentVersion\Uninstall';
+  for i := 0 to 2 do
+  begin
+    if (i = 0) and not IsWin64 then continue;
+    if not RegGetSubkeyNames(aRoots[i], sBase, aKeys) then continue;
+    for j := 0 to GetArrayLength(aKeys) - 1 do
+      if RegQueryStringValue(aRoots[i], sBase + '\' + aKeys[j], 'DisplayName', sDisplay) then
+        if (CompareText(sDisplay, sName) = 0) or (CompareText(Copy(sDisplay, 1, Length(sName) + 1), sName + ' ') = 0) then
+          if RegQueryStringValue(aRoots[i], sBase + '\' + aKeys[j], 'DisplayIcon', sFound) and (sFound <> '') then
+          begin
+            sFound := Trim(sFound);
+            iComma := Pos('.exe,', Lowercase(sFound));
+            if iComma > 0 then sFound := Copy(sFound, 1, iComma + 3);
+            StringChangeEx(sFound, '"', '', True);
+            Result := Trim(sFound);
+            Log('App ' + sName + ': its program is ' + Result);
+            exit;
+          end;
+  end;
+end;
+
 function homerState(iAt: Integer): Integer;
 (* 0 absent, 1 outdated, 2 current. Worked out once and remembered, because
    winget is slow enough that asking repeatedly shows as a pause.
@@ -649,6 +734,14 @@ function homerIs(iAt, iState: Integer): Boolean;
    itself with no sorting code at all. *)
 begin
   Result := homerState(iAt) = iState;
+  (* SAYING EACH STEP AS IT STARTS (kit 1.377.0, 4 December 2026). In a silent run this Check is asked just before its
+     entry runs, so a true answer is the moment that component starts: "Installing whisper.cpp" says what the next
+     minute or two is spent on. Only Install and Update are said; a Reinstall entry is unchecked, and a silent run may
+     ask its Check without running it. With screens the finish page asks these Checks to build its list, so nothing is
+     said then. *)
+  if Result and WizardSilent() and (iState <> 2) then
+    if iState = 0 then homerSay('Installing ' + gHomer[iAt].sName, True)
+    else homerSay('Updating ' + gHomer[iAt].sName, True);
 end;
 
 function homerWanted(iAt: Integer): Boolean;
@@ -685,51 +778,6 @@ function homerMessageBox(hWnd: Integer; sText, sCaption: String; iType: Cardinal
    argument once the punctuation is stripped, so none of Inno Setup's own switches can match:
    /DIR=, /LOG= and the rest are other words. Inno ignores arguments it does not know, so a bare
    word reaches this code without complaint. Docs show /default, the form of Inno's own switches. *)
-function homerDefaults(): Boolean;
-var
-  i: Integer;
-  sArg: String;
-begin
-  Result := False;
-  for i := 1 to ParamCount do
-  begin
-    sArg := Uppercase(Trim(ParamStr(i)));
-    while (Length(sArg) > 0) and ((sArg[1] = '/') or (sArg[1] = '-')) do sArg := Copy(sArg, 2, Length(sArg) - 1);
-    if (sArg = 'D') or (sArg = 'DEFAULT') or (sArg = 'DEFAULTS') then Result := True;
-  end;
-end;
-
-function homerVerySilent(): Boolean;
-(* /VERYSILENT on the command line, in any case and with any leading slashes or hyphens: no window at all, so nobody is
-   there to read a box. *)
-var
-  i: Integer;
-  sArg: String;
-begin
-  Result := False;
-  for i := 1 to ParamCount do
-  begin
-    sArg := Uppercase(Trim(ParamStr(i)));
-    while (Length(sArg) > 0) and ((sArg[1] = '/') or (sArg[1] = '-')) do sArg := Copy(sArg, 2, Length(sArg) - 1);
-    if sArg = 'VERYSILENT' then Result := True;
-  end;
-end;
-
-function homerResultsShown(): Boolean;
-(* THE RESULTS BOX IN A /DEFAULT RUN (kit 1.377.0, 4 December 2026). Jamal asked that /default behave as pressing Enter
-   on every screen does: the default boxes run, the Results box is shown, and when it is closed the program starts.
-   Until now a silent run never showed the box (kit 1.72.12), since a /VERYSILENT install had stopped on it waiting
-   for an OK nobody could see -- so /default, which runs silently, took the box as read, and the Homer Suite's
-   installer, which runs each app's setup with /silent /default, showed no app's results. Now the box shows in a
-   silent run that says /default, unless it also says /VERYSILENT: /SILENT shows a progress window, so a person is
-   watching, while /VERYSILENT shows nothing and still writes the box to the log alone. Each installer's Results
-   summary asks this, in place of WizardSilent, and the launch that follows the box comes with it. Elevate Version
-   (F11) starts setup with no switches, so it is unchanged.
-   ROLLBACK: return not WizardSilent. *)
-begin
-  Result := (not WizardSilent) or (homerDefaults() and not homerVerySilent());
-end;
-
 function homerFinishRuns(): Boolean;
 (* A finish-page entry may run: the page is shown, or /defaults stands in for it. *)
 begin
@@ -1067,6 +1115,10 @@ end;
 function homerReaderIs(sReader: String; iWanted: Integer): Boolean;
 begin
   Result := homerReaderState(sReader) = iWanted;
+  (* Said as homerIs says a component (kit 1.377.0). *)
+  if Result and WizardSilent() and (iWanted <> 2) then
+    if sReader = 'jaws' then homerSay('Installing the JAWS scripts', True)
+    else homerSay('Installing the NVDA add-on', True);
 end;
 
 function homerReaderLabel(sReader: String): String;
@@ -1273,6 +1325,8 @@ function homerModelIs(sModel: String; bPresent: Boolean): Boolean;
 // current one.
 begin
   Result := homerModelPresent(sModel) = bPresent;
+  (* Said as homerIs says a component (kit 1.377.0); a model can be gigabytes, so the wait is named. *)
+  if Result and WizardSilent() and (not bPresent) then homerSay('Downloading the ' + sModel + ' model, which can take several minutes', True);
 end;
 
 function homerModelWanted(sModel: String): Boolean;

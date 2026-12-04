@@ -6,8 +6,9 @@
 ; words its components -- through the kit's HomerComponents.iss, the one copy of that logic. A box that is run
 ; downloads that app's own <App>_setup.exe from its latest release and runs it with /silent /default: the app's
 ; installer does all the installing, every default taken (its screen reader scripts and tools included), as Enter on
-; every one of its screens would -- its Results box shown, and the app started when that box is closed (kit 1.377.0;
-; until then /nolaunch kept every app from starting, and no app's Results box was shown). So the suite installer is never out of date with
+; every one of its screens would -- its Results box shown, and the app started when that box is closed (kit 1.377.0).
+; Since kit 1.378.0 each app's setup runs as administrator (runascurrentuser), so it asks UAC no more, with /nolaunch;
+; and the suite starts the app itself, as the person, once that setup ends (launchApp). So the suite installer is never out of date with
 ; the apps: it installs whatever each app published last.
 ;
 ; WHERE IT LIVES. In the kit, not a repository of its own: the kit already names every Homer project in
@@ -133,6 +134,30 @@ begin
     Log('The download of ' + sUrl + ' failed: ' + GetExceptionMessage());
   end;
   homerSay('Installing ' + sApp, True);
+end;
+
+//  launchApp: after an app's setup has finished, start the app as the person (kit 1.378.0, 4 December 2026).
+//  WHY THE SUITE STARTS EACH APP. Jamal asked that the suite run each app's setup as administrator, so that no app
+//  asks UAC again: the suite answered UAC once, and Inno runs a finish-page entry as the person who started setup
+//  unless told runascurrentuser, so every app's setup asked again. But a setup started already elevated has no
+//  ordinary user to go back to, and would start its app as administrator -- in another account's profile when an
+//  administrator approved UAC over the shoulder. So each app's setup runs with /nolaunch, shows its Results box and
+//  waits for it to be closed, and the suite then starts the app here, as the person who started the suite, from the
+//  program its uninstall key names. Its Launch box would have been marked, so the app is always started.
+procedure launchApp(sApp: String);
+var
+  sExe: String;
+  iResult: Integer;
+begin
+  sExe := homerAppExe(sApp);
+  if (sExe = '') or not FileExists(sExe) then
+  begin
+    Log('Not starting ' + sApp + ': its program was not found (' + sExe + ')');
+    exit;
+  end;
+  homerSay('Starting ' + sApp, True);
+  if ExecAsOriginalUser(sExe, '', ExtractFileDir(sExe), SW_SHOW, ewNoWait, iResult) then Log('Started ' + sExe)
+  else Log('Could not start ' + sExe + ': ' + SysErrorMessage(iResult));
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

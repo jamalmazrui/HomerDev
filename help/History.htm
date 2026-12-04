@@ -195,6 +195,44 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-late-morning">1.378.0 – 4 December 2026, late
+morning</h2>
+<ul>
+<li><strong>An app installed by the Homer Suite installer now says what
+it is doing.</strong> Jamal heard long silent pauses while each app
+installed: the suite said “Installing DbDo”, and then nothing until the
+Results box. homerSay, which speaks a short status through JAWS or else
+the Windows voice, returned at once in any silent run. Now it speaks
+whenever a person is watching (<code>homerResultsShown</code>: with
+screens, or <code>/silent /default</code>), and stays quiet in a plain
+<code>/silent</code> run and under <code>/verysilent</code>.
+<ul>
+<li><strong>Each component is announced as it starts:</strong>
+“Installing whisper.cpp”, “Updating pandoc”, “Installing the JAWS
+scripts”, and “Downloading the qwen2.5vl:7b model, which can take
+several minutes”. The component Checks (homerIs, homerReaderIs and
+homerModelIs) are asked just before their entry runs in a silent
+install, so a true answer is that moment. Reinstall entries are not
+announced, since a silent run may ask their Check without running
+them.</li>
+<li>The checks before them were already spoken every four seconds
+(“Checking which components are installed”, “Checking DbDo’s AI
+models”).</li>
+<li>homerDefaults, homerVerySilent and homerResultsShown now come before
+homerSay in HomerComponents.iss, which needs them.</li>
+</ul></li>
+<li><strong>The Homer Suite installer asks UAC once, not once per
+app.</strong> Inno runs a finish-page entry as the person who started
+setup, not as administrator, unless the entry says runascurrentuser; so
+each app’s setup asked UAC again. Each app’s entry now says
+runascurrentuser. A setup started as administrator would start its app
+as administrator too, in another account’s profile when an administrator
+approved UAC over the shoulder; so each app’s setup runs with
+<code>/nolaunch</code> and waits for its Results box to be closed, and
+the suite then starts the app itself, as the person (launchApp, using
+the new homerAppExe, which reads the program from the app’s uninstall
+key).</li>
+</ul>
 <h2 id="december-2026-morning">1.377.0 – 4 December 2026, morning</h2>
 <ul>
 <li><strong><code>/default</code> is Enter on every screen, Results box
@@ -871,7 +909,7 @@ other speakers, pages filed under another model’s support area, and
 Amazon’s hub pages, which only list links. Built from the gathered
 pages: 85 articles, all gates clean.</li>
 </ul>
-<h2 id="december-2026-late-morning">1.348.0 – 1 December 2026, late
+<h2 id="december-2026-late-morning-1">1.348.0 – 1 December 2026, late
 morning</h2>
 <ul>
 <li><strong>An Echo Show guide is asked for.</strong> makeHarvester has

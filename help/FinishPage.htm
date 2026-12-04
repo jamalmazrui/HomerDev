@@ -400,6 +400,11 @@ or hyphens: <code>/default</code>, <code>-d</code>,
 <code>--default</code> and plain <code>default</code> all work. None of
 Inno Setup’s own switches, such as <code>/dir=</code>, can be mistaken
 for it.</li>
+<li><strong>Each step is spoken as it starts,</strong> through JAWS or
+else the Windows voice: Checking which components are installed, then
+Installing or Updating each one, and Downloading a model, which can take
+several minutes. A plain <code>/silent</code> run and
+<code>/verysilent</code> say nothing.</li>
 <li><strong>A progress window shows, then the Results box.</strong> Inno
 Setup decides whether to show screens before any of the installer’s code
 runs, so setup started with screens starts itself again silently with
@@ -418,8 +423,9 @@ summary asks it.</li>
 unstarted, Launch marked or not:
 <code>DbDo_setup.exe /silent /default /nolaunch</code>. The Launch entry
 says <code>Check: homerLaunchWanted</code>.
-<code>HomerSuite_setup.exe</code> no longer asks for it, so each app it
-installs shows its Results box and then starts.</li>
+<code>HomerSuite_setup.exe</code> asks for it and starts each app
+itself, as the person, after that app’s Results box is closed, since it
+runs each app’s setup as administrator.</li>
 </ul>
 <p>In the <code>.iss</code>, each finish-page entry says
 <code>Check: homerFinishRuns</code>, or

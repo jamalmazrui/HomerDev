@@ -192,11 +192,12 @@ when it was not. The app adds each result to the box and skips the empty ones.
 `DbDo_setup.exe /default`
 
 - **Any spelling:** `d`, `default` or `defaults`, in any case, with or without a leading slash or hyphens: `/default`, `-d`, `--default` and plain `default` all work. None of Inno Setup's own switches, such as `/dir=`, can be mistaken for it.
+- **Each step is spoken as it starts,** through JAWS or else the Windows voice: Checking which components are installed, then Installing or Updating each one, and Downloading a model, which can take several minutes. A plain `/silent` run and `/verysilent` say nothing.
 - **A progress window shows, then the Results box.** Inno Setup decides whether to show screens before any of the installer's code runs, so setup started with screens starts itself again silently with the same switches, and the first copy steps aside. The second copy is already approved as administrator, so Windows does not ask again.
 - **A running copy of the program is closed** for the update, as the install would otherwise stop on it.
 - **The second copy keeps its own log,** in %TEMP% as HomerSetupDefault-<date>.log; the first copy's log names it.
 - **`/verysilent /default`** shows no progress window and no Results box, for a run nobody watches: the box goes to the setup log, and the program still starts. `homerResultsShown` in HomerComponents.iss makes this choice, and each installer's Results summary asks it.
-- **`/nolaunch`** leaves the program unstarted, Launch marked or not: `DbDo_setup.exe /silent /default /nolaunch`. The Launch entry says `Check: homerLaunchWanted`. `HomerSuite_setup.exe` no longer asks for it, so each app it installs shows its Results box and then starts.
+- **`/nolaunch`** leaves the program unstarted, Launch marked or not: `DbDo_setup.exe /silent /default /nolaunch`. The Launch entry says `Check: homerLaunchWanted`. `HomerSuite_setup.exe` asks for it and starts each app itself, as the person, after that app's Results box is closed, since it runs each app's setup as administrator.
 
 In the `.iss`, each finish-page entry says `Check: homerFinishRuns`, or `Check: homerFinishRuns and` its own test, in place of the `skipifsilent` flag. `homerFinishRuns` and `homerDefaults` live in HomerComponents.iss.
 

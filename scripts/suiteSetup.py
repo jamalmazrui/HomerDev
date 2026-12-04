@@ -34,10 +34,13 @@ sSetup = os.path.join(sWork, "HomerSuite_setup.exe")
 sRepo = "JamalMazrui/HomerDev"
 sTag = "homersuite"
 sUrl = "https://github.com/%s/releases/download/%s/HomerSuite_setup.exe" % (sRepo, sTag)
-# EACH APP AS ENTER ON EVERY SCREEN (kit 1.377.0, 4 December 2026): /default takes each app's default boxes, shows
-# its Results box, and starts the app when the box is closed, as Jamal asked; /nolaunch, which kept every app from
-# starting, is dropped. /SILENT keeps a progress window, which is what lets the Results box show (homerResultsShown).
-sSetupArgs = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /default"
+# EACH APP AS ENTER ON EVERY SCREEN (kit 1.377.0, 4 December 2026): /default takes each app's default boxes and shows
+# its Results box. /SILENT keeps a progress window, which is what lets the Results box show (homerResultsShown).
+# NO UAC FOR EACH APP (kit 1.378.0, 4 December 2026): the entry says runascurrentuser, so each app's setup runs as
+# administrator, as the suite does, rather than as the person who started it, which made every app ask UAC again.
+# Started elevated, an app's setup would start its app elevated too; so it says /nolaunch, and the suite starts the
+# app itself, as the person, once its setup ends (AfterInstall: launchApp, in HomerSuite_setup.iss).
+sSetupArgs = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /default /nolaunch"
 sLogPath = ""
 
 
@@ -108,14 +111,15 @@ def writeIncludes(lApps):
                 '#define SuiteAppNames "%s"' % joinNames([d["name"] for d in lApps])]
     lsRun = ["; HomerSuite_apps_run.iss -- written by scripts\\suiteSetup from data\\Projects.inix; do not edit.",
              "; Each app's own newest setup program, downloaded just before its box runs (fetchSetup), with every default",
-             "; taken and the app not started at the end."]
+             "; taken, run as administrator so it asks UAC no more, and the app started by the suite, as the person, after it."]
     for sGroup, sVerb, sFlags in (("1. Install, marked", "Install", ""), ("2. Update, marked", "Update", ""), ("3. Reinstall, unmarked", "Reinstall", " unchecked")):
         lsRun += ["", "; ---- %s" % sGroup]
         for d in lApps:
             sId = pascalId(d["name"])
             lsRun += ['Filename: "{tmp}\\%s_setup.exe"; Parameters: "%s"; Description: "{code:label%s}"; '
-                      "BeforeInstall: fetchSetup('%s', '%s'); Check: homerFinishRuns and is%s%s; Flags: postinstall waituntilterminated%s"
-                      % (d["name"], sSetupArgs, sId, d["name"], d["repo"], sVerb, sId, sFlags)]
+                      "BeforeInstall: fetchSetup('%s', '%s'); AfterInstall: launchApp('%s'); Check: homerFinishRuns and is%s%s; "
+                      "Flags: postinstall waituntilterminated runascurrentuser%s"
+                      % (d["name"], sSetupArgs, sId, d["name"], d["repo"], d["name"], sVerb, sId, sFlags)]
     lsCode = ["// HomerSuite_apps_code.iss -- written by scripts\\suiteSetup from data\\Projects.inix; do not edit.",
               "// One component per suite app in the kit's table (HomerComponents.iss): its newest release from GitHub, its",
               "// installed version from the uninstall key its own installer wrote ('app:<App>').", "var"]
