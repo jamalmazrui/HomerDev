@@ -195,6 +195,35 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-early-afternoon">1.380.0 – 4 December 2026, early
+afternoon</h2>
+<ul>
+<li><strong>A help harvest stops at once when its site refuses this
+computer (makeHarvester version 8).</strong> The day after gnu.org
+stopped answering, it still refused Jamal’s computer outright on every
+page, so the rests of version 7 waited 2, 4 and 8 minutes for nothing,
+over and over. Now, when no page has answered in a run, three pages in a
+row with no answer stop it within a minute or two, saying the site seems
+to be refusing this computer. The gathering stays unfinished, so a later
+build tries again. A run that ends with a page still unanswered, even
+its only seed, is also unfinished, so the queue never marks as done a
+gathering that got nothing.</li>
+<li><strong>Unfinished gatherings go to the back of the queue
+(harvestQueue version 10).</strong> Emacs, resumed from the day before,
+was first in line, and while gnu.org refused, the Eurobraille b.suite,
+Homer Suite and LibreOffice Base guides behind it were never
+gathered.</li>
+<li><strong>An Emacspeak guide.</strong> Its estate gathers T. V.
+Raman’s user manual from the project’s GitHub Pages site, which this
+computer reaches. Tried on the manual’s 354 pages: 206 articles in 14
+categories.</li>
+<li><strong>readTexinfo, a reader for any Texinfo manual, one node a
+page,</strong> used by the Emacs and Emacspeak guides. It takes the
+chapter from each heading’s number, removes Texinfo’s navigation lines
+and heading links, and leaves out index pages, menu-only pages and what
+a guide names (licenses, notes for the manual’s authors). Org mode keeps
+its own reader.</li>
+</ul>
 <h2 id="december-2026-midday">1.379.0 – 4 December 2026, midday</h2>
 <ul>
 <li><strong>checkDb reads every column named for people</strong> –

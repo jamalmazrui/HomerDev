@@ -1,10 +1,15 @@
-﻿r"""harvestQueue.py version 9 -- gathers the help guides a collection has asked for, as the first part of its build.
+﻿r"""harvestQueue.py version 10 -- gathers the help guides a collection has asked for, as the first part of its build.
 
     harvestQueue <collection>       what the kit's projectCycle runs before buildGuide, in a guides collection
     harvestQueue                    the collection in the current folder, by hand
     harvestQueue <collection> --trim [Folder ...]
                                     trims the named harvests' archives now, or every harvest's when none is named;
                                     a collection's scripts\trimHarvest.cmd runs this for the current folder
+
+VERSION 10 (4 December 2026). RESUMED GATHERINGS GO LAST. Emacs, resumed from the day before, was first in the queue,
+and while gnu.org refused Jamal's computer the three new guides behind it (Eurobraille b.suite, Homer Suite and
+LibreOffice Base) were never gathered. A gathering an earlier cycle left unfinished now waits until every new one has
+run.
 
 VERSION 9 (3 December 2026). A HARVESTER THAT STOPS BECAUSE ITS SITE STOPPED ANSWERING exits 75 (makeHarvester
 version 7). Such a gathering is not finished, though it saved pages: request.txt is left without "finished", so the
@@ -344,6 +349,7 @@ def plan(sRoot, lSections):
     harvester, folder, day). Moves an older gathering aside when one is in the way."""
     sHarvests = os.path.join(sRoot, "data", "harvests")
     lToGather = []
+    lResumed = []   # unfinished gatherings, which go after the new ones (version 10)
     for sGuide, dKeys in lSections:
         sHarvester = os.path.splitext(dKeys.get("harvester", ""))[0]
         sAsked = dKeys.get("asked", "")
@@ -366,7 +372,9 @@ def plan(sRoot, lSections):
             log("%s: gathered for %s, finished %s; skipped" % (sGuide, sAsked, dRequest["finished"]))
             continue
         if dRequest.get("asked") == sAsked:
-            log("%s: an earlier cycle started it for %s and did not finish; resuming over its saved pages" % (sGuide, sAsked))
+            log("%s: an earlier cycle started it for %s and did not finish; resuming over its saved pages, after the new ones" % (sGuide, sAsked))
+            lResumed.append((sGuide, sHarvester, sFolder, sAsked, dKeys.get("product", "")))
+            continue
         elif os.path.isdir(sHarvest) and os.listdir(sHarvest):
             sTo = moveAside(sHarvest, sAsked)
             log("%s: an older gathering (%s) was in %s; moved to %s, so this one starts fresh" % (
@@ -375,7 +383,7 @@ def plan(sRoot, lSections):
         else:
             log("%s: new; gathering for %s" % (sGuide, sAsked))
         lToGather.append((sGuide, sHarvester, sFolder, sAsked, dKeys.get("product", "")))
-    return lToGather
+    return lToGather + lResumed
 
 
 def isLlms(sHarvester):

@@ -1,4 +1,13 @@
-﻿r"""makeHarvester.py version 7
+﻿r"""makeHarvester.py version 8
+
+VERSION 8 (4 December 2026). A SITE THAT NEVER ANSWERS IS A BLOCK, NOT A PAUSE. The next day gnu.org still refused
+Jamal's computer outright ("a socket operation was attempted to an unreachable network") on every page, so the rests of
+version 7 waited 2, 4 and 8 minutes for nothing, again and again, and the Emacs gathering held up the three guides
+queued behind it. Now, when not one page has answered in a run, three pages in a row with no answer stop the run at
+once, with no rest, and say the site seems to be refusing this computer; it exits 75, unfinished, and the next build
+tries again (harvestQueue version 10 puts it after the new gatherings). Rests are still taken once a site has answered,
+as a site that slows mid-run usually comes back.
+
 
 VERSION 7 (3 December 2026). THE EMACS RUN LOOKED HUNG. gnu.org gave 350 pages in eight minutes and then stopped
 answering ("unreachable network", "forcibly closed"); every later page spent three tries of some 22 seconds each, so
@@ -448,6 +457,7 @@ def gatherEstate(sFolder, lManifest):
     sLast = "starting"
     lStreak = []
     setRetried = set()
+    iAnswered = 0
     g_dRun["nLastSaid"] = time.time()
     while lQueue:
         heartbeat(iSaved, len(lQueue), sLast)
@@ -475,6 +485,16 @@ def gatherEstate(sFolder, lManifest):
             iRefused += 1
             lStreak.append(sUrl)
             logging.warning("%s gave no answer and was not saved (%d in a row)", sUrl, iRefused)
+            # REFUSED FROM THE START (version 8): nothing has answered in this run, so this is a block, not a pause.
+            if iRefused >= 3 and iAnswered == 0:
+                g_dRun["bUnfinished"] = True
+                iLeft = len(lQueue) + len(lStreak)
+                logging.warning("STOPPED: %s gave no answer to the first %d pages of this run, so it seems to be refusing this "
+                                "computer for now; %d address%s stay queued for the next run",
+                                urllib.parse.urlsplit(sUrl).netloc, iRefused, iLeft, "" if iLeft == 1 else "es")
+                say("%s: %s is not answering this computer at all, so this run stops; the next build tries again." %
+                    (sProduct, urllib.parse.urlsplit(sUrl).netloc))
+                break
             if iRefused >= 3:
                 if iRests >= len(lRestMinutes):
                     g_dRun["bUnfinished"] = True
@@ -497,6 +517,7 @@ def gatherEstate(sFolder, lManifest):
                 time.sleep(iMinutes * 60)
                 iRefused = 0
             continue
+        iAnswered += 1
         if iRests and iStatus in ({sOkStatuses}):
             # THE SITE ANSWERS AGAIN: its rests start over, so a later stall gets the full three.
             logging.info("%s answered %d after rest %d; the rests start over", sUrl, iStatus, iRests)
@@ -543,6 +564,12 @@ def gatherEstate(sFolder, lManifest):
         except Exception as oError:
             logging.exception("one page raised an error and the crawl continues: %s (%s)", sUrl, oError)
         if iSaved % 25 == 0 and iSaved: logging.info("progress: %d saved, %d queued", iSaved, len(lQueue))
+    # UNANSWERED AT THE END (version 8): pages still waiting on a site that never answered them -- even the only seed --
+    # leave the run unfinished, so the queue does not mark a gathering done that never got a page.
+    if lStreak:
+        g_dRun["bUnfinished"] = True
+        logging.warning("UNFINISHED: %d page%s gave no answer and %s not tried again before the run ran out of pages",
+                        len(lStreak), "" if len(lStreak) == 1 else "s", "was" if len(lStreak) == 1 else "were")
     return iSaved
 
 
@@ -655,7 +682,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 7) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 8) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -3640,9 +3667,8 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
-    # GNU EMACS: the GNU Emacs manual, one node a page at gnu.org, which runs on Windows as elsewhere. The Emacspeak
-    # port for Windows the report names is a proof of concept for Emacs 24.5 and not current, so it is not gathered;
-    # Org mode, which runs inside Emacs, already has its own guide. gnu.org stopped answering after 350 pages at one a
+    # GNU EMACS: the GNU Emacs manual, one node a page at gnu.org, which runs on Windows as elsewhere. Emacspeak has
+    # its own estate, below (Jamal asked for it on 4 December 2026); Org mode, which runs inside Emacs, has its own guide. gnu.org stopped answering after 350 pages at one a
     # second (3 December 2026), so this estate goes at one every 3 seconds, and the rests of version 7 cover the rest.
     {
         "sProduct": "GNU Emacs",
@@ -3656,6 +3682,25 @@ lEstates = [
         "sFencePattern": r"^https://www\.gnu\.org/software/emacs/manual/html_node/emacs/[A-Za-z0-9_.%-]+\.html$",
         "sSubjectPattern": "",
         "sReadyPattern": r"(Emacs|GNU)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # EMACSPEAK: T. V. Raman's speech interface to Emacs, "the complete audio desktop". Its user manual is Texinfo HTML,
+    # one node a page, on the project's GitHub Pages site (tvraman.github.io), which Jamal's computer reaches as it
+    # reaches GitHub; gnu.org, which refused it, is not needed. Its chapter 12 gives one page to each Emacs package
+    # Emacspeak speaks for, which makes the manual long.
+    {
+        "sProduct": "Emacspeak",
+        "sScriptName": "getEmacspeakHelp.py",
+        "sSystem": "the Emacspeak user manual at tvraman.github.io, one node a page",
+        "sFolder": "EmacspeakHelp",
+        "sZipName": "EmacspeakHelp.zip",
+        "iMaxPages": 900,
+        "nDelay": 1.0,
+        "sSeeds": '"https://tvraman.github.io/emacspeak/manual/index.html"',
+        "sFencePattern": r"^https://tvraman\.github\.io/emacspeak/manual/[A-Za-z0-9_.%-]+\.html$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(Emacspeak|Emacs)",
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },

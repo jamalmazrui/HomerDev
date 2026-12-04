@@ -1941,6 +1941,57 @@ def readOrgMode(sFolder):
     return lArticles
 
 
+def readTexinfo(sFolder, sProduct, reSkip):
+    """A manual made by Texinfo, one node a page (4 December 2026, for GNU Emacs and Emacspeak; Org mode keeps its own
+    reader). Each page's heading carries its number -- "12.3 Fixing Typos", "Appendix A GNU General Public License" --
+    so the number gives the chapter and the chapter the category, collected in a first pass as readOrgMode does, since
+    pages arrive in alphabetical order. Texinfo's navigation lines (Next, Previous, Up, Contents, Index), in either
+    makeinfo's newer nav-panel or its older header, and the pilcrow link after each heading are taken out. Index pages
+    (lists of links to other pages) and whatever reSkip names -- licenses printed in the manual, notes for its
+    authors -- are left out, and so is a page with fewer than thirty words, which is only a menu."""
+    lPages, dChapters = [], {}
+    iSkipped = 0
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r"(?is)<h[1-4][^>]*>(.*?)</h[1-4]>", sMarkup)
+        if not oTitle: continue
+        sHeading = re.sub(r"\s+", " ", stripTags(oTitle.group(1)).replace("\u00b6", "")).strip()
+        if not sHeading: continue
+        oNumber = re.match(r"^(?:Appendix\s+)?([0-9]+|[A-Z])((?:\.[0-9]+)*)\.?\s+(.*)$", sHeading)
+        sChapter = oNumber.group(1) if oNumber else ""
+        sTitle = (oNumber.group(3).strip() if oNumber else sHeading).rstrip(".").strip()
+        if oNumber and not oNumber.group(2): dChapters[sChapter] = sTitle
+        lPages.append((sName, sMarkup, sChapter, sTitle))
+    lArticles = []
+    for sName, sMarkup, sChapter, sTitle in lPages:
+        sChapterTitle = dChapters.get(sChapter, "")
+        if re.search(r"\bIndex\b", sTitle) or (reSkip and (reSkip.search(sTitle) or (sChapterTitle and reSkip.search(sChapterTitle)))):
+            iSkipped += 1
+            continue
+        sBody = findBalanced(sMarkup, r"<body[^>]*>", "body") or sMarkup
+        sBody = re.sub(r'(?is)<div class="(nav-panel|header)">.*?</div>', "", sBody)
+        sBody = re.sub(r'(?is)<a class="copiable-link"[^>]*>.*?</a>', "", sBody)
+        sBody = re.sub(r"(?is)<hr\s*/?>", "", sBody)
+        lBody = toMarkdown(sBody, 0)
+        if len(" ".join(lBody).split()) < 30: continue
+        lArticles.append((sChapterTitle or "The manual", sTitle, lBody))
+    logging.info("%s: %d pages read as articles, %d left out (indexes, licenses and pages for the manual's authors)", sProduct, len(lArticles), iSkipped)
+    return lArticles
+
+
+def readEmacs(sFolder):
+    """The GNU Emacs manual: its indexes, the licenses it prints and the GNU Manifesto are left out."""
+    return readTexinfo(sFolder, "GNU Emacs", re.compile(r"(?i)(general public license|free documentation license|gnu manifesto)"))
+
+
+def readEmacspeak(sFolder):
+    """The Emacspeak user manual: its copyright page, the chapter announcing the manual as an open-source project, which
+    tells people how to write for the manual rather than how to use Emacspeak, and Emacspeak At Twenty, its author's
+    look back over twenty years (20 pages of history, not help), are left out, with its indexes."""
+    return readTexinfo(sFolder, "Emacspeak", re.compile(r"(?i)^(copyright|announcing emacspeak manual|how to contribute|authoring guidelines|credits|emacspeak at twenty)"))
+
+
 def readAngi(sFolder):
     """Angi answers its questions on one page, and publishes that page twice: once
     as prose and once as schema.org FAQPage data. The data is the better source,
@@ -5676,6 +5727,11 @@ def main():
          "This guide holds the user guide and its questions and answers for FileDir, a file and folder manager built for screen reader users, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nFileDir is one of the four programs of the Homer Suite. The other three, DbDo, EdSharp and HomerView, each have a guide of their own in this collection. Its history of changes and its notes for developers are not here."),
         ("HomerView", "HomerSuiteHelp", readHomerView, "HomerView.md", "HomerView help",
          "This guide holds the user guide for HomerView, a companion to JAWS and NVDA for reading the web and documents in Microsoft Edge, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nHomerView is one of the four programs of the Homer Suite. The other three, DbDo, EdSharp and FileDir, each have a guide of their own in this collection. Its history of changes and its notes for developers are not here."),
+        # EMACS AND EMACSPEAK (4 December 2026): Texinfo manuals, read by readTexinfo.
+        ("Emacspeak", "EmacspeakHelp", readEmacspeak, "Emacspeak.md", "Emacspeak help",
+         "This guide holds the Emacspeak user manual by T. V. Raman, gathered from the project's own site in December 2026. Emacspeak is a speech interface to the Emacs editor, which its author calls the complete audio desktop: it speaks what Emacs shows, with changes of voice for structure such as headings and code.\r\n\r\nThe manual covers installing Emacspeak, its basic use, the audio desktop, its online help, and the many Emacs packages it speaks for, one section each. The manual's copyright page, its chapter on how to write for the manual and its author's look back over twenty years are left out, with its indexes."),
+        ("GNU Emacs", "EmacsHelp", readEmacs, "Emacs.md", "GNU Emacs help",
+         "This guide holds the GNU Emacs manual, gathered from gnu.org in December 2026, a chapter to a category: the screen, keys and commands, files and buffers, windows, searching, editing text and programs, and customizing Emacs. Emacs runs on Windows as on other systems.\r\n\r\nThe manual's indexes, the licenses it prints and the GNU Manifesto are left out. For a speech interface to Emacs, see the Emacspeak guide."),
         ("Access", "AccessHelp", readMicrosoftAccess, "Access.md", "Access help",
          "This guide holds Microsoft's own help for Access, its desktop database app, gathered from support.microsoft.com in December 2026. It covers tables, fields and relationships, queries, forms, reports, macros, importing and linking data, and managing a database file, with Microsoft's articles on using Access with a screen reader.\r\n\r\nMicrosoft writes one article for many versions of each app. This guide keeps the latest only: the Microsoft 365 app on Windows, which is where Access runs. An article Microsoft wrote only for an older version such as 2016 or 2021 is left out, and so are legal pages and programmers' references."),
         ("Word", "WordHelp", readMicrosoftWord, "Word.md", "Word help",

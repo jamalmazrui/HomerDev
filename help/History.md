@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.380.0 -- 4 December 2026, early afternoon
+
+- **A help harvest stops at once when its site refuses this computer (makeHarvester version 8).** The day after gnu.org stopped answering, it still refused Jamal's computer outright on every page, so the rests of version 7 waited 2, 4 and 8 minutes for nothing, over and over. Now, when no page has answered in a run, three pages in a row with no answer stop it within a minute or two, saying the site seems to be refusing this computer. The gathering stays unfinished, so a later build tries again. A run that ends with a page still unanswered, even its only seed, is also unfinished, so the queue never marks as done a gathering that got nothing.
+- **Unfinished gatherings go to the back of the queue (harvestQueue version 10).** Emacs, resumed from the day before, was first in line, and while gnu.org refused, the Eurobraille b.suite, Homer Suite and LibreOffice Base guides behind it were never gathered.
+- **An Emacspeak guide.** Its estate gathers T. V. Raman's user manual from the project's GitHub Pages site, which this computer reaches. Tried on the manual's 354 pages: 206 articles in 14 categories.
+- **readTexinfo, a reader for any Texinfo manual, one node a page,** used by the Emacs and Emacspeak guides. It takes the chapter from each heading's number, removes Texinfo's navigation lines and heading links, and leaves out index pages, menu-only pages and what a guide names (licenses, notes for the manual's authors). Org mode keeps its own reader.
+
 ## 1.379.0 -- 4 December 2026, midday
 
 - **checkDb reads every column named for people** -- author, writer, speaker, presenter, narrator, creator, host, performer, director, singular or plural -- in every database at every build. A value that is its own record's title, or that runs past ten words like a sentence, is counted and shown with examples. It is reported, not failed. Jamal had found titles in a magazine database's writer column and asked whether other databases needed better reading of names; these lines answer that at each build, for every database.
