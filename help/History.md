@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.379.0 -- 4 December 2026, midday
+
+- **checkDb reads every column named for people** -- author, writer, speaker, presenter, narrator, creator, host, performer, director, singular or plural -- in every database at every build. A value that is its own record's title, or that runs past ten words like a sentence, is counted and shown with examples. It is reported, not failed. Jamal had found titles in a magazine database's writer column and asked whether other databases needed better reading of names; these lines answer that at each build, for every database.
+
 ## 1.378.0 -- 4 December 2026, late morning
 
 - **An app installed by the Homer Suite installer now says what it is doing.** Jamal heard long silent pauses while each app installed: the suite said "Installing DbDo", and then nothing until the Results box. homerSay, which speaks a short status through JAWS or else the Windows voice, returned at once in any silent run. Now it speaks whenever a person is watching (`homerResultsShown`: with screens, or `/silent /default`), and stays quiet in a plain `/silent` run and under `/verysilent`.

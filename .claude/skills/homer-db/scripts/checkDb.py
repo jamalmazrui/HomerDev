@@ -162,6 +162,35 @@ def checkFullText(oCon, sVirtual, sSql, note):
         note("pass", sVirtual, "holds its own text: %s indexed" % noun(iIndexed, "record"))
 
 
+# PEOPLE COLUMNS (kit 1.378.0, 4 December 2026). Jamal found titles in BrailleMonitor's writer column and asked whether
+# other databases needed better parsing. A builder that reads who wrote, spoke or presented something from free text
+# can take a subtitle or a sentence for a name. So every column named for people is read at every build: a value that
+# is its own record's title, or that runs past ten words like a sentence, is counted and shown. Reported, not failed:
+# the counts tell the next cycle where a builder's reading of names needs work.
+setPeopleColumns = {"author", "authors", "writer", "writers", "speaker", "speakers", "presenter", "presenters", "narrator",
+                    "narrators", "creator", "creators", "host", "hosts", "performer", "performers", "director", "directors"}
+
+
+def checkPeopleColumns(oCon, sTable, lsNames, note):
+    lsPeople = [s for s in lsNames if s.lower() in setPeopleColumns]
+    sTitle = next((s for s in lsNames if s.lower() in ("title", "name")), "")
+    for sColumn in lsPeople:
+        try:
+            lRows = oCon.execute('SELECT "%s", %s FROM "%s" WHERE COALESCE(TRIM("%s"), \'\') <> \'\'' %
+                                 (sColumn, '"%s"' % sTitle if sTitle else "''", sTable, sColumn)).fetchall()
+        except sqlite3.DatabaseError:
+            continue
+        lsTitles = [str(v) for v, t in lRows if t and str(v).strip().lower() == str(t).strip().lower()]
+        lsProse = [str(v) for v, t in lRows if len(str(v).split()) > 10]
+        if not lsTitles and not lsProse:
+            note("pass", sTable, "people: the %s values of %s look like names or bylines" % (sColumn, noun(len(lRows), "record")))
+            continue
+        lsSamples = (lsTitles + lsProse)[:3]
+        note("pass", sTable, "people: of %s with %s, %d %s the record's own title and %d %s longer than ten words, such as %s" %
+             (noun(len(lRows), "record"), sColumn, len(lsTitles), "is" if len(lsTitles) == 1 else "are",
+              len(lsProse), "is" if len(lsProse) == 1 else "are", "; ".join(repr(x[:80]) for x in lsSamples)))
+
+
 def checkDatabase(sPath):
     """Returns a list of (verdict, subject, evidence) for one database."""
     lsFindings = []
@@ -184,6 +213,7 @@ def checkDatabase(sPath):
         lsCols = oCon.execute('PRAGMA table_xinfo("%s")' % sTable).fetchall()   # cid, name, type, notnull, dflt, pk, hidden
         lsNames = [c[1] for c in lsCols]
         dCol = {c[1]: c for c in lsCols}
+        checkPeopleColumns(oCon, sTable, lsNames, note)
         sLower = sTable.lower()
         sSub = sTable
         if not re.fullmatch(r"[a-z][a-z0-9_]*", sTable): note("warn", sSub, "name is not lower case with underscores")
