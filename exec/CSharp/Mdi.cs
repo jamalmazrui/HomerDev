@@ -53,6 +53,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace Homer {
@@ -268,6 +269,19 @@ public class AlternateEntry {
     public string sSummary = "";
     public bool bAvailable = true;
     public object oItem;
+    // sMenu: the menu-bar menu it is on, without its "&" (kit 1.376.0, for the Context Menu's groups). bDialog: its
+    // caption ends in "...", so it opens a dialog, and the Context Menu keeps the "..." on it.
+    public string sMenu = "";
+    public bool bDialog = false;
+}
+
+// ContextNode: one line of the Context Menu (kit 1.376.0). A command has oEntry; a group has lChildren. cLetter is its
+// trigger letter, or '\0' when it has none.
+public class ContextNode {
+    public string sName = "";
+    public char cLetter = '\0';
+    public AlternateEntry oEntry;
+    public List<ContextNode> lChildren;
 }
 
 public static class SuiteCommands {
@@ -298,7 +312,11 @@ public static class SuiteCommands {
         }
         foreach (ToolStripItem oTop in oStrip.Items) {
             ToolStripMenuItem miTop = oTop as ToolStripMenuItem;
-            if (miTop != null && miTop.Available) addAlternateEntries(miTop, fSummary, miSkip, lEntries);
+            if (miTop == null || !miTop.Available) continue;
+            int iFirst = lEntries.Count;
+            addAlternateEntries(miTop, fSummary, miSkip, lEntries);
+            string sMenu = (miTop.Text ?? "").Replace("&", "").Trim();
+            for (int i = iFirst; i < lEntries.Count; i++) lEntries[i].sMenu = sMenu;
         }
         return lEntries;
     }
@@ -309,10 +327,12 @@ public static class SuiteCommands {
             if (mi == null || !mi.Available || mi == miSkip || mi.IsMdiWindowListEntry) continue;
             if (mi.HasDropDownItems) { addAlternateEntries(mi, fSummary, miSkip, lEntries); continue; }
             string sName = (mi.Text ?? "").Replace("&", "").Trim();
-            if (sName.EndsWith("...")) sName = sName.Substring(0, sName.Length - 3).Trim();
+            bool bDialog = sName.EndsWith("...");
+            if (bDialog) sName = sName.Substring(0, sName.Length - 3).Trim();
             if (sName.Length == 0) continue;
             AlternateEntry oEntry = new AlternateEntry();
             oEntry.sName = sName;
+            oEntry.bDialog = bDialog;
             oEntry.sKeys = (mi.ShortcutKeyDisplayString ?? "").Trim();
             if (oEntry.sKeys.Length == 0 && mi.ShortcutKeys != Keys.None) oEntry.sKeys = KeyMap.friendlyKey(mi.ShortcutKeys);
             try { oEntry.sSummary = fSummary == null ? "" : (fSummary(mi) ?? "").Trim(); }
@@ -375,14 +395,289 @@ public static class SuiteCommands {
         }
     }
 
-    // runAlternateEntry: the usual way to run a chosen menu item, saying so when it cannot run now.
+    // runAlternateEntry: the usual way to run a chosen menu item, saying so when it cannot run now. oItem may also be
+    // an Action, for a command an app offers without a menu item (kit 1.376.0).
     public static bool runAlternateEntry(AlternateEntry oChosen) {
         if (oChosen == null) return true;
+        Action aRun = oChosen.oItem as Action;
+        if (aRun != null) { aRun(); return true; }
         ToolStripMenuItem mi = oChosen.oItem as ToolStripMenuItem;
         if (mi == null) return true;
         if (!mi.Enabled) { Say.sayForced(oChosen.sName + " is unavailable now."); return true; }
         mi.PerformClick();
         return true;
+    }
+
+    // ------- the Context Menu, Shift+F10 and the Applications key (kit 1.376.0, 3 December 2026) -------
+    //
+    // WHAT JAMAL ASKED FOR. "Try the Shift+F10 context menu in Homer Suite as a way of offering commands that do not
+    // have hotkeys", each with a trigger letter. Every key a Homer rule allows for I and X was taken in FileDir, so
+    // Initial Change and Extension Change had become menu-only; a command reached only through a menu bar is three or
+    // four keys deep and has no letter of its own. The Context Menu holds exactly the commands that have no key, so
+    // each is Shift+F10 and one letter (or two, in a group), and a command given a key later leaves it by itself.
+    //
+    // THE LAYOUT, CHOSEN BY TRYING EACH APP'S LIST (simulated on FileDir's 27 keyless commands, EdSharp's 14 and
+    // DbDo's 63 before this was written):
+    //   1. FLAT, when every command can have its own letter: one press after Shift+F10.
+    //   2. GROUPED, when they cannot (26 letters, and a letter must begin a word of the name): each menu-bar menu
+    //      becomes a submenu of the same name and the same letter as on the menu bar (File F, Edit E, Help H...), so
+    //      the letters are the ones already known, and inside each the commands get letters of their own. Commands
+    //      pinned by the app (FileDir's Initial Change I and Extension Change E) stay at the top. A menu with one
+    //      command, or one whose letter a pinned command holds, is not grouped: its commands sit at the top too.
+    //      FileDir and EdSharp then give every command a letter; DbDo all but about 7 of some 60, which the arrows reach.
+    //   Flat items and groups are in alphabetical order, as every Homer list is.
+    //
+    // THE LETTERS. A letter is the first letter of a word of the name (the Homer rule), never of a little word like
+    // "to", "or" or "with", which would teach nothing. Each menu has each letter at most once. The letters are chosen
+    // by maximum matching (Kuhn's method): commands are taken in priority order -- pinned, then menu order, the Help
+    // menu's documents last -- and each takes its first word's letter if it is free, else another word's, else a
+    // letter held by an earlier command that can move to one of its own other words. So as many commands as possible
+    // get a letter, and the earlier ones keep the letters they prefer. A pinned command takes only its pinned letter.
+    //
+    // RUNNING ONE. The chosen command runs after the menu has closed, so it acts on the window and the item the person
+    // was on, as the Alternate Menu's do. Each item's description is spoken after a pause, through MenuSpeech, as on
+    // the menu bar; a command that cannot run now is shown dimmed and says why it is unavailable when chosen.
+
+    private static readonly string[] aMinorWords = {
+        "a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with" };
+
+    // keylessEntries: the commands on a menu bar that have no key now. A command the item shows no key for, but which
+    // the kit's router binds -- an alias added after the menu was built -- has a key, and is left out.
+    public static List<AlternateEntry> keylessEntries(List<AlternateEntry> lAll) {
+        List<AlternateEntry> lKeyless = new List<AlternateEntry>();
+        if (lAll == null) return lKeyless;
+        foreach (AlternateEntry o in lAll) {
+            if ((o.sKeys ?? "").Trim().Length > 0) continue;
+            KeyMap.Command oCommand = KeyMap.commandById(KeyMap.toId(o.sName));
+            bool bBound = false;
+            if (oCommand != null) foreach (Keys k in oCommand.lsKeys) if (k != Keys.None) bBound = true;
+            if (!bBound) lKeyless.Add(o);
+        }
+        return lKeyless;
+    }
+
+    // letterCandidates: the first letter of each word of a name that is not a little word, in order, without repeats.
+    public static List<char> letterCandidates(string sName) {
+        List<char> lLetters = new List<char>();
+        foreach (string sWord in (sName ?? "").Split(new char[] { ' ', '/', '-' }, StringSplitOptions.RemoveEmptyEntries)) {
+            if (!char.IsLetter(sWord[0])) continue;
+            if (Array.IndexOf(aMinorWords, sWord.ToLowerInvariant()) >= 0) continue;
+            char c = char.ToUpperInvariant(sWord[0]);
+            if (!lLetters.Contains(c)) lLetters.Add(c);
+        }
+        return lLetters;
+    }
+
+    // matchLetters: maximum matching of items to letters. lCandidates[i] is item i's letters in preference order;
+    // lPriority lists the items in priority order. Returns each item's letter, or '\0' for none.
+    public static char[] matchLetters(List<List<char>> lCandidates, List<int> lPriority) {
+        Dictionary<char, int> dOwner = new Dictionary<char, int>();
+        foreach (int i in lPriority) tryLetter(i, lCandidates, dOwner, new HashSet<char>());
+        char[] aLetters = new char[lCandidates.Count];
+        foreach (KeyValuePair<char, int> kv in dOwner) aLetters[kv.Value] = kv.Key;
+        return aLetters;
+    }
+
+    private static bool tryLetter(int i, List<List<char>> lCandidates, Dictionary<char, int> dOwner, HashSet<char> setTried) {
+        foreach (char c in lCandidates[i]) {
+            if (setTried.Contains(c)) continue;
+            setTried.Add(c);
+            int iOwner;
+            if (!dOwner.TryGetValue(c, out iOwner) || tryLetter(iOwner, lCandidates, dOwner, setTried)) { dOwner[c] = i; return true; }
+        }
+        return false;
+    }
+
+    // letterCommands: letters for a list of commands, pinned first, the Help menu's last.
+    private static char[] letterCommands(List<AlternateEntry> l, Dictionary<string, char> dPinned) {
+        List<List<char>> lCandidates = new List<List<char>>();
+        List<int> lPinned = new List<int>(), lMain = new List<int>(), lHelp = new List<int>();
+        for (int i = 0; i < l.Count; i++) {
+            char cPin;
+            if (dPinned != null && dPinned.TryGetValue(l[i].sName, out cPin)) { lCandidates.Add(new List<char> { char.ToUpperInvariant(cPin) }); lPinned.Add(i); }
+            else { lCandidates.Add(letterCandidates(l[i].sName)); if (isHelpMenu(l[i].sMenu)) lHelp.Add(i); else lMain.Add(i); }
+        }
+        lPinned.AddRange(lMain);
+        lPinned.AddRange(lHelp);
+        return matchLetters(lCandidates, lPinned);
+    }
+
+    private static bool isHelpMenu(string sMenu) { return string.Equals(sMenu, "Help", StringComparison.OrdinalIgnoreCase); }
+
+    private static bool isPinned(AlternateEntry o, Dictionary<string, char> dPinned) { return dPinned != null && dPinned.ContainsKey(o.sName); }
+
+    private static ContextNode commandNode(AlternateEntry o, char c) {
+        ContextNode oNode = new ContextNode();
+        oNode.sName = o.sName;
+        oNode.cLetter = c;
+        oNode.oEntry = o;
+        return oNode;
+    }
+
+    private static void sortNodes(List<ContextNode> l) {
+        l.Sort(delegate(ContextNode a, ContextNode b) { return string.Compare(a.sName, b.sName, StringComparison.OrdinalIgnoreCase); });
+    }
+
+    // contextLayout: the Context Menu's lines for these commands (see the design above). dPinned: command name to the
+    // letter it must have, may be null.
+    public static List<ContextNode> contextLayout(List<AlternateEntry> lEntries, Dictionary<string, char> dPinned) {
+        List<ContextNode> lTop = new List<ContextNode>();
+        if (lEntries == null || lEntries.Count == 0) return lTop;
+        char[] aFlat = letterCommands(lEntries, dPinned);
+        if (Array.IndexOf(aFlat, '\0') < 0) {
+            for (int i = 0; i < lEntries.Count; i++) lTop.Add(commandNode(lEntries[i], aFlat[i]));
+            sortNodes(lTop);
+            return lTop;
+        }
+        // GROUPED. The menus in menu-bar order, each with its unpinned commands.
+        List<string> lMenus = new List<string>();
+        foreach (AlternateEntry o in lEntries) if (!isPinned(o, dPinned) && !lMenus.Contains(o.sMenu)) lMenus.Add(o.sMenu);
+        HashSet<string> setLoose = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string sMenu in lMenus) {
+            int iCount = 0;
+            foreach (AlternateEntry o in lEntries) if (o.sMenu == sMenu && !isPinned(o, dPinned)) iCount++;
+            if (iCount < 2 || sMenu.Length == 0) setLoose.Add(sMenu);
+        }
+        while (true) {
+            // Top-level items: pinned commands, then groups (only their own initial), then loose commands.
+            List<string> lGroups = new List<string>();
+            foreach (string sMenu in lMenus) if (!setLoose.Contains(sMenu)) lGroups.Add(sMenu);
+            List<AlternateEntry> lLoose = new List<AlternateEntry>();
+            foreach (AlternateEntry o in lEntries) if (isPinned(o, dPinned)) lLoose.Add(o);
+            List<List<char>> lCandidates = new List<List<char>>();
+            List<int> lPriority = new List<int>();
+            foreach (AlternateEntry o in lLoose) { char cPin = dPinned[o.sName]; lCandidates.Add(new List<char> { char.ToUpperInvariant(cPin) }); }
+            int iGroupStart = lCandidates.Count;
+            foreach (string sGroup in lGroups) lCandidates.Add(new List<char> { char.ToUpperInvariant(sGroup[0]) });
+            int iLooseStart = lCandidates.Count;
+            List<int> lLooseHelp = new List<int>();
+            foreach (AlternateEntry o in lEntries) {
+                if (isPinned(o, dPinned) || !setLoose.Contains(o.sMenu)) continue;
+                lLoose.Add(o);
+                lCandidates.Add(letterCandidates(o.sName));
+            }
+            for (int i = 0; i < lCandidates.Count; i++) {
+                // Loose commands follow the pinned ones in lLoose, so candidate i (past the groups) is lLoose[i - groups].
+                bool bHelp = i >= iLooseStart && isHelpMenu(lLoose[i - lGroups.Count].sMenu);
+                if (bHelp) lLooseHelp.Add(i); else lPriority.Add(i);
+            }
+            lPriority.AddRange(lLooseHelp);
+            char[] aLetters = matchLetters(lCandidates, lPriority);
+            string sLost = null;
+            for (int g = 0; g < lGroups.Count; g++) if (aLetters[iGroupStart + g] == '\0') { sLost = lGroups[g]; break; }
+            if (sLost != null) { setLoose.Add(sLost); continue; }
+            // Settled: build the lines.
+            for (int i = 0; i < iGroupStart; i++) lTop.Add(commandNode(lLoose[i], aLetters[i]));
+            for (int i = iLooseStart; i < lCandidates.Count; i++) lTop.Add(commandNode(lLoose[i - lGroups.Count], aLetters[i]));
+            for (int g = 0; g < lGroups.Count; g++) {
+                ContextNode oGroup = new ContextNode();
+                oGroup.sName = lGroups[g];
+                oGroup.cLetter = aLetters[iGroupStart + g];
+                oGroup.lChildren = new List<ContextNode>();
+                List<AlternateEntry> lIn = new List<AlternateEntry>();
+                foreach (AlternateEntry o in lEntries) if (o.sMenu == lGroups[g] && !isPinned(o, dPinned)) lIn.Add(o);
+                char[] aIn = letterCommands(lIn, null);
+                for (int i = 0; i < lIn.Count; i++) oGroup.lChildren.Add(commandNode(lIn[i], aIn[i]));
+                sortNodes(oGroup.lChildren);
+                lTop.Add(oGroup);
+            }
+            sortNodes(lTop);
+            return lTop;
+        }
+    }
+
+    // focusedControl: the control with the focus inside a window, through its containers and its active MDI child;
+    // the window itself when nothing inside has the focus. The Context Menu shows there.
+    public static Control focusedControl(Form oForm) {
+        if (oForm == null) return null;
+        Control oAt = oForm.ActiveMdiChild != null ? (Control) oForm.ActiveMdiChild : oForm;
+        ContainerControl oContainer = oAt as ContainerControl;
+        while (oContainer != null && oContainer.ActiveControl != null) {
+            oAt = oContainer.ActiveControl;
+            oContainer = oAt as ContainerControl;
+        }
+        return oAt;
+    }
+
+    // contextCaption: the name with "&" before the word that gives its letter -- the first word, not a little word,
+    // that begins with it -- and "..." kept on a command that opens a dialog.
+    public static string contextCaption(ContextNode oNode) {
+        string sName = oNode.sName.Replace("&", "&&");
+        if (oNode.cLetter != '\0') {
+            string[] aWords = sName.Split(' ');
+            int iAt = -1;
+            for (int i = 0; i < aWords.Length && iAt < 0; i++)
+                if (aWords[i].Length > 0 && char.ToUpperInvariant(aWords[i][0]) == oNode.cLetter
+                    && Array.IndexOf(aMinorWords, aWords[i].ToLowerInvariant()) < 0) iAt = i;
+            for (int i = 0; i < aWords.Length && iAt < 0; i++)
+                if (aWords[i].Length > 0 && char.ToUpperInvariant(aWords[i][0]) == oNode.cLetter) iAt = i;
+            if (iAt >= 0) aWords[iAt] = "&" + aWords[iAt];
+            sName = string.Join(" ", aWords);
+        }
+        if (oNode.oEntry != null && oNode.oEntry.bDialog) sName += "...";
+        return sName;
+    }
+
+    // contextLines: the layout as text, one line a command, for logs and tests: "&Initial Change" or "&File > &Print".
+    public static List<string> contextLines(List<ContextNode> lTop) {
+        List<string> lsLines = new List<string>();
+        foreach (ContextNode o in lTop) {
+            if (o.lChildren == null) { lsLines.Add(contextCaption(o)); continue; }
+            foreach (ContextNode oChild in o.lChildren) lsLines.Add(contextCaption(o) + " > " + contextCaption(oChild));
+        }
+        return lsLines;
+    }
+
+    // showContextMenu: shows the Context Menu at oAt (the control with the focus, else the window), with the first
+    // line selected. The chosen command runs after the menu closes. Says "0 commands" when every command has a key.
+    public static void showContextMenu(Control oAt, List<AlternateEntry> lEntries, Dictionary<string, char> dPinned) {
+        showContextMenu(oAt, lEntries, dPinned, null);
+    }
+
+    // aRun: how the app runs a chosen command (FileDir's clickOrDescribe, which the Key Describer answers); null runs
+    // it as runAlternateEntry does.
+    public static void showContextMenu(Control oAt, List<AlternateEntry> lEntries, Dictionary<string, char> dPinned, Action<AlternateEntry> aRun) {
+        if (oAt == null) return;
+        List<ContextNode> lTop = contextLayout(lEntries, dPinned);
+        if (lTop.Count == 0) { Say.sayForced("0 commands"); return; }
+        try { Log.info("Context Menu: " + string.Join("; ", contextLines(lTop).ToArray())); } catch { }
+        ContextMenuStrip cms = new ContextMenuStrip();
+        cms.AccessibleName = "Context Menu";
+        foreach (ContextNode oNode in lTop) cms.Items.Add(contextItem(oNode, oAt, aRun));
+        // Disposed once closed, after the click has been handled, whichever of the two Windows Forms raises first.
+        cms.Closed += delegate(object oSender, ToolStripDropDownClosedEventArgs evArgs) {
+            MenuSpeech.cancel();
+            oAt.BeginInvoke((MethodInvoker) delegate { try { cms.Dispose(); } catch { } });
+        };
+        Point ptAt = new Point(Math.Min(16, Math.Max(0, oAt.Width / 2)), Math.Min(16, Math.Max(0, oAt.Height / 2)));
+        cms.Show(oAt, ptAt);
+        if (cms.Items.Count > 0) cms.Items[0].Select();
+    }
+
+    private static ToolStripMenuItem contextItem(ContextNode oNode, Control oAt, Action<AlternateEntry> aRun) {
+        if (oNode.lChildren != null) {
+            ToolStripMenuItem miGroup = new ToolStripMenuItem(contextCaption(oNode));
+            foreach (ContextNode oChild in oNode.lChildren) miGroup.DropDownItems.Add(contextItem(oChild, oAt, aRun));
+            return miGroup;
+        }
+        LbcMenuItem mi = new LbcMenuItem(contextCaption(oNode));
+        AlternateEntry oEntry = oNode.oEntry;
+        string sSummary = oEntry.sSummary ?? "";
+        mi.AccessibleDescription = sSummary;
+        mi.ToolTipText = sSummary;
+        // Dimmed but choosable, so choosing it says why it cannot run now (runAlternateEntry), rather than nothing.
+        if (!oEntry.bAvailable) mi.ForeColor = SystemColors.GrayText;
+        MenuSpeech.watchItem(mi, delegate { MenuSpeech.focused(sSummary); });
+        // Run after the menu is gone (a posted call runs once this click and the menu's closing are done), so the
+        // command acts on the window and the item the person was on.
+        mi.Click += delegate(object oSender, EventArgs evArgs) {
+            MenuSpeech.cancel();
+            oAt.BeginInvoke((MethodInvoker) delegate {
+                if (aRun != null) aRun(oEntry);
+                else runAlternateEntry(oEntry);
+            });
+        };
+        return mi;
     }
 
     // ------- the Say family -------

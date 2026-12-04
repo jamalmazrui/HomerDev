@@ -56,7 +56,8 @@ paste_what=text
 [handled DbDo]
 ; As for EdSharp and FileDir (1.240.0): real, and handled outside the router, by DbDo's grid keyboard model of 31
 ; October 2026 (DbDo.cs, the grid's ProcessCmdKey and formKeyDown) or by Windows and the record form. Its first
-; export, on 15 November, listed these 33 and nothing else unaccounted for.
+; export, on 15 November, listed these 33 and nothing else unaccounted for. Context Menu left this list on 3
+; December 2026 (kit 1.376.0), when DbDo's router took Shift+F10 for the Homer Context Menu.
 Cell Down=the grid's virtual cursor, in DbDo's grid key code
 Cell Left=the grid's virtual cursor, in DbDo's grid key code
 Cell Right=the grid's virtual cursor, in DbDo's grid key code
@@ -65,7 +66,6 @@ Cell Value Down=the grid's virtual cursor, in DbDo's grid key code (24 November 
 Cell Value Up=the grid's virtual cursor, in DbDo's grid key code (24 November 2026: Alt+UpArrow says the cell alone)
 Column Bottom=the grid's virtual cursor, in DbDo's grid key code
 Column Top=the grid's virtual cursor, in DbDo's grid key code
-Context Menu=Windows' own Shift+F10, which opens the grid's context menu
 Cursor Column First=the grid's virtual cursor, in DbDo's grid key code
 Cursor Column Last=the grid's virtual cursor, in DbDo's grid key code
 Cursor Grid End=the grid's virtual cursor, in DbDo's grid key code
@@ -256,8 +256,16 @@ key=Alt+Shift+F8
 description=Unmark every {thing} from the range's start to the current one
 
 [command Context Menu]
+; THE HOMER CONTEXT MENU (kit 1.376.0, 3 December 2026): Shift+F10 or the Applications key offers the commands that
+; have no key, each with a trigger letter where one can be had (SuiteCommands.showContextMenu in Mdi.cs). What Shift+F10
+; did before, in EdSharp and FileDir, is Windows Context Menu, below; DbDo's grid menu repeated keyed commands.
 apps=DbDo, EdSharp, FileDir
 key=Shift+F10
+description=Pick from a menu of the commands that have no key
+
+[command Windows Context Menu]
+apps=EdSharp, FileDir
+key=
 description=Open the Windows context menu for {what}
 
 [command Copy]
@@ -739,13 +747,10 @@ what=every record again, staying on the current one
 [words Clear Filter|FileDir]
 what=every item again, staying on the current one
 
-[words Context Menu|DbDo]
-what=the current record
-
-[words Context Menu|EdSharp]
+[words Windows Context Menu|EdSharp]
 what=the current file
 
-[words Context Menu|FileDir]
+[words Windows Context Menu|FileDir]
 what=the current item or the marked ones
 
 [words Evaluate Expression|DbDo]

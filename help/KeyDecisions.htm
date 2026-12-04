@@ -494,6 +494,33 @@ lines marked 8 November 2026 in DbDo.cs, EdSharp.cs and FileDir.cs;
 their key files. Rollback.zip of that date holds every file before the
 change.</li>
 </ul>
+<h3 id="the-homer-context-menu-on-shiftf10-3-december-2026">The Homer
+Context Menu on Shift+F10 (3 December 2026)</h3>
+<ul>
+<li><strong>Problem.</strong> FileDir’s Initial Change and Extension
+Change lost Shift+I and Shift+X, since Shift with a letter only says
+things, and became menu-only. Jamal found them useful and found the free
+keys offered not mnemonic enough.</li>
+<li><strong>Considered.</strong> Every key a Homer rule allows for I is
+taken in FileDir: Alt+I Iterate Processes, Alt+Shift+I Inquire
+Differences, Control+I Invert Marked and Control+Shift+I Rename to
+Identify Content. For X, Alt+X and Alt+Shift+X are free, but X means
+export in the suite, and Control+X and Control+Shift+X are Cut and
+Export Type. Alt+Control is only for navigation keys.</li>
+<li><strong>Chosen.</strong> Shift+F10 and the Applications key, the F10
+family’s context menu, open a menu of every command that has no key,
+each with a trigger letter: Shift+F10 then I is Initial Change, and
+Shift+F10 then E is Extension Change. The same holds in DbDo and
+EdSharp, from the kit’s SuiteCommands.showContextMenu. What Shift+F10
+did before, the Windows context menu of the current file, is Windows
+Context Menu, W in the new menu. DbDo’s grid menu, which repeated keyed
+commands, is retired.</li>
+<li><strong>Rollback.</strong> In each app, point the Shift+F10 item
+back at Windows Context Menu’s handler (FileDir’s
+MenuHelpWindowsContextMenu_Click, EdSharp’s ContextMenu, DbDo’s
+grid.ContextMenuStrip), and give Context Menu its old sentence in
+data.inix.</li>
+</ul>
 <h2 id="key-describer-rules-5-november-2026">Key Describer rules (5
 November 2026)</h2>
 <p>Jamal asked that Alt+F4 also turn the Key Describer off, for someone

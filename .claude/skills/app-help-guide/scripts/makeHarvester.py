@@ -1,4 +1,16 @@
-﻿r"""makeHarvester.py version 6
+﻿r"""makeHarvester.py version 7
+
+VERSION 7 (3 December 2026). THE EMACS RUN LOOKED HUNG. gnu.org gave 350 pages in eight minutes and then stopped
+answering ("unreachable network", "forcibly closed"); every later page spent three tries of some 22 seconds each, so
+the run crawled at about a page a minute, quiet between progress lines, until it was stopped from the keyboard, and
+its log then said "0 pages saved this run" though 475 were on disk. Three changes. A RUNNING COUNT: the pages saved
+are counted as they are saved, so a run stopped from the keyboard reports them truly. A REST WHEN A SITE STOPS
+ANSWERING: three pages in a row that get no answer at all start a rest of 2 minutes, then 4, then 8, each said on the
+console with the time it ends; a page that answers ends the streak. If the site still gives nothing after the third
+rest, the run stops itself, says so, and exits 75, which harvestQueue (version 9) reads as "not finished, the next
+build resumes", so the rest of the estate is gathered later rather than lost. A HEARTBEAT: when a minute passes with
+nothing on the console, one line says how many pages are saved and queued and what the last answer was. gnu.org's
+own pace is also slowed, to 3 seconds a page.
 
 VERSION 6 ALSO UNPACKS COMPRESSED ANSWERS (unpackBody): see that function for schema.org's seventeen lost pages.
 
@@ -117,6 +129,7 @@ g_dBrowser = {{"sProfile": "", "setFirstWords": None, "tWorking": None}}
 g_dCurlHosts = {{}}
 g_dPaths = {{"sLog": ""}}
 g_dRepeatCounts = {{}}
+g_dRun = {{"iSaved": 0, "bUnfinished": False, "nLastSaid": 0.0}}
 g_dSeenFingerprints = {{}}
 
 
@@ -404,6 +417,18 @@ def belongs(sUrl):
     return bool(re.search(r"{sFencePattern}", sUrl, re.I))
 
 
+def say(sText):
+    """A console line, flushed, that also resets the heartbeat clock (version 7)."""
+    print(sText, flush=True)
+    g_dRun["nLastSaid"] = time.time()
+
+
+def heartbeat(iSaved, iQueued, sLast):
+    """A minute with nothing on the console gets one line, so a slow run is never mistaken for a hung one (version 7)."""
+    if time.time() - g_dRun["nLastSaid"] < 60: return
+    say("%s: still working, %d page%s saved, %d queued; last: %s" % (sProduct, iSaved, "" if iSaved == 1 else "s", iQueued, sLast))
+
+
 def gatherEstate(sFolder, lManifest):
     """Walks the estate and returns how many pages were saved."""
     lQueue = [{sSeeds}]
@@ -417,7 +442,15 @@ def gatherEstate(sFolder, lManifest):
             print("STOPPING: the seed " + sSeed + " fails this script's own fence. See " + g_dPaths["sLog"])
             return 0
     iChecks = 0
+    iRefused = 0
+    iRests = 0
+    lRestMinutes = [2, 4, 8]
+    sLast = "starting"
+    lStreak = []
+    setRetried = set()
+    g_dRun["nLastSaid"] = time.time()
     while lQueue:
+        heartbeat(iSaved, len(lQueue), sLast)
         if iSaved >= iMaxPages:
             logging.warning("SAFETY VALVE: stopped at %d pages with %d addresses still queued", iSaved, len(lQueue))
             break
@@ -435,6 +468,48 @@ def gatherEstate(sFolder, lManifest):
             continue
         iStatus, binBody, sContentType, sFinal = fetchAddress(sUrl)
         time.sleep(nDelay)
+        sLast = "%s answered %s" % (sUrl.rsplit("/", 1)[-1] or sUrl, iStatus if iStatus else "nothing")
+        if iStatus == 0:
+            # NO ANSWER AT ALL (version 7): the site refused or dropped the connection on every try. Three such pages
+            # in a row mean the site has stopped answering this crawler for now, so rest, and say so.
+            iRefused += 1
+            lStreak.append(sUrl)
+            logging.warning("%s gave no answer and was not saved (%d in a row)", sUrl, iRefused)
+            if iRefused >= 3:
+                if iRests >= len(lRestMinutes):
+                    g_dRun["bUnfinished"] = True
+                    iLeft = len(lQueue) + len(lStreak)
+                    logging.warning("STOPPED: %s still gives no answer after %d rests; %d address%s stay queued for the next run",
+                                    urllib.parse.urlsplit(sUrl).netloc, iRests, iLeft, "" if iLeft == 1 else "es")
+                    say("%s: the site still is not answering after %d rests, so this run stops; the next build resumes." % (sProduct, iRests))
+                    break
+                iMinutes = lRestMinutes[iRests]
+                iRests += 1
+                sUntil = time.strftime("%H:%M", time.localtime(time.time() + iMinutes * 60))
+                logging.warning("REST %d: %d pages in a row gave no answer; resting %d minutes, until %s", iRests, iRefused, iMinutes, sUntil)
+                say("%s: the site stopped answering after %d pages, so resting %d minutes, until %s (rest %d of %d)."
+                    % (sProduct, iSaved, iMinutes, sUntil, iRests, len(lRestMinutes)))
+                # EVERY PAGE OF THE STREAK GOES BACK to the front of the queue, to be asked again after the rest.
+                for sBack in reversed(lStreak):
+                    lQueue.insert(0, sBack)
+                    lSeen.discard(sBack)
+                lStreak = []
+                time.sleep(iMinutes * 60)
+                iRefused = 0
+            continue
+        if iRests and iStatus in ({sOkStatuses}):
+            # THE SITE ANSWERS AGAIN: its rests start over, so a later stall gets the full three.
+            logging.info("%s answered %d after rest %d; the rests start over", sUrl, iStatus, iRests)
+            say("%s: the site is answering again." % sProduct)
+            iRests = 0
+        # A SHORT STREAK THAT ENDED: its pages go to the back of the queue, once each, rather than being lost.
+        for sBack in lStreak:
+            if sBack in setRetried: continue
+            setRetried.add(sBack)
+            lQueue.append(sBack)
+            lSeen.discard(sBack)
+        lStreak = []
+        iRefused = 0
         if iStatus not in ({sOkStatuses}):
             logging.warning("%s answered %d and was not saved", sUrl, iStatus)
             continue
@@ -462,7 +537,8 @@ def gatherEstate(sFolder, lManifest):
         try:
             if savePage(sFolder, sUrl, binBody, lManifest):
                 iSaved += 1
-                if iSaved % 25 == 0: print("%s: %d pages saved so far" % (sProduct, iSaved), flush=True)
+                g_dRun["iSaved"] = iSaved
+                if iSaved % 25 == 0: say("%s: %d pages saved so far" % (sProduct, iSaved))
             if subjectAllows(binBody): lQueue.extend(queueable(findLinks(sUrl, binBody), lSeen, lQueue))
         except Exception as oError:
             logging.exception("one page raised an error and the crawl continues: %s (%s)", sUrl, oError)
@@ -579,7 +655,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 6) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 7) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -604,7 +680,9 @@ def main():
     try:
         iSaved = gatherEstate(sFolder, lManifest)
     except KeyboardInterrupt:
-        logging.warning("stopped from the keyboard; what is on disk is still good and a later run resumes")
+        # THE COUNT SURVIVES THE STOP (version 7): gatherEstate never returned, so its running count is read instead.
+        iSaved = g_dRun["iSaved"]
+        logging.warning("stopped from the keyboard after %d pages saved; what is on disk is still good and a later run resumes", iSaved)
     except BaseException as oError:
         logging.exception("the crawl ended with an error: %s: %s", type(oError).__name__, oError)
         iResult = 1
@@ -637,8 +715,11 @@ def main():
         except BaseException as oError:
             logging.exception("the archive could not be written: %s: %s", type(oError).__name__, oError)
             iResult = 1
+    # UNFINISHED IS NOT AN ERROR (version 7): a site that stopped answering leaves the rest queued, and exit 75 tells
+    # harvestQueue not to mark the gathering finished, so the next build resumes it.
+    if g_dRun["bUnfinished"] and not iResult: iResult = 75
     logging.info("RUN ENDED %s: %d pages saved, %d files archived",
-                 "with an error" if iResult else "cleanly", iSaved, iFiles)
+                 "with an error" if iResult == 1 else ("unfinished, the site stopped answering" if iResult == 75 else "cleanly"), iSaved, iFiles)
     # THE LOG GOES INTO THE ARCHIVE LAST, complete with its RUN ENDED line, so one upload carries the pages and the
     # account of how they were gathered.
     try:
@@ -652,7 +733,8 @@ def main():
         print("Files in the archive: %d" % iFiles)
         print("UPLOAD THIS FILE: " + sZipPath)
     print("Log: " + sLogPath)
-    if iResult: print("THE RUN ENDED WITH AN ERROR. Its reason is written in the log.")
+    if iResult == 75: print("THE SITE STOPPED ANSWERING, so the run stopped early; the next build resumes it.")
+    elif iResult: print("THE RUN ENDED WITH AN ERROR. Its reason is written in the log.")
     logging.getLogger().removeHandler(oHandler)
     fLogStream.close()
     return iResult
@@ -3560,7 +3642,8 @@ lEstates = [
     },
     # GNU EMACS: the GNU Emacs manual, one node a page at gnu.org, which runs on Windows as elsewhere. The Emacspeak
     # port for Windows the report names is a proof of concept for Emacs 24.5 and not current, so it is not gathered;
-    # Org mode, which runs inside Emacs, already has its own guide.
+    # Org mode, which runs inside Emacs, already has its own guide. gnu.org stopped answering after 350 pages at one a
+    # second (3 December 2026), so this estate goes at one every 3 seconds, and the rests of version 7 cover the rest.
     {
         "sProduct": "GNU Emacs",
         "sScriptName": "getEmacsHelp.py",
@@ -3568,7 +3651,7 @@ lEstates = [
         "sFolder": "EmacsHelp",
         "sZipName": "EmacsHelp.zip",
         "iMaxPages": 900,
-        "nDelay": 1.0,
+        "nDelay": 3.0,
         "sSeeds": '"https://www.gnu.org/software/emacs/manual/html_node/emacs/index.html"',
         "sFencePattern": r"^https://www\.gnu\.org/software/emacs/manual/html_node/emacs/[A-Za-z0-9_.%-]+\.html$",
         "sSubjectPattern": "",

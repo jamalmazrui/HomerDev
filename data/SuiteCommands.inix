@@ -35,6 +35,11 @@ name=Alternate Menu
 keys=Alt+F10
 status=current
 
+[DbDo contextMenu]
+name=Context Menu
+keys=Shift+F10
+status=implemented
+
 [DbDo announcement]
 name=Announcement
 keys=
@@ -1515,7 +1520,12 @@ status=current
 [EdSharp contextMenu]
 name=Context Menu
 keys=Shift+F10
-status=current
+status=implemented
+
+[EdSharp windowsContextMenu]
+name=Windows Context Menu
+keys=
+status=implemented
 
 [EdSharp copy]
 name=Copy
@@ -2920,7 +2930,12 @@ status=implemented
 [FileDir contextMenu]
 name=Context Menu
 keys=Shift+F10
-status=current
+status=implemented
+
+[FileDir windowsContextMenu]
+name=Windows Context Menu
+keys=
+status=implemented
 
 [FileDir convertEncoding]
 name=Convert Encoding

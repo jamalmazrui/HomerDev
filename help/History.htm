@@ -195,6 +195,56 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-late-night">1.376.0 – 3 December 2026, late
+night</h2>
+<ul>
+<li><strong>Shift+F10 opens the Homer Context Menu in DbDo, EdSharp and
+FileDir:</strong> every command that has no key, each with a letter to
+press. Jamal found FileDir’s Initial Change and Extension Change useful
+after they lost Shift+I and Shift+X, and no key a Homer rule allows was
+left for them; now they are Shift+F10 then I, and Shift+F10 then E. The
+menu is the kit’s SuiteCommands.showContextMenu, in exec.cs, so the
+three apps build it the same way:
+<ul>
+<li>When every command can have its own letter, the menu is flat. When
+not, each menu-bar menu becomes a group with its usual letter (File F,
+Edit E, Help H), and the commands inside get letters of their own. A
+command an app pins, such as Initial Change, stays at the top, and a
+group of one is not made.</li>
+<li>A letter starts a word of the name, never a little word such as “to”
+or “or”. Letters are chosen by maximum matching, so as many commands as
+possible get one and earlier menu items keep the ones they prefer; the
+Help menu’s documents come last.</li>
+<li>Tried on each app’s list before it was written: FileDir’s 27
+commands and EdSharp’s 14 all get letters; DbDo’s sixty all but about 7,
+which the arrows reach.</li>
+<li>Each item’s description is said after a pause, as on the menu bar,
+and the chosen command runs after the menu closes, on the item you were
+on.</li>
+</ul></li>
+<li><strong>Windows Context Menu is a shared command,</strong> what
+Shift+F10 opened before in EdSharp and FileDir: the actions Windows
+offers for the current file or item. It has no key; it is W in the
+Context Menu. The suite catalog gives Context Menu its new sentence,
+“Pick from a menu of the commands that have no key”, and help.md says
+how to roll it back.</li>
+<li><strong>AlternateEntry knows its menu and whether it opens a
+dialog,</strong> and runAlternateEntry also runs an Action, for a
+command an app offers without a menu item.</li>
+<li><strong>A help harvest rests when its site stops answering
+(makeHarvester version 7, harvestQueue version 9).</strong> gnu.org gave
+350 pages of the Emacs manual in eight minutes, then refused every
+connection, and the run crawled at a page a minute with nothing on the
+console until it was stopped. Now three pages in a row with no answer
+start a rest of 2, then 4, then 8 minutes, each said with the time it
+ends, and the unanswered pages are asked again after it. If the site is
+still silent after the third rest, the run stops and harvestQueue leaves
+it unfinished, so the next build resumes it. A minute with nothing on
+the console brings a line saying the pages saved and queued. A run
+stopped from the keyboard now reports the pages it saved; it said 0
+though 475 were on disk. The Emacs estate goes at one page every 3
+seconds.</li>
+</ul>
 <h2 id="december-2026-nearly-midnight">1.375.0 – 3 December 2026, nearly
 midnight</h2>
 <ul>
@@ -208,7 +258,7 @@ minute is named, with how long it has run. The suite tutorials also say
 up front that a first run can take a quarter of an hour, and name each
 walk as it is spoken.</li>
 </ul>
-<h2 id="december-2026-late-night">1.374.0 – 3 December 2026, late
+<h2 id="december-2026-late-night-1">1.374.0 – 3 December 2026, late
 night</h2>
 <ul>
 <li><strong>Help guides for the programs Homer Suite is compared
@@ -519,7 +569,7 @@ on GitHub, so a download always points at the current version, and the
 app’s own walks. MyPages’ post runs it before posting, as it runs
 skillsPage for Homer Skills.</li>
 </ul>
-<h2 id="december-2026-late-night-1">1.360.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-2">1.360.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>checkDb knows every column type the kit knows.</strong> Its
@@ -584,7 +634,7 @@ without Pandoc, and the kit’s build runs it when either file changes.
 Each collection built by docCollection is rebuilt once, since the kit
 module changed.</li>
 </ul>
-<h2 id="december-2026-late-night-2">1.357.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-3">1.357.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>A defs row with no table is the whole database’s.</strong>

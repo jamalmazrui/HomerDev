@@ -7,6 +7,17 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.376.0 -- 3 December 2026, late night
+
+- **Shift+F10 opens the Homer Context Menu in DbDo, EdSharp and FileDir:** every command that has no key, each with a letter to press. Jamal found FileDir's Initial Change and Extension Change useful after they lost Shift+I and Shift+X, and no key a Homer rule allows was left for them; now they are Shift+F10 then I, and Shift+F10 then E. The menu is the kit's SuiteCommands.showContextMenu, in exec\CSharp\Mdi.cs, so the three apps build it the same way:
+  - When every command can have its own letter, the menu is flat. When not, each menu-bar menu becomes a group with its usual letter (File F, Edit E, Help H), and the commands inside get letters of their own. A command an app pins, such as Initial Change, stays at the top, and a group of one is not made.
+  - A letter starts a word of the name, never a little word such as "to" or "or". Letters are chosen by maximum matching, so as many commands as possible get one and earlier menu items keep the ones they prefer; the Help menu's documents come last.
+  - Tried on each app's list before it was written: FileDir's 27 commands and EdSharp's 14 all get letters; DbDo's sixty all but about 7, which the arrows reach.
+  - Each item's description is said after a pause, as on the menu bar, and the chosen command runs after the menu closes, on the item you were on.
+- **Windows Context Menu is a shared command,** what Shift+F10 opened before in EdSharp and FileDir: the actions Windows offers for the current file or item. It has no key; it is W in the Context Menu. The suite catalog gives Context Menu its new sentence, "Pick from a menu of the commands that have no key", and help\KeyDecisions.md says how to roll it back.
+- **AlternateEntry knows its menu and whether it opens a dialog,** and runAlternateEntry also runs an Action, for a command an app offers without a menu item.
+- **A help harvest rests when its site stops answering (makeHarvester version 7, harvestQueue version 9).** gnu.org gave 350 pages of the Emacs manual in eight minutes, then refused every connection, and the run crawled at a page a minute with nothing on the console until it was stopped. Now three pages in a row with no answer start a rest of 2, then 4, then 8 minutes, each said with the time it ends, and the unanswered pages are asked again after it. If the site is still silent after the third rest, the run stops and harvestQueue leaves it unfinished, so the next build resumes it. A minute with nothing on the console brings a line saying the pages saved and queued. A run stopped from the keyboard now reports the pages it saved; it said 0 though 475 were on disk. The Emacs estate goes at one page every 3 seconds.
+
 ## 1.375.0 -- 3 December 2026, nearly midnight
 
 - **A long step is never silent.** After "Published HomerSuite_setup.exe", the build said nothing for a quarter of an hour while the suite's ten tutorials were spoken, so it sounded as if the installer had failed. The installer was fine: version 1.374.0 was built and published. The silence came from the next step. The build now says each line a kit script writes as it writes it. A script quiet for a minute is named, with how long it has run. The suite tutorials also say up front that a first run can take a quarter of an hour, and name each walk as it is spoken.

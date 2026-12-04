@@ -1,10 +1,14 @@
-﻿r"""harvestQueue.py version 8 -- gathers the help guides a collection has asked for, as the first part of its build.
+﻿r"""harvestQueue.py version 9 -- gathers the help guides a collection has asked for, as the first part of its build.
 
     harvestQueue <collection>       what the kit's projectCycle runs before buildGuide, in a guides collection
     harvestQueue                    the collection in the current folder, by hand
     harvestQueue <collection> --trim [Folder ...]
                                     trims the named harvests' archives now, or every harvest's when none is named;
                                     a collection's scripts\trimHarvest.cmd runs this for the current folder
+
+VERSION 9 (3 December 2026). A HARVESTER THAT STOPS BECAUSE ITS SITE STOPPED ANSWERING exits 75 (makeHarvester
+version 7). Such a gathering is not finished, though it saved pages: request.txt is left without "finished", so the
+next build resumes it, and the closing list says it stopped early. gnu.org did this to the Emacs manual.
 
 WHY (14 November 2026). Gathering a new guide took four steps by hand: ask makeHarvester for the harvester, run it,
 find its archive, upload it. build_release now does the first three, as PodcastDirectories' build adds the shows
@@ -493,11 +497,13 @@ def main():
             # AN ERROR WITH NOTHING SAVED IS NOT FINISHED (17 November 2026). Wyzant's second harvester stopped on its
             # first page with a fault of mine, and request.txt still said finished, so the next build would have skipped
             # it as done. Now only a run that saved pages or ended cleanly is finished; the next build tries again.
-            if iCode == 0 or iPages > 0: dRequest["finished"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            # EXIT 75 IS UNFINISHED (version 9): the site stopped answering, so the rest of the estate waits for the next build.
+            if iCode == 75: log("%s: the site stopped answering, so it is not marked finished; the next build resumes it" % sGuide)
+            elif iCode == 0 or iPages > 0: dRequest["finished"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             else: log("%s: ended with an error and saved nothing, so it is not marked finished; the next build tries again" % sGuide)
             writeRequest(sHarvest, dRequest)
             if dRequest.get("finished"): writeRecord(os.path.join(sRoot, "data"), sFolder, dRequest)
-            sNote = "" if iCode == 0 else "; it ended with an error its log names"
+            sNote = "" if iCode == 0 else ("; the site stopped answering, so the next build resumes it" if iCode == 75 else "; it ended with an error its log names")
             if iPages == 0: sNote += "; no page was saved, and its log says why"
             lResults.append((sGuide, "results\\%s.zip, %d page%s%s" % (sFolder, iPages, "" if iPages == 1 else "s", sNote)))
         say("Gathered %d of %d. Upload from results:" % (len([t for t in lResults if t[1].startswith("results")]), len(lToGather)))

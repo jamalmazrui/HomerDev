@@ -124,6 +124,13 @@ Each decision is one or two lines in the app's source, named in the comment besi
 - **Not in HomerView.** HomerView runs inside Edge, where a web app's own Control+Slash -- Google Docs's, Slack's, ChatGPT's -- must reach the page, by the rule never to break the host program's keys. HomerView keeps Alt+Shift+H.
 - **Rollback.** The Hotkey Summary line in Mdi.cs; the lines marked 8 November 2026 in DbDo.cs, EdSharp.cs and FileDir.cs; their key files. Rollback.zip of that date holds every file before the change.
 
+### The Homer Context Menu on Shift+F10 (3 December 2026)
+
+- **Problem.** FileDir's Initial Change and Extension Change lost Shift+I and Shift+X, since Shift with a letter only says things, and became menu-only. Jamal found them useful and found the free keys offered not mnemonic enough.
+- **Considered.** Every key a Homer rule allows for I is taken in FileDir: Alt+I Iterate Processes, Alt+Shift+I Inquire Differences, Control+I Invert Marked and Control+Shift+I Rename to Identify Content. For X, Alt+X and Alt+Shift+X are free, but X means export in the suite, and Control+X and Control+Shift+X are Cut and Export Type. Alt+Control is only for navigation keys.
+- **Chosen.** Shift+F10 and the Applications key, the F10 family's context menu, open a menu of every command that has no key, each with a trigger letter: Shift+F10 then I is Initial Change, and Shift+F10 then E is Extension Change. The same holds in DbDo and EdSharp, from the kit's SuiteCommands.showContextMenu. What Shift+F10 did before, the Windows context menu of the current file, is Windows Context Menu, W in the new menu. DbDo's grid menu, which repeated keyed commands, is retired.
+- **Rollback.** In each app, point the Shift+F10 item back at Windows Context Menu's handler (FileDir's MenuHelpWindowsContextMenu_Click, EdSharp's ContextMenu, DbDo's grid.ContextMenuStrip), and give Context Menu its old sentence in data\SuiteCatalog.inix.
+
 ## Key Describer rules (5 November 2026)
 
 Jamal asked that Alt+F4 also turn the Key Describer off, for someone who turned it on by accident and does not know Control+F1, with a second Alt+F4 closing the app, and that this be the rule in every app. With it came what DbDo's describer had taught: describe every key even when its command cannot run, giving the true reason after the description; never guess a reason; ignore the nameless key a screen reader sends; and describe from the app's own command table. HomerSuite.md states the rules; the kit's KeyMap carries them out.
