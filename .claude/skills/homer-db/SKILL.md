@@ -47,7 +47,7 @@ before the design and again before the first full build.
 4. Foreign keys, named for the table they point at in the singular:
    `job_id` points at `jobs`.
 5. `notes TEXTMARKDOWN`, then `tags TEXTMEMO`.
-6. `url TEXTLINE`, where a record can point at something on the web.
+6. `url TEXTURL`, where a record can point at something on the web.
 7. `look TEXT GENERATED ALWAYS AS (...) STORED` -- how the record reads when
    mentioned elsewhere: the identifying fields joined with " | " (space, bar,
    space), so a screen reader pauses between them.

@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.384.0 -- 4 December 2026, night
+
+- **A table's url field is TEXTURL.** The standard url field that Import and the homer-db skill give a new table is declared TEXTURL, a single web address, as every other web address field is, rather than TEXTLINE. Both have SQLite's TEXT affinity, so nothing stored changes. DbDo's Open url (Control+Shift+U) now offers every such field of a record, as Browse HTML does Markdown fields.
+
 ## 1.383.0 -- 4 December 2026, late afternoon
 
 - **homerWiki asks again only when its answer has aged.** fetchKept gives an address's body from the cache while the kept copy is younger than a given number of days, and sparqlKept does the same for a Wikidata query. RadioTrail had written this for itself; DbDo's new award databases wanted it too, so it lives here once and RadioTrail uses it from here.
