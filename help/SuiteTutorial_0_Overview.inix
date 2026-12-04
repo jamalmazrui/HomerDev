@@ -1,0 +1,117 @@
+﻿; SuiteTutorial_0_Overview.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[feed]
+Title=Homer Suite Walkthroughs
+Description=Spoken walks through the Homer Suite: DbDo, EdSharp, FileDir and HomerView together -- the keys they share, one installer for all four, and a day's work that moves from one program to the next. Ten walks, each three to five minutes, in the order a new person meets them.
+Author=Jamal Mazrui
+Email=jamal.mazrui@outlook.com
+Base=
+
+[about]
+Title=0 - Overview
+Intro=What the Homer Suite is, three keys of the screen reader's own, and the table of contents.
+Setup=Nothing is needed; this walk is listened to.
+Homework=Listen to the walks in order; each one assumes the ones before it.
+
+[step]
+Say=The Homer Suite is four free Windows programs for people who listen to the screen: DbDo for databases, EdSharp for text and code, FileDir for files and folders, and HomerView for web pages.
+Key=
+Hear=
+
+[step]
+Say=Each does its own job, but all four are built on one kit, so they share their keys, their speech, their dialogs and their help. What you learn in one, you already know in the others.
+Key=
+Hear=
+
+[step]
+Say=Each program has ten walks of its own. These ten take the highlights of all forty and join them into one course: the keys the four share, one installer for all of them, and a day's work that moves from one program to the next.
+Key=
+Hear=
+
+[step]
+Say=Two voices take these walks. I am the host; the other voice plays the screen reader. It is a simulation, so your own reader's words may differ a little.
+Key=
+Hear=
+
+[step]
+Say=Three keys of the reader's own are worth a reminder, for whenever you are lost. Insert plus Up Arrow says the current line again.
+Key=Insert+Up Arrow
+Hear=Documents, list box, Budget dot xlsx, 1 of 42
+
+[step]
+Say=Insert plus Tab says what has the focus.
+Key=Insert+Tab
+Hear=EdSharp, Untitled, edit, multiline, blank
+
+[step]
+Say=Insert plus T says the window's title.
+Key=Insert+T
+Hear=DbDo, RadioTrail, stations
+
+[step]
+Say=Where your reader is set up that way, Caps Lock serves in place of Insert.
+Key=
+Hear=
+
+[step]
+Say=The walks, in order. I say the number and title; the reader says what it covers.
+Key=
+Hear=
+
+[step]
+Say=0, Overview.
+Key=
+Hear=This walk: what the suite is, and the walks to come.
+
+[step]
+Say=1, User Interface.
+Key=
+Hear=The parts the four programs share, and the rules every key follows.
+
+[step]
+Say=2, Install the Suite.
+Key=
+Hear=One installer for all four, and the boxes on its last page.
+
+[step]
+Say=3, Find a File and Finish It.
+Key=
+Hear=A letter found in FileDir, finished in EdSharp, and found again.
+
+[step]
+Say=4, Keep and Search Records.
+Key=
+Hear=DbDo's radio stations searched, filtered, marked and played.
+
+[step]
+Say=5, Read the Web.
+Key=
+Hear=HomerView's article, its links checked before they are followed.
+
+[step]
+Say=6, Convert Between Formats.
+Key=
+Hear=Control plus Shift plus X, the same key in three programs.
+
+[step]
+Say=7, Ask the AI on Your Own Computer.
+Key=
+Hear=F12 and Shift plus F12, with nothing sent off the machine.
+
+[step]
+Say=8, Mark, Play and Copy.
+Key=
+Hear=The marking keys, Play Media and the clipboard keys the four share.
+
+[step]
+Say=9, Conclusion.
+Key=
+Hear=What to carry away, the suite's words, and where the help is.
+
+[step]
+Say=Ten walks, under an hour together, and nine is always last. The walks teach what people come to the suite wanting; F1 in each program opens its full guide, the reference for everything they leave out.
+Key=
+Hear=

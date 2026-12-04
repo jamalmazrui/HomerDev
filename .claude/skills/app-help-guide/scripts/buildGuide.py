@@ -1311,6 +1311,16 @@ lMicrosoftTopicsCommon = [
 ]
 
 dMicrosoftTopics = {
+    # ACCESS (3 December 2026): the database app, asked for beside DbDo in the Homer Suite comparison.
+    "Access": [
+        (r"(?i)(quer|sql|criteria|parameter|expression|aggregate|crosstab|union|join)", "Queries and expressions"),
+        (r"(?i)(form\b|forms\b|control|subform|navigation form|split form|combo box|list box)", "Forms and controls"),
+        (r"(?i)(report|label|group|sort)", "Reports"),
+        (r"(?i)(table|field|data type|primary key|relationship|lookup|index|validation|attachment|calculated)", "Tables, fields and relationships"),
+        (r"(?i)(macro|vba|visual basic|module|event|procedure)", "Macros and VBA"),
+        (r"(?i)(import|export|link|external|sharepoint|excel|odbc|sql server|dataverse|text file|xml)", "Importing, exporting and linking"),
+        (r"(?i)(compact|repair|split|front-end|back-end|multiuser|encrypt|password|trust)", "Managing a database"),
+    ],
     "Word": [
         (r"(?i)field code", "Field codes"),
         (r"(?i)(track|revision|compare|combine|protect|restrict|signature|password|similarity|readability)",
@@ -1488,6 +1498,7 @@ def readMicrosoftOutlook(sFolder): return readMicrosoftSupport(sFolder, "Outlook
 def readMicrosoftPowerPoint(sFolder): return readMicrosoftSupport(sFolder, "PowerPoint")
 def readMicrosoftSharePoint(sFolder): return readMicrosoftSupport(sFolder, "SharePoint")
 def readMicrosoftWord(sFolder): return readMicrosoftSupport(sFolder, "Word")
+def readMicrosoftAccess(sFolder): return readMicrosoftSupport(sFolder, "Access")
 
 
 def googleTopicNames(sFolder):
@@ -4699,6 +4710,63 @@ def splitMarkdown(lLines, sMarker):
     return lLead, lSections
 
 
+def readHomerApp(sFolder, sApp):
+    """One program of the Homer Suite, from its user guide and its questions, gathered from its public repository
+    (3 December 2026). The guide's level-two parts are the categories and its level-three sections the articles; a part
+    with no sections of its own is one article in the category named for the user guide. Deeper headings stay inside
+    their article. The guide's contents list is left out, since the guide's own contents replace it, and so are a part
+    on the license or on developing the program. Each question in the questions file is an article under Questions and
+    answers, or under the question file's own part where it has parts."""
+    lFiles = [s for s in sorted(os.listdir(sFolder)) if re.search(r"_jamalmazrui_" + re.escape(sApp) + r"_[a-z]+_help_", s)]
+    lArticles = []
+    sGuideCategory = sApp + " user guide"
+    for sName in lFiles:
+        bFaq = re.search(r"_help_FAQ\.md", sName) is not None
+        sText = readText(os.path.join(sFolder, sName)).replace("\r\n", "\n").lstrip("\ufeff")
+        sText = re.sub(r"^\s*<!-- source:.*?-->\s*\n", "", sText)
+        sText = re.sub(r"(?s)^---\n.*?\n---\n", "", sText)   # front matter
+        # A link written [words](<address>) is a link to Pandoc, but the gates look for ](address): the angle brackets go.
+        sText = re.sub(r"\]\(<([^<>\s]+)>\)", r"](\1)", sText)
+        lLines = [sLine.rstrip() for sLine in sText.split("\n")]
+        while lLines and not lLines[0].strip(): lLines.pop(0)
+        if lLines and lLines[0].startswith("# "): lLines.pop(0)
+        lIntro, lParts = splitMarkdown(lLines, "##")
+        lParts = [(t, l) for t, l in lParts if not re.match(r"(?i)^(contents|table of contents|license|licen[cs]e and|developer)", t)]
+        if bFaq:
+            lLoose = []
+            for sPart, lBody in lParts:
+                lLead, lQuestions = splitMarkdown(lBody, "###")
+                if lQuestions:
+                    for sQuestion, lAnswer in lQuestions: lArticles.append((sPart, sQuestion, lAnswer))
+                else: lLoose.append((sPart, lBody))
+            for sQuestion, lAnswer in lLoose: lArticles.append(("Questions and answers", sQuestion, lAnswer))
+            continue
+        if len(" ".join(lIntro).split()) >= 30: lArticles.append((sGuideCategory, "About " + sApp, lIntro))
+        for sPart, lBody in lParts:
+            lLead, lSections = splitMarkdown(lBody, "###")
+            sPartTitle = re.sub(r"^Part \d+\s*[-\u2014:]+\s*", "", sPart).strip()
+            if not lSections:
+                # FileDir ends with Development Notes, a part for developers with no sections; it is left out.
+                if not re.match(r"(?i)^development", sPartTitle): lArticles.append((sGuideCategory, sPartTitle, lBody))
+                continue
+            # A PART CALLED DEVELOPMENT (DbDo's Part 7) opens with notes for developers -- build, architecture, coding
+            # style, layout, file layout -- and goes on with much a user needs: sharing a database, the templates, the
+            # Help menu. The developers' sections are left out and the rest kept, under More about <app>.
+            if re.match(r"(?i)^development\b", sPartTitle):
+                sPartTitle = "More about " + sApp
+                lSections = [(t, l) for t, l in lSections if not re.match(r"(?i)^(build|architecture|coding style|layout by code|file layout)\b", t)]
+            if len(" ".join(lLead).split()) >= 30: lArticles.append((sPartTitle, sPartTitle, lLead))
+            for sTitle, lSection in lSections: lArticles.append((sPartTitle, sTitle, lSection))
+    logging.info("%s: %d articles from %s", sApp, len(lArticles), ", ".join(lFiles) or "no file")
+    return lArticles
+
+
+def readDbDo(sFolder): return readHomerApp(sFolder, "DbDo")
+def readEdSharp(sFolder): return readHomerApp(sFolder, "EdSharp")
+def readFileDir(sFolder): return readHomerApp(sFolder, "FileDir")
+def readHomerView(sFolder): return readHomerApp(sFolder, "HomerView")
+
+
 def readAiContentDescriber(sFolder):
     """AI Content Describer's manual is its GitHub readme, one Markdown file. Its level-two sections are articles, and
     so are the level-three ones under Getting started and Usage, one for each AI service and each way of working.
@@ -5600,6 +5668,16 @@ def main():
          "This guide holds Microsoft's own help for PowerPoint, gathered from support.microsoft.com on 14 November 2026. It covers making slides, animations, presenting and recording, and Copilot in PowerPoint.\r\n\r\nMicrosoft writes one article for many versions of each app. This guide keeps the latest only, on the surfaces this collection covers: the Microsoft 365 app on Windows, the web version, and the iPhone and iPad apps. An article Microsoft wrote only for a Mac, for Android, or for an older version such as 2016 or 2021 is left out, and so are legal pages and programmers' references. Each article's first line says which versions it applies to, and where an article has a part for each platform, each part is headed with its platform's name. Microsoft files many articles in no topic of their own, so this guide places them by the words in their titles; what fits no topic is under Miscellaneous. The accessibility articles, which include Microsoft's instructions for using the app with a screen reader, are under Accessibility and keyboard."),
         ("SharePoint", "SharePointHelp", readMicrosoftSharePoint, "SharePoint.md", "SharePoint help",
          "This guide holds Microsoft's own help for SharePoint, gathered from support.microsoft.com on 14 November 2026. It covers sites, pages, lists and document libraries as a person who uses SharePoint meets them. Microsoft's pages for administrators of SharePoint are left out.\r\n\r\nMicrosoft writes one article for many versions of each app. This guide keeps the latest only, on the surfaces this collection covers: the Microsoft 365 app on Windows, the web version, and the iPhone and iPad apps. An article Microsoft wrote only for a Mac, for Android, or for an older version such as 2016 or 2021 is left out, and so are legal pages and programmers' references. Each article's first line says which versions it applies to, and where an article has a part for each platform, each part is headed with its platform's name. Microsoft files many articles in no topic of their own, so this guide places them by the words in their titles; what fits no topic is under Miscellaneous. The accessibility articles, which include Microsoft's instructions for using the app with a screen reader, are under Accessibility and keyboard."),
+        ("DbDo", "HomerSuiteHelp", readDbDo, "DbDo.md", "DbDo help",
+         "This guide holds the user guide and its questions and answers for DbDo, a relational database manager built for keyboard and screen reader users: tables, records, related records, filters, SQL, reports and its library of ready-made databases, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nDbDo is one of the four programs of the Homer Suite. The other three, EdSharp, FileDir and HomerView, each have a guide of their own in this collection. Its history of changes and its notes for developers are not here."),
+        ("EdSharp", "HomerSuiteHelp", readEdSharp, "EdSharp.md", "EdSharp help",
+         "This guide holds the user guide and its questions and answers for EdSharp, a text and code editor built for screen reader users, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nEdSharp is one of the four programs of the Homer Suite. The other three, DbDo, FileDir and HomerView, each have a guide of their own in this collection. Its history of changes and its notes for developers are not here."),
+        ("FileDir", "HomerSuiteHelp", readFileDir, "FileDir.md", "FileDir help",
+         "This guide holds the user guide and its questions and answers for FileDir, a file and folder manager built for screen reader users, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nFileDir is one of the four programs of the Homer Suite. The other three, DbDo, EdSharp and HomerView, each have a guide of their own in this collection. Its history of changes and its notes for developers are not here."),
+        ("HomerView", "HomerSuiteHelp", readHomerView, "HomerView.md", "HomerView help",
+         "This guide holds the user guide for HomerView, a companion to JAWS and NVDA for reading the web and documents in Microsoft Edge, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nHomerView is one of the four programs of the Homer Suite. The other three, DbDo, EdSharp and FileDir, each have a guide of their own in this collection. Its history of changes and its notes for developers are not here."),
+        ("Access", "AccessHelp", readMicrosoftAccess, "Access.md", "Access help",
+         "This guide holds Microsoft's own help for Access, its desktop database app, gathered from support.microsoft.com in December 2026. It covers tables, fields and relationships, queries, forms, reports, macros, importing and linking data, and managing a database file, with Microsoft's articles on using Access with a screen reader.\r\n\r\nMicrosoft writes one article for many versions of each app. This guide keeps the latest only: the Microsoft 365 app on Windows, which is where Access runs. An article Microsoft wrote only for an older version such as 2016 or 2021 is left out, and so are legal pages and programmers' references."),
         ("Word", "WordHelp", readMicrosoftWord, "Word.md", "Word help",
          "This guide holds Microsoft's own help for Word, gathered from support.microsoft.com on 14 November 2026. It covers writing, formatting, layout, reviewing, mail merge, references and Word's field codes.\r\n\r\nMicrosoft writes one article for many versions of each app. This guide keeps the latest only, on the surfaces this collection covers: the Microsoft 365 app on Windows, the web version, and the iPhone and iPad apps. An article Microsoft wrote only for a Mac, for Android, or for an older version such as 2016 or 2021 is left out, and so are legal pages and programmers' references. Each article's first line says which versions it applies to, and where an article has a part for each platform, each part is headed with its platform's name. Microsoft files many articles in no topic of their own, so this guide places them by the words in their titles; what fits no topic is under Miscellaneous. The accessibility articles, which include Microsoft's instructions for using the app with a screen reader, are under Accessibility and keyboard."),
         ("Claude web", "ClaudeHelp", readClaudeWeb, "ClaudeWeb.md", "Claude help: web, plans and connectors",

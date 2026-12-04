@@ -195,6 +195,74 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-late-night">1.374.0 – 3 December 2026, late
+night</h2>
+<ul>
+<li><strong>Help guides for the programs Homer Suite is compared
+with.</strong> A comparison of Homer Suite named Microsoft Access,
+LibreOffice Base, Dolphin’s GuideConnect, GNU Emacs and Eurobraille’s
+b.suite, which the app help guide collection did not have. makeHarvester
+now writes a harvester for each, and one for the Homer Suite’s own four
+user guides, each fenced to its publisher’s help and tested before it is
+written. Access is built by the reader that already builds Word and
+Excel, and the four Homer guides by a new reader, tested here on the
+user guides in their repositories: DbDo 84 articles, EdSharp 67, FileDir
+30 and HomerView 21, every gate passed. Each guide’s parts are its
+categories and its sections the articles, with its contents list,
+developer notes and build sections left out. The other four get their
+readers once their pages are gathered. The collection already had JAWS,
+NVDA, Narrator, Leasey, VS Code, Windows, QUILL and Freedom Scientific’s
+OpenBook.</li>
+<li><strong>Emacspeak and WebbIE are not gathered.</strong> The
+Emacspeak port for Windows is a proof of concept from the Emacs 24.5
+days, and WebbIE’s last Windows installers date from 2012, so neither is
+a current Windows program. The braille notetakers and phones in the
+comparison run outside Windows, the web, the iPhone and Alexa, which
+this collection covers.</li>
+</ul>
+<h2 id="december-2026-night">1.373.0 – 3 December 2026, night</h2>
+<ul>
+<li><strong>An uploaded book is not a published one.</strong> On 3
+December, kdpSubmit sent nine revised books. Seven were published. Blind
+Vibe Coding’s Publish got no answer, and Captivating Numbers stopped on
+its Content tab. Both new EPUBs had reached KDP, so the receipt counted
+them as sent, and the next run said nothing had changed. Now an upload
+counts only once Publish is confirmed. A book whose upload was never
+published is submitted again by the next build_release. If KDP is
+already reviewing it, the earlier Publish worked after all, and nothing
+is sent. The two books from 3 December are found from their logs the
+first time the new version runs.</li>
+<li><strong>Praise is not a refusal.</strong> KDP’s “Well done! Your
+manuscript does not have spelling errors” holds the word errors. Save
+and Continue read it as a refusal and stopped. It is now read as advice,
+as the upload check already did, so a confirmed save goes on to the
+Pricing tab.</li>
+</ul>
+<h2 id="december-2026-evening">1.372.0 – 3 December 2026, evening</h2>
+<ul>
+<li><strong>The Homer Suite has ten walks of its own.</strong>
+help_0_Overview.inix to SuiteTutorial_9_Conclusion.inix take the
+highlights of DbDo’s, EdSharp’s, FileDir’s and HomerView’s forty walks
+and join them into one course in the pattern of ten: the overview; what
+the four share; installing all four with HomerSuite_setup.exe; finding a
+letter in FileDir and finishing it in EdSharp; keeping and searching
+records in DbDo; reading the web in HomerView; converting, asking the AI
+and marking, playing and copying, each across the programs; and the
+conclusion with the suite’s glossary. Their keys come from data.inix and
+the apps’ Hotkeys, and their reader lines from the apps’ own walks; a
+line no walk held asks for a live run.</li>
+<li><strong>The new scriptsspeaks them.</strong> It stages them as a
+small project in workwith the kit’s tutorial tools, speaks only what
+changed, and copies the audio, playlist, transcript and feed to the
+Homer Suite page’s folder in MyPages, in tutorials. The kit’s build runs
+it after suiteSetup; a failure is reported, never fatal.</li>
+<li><strong>The Homer Suite page gains two headings.</strong> Install
+links HomerSuite_setup.exe from the table of contents, and Suite
+Tutorials lists the suite’s own walks with their lengths, the transcript
+and the playlist. The installer is linked once it is known to be
+published: from suiteSetup’s record, or, on a computer without one, from
+the release itself.</li>
+</ul>
 <h2 id="december-2026-afternoon">1.371.0 – 3 December 2026,
 afternoon</h2>
 <ul>
@@ -393,7 +461,7 @@ Keywords has no text yet.</li>
 section, so a dialog that offers the same buttons under another title,
 such as DbDo’s And Condition, finds its hints in one place.</li>
 </ul>
-<h2 id="december-2026-evening">1.362.0 – 2 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.362.0 – 2 December 2026, evening</h2>
 <ul>
 <li><strong>The DbDo Library page says how to get a database, and gives
 one size.</strong> A new section, Getting a Database, gives the two
@@ -438,7 +506,7 @@ on GitHub, so a download always points at the current version, and the
 app’s own walks. MyPages’ post runs it before posting, as it runs
 skillsPage for Homer Skills.</li>
 </ul>
-<h2 id="december-2026-late-night">1.360.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-1">1.360.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>checkDb knows every column type the kit knows.</strong> Its
@@ -448,7 +516,7 @@ dates, now TEXTDATE, were “not one of DbDo’s field types”. It now adds
 every name and alias in the kit’s columnTypes, read from the kit it
 ships in.</li>
 </ul>
-<h2 id="december-2026-night">1.359.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-1">1.359.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>INTEGER names join TEXT and BLOB.</strong> The column-type
 vocabulary gains a third storage prefix. INTEGERBOOL is a yes or no,
@@ -489,7 +557,7 @@ ordinal, descrip, pattern, src, as DbDo’s templates have it, with
 pattern watched by the edited trigger, rather than src first and no
 pattern.</li>
 </ul>
-<h2 id="december-2026-evening-1">1.358.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-2">1.358.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>Garbled text is refused as a document’s body.</strong>
 bestMarkdown.pick turned down nothing that converted, so DbDo’s
@@ -503,7 +571,7 @@ without Pandoc, and the kit’s build runs it when either file changes.
 Each collection built by docCollection is rebuilt once, since the kit
 module changed.</li>
 </ul>
-<h2 id="december-2026-late-night-1">1.357.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-2">1.357.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>A defs row with no table is the whole database’s.</strong>
@@ -515,7 +583,7 @@ choices, kept with an empty table for any table, the same way. A row
 with tbl empty, NULL or * now counts as database-wide and is not checked
 against the tables.</li>
 </ul>
-<h2 id="december-2026-night-1">1.356.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-2">1.356.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>Say Percent says the number, then the percent.</strong>
 SuiteCommands.sayPercent, Shift+5 in DbDo and FileDir, follows Jamal’s
@@ -581,7 +649,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening-2">1.354.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-3">1.354.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
 href.</strong> The first tidy run mended 207 guides, and fixPages then

@@ -1,0 +1,136 @@
+﻿; SuiteTutorial_8_Mark_Play_and_Copy.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[about]
+Title=8 - Mark, Play and Copy
+Intro=One want: to act on several things at once and carry them between programs. The marking keys DbDo and FileDir share, Play Media and the Homer Player, and the clipboard keys all four share. This walk assumes walks three to five.
+Setup=FileDir shows a folder of saved podcast pages, on Access On dot h t m.
+Homework=Mark a few files in FileDir and press Alt plus C, then Alt plus Apostrophe.
+
+[step]
+Say=One want: an episode from a saved podcast page, playing, and a few things gathered on the clipboard. Alt plus Control plus F.
+Key=Alt+Control+F
+Hear=FileDir
+
+[step]
+Say=This page lists a podcast's episodes. Control plus P, Play Media, reads the page, finds the media and opens the Homer Player: the same key and player as in DbDo.
+Key=Control+P
+Hear=Play Media
+Hear=Looking for media links in Access On dot h t m
+Hear=Access On dot h t m
+
+[step]
+Say=The player is a dialog, so Tab moves through it; the track list comes first. Enter plays the track the cursor is on.
+Key=Enter
+Hear=Playing
+
+[step]
+Say=Control with an arrow is the transport: sideways is time inside the track, up and down is tracks in the queue.
+Key=Control+Right Arrow
+Hear=13 min 3 sec of 1 hr 9 min
+
+[step]
+Say=Space pauses.
+Key=Space
+Hear=Paused
+
+[step]
+Say=Control plus J jumps by the line the list shows, and Control plus K searches everything known about each episode: the same two searches as in FileDir and DbDo.
+Key=Control+J
+Hear=Jump
+Hear=Text edit combo
+
+[step]
+Say=Escape closes the player, remembering where each episode had reached.
+Key=Escape
+Hear=FileDir
+
+[step]
+Say=Now marking, the one idea behind every command that acts on several things. The Semicolon marks the current item, in FileDir and DbDo alike.
+Key=Semicolon
+Hear=Marked
+
+[step]
+Say=Shift plus Down Arrow marks and moves to the next.
+Key=Shift+Down Arrow
+Hear=Marked
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=For a run of items, F8 starts it where I am, and Shift plus F8 completes it where I stop.
+Key=Shift+F8
+Hear=Marked 3 items
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Shift plus M, Say Marked, says how many are marked.
+Key=Shift+M
+Hear=Marked, 4
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=A command that can act on one or several asks which you mean whenever some are marked: Marked or Current. Control plus P now offers to play the marked pages.
+Key=Control+P
+Hear=Play Media dialog
+Hear=Marked button
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Escape. The Slash unmarks, Control plus A marks everything in view, and Control plus Shift plus A unmarks everything, in both programs.
+Key=Control+Shift+A
+Hear=Unmarked
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=The clipboard keys belong to all four. Alt plus C, Copy Append, adds to the end of the clipboard without losing what is there.
+Key=Alt+C
+Hear=Appended Access On dot h t m to clipboard
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Alt plus Apostrophe, Say Clipboard, says what is on it, in any of the four.
+Key=Alt+Apostrophe
+Hear=C colon backslash PodcastDirectories backslash Access On dot h t m
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Alt plus Shift plus Apostrophe empties it. In HomerView the same Alt plus C gathers passages from a page, and Alt plus Apostrophe says them.
+Key=
+Hear=
+
+[step]
+Say=What you did not have to do: learn one set of marking keys for files and another for records, or a second player for the stations.
+Key=
+Hear=
+
+[step]
+Say=What this walk taught. I say the key; the reader says what it does.
+Key=
+Hear=
+
+[step]
+Say=Semicolon.
+Key=
+Hear=Mark
+
+[step]
+Say=Slash.
+Key=
+Hear=Unmark
+
+[step]
+Say=Control plus P.
+Key=
+Hear=Play Media
+
+[step]
+Say=Alt plus C.
+Key=
+Hear=Copy Append
+
+[step]
+Say=Alt plus Apostrophe.
+Key=
+Hear=Say Clipboard

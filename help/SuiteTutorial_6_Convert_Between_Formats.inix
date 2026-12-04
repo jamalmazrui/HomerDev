@@ -1,0 +1,121 @@
+﻿; SuiteTutorial_6_Convert_Between_Formats.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[about]
+Title=6 - Convert Between Formats
+Intro=One want: each thing in the form it is needed in. Control plus Shift plus X, X for the sound of ex in Export, writes a file out as another format in FileDir, EdSharp and DbDo, and offers only what it can become. This walk assumes walks three and four.
+Setup=FileDir shows a folder holding a Word document and a PDF; EdSharp and DbDo are installed.
+Homework=Convert one of your own documents to a web page with Control plus Shift plus X.
+
+[step]
+Say=One want: a Word document as a web page, without opening it. Alt plus Control plus F, and I arrow to the report.
+Key=Alt+Control+F
+Hear=FileDir
+
+[step]
+Say=Control plus Shift plus X, Export Type. X for the sound of ex, in Export, in all three programs that write files.
+Key=Control+Shift+X
+Hear=Export Type dialog
+Hear=Web page
+
+[step]
+Say=FileDir looked at what the file is, and offers only what it can become. Down Arrow moves through them.
+Key=Down Arrow
+Hear=Markdown
+
+[step]
+Say=I want the web page. Up Arrow back to it, then Enter.
+Key=Up Arrow
+Hear=Web page
+
+[step]
+Say=Enter converts.
+Key=Enter
+Hear=Converted to report dot h t m l
+
+[step]
+Say=The new file lands beside the old one with the same name, and nothing is overwritten. A planned misstep: a PDF offers fewer choices, because only its text can be read out of it.
+Key=Control+Shift+X
+Hear=Export Type dialog
+Hear=Plain text
+
+[step]
+Say=Escape leaves it as it is. Marked files convert together: the Semicolon marks three, and the same key converts all three.
+Key=Escape
+Hear=FileDir
+
+[step]
+Say=Now the other direction, in EdSharp: a document someone sent, read as text. Control plus Shift plus O, Open Other Format, converts it on the way in.
+Key=Control+Shift+O
+Hear=Open Other Format dialog, File name: edit combo
+
+[step]
+Say=report dot d o c x, and Enter.
+Key=Enter
+Hear=Converting
+Hear=report dot d o c x, EdSharp
+Hear=Quarterly Report
+
+[step]
+Say=The document is text now, and every key of walk three works on it. In EdSharp, Control plus Shift plus X is Export Format, for what I write.
+Key=Control+Shift+X
+Hear=Export Format dialog, Format: list box, Web page, 1 of 8
+
+[step]
+Say=Web page, and Enter: an HTML file beside it.
+Key=Enter
+Hear=Converted 1 file
+
+[step]
+Say=In DbDo, the same key is Export Data: the records in view, with the columns shown and in their order, to a file or a table.
+Key=Alt+Control+D
+Hear=DbDo
+Hear=DbDo ready
+
+[step]
+Say=Control plus Shift plus X.
+Key=Control+Shift+X
+Hear=Export Data
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Escape. Import is its mirror: Control plus Shift plus I brings a table in, a CSV file, a worksheet or another database's table.
+Key=
+Hear=
+
+[step]
+Say=Behind all three is one set of conversions in the kit the programs share, so a file converts the same way wherever you are, and each list holds only what the file can truly become.
+Key=
+Hear=
+
+[step]
+Say=What you did not have to do: open Word to save as a web page, or install a converter for each format.
+Key=
+Hear=
+
+[step]
+Say=What this walk taught. I name the step; the reader gives the key.
+Key=
+Hear=
+
+[step]
+Say=Write this out as another format.
+Key=
+Hear=Control plus Shift plus X
+
+[step]
+Say=Open a file in another format.
+Key=
+Hear=Control plus Shift plus O
+
+[step]
+Say=Bring a table into DbDo.
+Key=
+Hear=Control plus Shift plus I
+
+[step]
+Say=Leave without converting.
+Key=
+Hear=Escape

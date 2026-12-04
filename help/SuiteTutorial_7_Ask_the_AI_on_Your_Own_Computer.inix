@@ -1,0 +1,125 @@
+﻿; SuiteTutorial_7_Ask_the_AI_on_Your_Own_Computer.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[about]
+Title=7 - Ask the AI on Your Own Computer
+Intro=One want: a question about a file, a document or a table, answered with nothing sent off the machine. F12 asks a question; Shift plus F12 brings along what you are working on, in DbDo, EdSharp and FileDir alike. This walk assumes walks three and four.
+Setup=A model was installed with the programs, through Ollama, and FileDir shows a folder with a long report.
+Homework=Ask Shift plus F12 for the dates in a document of your own.
+
+[step]
+Say=One want: to know what is in a long report before deciding to read it, without sending it anywhere. The programs ask a language model that runs on this computer, through Ollama, which each installer offered.
+Key=
+Hear=
+
+[step]
+Say=In FileDir, I arrow to the report. Shift plus F12 is Chat about File: the question travels with the file's text, whatever its format.
+Key=Shift+F12
+Hear=Chat about File dialog
+Hear=Question: edit
+
+[step]
+Say=I type the question.
+Key=Summarize this in three sentences.
+Hear=Summarize this in three sentences.
+
+[step]
+Say=Enter asks.
+Key=Enter
+Hear=Answer dialog
+
+[step]
+Say=The answer opens in a window I can arrow through.
+Key=Down Arrow
+Hear=This is a quarterly budget report for the Seattle office, dated June 2026.
+
+[step]
+Say=Escape returns. A planned misstep: F12 without Shift is Chat with AI, which attaches nothing. Shift is what brings the file along, in every program.
+Key=F12
+Hear=Chat with AI dialog
+
+[step]
+Say=Escape closes it unasked. In EdSharp, Shift plus F12 is Chat about Document: the question goes with the document, or with the selection when text is selected.
+Key=Alt+Control+E
+Hear=EdSharp, Untitled, edit, multiline, blank
+
+[step]
+Say=I open the report there with Control plus Shift plus O, as in walk six, and press Shift plus F12.
+Key=Shift+F12
+Hear=Chat about Document dialog, Question: edit
+
+[step]
+Say=What are the three main points? And Enter. EdSharp names the model it is asking.
+Key=Enter
+Hear=Asking llama3.2
+Hear=Answer - EdSharp
+Hear=The report makes three points. First,
+
+[step]
+Say=The answer is a document like any other: arrow it, copy from it, save it. Alt plus Shift plus F7, Translate Language, uses the same model to translate.
+Key=
+Hear=
+
+[step]
+Say=In DbDo, Shift plus F12 is Chat about Table: the question goes with the records in view.
+Key=Alt+Control+D
+Hear=DbDo
+Hear=DbDo ready
+
+[step]
+Say=Shift plus F12.
+Key=Shift+F12
+Hear=Chat about Table dialog
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=I ask which states have the most stations, and the answer opens the same way. Escape.
+Key=
+Hear=
+
+[step]
+Say=Which model answers is a setting: Alt plus Shift plus E, Edit Settings, the same key in all four, names it. A small model answers in seconds; a large one answers better and slower. The first answer can be slow while the model loads.
+Key=
+Hear=
+
+[step]
+Say=A good question says what it wants back: three bullet points, one paragraph, every date. An answer is a summary to check, not a fact to rely on.
+Key=
+Hear=
+
+[step]
+Say=What you did not have to do: paste a private letter into a web page. The model, the question and the file stay on this computer.
+Key=
+Hear=
+
+[step]
+Say=What this walk taught. I say the key; the reader says what it does.
+Key=
+Hear=
+
+[step]
+Say=F12.
+Key=
+Hear=Chat with AI
+
+[step]
+Say=Shift plus F12, in FileDir.
+Key=
+Hear=Chat about File
+
+[step]
+Say=In EdSharp.
+Key=
+Hear=Chat about Document
+
+[step]
+Say=In DbDo.
+Key=
+Hear=Chat about Table
+
+[step]
+Say=Alt plus Shift plus E.
+Key=
+Hear=Edit Settings

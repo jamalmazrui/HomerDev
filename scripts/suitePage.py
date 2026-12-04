@@ -108,16 +108,63 @@ def suiteMembers():
     return lOut or list(lApps)
 
 
+dInstaller = {}
+
+
+def installerUrl():
+    """HomerSuite_setup.exe's address, once it is known to be published: from suiteSetup's record, or, where this
+    computer has none (3 December 2026: the page is posted from MyPages, which may run where the kit never published),
+    from the release itself, asked once a run; "" when neither says it is there."""
+    if "url" in dInstaller: return dInstaller["url"]
+    sUrl = suiteSetup.readState().get("url", "")
+    sHow = "suiteSetup's record"
+    if not sUrl:
+        sHow = "the release"
+        try:
+            import urllib.request
+            oRequest = urllib.request.Request(suiteSetup.sUrl, method="HEAD", headers={"User-Agent": "HomerDev-suitePage"})
+            with urllib.request.urlopen(oRequest, timeout=20) as oResponse:
+                if oResponse.status == 200: sUrl = suiteSetup.sUrl
+        except Exception as oError:
+            logLine("INSTALLER not confirmed at %s: %s" % (suiteSetup.sUrl, oError))
+    logLine("INSTALLER %s, from %s" % (sUrl or "not linked", sHow))
+    dInstaller["url"] = sUrl
+    return sUrl
+
+
 def installerLine():
-    """A sentence linking HomerSuite_setup.exe, only when suiteSetup has published it; "" otherwise."""
-    dState = suiteSetup.readState()
-    if not dState.get("url"): return ""
+    """A sentence linking HomerSuite_setup.exe, only when it is published; "" otherwise."""
+    sUrl = installerUrl()
+    if not sUrl: return ""
     return ("To install or update all %d at once, download [HomerSuite_setup.exe](%s). It looks at what is on your computer, "
-            "offers Install, Update or Reinstall for each app, and runs each app's own newest setup program."
-            % (len(suiteMembers()), dState["url"]))
+            "offers Install, Update or Reinstall for each app, and runs each app's own newest setup program. Each app also has "
+            "its own installer, linked in its section below." % (len(suiteMembers()), sUrl))
 
 
-def pageText(dWalks, iShared):
+def suiteWalks(sOut):
+    """The suite's own walks, as scripts\\suiteTutorials put them in the page's tutorials folder: [{title, file, minutes,
+    anchor}], in order, from the feed there; [] when there are none yet."""
+    import xml.etree.ElementTree
+    sFeed = os.path.join(sOut, "tutorials", "TutorialFeed.xml")
+    if not os.path.isfile(sFeed): return []
+    lOut = []
+    for oItem in xml.etree.ElementTree.parse(sFeed).getroot().iter("item"):
+        oEnclosure = oItem.find("enclosure")
+        sFile = os.path.basename(oEnclosure.get("url", "")) if oEnclosure is not None else ""
+        if not sFile or not os.path.isfile(os.path.join(sOut, "tutorials", sFile)): continue
+        sDuration = next(((o.text or "").strip() for o in oItem if o.tag.endswith("duration")), "")
+        lsParts = [int(x) for x in sDuration.split(":") if x.isdigit()]
+        iSeconds = sum(i * 60 ** n for n, i in enumerate(reversed(lsParts)))
+        lOut.append({"title": (oItem.findtext("title") or "").strip(), "file": "tutorials/" + sFile,
+                     "minutes": max(1, round(iSeconds / 60.0)) if iSeconds else 0})
+    for d in lOut[:1]:
+        d["htm"] = os.path.isfile(os.path.join(sOut, "tutorials", "Tutorials.htm"))
+        d["m3u"] = os.path.isfile(os.path.join(sOut, "tutorials", "Tutorials.m3u"))
+    logLine("SUITE WALKS %d in %s" % (len(lOut), sFeed))
+    return lOut
+
+
+def pageText(dWalks, iShared, lSuite=None):
     """The page's Markdown."""
     iWalks = sum(len(l) for l in dWalks.values())
     iMinutes = sum(w["minutes"] for l in dWalks.values() for w in l)
@@ -129,7 +176,8 @@ def pageText(dWalks, iShared):
              'author: "Jamal Mazrui"', 'date: "%s"' % datetime.date.today().strftime("%B %Y"),
              'license: "%s"' % libraryPage.sLicense, 'license_url: "%s"' % libraryPage.sLicenseUrl, "lang: en", "---", "",
              "# Homer Suite", "", "## Table of Contents {#table-of-contents}", "",
-             "- [Introduction](#introduction)", "- [By the Numbers](#by-the-numbers)", "- [What They Share](#what-they-share)"]
+             "- [Introduction](#introduction)"] + (["- [Install](#install)"] if installerUrl() else []) + (
+             ["- [Suite Tutorials](#suite-tutorials)"] if lSuite else []) + ["- [By the Numbers](#by-the-numbers)", "- [What They Share](#what-they-share)"]
     for sName, sAnchor, _, _ in suiteMembers():
         lsOut += ["- [%s](#%s)" % (sName, sAnchor), "    - [Tutorials](#%s-tutorials)" % sAnchor]
     lsOut += ["", "## Introduction {#introduction}", "",
@@ -137,9 +185,22 @@ def pageText(dWalks, iShared):
               "",
               "Each program teaches itself in spoken tutorials, recorded walks through the program with a screen reader. Each tutorial below links straight to its audio, and each program's transcript holds the text of them all.",
               "",
-              ] + ([installerLine(), ""] if installerLine() else []) + [
               "The suite is part of [Homer Apps][p-apps], and everything Homer is listed in [Homer Resources][p-resources]. This page's own text and arrangement are available under [%s](%s)." % (libraryPage.sLicense, libraryPage.sLicenseUrl),
-              "", "## By the Numbers {#by-the-numbers}", ""]
+              ""]
+    # INSTALL, A HEADING OF ITS OWN (3 December 2026, Jamal: "ensure that there is an installer, HomerSuite_setup.exe
+    # available publicly and references from the HomerSuite GH Page"), so the table of contents reaches it in one step.
+    if installerUrl(): lsOut += ["## Install {#install}", "", installerLine(), ""]
+    # THE SUITE'S OWN WALKS (3 December 2026): ten that take the highlights of the four apps' forty and join them.
+    if lSuite:
+        lsOut += ["## Suite Tutorials {#suite-tutorials}", "",
+                  "%s through the four programs together: the keys they share, the one installer, and a day's work that moves from one program to the next. Start here; each program's own walks below go further." % libraryPage.countNoun(len(lSuite), "spoken walk").capitalize(), ""]
+        for w in lSuite:
+            lsOut.append("- [%s](%s)%s" % (w["title"], w["file"], (" (%s)" % libraryPage.countNoun(w["minutes"], "minute")) if w["minutes"] else ""))
+        lsLinks = [s for s in ("[Transcript of all %d](tutorials/Tutorials.htm)." % len(lSuite) if lSuite[0].get("htm") else "",
+                                "[Playlist](tutorials/Tutorials.m3u)." if lSuite[0].get("m3u") else "") if s]
+        lsOut += ([""] + [" ".join(lsLinks)] if lsLinks else []) + [""]
+    lsOut += ["## By the Numbers {#by-the-numbers}", ""]
+    if lSuite: lsOut.append("- %s of the suite's own, and below, each program's." % libraryPage.countNoun(len(lSuite), "spoken tutorial"))
     lsOut.append("- %s, each with %s: %d in all%s." % (libraryPage.countNoun(len(suiteMembers()), "program"),
         " or ".join(sorted(set(libraryPage.countNoun(len(l), "spoken tutorial") for l in dWalks.values()))), iWalks,
         (", running %s" % libraryPage.countNoun(iMinutes, "minute")) if iMinutes else ""))
@@ -198,10 +259,11 @@ def main(lsArgs):
         return 1
     iShared = sharedCommands(sKit)
     logLine("commands two or more of the four share: %d" % iShared)
-    sText = pageText(dWalks, iShared)
+    lSuite = suiteWalks(sOut)
+    sText = pageText(dWalks, iShared, lSuite)
     iWritten = libraryPage.writeIfChanged(os.path.join(sOut, sPage + ".md"), b"\xef\xbb\xbf" + sText.replace("\n", "\r\n").encode("utf-8"))
-    say("Homer Suite page: %s and %s in %s; %s." % (libraryPage.countNoun(len(suiteMembers()), "app"),
-        libraryPage.countNoun(sum(len(l) for l in dWalks.values()), "walk"), sOut, "the page was written" if iWritten else "nothing changed"))
+    say("Homer Suite page: %s, %s and %s of the suite's own in %s; %s." % (libraryPage.countNoun(len(suiteMembers()), "app"),
+        libraryPage.countNoun(sum(len(l) for l in dWalks.values()), "walk"), libraryPage.countNoun(len(lSuite), "walk"), sOut, "the page was written" if iWritten else "nothing changed"))
     return 0
 
 

@@ -3510,6 +3510,116 @@ lEstates = [
     microsoftEstate("PowerPoint", "getPowerPointHelp.py", "PowerPointHelp", "powerpoint", "PowerPoint"),
     microsoftEstate("SharePoint", "getSharePointHelp.py", "SharePointHelp", "sharepoint", "SharePoint"),
     microsoftEstate("Word", "getWordHelp.py", "WordHelp", "word", "Word"),
+    # THE HOMER SUITE COMPARISON (3 December 2026, Jamal: "Ensure there are app help guides in the collection for all
+    # current apps mentioned in the ChatGPT comparison"). That report set Homer Suite beside Microsoft Access, LibreOffice
+    # Base, Dolphin's GuideConnect, GNU Emacs and Eurobraille's b.suite, which the collection lacked; JAWS, NVDA,
+    # Narrator, Leasey, VS Code, Windows, QUILL and Freedom Scientific's OpenBook it already holds. Every address below
+    # was seen to answer. Microsoft Access: its own site map, access_en-us_1.xml, is listed in Microsoft's index.
+    microsoftEstate("Access", "getAccessHelp.py", "AccessHelp", "access", "Access"),
+    # DOLPHIN GUIDECONNECT: Dolphin's knowledge base is Freshdesk at support.yourdolphin.com, whose GuideConnect category
+    # holds five folders of 29 articles (setup, troubleshooting, email, dictation, books and news); its frequently asked
+    # questions are a page of Dolphin's own site. The other categories, SuperNova and EasyReader, are outside the fence,
+    # and the subject gate keeps a related article about another product from leading the crawl away.
+    {
+        "sProduct": "Dolphin GuideConnect",
+        "sScriptName": "getDolphinGuideConnectHelp.py",
+        "sSystem": "Freshdesk at support.yourdolphin.com, with Dolphin's own questions page",
+        "sFolder": "DolphinGuideConnectHelp",
+        "sZipName": "DolphinGuideConnectHelp.zip",
+        "iMaxPages": 120,
+        "nDelay": 1.5,
+        "sSeeds": ('"https://support.yourdolphin.com/support/solutions/103000259903",\n'
+                   '              "https://yourdolphin.com/guideconnect-faqs"'),
+        "sFencePattern": (r"^https://(support\.yourdolphin\.com/support/solutions/(103000259903|folders/\d+|articles/\d+-[a-z0-9-]+)"
+                          r"|yourdolphin\.com/guideconnect-faqs)/?$"),
+        "sSubjectPattern": r"(guide ?connect|guide)",
+        "sReadyPattern": r"(support/solutions|freshdesk|GuideConnect)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # LIBREOFFICE BASE: the database part of LibreOffice, documented at help.libreoffice.org: its own pages under
+    # text/sdatabase, the database pages of the shared guide (data_ and database_), the older Base pages under
+    # text/shared/explorer/database, and the database shortcut keys. Writer, Calc and the rest are outside the fence.
+    {
+        "sProduct": "LibreOffice Base",
+        "sScriptName": "getLibreOfficeBaseHelp.py",
+        "sSystem": "LibreOffice's own help at help.libreoffice.org, the latest edition in English",
+        "sFolder": "LibreOfficeBaseHelp",
+        "sZipName": "LibreOfficeBaseHelp.zip",
+        "iMaxPages": 600,
+        "nDelay": 1.0,
+        "sSeeds": ('"https://help.libreoffice.org/latest/en-US/text/sdatabase/main.html",\n'
+                   '              "https://help.libreoffice.org/latest/en-US/text/shared/guide/database_main.html",\n'
+                   '              "https://help.libreoffice.org/latest/en-US/text/shared/04/01020000.html"'),
+        "sFencePattern": (r"^https://help\.libreoffice\.org/latest/en-US/text/(sdatabase/[A-Za-z0-9_]+"
+                          r"|shared/guide/(data|database)_[A-Za-z0-9_]+|shared/explorer/database/[A-Za-z0-9_]+|shared/04/01020000)\.html$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(LibreOffice|Base|database)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # GNU EMACS: the GNU Emacs manual, one node a page at gnu.org, which runs on Windows as elsewhere. The Emacspeak
+    # port for Windows the report names is a proof of concept for Emacs 24.5 and not current, so it is not gathered;
+    # Org mode, which runs inside Emacs, already has its own guide.
+    {
+        "sProduct": "GNU Emacs",
+        "sScriptName": "getEmacsHelp.py",
+        "sSystem": "the GNU Emacs manual at gnu.org, one node a page",
+        "sFolder": "EmacsHelp",
+        "sZipName": "EmacsHelp.zip",
+        "iMaxPages": 900,
+        "nDelay": 1.0,
+        "sSeeds": '"https://www.gnu.org/software/emacs/manual/html_node/emacs/index.html"',
+        "sFencePattern": r"^https://www\.gnu\.org/software/emacs/manual/html_node/emacs/[A-Za-z0-9_.%-]+\.html$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(Emacs|GNU)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # EUROBRAILLE B.SUITE: braille transcription for Windows (text, mathematics, music), replacing esysuite. Its whole
+    # documentation is two files on its download pages, the manual (422 KB, updated 19 November 2026) and the music
+    # guide; each page links its file with a token that changes on every visit, so the pages are the seeds and the
+    # fence keeps the file links they carry. The installer and the VLC and Tesseract installers stay out.
+    {
+        "sProduct": "Eurobraille b.suite",
+        "sScriptName": "getEurobrailleBSuiteHelp.py",
+        "sSystem": "Eurobraille's download pages for the b.suite manual and music guide",
+        "sFolder": "EurobrailleBSuiteHelp",
+        "sZipName": "EurobrailleBSuiteHelp.zip",
+        "iMaxPages": 10,
+        "nDelay": 2.0,
+        "sSeeds": ('"https://www.eurobraille.com/download/b-suite-documentation/",\n'
+                   '              "https://www.eurobraille.com/download/b-suite-music/"'),
+        "sFencePattern": r"^https://www\.eurobraille\.com/download/b-suite-(documentation|music)/(\?wpdmdl=\d+.*)?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(b\.suite|%PDF|wpdmdl|PK)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # THE HOMER SUITE ITSELF: DbDo, EdSharp, FileDir and HomerView, from each program's own user guide and questions in
+    # its public repository, as AI Content Describer is gathered. Their developer notes, history and tutorials stay out.
+    {
+        "sProduct": "Homer Suite",
+        "sScriptName": "getHomerSuiteHelp.py",
+        "sSystem": "the user guides in the four programs' public repositories",
+        "sFolder": "HomerSuiteHelp",
+        "sZipName": "HomerSuiteHelp.zip",
+        "iMaxPages": 20,
+        "nDelay": 2.0,
+        "sSeeds": ('"https://raw.githubusercontent.com/jamalmazrui/DbDo/main/help/DbDo.md",\n'
+                   '              "https://raw.githubusercontent.com/jamalmazrui/DbDo/main/help/FAQ.md",\n'
+                   '              "https://raw.githubusercontent.com/jamalmazrui/EdSharp/master/help/EdSharp.md",\n'
+                   '              "https://raw.githubusercontent.com/jamalmazrui/EdSharp/master/help/FAQ.md",\n'
+                   '              "https://raw.githubusercontent.com/jamalmazrui/FileDir/master/help/FileDir.md",\n'
+                   '              "https://raw.githubusercontent.com/jamalmazrui/FileDir/master/help/FAQ.md",\n'
+                   '              "https://raw.githubusercontent.com/jamalmazrui/HomerView/main/help/HomerView.md"'),
+        "sFencePattern": (r"^https://raw\.githubusercontent\.com/jamalmazrui/(DbDo/main/help/(DbDo|FAQ)|EdSharp/master/help/(EdSharp|FAQ)"
+                          r"|FileDir/master/help/(FileDir|FAQ)|HomerView/main/help/HomerView)\.md$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(DbDo|EdSharp|FileDir|HomerView)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     # BOX AND EGNYTE: both Zendesk centres. Box's Developer Resources and its admin courses are kept out when the
     # guide is built, by section, as Bitwarden's administrator half was; the listing gathers them with the rest.
     zendeskEstate("Box", "getBoxHelp.py", "BoxHelp", "support.box.com", 2500),

@@ -1,0 +1,132 @@
+﻿; SuiteTutorial_2_Install_the_Suite.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[about]
+Title=2 - Install the Suite
+Intro=One setup program for all four: what it looks at, the boxes on its last page and the words that start them, the results, and how each program updates itself later.
+Setup=HomerSuite setup dot exe is downloaded from the Homer Suite page.
+Homework=Run the suite's setup again a month from now and listen to which boxes say Update.
+
+[step]
+Say=One want: all four programs on this computer, in one sitting. The Homer Suite page links one setup program for all of them, HomerSuite setup dot exe.
+Key=
+Hear=
+
+[step]
+Say=I open it and allow it to make changes.
+Key=Enter
+Hear=Setup - HomerSuite dialog
+Hear=Welcome to the HomerSuite Setup Wizard
+
+[step]
+Say=The welcome page says what it will do: look at the four programs on this computer, offer to install each one that is missing and update each one that is older than its newest release. Each is installed by its own newest setup program, downloaded from GitHub, so the suite's installer is never behind the programs.
+Key=
+Hear=
+
+[step]
+Say=Enter takes Next. It says, program by program, what it is checking, in alphabetical order, so how far through the alphabet it has got tells how far along it is.
+Key=Enter
+Hear=Checking DbDo
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Then the last page: one box for each program, and the first word of each box is your computer's state, read for you.
+Key=Tab
+Hear=Install DbDo (database manager), checked, 1 of 4
+Note=Confirm the wording with a live run: buildTutorials -live. The installer adds the version after the name.
+
+[step]
+Say=Install, for a program not on this computer. Down Arrow to the next.
+Key=Down Arrow
+Hear=Install HomerView (web page reader), checked, 2 of 4
+
+[step]
+Say=Update, for one older than its newest release; it says from which version to which.
+Key=Down Arrow
+Hear=Update FileDir from 1.80 to 1.82 (file and folder manager), checked, 3 of 4
+Note=Confirm the wording with a live run: buildTutorials -live. The versions are examples.
+
+[step]
+Say=Reinstall, for one already current. It is not checked, because what is current needs nothing.
+Key=Down Arrow
+Hear=Reinstall EdSharp (text and code editor), not checked, 4 of 4
+
+[step]
+Say=The order is the same as on every Homer finish page: Install, then Update, then Reinstall, alphabetical within each. A planned misstep: clearing a box I need. Space clears it.
+Key=Up Arrow
+Hear=Update FileDir from 1.80 to 1.82 (file and folder manager), checked, 3 of 4
+
+[step]
+Say=Space.
+Key=Space
+Hear=not checked
+
+[step]
+Say=Space again marks it back.
+Key=Space
+Hear=checked
+
+[step]
+Say=Enter runs each checked program's own setup, one after another, with a window that shows its progress. Each takes its defaults, including the scripts for the screen reader you use. Then the results.
+Key=Enter
+Hear=HomerSuite Setup Results dialog
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=The results name only what the checked boxes did, so a program that needed nothing is not mentioned. Down Arrow reads it a line at a time.
+Key=Down Arrow
+Hear=DbDo installed.
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Enter closes it. The desktop keys work at once.
+Key=Alt+Control+D
+Hear=DbDo
+Hear=DbDo ready
+
+[step]
+Say=A program that was open while it was updated was closed first, and its place was kept, so it opens where you left it.
+Key=
+Hear=
+
+[step]
+Say=Later, each program updates itself. F11, Elevate Version, in DbDo, EdSharp and FileDir, asks GitHub for a newer version.
+Key=F11
+Hear=Checking for a newer version
+
+[step]
+Say=HomerView uses Control plus F11, because F11 belongs to the browser. Or run the suite's setup again: it offers Update for whatever is older, and fetches nothing that is current.
+Key=
+Hear=
+
+[step]
+Say=Each program has its own setup too, linked from the same page, for a computer that needs only one of them.
+Key=
+Hear=
+
+[step]
+Say=What this walk taught. I name the step; the reader gives the key.
+Key=
+Hear=
+
+[step]
+Say=Clear or check a box.
+Key=
+Hear=Space
+
+[step]
+Say=Run what is checked.
+Key=
+Hear=Enter
+
+[step]
+Say=Update a program from inside it.
+Key=
+Hear=F11
+
+[step]
+Say=In HomerView.
+Key=
+Hear=Control plus F11

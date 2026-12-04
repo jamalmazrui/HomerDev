@@ -1,0 +1,141 @@
+﻿; SuiteTutorial_4_Keep_and_Search_Records.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[about]
+Title=4 - Keep and Search Records
+Intro=One want: a radio station carrying the Seattle Seahawks game, found among seventeen thousand in DbDo's RadioTrail, kept and played; and the same marking keys as FileDir. This walk assumes walks one to three.
+Setup=DbDo is open on RadioTrail, which comes with it.
+Homework=Open another of DbDo's ready-made databases with Control plus Shift plus O, and search it with Control plus K.
+
+[step]
+Say=One want: a station that may be carrying the Seattle Seahawks game, ready to play. DbDo opens on RadioTrail, internet radio stations in English, one to a row.
+Key=Alt+Control+D
+Hear=DbDo
+Hear=DbDo ready
+
+[step]
+Say=Alt plus Delete, Say Position, says where I am and how many, the same key in all four programs.
+Key=Alt+Delete
+Hear=1 of 17377
+Hear=0 percent
+
+[step]
+Say=Control plus K, K for Keywords, searches every column for words: names, genres, notes. FileDir has it too, for words inside files.
+Key=Control+K
+Hear=Keywords dialog
+Hear=Keywords: edit
+
+[step]
+Say=I type seahawks and press Enter. The cursor moves to the first station that mentions the team.
+Key=Enter
+Hear=Radio Browser, 99.3 KDRM, Row 2479 of 17377
+
+[step]
+Say=F3 goes to the next match, as it repeats a search in every Homer program.
+Key=F3
+Hear=Radio Browser, CISL "Sportsnet 650" Richmond, BC
+
+[step]
+Say=A planned misstep: Control plus F is not Find here. F is for Filter, in DbDo as in FileDir: it shows only the records that match, and offers its ways as buttons.
+Key=Control+F
+Hear=Filter Records dialog
+Hear=Keywords match button
+
+[step]
+Say=Keywords match keeps the records Keywords finds, and its box already holds seahawks.
+Key=Enter
+Hear=Keywords Match dialog
+Hear=Keywords to find: edit, seahawks
+
+[step]
+Say=I press Enter.
+Key=Enter
+Hear=7 records match.
+
+[step]
+Say=Seven stations. Control plus F again, A for And condition, M for Main columns, and I type Washington in the state box.
+Key=Enter
+Hear=5 records match.
+
+[step]
+Say=Shift plus F, Say Filter, says both parts, the same key as in FileDir.
+Key=Shift+F
+Hear=filter: (keywords seahawks) and (state contains Washington)
+
+[step]
+Say=Down Arrow to the third: the sports station.
+Key=Down Arrow
+Hear=Radio Browser, KIRO 710 ESPN Seattle, Row 3 of 5
+
+[step]
+Say=Control plus P, Play Media, plays it in the Homer Player, the same player FileDir uses.
+Key=Control+P
+Hear=Homer Player, KIRO 710 ESPN Seattle
+
+[step]
+Say=Escape closes the player. To keep stations, mark them. The Semicolon marks, and the Slash unmarks: the same keys as FileDir.
+Key=Semicolon
+Hear=Marked
+
+[step]
+Say=Control plus A marks every record in view, as it marks every item in FileDir.
+Key=Control+A
+Hear=Marked 5 records
+
+[step]
+Say=With records marked, Control plus P plays all of them, one after another.
+Key=Control+P
+Hear=Homer Player, 5 tracks, 99.3 KDRM
+
+[step]
+Say=Escape. Control plus Shift plus F clears the filter; Shift reverses, here as everywhere. The marks are kept, so a marked station is a favorite to come back to.
+Key=Control+Shift+F
+Hear=Filter cleared. 17377 records.
+
+[step]
+Say=RadioTrail is one of DbDo's ready-made databases. Control plus Shift plus O, Open Template Database, lists the others, and DbDo's library, which installs more with one Enter.
+Key=Control+Shift+O
+Hear=Open Template Database dialog
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Escape. What you did not have to do: build a list of stations, or find their streams. The catalog came with DbDo, and the keys came from FileDir.
+Key=
+Hear=
+
+[step]
+Say=What this walk taught. I name the command; the reader gives the key.
+Key=
+Hear=
+
+[step]
+Say=Search every column.
+Key=
+Hear=Control plus K
+
+[step]
+Say=Show only the matches.
+Key=
+Hear=Control plus F
+
+[step]
+Say=Say the filter.
+Key=
+Hear=Shift plus F
+
+[step]
+Say=Mark a record.
+Key=
+Hear=Semicolon
+
+[step]
+Say=Play the marked records.
+Key=
+Hear=Control plus P
+
+[step]
+Say=Clear the filter.
+Key=
+Hear=Control plus Shift plus F

@@ -1,0 +1,116 @@
+﻿; SuiteTutorial_5_Read_the_Web.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[about]
+Title=5 - Read the Web
+Intro=One want: a news article read without the clutter, and its links weighed before they are followed, in HomerView, with keys that follow the suite's rules. This walk assumes walks one and two.
+Setup=HomerView is open on a news article with a lot of navigation around it.
+Homework=Press Alt plus L on a link before following it, for a day.
+
+[step]
+Say=One want: the article, not the menus, links and footers around it; and to know where a link goes before following it. Alt plus Control plus Shift plus H brings HomerView forward.
+Key=Alt+Control+Shift+H
+Hear=HomerView
+
+[step]
+Say=HomerView is a browser window of its own, with your screen reader reading it. It adds a command only where the reader cannot do the job, so it has no list of headings or links: your reader has those.
+Key=
+Hear=
+
+[step]
+Say=Shift plus Q is Jump to Probable Main. On a page that declares its main region, I land there.
+Key=Shift+Q
+Hear=Main content, as the page declares it
+
+[step]
+Say=Where a reader keeps Q for itself, HomerView uses Shift plus J, and its hotkey summary says which. Shift plus F9, Extract Main Content, puts the article alone in a tab of its own.
+Key=Shift+F9
+Hear=Seattle, heading level 1
+
+[step]
+Say=Alt plus F8 is Read All: the whole page from the top, without moving the cursor.
+Key=Alt+F8
+Hear=Seattle. Seattle is a seaport city on the West Coast of the United States.
+
+[step]
+Say=Control plus Down Arrow moves by paragraph and reads it, as it does in EdSharp.
+Key=Control+Down Arrow
+Hear=The study followed four hundred families for ten years.
+
+[step]
+Say=Alt plus Delete, Say Position, the same key as in the other three programs.
+Key=Alt+Delete
+Hear=Line 42, column 1, 38 percent
+
+[step]
+Say=Alt plus M says what the page claims about itself: its author, its publisher and its date.
+Key=Alt+M
+Hear=Author: Lena Ortiz. Published 3 March 2026
+
+[step]
+Say=Now the links. I move to one. Alt plus L, L for Link, is Link Target: HomerView asks the link's server what is there, without fetching the whole thing.
+Key=Alt+L
+Hear=web page, Pike Place Market - Wikipedia, about 4,000 words, 16 minutes
+
+[step]
+Say=For a document, it says the kind and the size, so a large download is no surprise.
+Key=Alt+L
+Hear=PDF document, 4.2 megabytes
+
+[step]
+Say=For a shortened link, it says where it really goes.
+Key=Alt+L
+Hear=bit dot l y slash 3xTq goes to w w w dot seattle dot gov slash parks, web page, Seattle Parks and Recreation
+
+[step]
+Say=A planned misstep: a link to a server that cannot be reached. HomerView still says its address, which was known before anything was asked.
+Key=Alt+L
+Hear=archive dot example dot org slash old, could not be reached
+
+[step]
+Say=Alt plus Shift plus W, Web Download, lists the documents linked from the page by kind, and fetches the ones I choose. It has the same key in EdSharp and FileDir.
+Key=Alt+Shift+W
+Hear=Web Download dialog
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Escape. Alt plus C, Copy Append, adds a passage to the clipboard without losing what is there, as in the other three.
+Key=Escape
+Hear=HomerView
+
+[step]
+Say=What you did not have to do: arrow past the navigation, or open a link to learn it was a forty-page PDF.
+Key=
+Hear=
+
+[step]
+Say=What this walk taught. I name the command; the reader gives the key.
+Key=
+Hear=
+
+[step]
+Say=Past the navigation.
+Key=
+Hear=Shift plus Q
+
+[step]
+Say=The article alone.
+Key=
+Hear=Shift plus F9
+
+[step]
+Say=Read all, without moving.
+Key=
+Hear=Alt plus F8
+
+[step]
+Say=What is at the other end of a link.
+Key=
+Hear=Alt plus L
+
+[step]
+Say=The documents a page links.
+Key=
+Hear=Alt plus Shift plus W

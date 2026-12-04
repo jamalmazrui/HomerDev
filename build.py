@@ -2591,6 +2591,10 @@ def main():
         if runKitScript("suiteSetup.py", []) != 0:
             iSamplesFailed += 1
             lsFailedParts.append("HomerSuite_setup.exe")
+        # THE SUITE'S OWN WALKS (1.372.0, 3 December 2026): scripts\suiteTutorials speaks help\SuiteTutorial_*.inix with the
+        # tutorial voices, again only where a walk changed, and puts the audio and transcript beside the Homer Suite page
+        # in MyPages, whose post publishes them and whose suitePage lists them. Its failure is reported, never fatal.
+        if runKitScript("suiteTutorials.py", []) != 0: sayLine("The suite's tutorials were not all spoken; the log named HomerDev-suiteTutorials says why.")
         # HOMERREPORT (1.370.0, 3 December 2026): recent activity in every Homer project, in results, written when a
         # project changed since the last report or a day has passed. A report that cannot be written fails nothing.
         if runKitScript("homerReport.py", []) != 0: sayLine("HomerReport could not be written; its log says why.")

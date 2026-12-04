@@ -1,0 +1,165 @@
+﻿; SuiteTutorial_1_User_Interface.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[about]
+Title=1 - User Interface
+Intro=The parts DbDo, EdSharp, FileDir and HomerView share, each named and then shown by the reader, and the rules their keys follow, so a key learned in one is a key known in all four.
+Setup=DbDo, EdSharp, FileDir and HomerView are installed; FileDir shows the Documents folder.
+Homework=Turn on the Key Describer in each program and press a few keys you have not tried.
+
+[step]
+Say=One want: to feel at home in all four programs at once. I name each part they share; the reader shows it.
+Key=
+Hear=
+
+[step]
+Say=Each program has a desktop key that opens it or brings it forward. Alt plus Control plus F, F for FileDir.
+Key=Alt+Control+F
+Hear=FileDir
+Hear=Documents, list box, Budget dot xlsx, 1 of 42
+
+[step]
+Say=Alt plus Control plus E, E for EdSharp.
+Key=Alt+Control+E
+Hear=EdSharp, Untitled, edit, multiline, blank
+
+[step]
+Say=Alt plus Control plus D, D for DbDo.
+Key=Alt+Control+D
+Hear=DbDo
+Hear=DbDo ready
+
+[step]
+Say=HomerView adds Shift, with H: Alt plus Control plus Shift plus H opens its browser window.
+Key=Alt+Control+Shift+H
+Hear=HomerView
+
+[step]
+Say=Back to FileDir. DbDo, EdSharp and FileDir each hold windows of their own: tables, documents, folders. Control plus Tab moves to the next.
+Key=Control+Tab
+Hear=Downloads, list box
+
+[step]
+Say=F4, Current Windows, lists them by name, the same key in all three.
+Key=F4
+Hear=Current Windows dialog, list box, Documents, 1 of 2
+
+[step]
+Say=Escape returns with nothing changed. Shift plus F4 says how many are open, and their titles, without a dialog.
+Key=Shift+F4
+Hear=2 windows: Documents, Downloads
+
+[step]
+Say=The rules behind the keys are the same everywhere. A letter is the first letter of a word in the command, and Shift with a letter asks and changes nothing. Shift plus O, Say Order: first its word, then the answer.
+Key=Shift+O
+Hear=Order, name
+
+[step]
+Say=DbDo answers the same key the same way, about its records. Adding Shift reverses: F3 repeats the last search forward in all four, and Shift plus F3 backward.
+Key=Shift+F3
+Hear=Budget dot xlsx, 1 of 42
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=Control plus F1 is the Key Describer, in all four: each key says what it does instead of doing it.
+Key=Control+F1
+Hear=Key Describer on
+
+[step]
+Say=Now Control plus Z only says what it would do.
+Key=Control+Z
+Hear=Control plus Z, Zip Files, add current or marked files to zip archive
+
+[step]
+Say=Control plus F1 again, and it is off.
+Key=Control+F1
+Hear=Key Describer off
+
+[step]
+Say=When a key will not come to mind, Alt plus F10, the Alternate Menu, lists every command with its key, in all four. Here it is in EdSharp.
+Key=Alt+Control+E
+Hear=EdSharp, Untitled, edit, multiline, blank
+
+[step]
+Say=Alt plus F10.
+Key=Alt+F10
+Hear=Alternate Menu
+Hear=Command, list box, 1 of 222
+
+[step]
+Say=I type the word convert, and the list narrows to the commands with that word.
+Key=convert
+Hear=Text Convert, Control plus T, 1 of 9
+
+[step]
+Say=Escape closes the list without running anything. Every dialog works one way: a label and its control, Tab between them, Alt with the underlined letter, Control plus Enter for OK, Escape to cancel. Control plus O shows one.
+Key=Control+O
+Hear=Open dialog
+Hear=File name: edit combo
+
+[step]
+Say=Escape, and nothing changed.
+Key=Escape
+Hear=Untitled, edit, multiline, blank
+
+[step]
+Say=Help is in the same places in all four. F1 opens the guide, the whole program in one document.
+Key=F1
+Hear=EdSharp Guide
+
+[step]
+Say=Alt plus F1, About, says the version, and offers a newer one when there is one.
+Key=Alt+F1
+Hear=About EdSharp dialog
+
+[step]
+Say=Escape. Control plus slash, Where Am I, says where you are and what has the focus; pressed twice, it lists every key, in a window you can search.
+Key=Control+Slash
+Hear=Where Am I
+
+[step]
+Say=A planned misstep: a key meant for one program, pressed in another. Each program answers only while it is in front, so the desktop key comes first.
+Key=Alt+Control+Shift+H
+Hear=HomerView
+
+[step]
+Say=HomerView keeps the rules, and adds a command only where the screen reader cannot do the job. Alt plus F10 lists them too.
+Key=Alt+F10
+Hear=Commands list box
+
+[step]
+Say=What this walk taught. I name the command; the reader gives the key, the same in every program that has it.
+Key=
+Hear=
+
+[step]
+Say=Every command in one list.
+Key=
+Hear=Alt plus F10
+
+[step]
+Say=Keys that describe themselves.
+Key=
+Hear=Control plus F1
+
+[step]
+Say=The open windows, by name.
+Key=
+Hear=F4
+
+[step]
+Say=The guide.
+Key=
+Hear=F1
+
+[step]
+Say=The history of changes.
+Key=
+Hear=Control plus Shift plus F1
+
+[step]
+Say=What the control with focus does.
+Key=
+Hear=Shift plus F1

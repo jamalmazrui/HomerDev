@@ -1,0 +1,175 @@
+﻿; SuiteTutorial_9_Conclusion.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[about]
+Title=9 - Conclusion
+Intro=What to carry away from the suite's walks, the words the four programs share, and where the help is.
+Setup=Nothing is needed.
+Homework=Listen to the ten walks of the program you will use most.
+
+[step]
+Say=Four things to carry away, each with its key. A key is named for a word in its command, so it can be guessed; and when it cannot, one list names every command with its key.
+Key=
+Hear=
+
+[step]
+Say=The Alternate Menu.
+Key=
+Hear=Alt plus F10
+
+[step]
+Say=Shift with a letter asks and changes nothing; adding Shift reverses. Say Order.
+Key=
+Hear=Shift plus O
+
+[step]
+Say=Repeat the last search backward.
+Key=
+Hear=Shift plus F3
+
+[step]
+Say=One key, one meaning, across all four: a shared command has the same key wherever it appears. Copy Append.
+Key=
+Hear=Alt plus C
+
+[step]
+Say=Update the program.
+Key=
+Hear=F11
+
+[step]
+Say=And the AI runs on your own computer, so nothing you ask about is sent anywhere.
+Key=
+Hear=Shift plus F12
+
+[step]
+Say=One thing kept from each task walk. Walk three: Jump finds a file by part of its name.
+Key=
+Hear=Control plus J
+
+[step]
+Say=Walk four: Filter shows only what matches.
+Key=
+Hear=Control plus F
+
+[step]
+Say=Walk five: ask a link where it goes before following it.
+Key=
+Hear=Alt plus L
+
+[step]
+Say=Walk six: export, in three programs.
+Key=
+Hear=Control plus Shift plus X
+
+[step]
+Say=Walk eight: mark, in DbDo and FileDir.
+Key=
+Hear=Semicolon
+
+[step]
+Say=Now the words the suite uses, in alphabetical order. I say the term; the reader says what it means.
+Key=
+Hear=
+
+[step]
+Say=Alternate Menu.
+Key=
+Hear=Every command in one list you type into, with its key beside it. Alt plus F10.
+
+[step]
+Say=current windows.
+Key=
+Hear=The windows open in a program, to pick one. F4; Shift plus F4 says their titles.
+
+[step]
+Say=desktop key.
+Key=
+Hear=The key that opens a program or brings it forward from anywhere: Alt plus Control plus D, E or F, and Alt plus Control plus Shift plus H.
+
+[step]
+Say=Elevate Version.
+Key=
+Hear=Checking for a newer version and installing it. F11, because elevate sounds like eleven; Control plus F11 in HomerView.
+
+[step]
+Say=export.
+Key=
+Hear=Writing something out as another format. Control plus Shift plus X.
+
+[step]
+Say=filter.
+Key=
+Hear=Showing only the records or items that match, until it is cleared. Control plus F; Control plus Shift plus F clears it.
+
+[step]
+Say=Homer Player.
+Key=
+Hear=The player DbDo and FileDir share, for stations, episodes and files. Control plus P.
+
+[step]
+Say=Key Describer.
+Key=
+Hear=A mode in which each key says what it does instead of doing it. Control plus F1.
+
+[step]
+Say=keywords.
+Key=
+Hear=Words searched for in every column, or inside files. Control plus K.
+
+[step]
+Say=marked.
+Key=
+Hear=Chosen for a command that acts on several at once. Semicolon marks; Slash unmarks.
+
+[step]
+Say=Ollama.
+Key=
+Hear=The free program that runs an AI model on your own computer, offered by each installer.
+
+[step]
+Say=Say command.
+Key=
+Hear=Shift with a letter, which asks and changes nothing, saying its word first: Order, Filter, Marked.
+
+[step]
+Say=suite setup.
+Key=
+Hear=HomerSuite setup dot exe: one installer that installs or updates all four.
+
+[step]
+Say=Where Am I.
+Key=
+Hear=Where you are and what has the focus; twice, every key. Control plus slash.
+
+[step]
+Say=More information. The help is in the same places in each program. I say which; the reader gives the key. The guide.
+Key=
+Hear=
+
+[step]
+Say=The history of changes.
+Key=
+Hear=Control plus Shift plus F1
+
+[step]
+Say=The version, and a newer one.
+Key=
+Hear=Alt plus F1
+
+[step]
+Say=What the control with focus does.
+Key=
+Hear=Shift plus F1
+
+[step]
+Say=Each program's own ten walks go further, and its Help menu plays them. When something goes wrong, Control plus F12, Copy Log, puts the session's log on the clipboard, ready to attach to a message, in EdSharp, FileDir and HomerView.
+Key=
+Hear=
+
+[step]
+Say=The Homer Suite page, at Jamal Mazrui dot github dot io slash HomerSuite, links the suite's setup, each program's setup and project page, and every walk. Begin with the program you need most; the others will feel familiar.
+Key=
+Hear=

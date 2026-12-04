@@ -1,0 +1,132 @@
+﻿; SuiteTutorial_3_Find_a_File_and_Finish_It.inix -- one of the Homer Suite's ten walks, which take the highlights of the four programs'
+; own forty walks and join them into one course. Keys come from the kit's data\SuiteCatalog.inix and the apps'
+; Hotkeys; reader lines from the apps' walks where they hold one, else marked for a live run. The kit's
+; scripts\suiteTutorials speaks them and puts them on the Homer Suite page.
+
+[about]
+Title=3 - Find a File and Finish It
+Intro=One want: a letter to finish. Found in FileDir by part of its name, looked into without opening it, finished and spell-checked in EdSharp, and found again. This walk assumes walks one and two.
+Setup=FileDir shows the Documents folder, which holds letter dot t x t; EdSharp is installed.
+Homework=Find a file of your own with Control plus J, and open it in EdSharp with Control plus E.
+
+[step]
+Say=One want: a letter started last week, finished today. Alt plus Control plus F opens FileDir on the folder it last showed.
+Key=Alt+Control+F
+Hear=FileDir
+Hear=Documents, list box, Budget dot xlsx, 1 of 42
+
+[step]
+Say=Control plus J, J for Jump, goes to an item by part of its name. FileDir asks for the text and remembers your last ten answers.
+Key=Control+J
+Hear=Jump
+Hear=Text edit combo
+
+[step]
+Say=I type letter and press Enter.
+Key=Enter
+Hear=letter dot t x t, 17 of 42
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=The question mark, Say What Content, says what is inside the file without opening it: its kind, its size, its dates.
+Key=Shift+Slash
+Hear=Plain text, 12 kilobytes, 212 lines, changed 3 October 2026
+
+[step]
+Say=It is the right one. Control plus E opens it in your editor, which is EdSharp when it is installed.
+Key=Control+E
+Hear=letter dot t x t, EdSharp
+Hear=Dear Ms. Alvarez,
+
+[step]
+Say=The title is the file's name, and the first line is read. Control plus Down Arrow goes to the next paragraph, read as I land on it.
+Key=Control+Down Arrow
+Hear=Thank you for your letter of the fourth.
+
+[step]
+Say=I type a closing sentence at the end. Alt plus A, Say Address, says where I am: the line, the column, and how far down the document.
+Key=Alt+A
+Hear=Line 2, column 42, 30 percent
+
+[step]
+Say=Alt plus Z, Say Status: has the document changed since it was saved?
+Key=Alt+Z
+Hear=Modified
+
+[step]
+Say=F7 checks the spelling. Each misspelling is a dialog: the word, then the suggestions in a list.
+Key=F7
+Hear=Spell Check dialog, recieve, list box, receive, 1 of 3
+
+[step]
+Say=Enter takes receive, and the next misspelling follows, until the end.
+Key=Enter
+Hear=Spell check complete
+
+[step]
+Say=Control plus S saves. Nothing more is said, because nothing more happened; the title loses its changed mark.
+Key=Control+S
+Hear=letter dot t x t, EdSharp
+
+[step]
+Say=A planned misstep: I typed over a word I had selected. Control plus Z, Undo, as everywhere in Windows.
+Key=Control+Z
+Hear=Thank you for your letter of the fourth.
+
+[step]
+Say=Alt plus P, Say Path, says where the file is on disk, the same key in EdSharp and FileDir.
+Key=Alt+P
+Hear=C colon, Users, Jamal, Documents, letter dot t x t
+
+[step]
+Say=Now the way back. Control plus Shift plus Backslash, Show in FileDir, opens FileDir on the file's folder with the file current, from EdSharp or DbDo.
+Key=Control+Shift+Backslash
+Hear=FileDir
+Hear=letter dot t x t, 17 of 42
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=The letter is ready to send. Alt plus C, Copy Append, the same key in all four programs, adds the current item to the end of the clipboard without losing what is there; here it is the file itself, ready to paste into a message.
+Key=Alt+C
+Hear=Appended letter dot t x t to clipboard
+Note=Confirm the wording with a live run: buildTutorials -live.
+
+[step]
+Say=What you did not have to do: hunt for the file in a dialog, or open it to learn what it was. Two programs, one set of keys, and the file was never lost.
+Key=
+Hear=
+
+[step]
+Say=What this walk taught. I say the key; the reader says what it does.
+Key=
+Hear=
+
+[step]
+Say=Control plus J.
+Key=
+Hear=Forward Jump
+
+[step]
+Say=The question mark.
+Key=
+Hear=Say What Content
+
+[step]
+Say=Control plus E.
+Key=
+Hear=Open in your editor
+
+[step]
+Say=F7.
+Key=
+Hear=Spell Check
+
+[step]
+Say=Alt plus P.
+Key=
+Hear=Say Path
+
+[step]
+Say=Control plus Shift plus Backslash.
+Key=
+Hear=Show in FileDir
