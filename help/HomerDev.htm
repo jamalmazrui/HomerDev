@@ -2732,9 +2732,10 @@ one finish page, worded Install, Update or Reinstall for each app
 exactly as an app’s own installer words its components. It carries no
 app code. Each marked box downloads that app’s own newest
 <code>&lt;App&gt;_setup.exe</code> from its latest release and runs it
-with <code>/silent /default /nolaunch</code>, so the app’s installer
-does all the work, every default taken, and the suite installer is never
-behind the apps.</p>
+with <code>/silent /default</code>, so the app’s installer does all the
+work, every default taken, shows its Results box, and starts the app
+when the box is closed. The suite installer is never behind the
+apps.</p>
 <ul>
 <li><strong>Where it lives: the kit, not a repository of its
 own.</strong> <code>data\Projects.inix</code> already names every Homer

@@ -390,9 +390,8 @@ to the box and skips the empty ones.</p>
 default: /default</h2>
 <p><code>/default</code> installs exactly as pressing Enter on every
 screen would, with nothing to press: every page keeps its default, each
-finish-page entry marked by default runs, the Results box goes to the
-setup log instead of waiting for OK, and the program starts when Launch
-is marked.</p>
+finish-page entry marked by default runs, the Results box is shown, and
+when you close it the program starts, since Launch is marked.</p>
 <p><code>DbDo_setup.exe /default</code></p>
 <ul>
 <li><strong>Any spelling:</strong> <code>d</code>, <code>default</code>
@@ -401,7 +400,7 @@ or hyphens: <code>/default</code>, <code>-d</code>,
 <code>--default</code> and plain <code>default</code> all work. None of
 Inno Setup’s own switches, such as <code>/dir=</code>, can be mistaken
 for it.</li>
-<li><strong>A progress window shows; nothing else does.</strong> Inno
+<li><strong>A progress window shows, then the Results box.</strong> Inno
 Setup decides whether to show screens before any of the installer’s code
 runs, so setup started with screens starts itself again silently with
 the same switches, and the first copy steps aside. The second copy is
@@ -411,12 +410,16 @@ update, as the install would otherwise stop on it.</li>
 <li><strong>The second copy keeps its own log,</strong> in %TEMP% as
 HomerSetupDefault-<date>.log; the first copy’s log names it.</li>
 <li><strong><code>/verysilent /default</code></strong> shows no progress
-window either.</li>
+window and no Results box, for a run nobody watches: the box goes to the
+setup log, and the program still starts. <code>homerResultsShown</code>
+in HomerComponents.iss makes this choice, and each installer’s Results
+summary asks it.</li>
 <li><strong><code>/nolaunch</code></strong> leaves the program
-unstarted, Launch marked or not, as <code>HomerSuite_setup.exe</code>
-asks when it runs each app’s own setup:
+unstarted, Launch marked or not:
 <code>DbDo_setup.exe /silent /default /nolaunch</code>. The Launch entry
-says <code>Check: homerLaunchWanted</code>.</li>
+says <code>Check: homerLaunchWanted</code>.
+<code>HomerSuite_setup.exe</code> no longer asks for it, so each app it
+installs shows its Results box and then starts.</li>
 </ul>
 <p>In the <code>.iss</code>, each finish-page entry says
 <code>Check: homerFinishRuns</code>, or

@@ -2355,8 +2355,8 @@ published this way.
 `HomerSuite_setup.exe` installs, updates or reinstalls the apps of the Homer Suite -- DbDo, EdSharp, FileDir and
 HomerView -- from one finish page, worded Install, Update or Reinstall for each app exactly as an app's own installer
 words its components. It carries no app code. Each marked box downloads that app's own newest `<App>_setup.exe` from
-its latest release and runs it with `/silent /default /nolaunch`, so the app's installer does all the work, every
-default taken, and the suite installer is never behind the apps.
+its latest release and runs it with `/silent /default`, so the app's installer does all the work, every default
+taken, shows its Results box, and starts the app when the box is closed. The suite installer is never behind the apps.
 
 - **Where it lives: the kit, not a repository of its own.** `data\Projects.inix` already names every Homer project,
   and `suite=yes` marks the suite's apps, with `use`, the few words on its box. The installer logic is the kit's

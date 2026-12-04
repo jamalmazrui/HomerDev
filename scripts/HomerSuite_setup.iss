@@ -4,9 +4,10 @@
 ; components being the suite's apps. It carries NO APP CODE: for each app it finds what is installed, asks GitHub for
 ; the app's newest release, and words a finish-page box Install, Update or Reinstall, exactly as an app's own installer
 ; words its components -- through the kit's HomerComponents.iss, the one copy of that logic. A box that is run
-; downloads that app's own <App>_setup.exe from its latest release and runs it with /silent /default /nolaunch: the
-; app's installer does all the installing, every default taken (its screen reader scripts and tools included), as Enter
-; on every one of its screens would, but without starting the app. So the suite installer is never out of date with
+; downloads that app's own <App>_setup.exe from its latest release and runs it with /silent /default: the app's
+; installer does all the installing, every default taken (its screen reader scripts and tools included), as Enter on
+; every one of its screens would -- its Results box shown, and the app started when that box is closed (kit 1.377.0;
+; until then /nolaunch kept every app from starting, and no app's Results box was shown). So the suite installer is never out of date with
 ; the apps: it installs whatever each app published last.
 ;
 ; WHERE IT LIVES. In the kit, not a repository of its own: the kit already names every Homer project in

@@ -195,6 +195,41 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-morning">1.377.0 – 4 December 2026, morning</h2>
+<ul>
+<li><strong><code>/default</code> is Enter on every screen, Results box
+included.</strong> Jamal asked that each app run by the Homer Suite
+installer behave as pressing Enter on its screens would: its default
+boxes run, its Results box is shown, and when that box is closed the app
+starts. A silent run never showed the box, so <code>/default</code> took
+it as read, and the suite’s <code>/nolaunch</code> kept every app from
+starting. Now:
+<ul>
+<li><strong>A new rule, <code>homerResultsShown</code>, in
+HomerComponents.iss:</strong> the box shows with screens, and in a
+<code>/silent /default</code> run, which a person is watching through
+its progress window; only <code>/verysilent</code> still writes it to
+the log alone. The kit’s own Results box has no owner in a silent run
+and comes to the front, so it cannot open behind the suite’s
+window.</li>
+<li><strong>The suite runs each app with <code>/silent /default</code>,
+no longer <code>/nolaunch</code>,</strong> so each app shows its results
+and then starts.</li>
+<li><strong>EdSharp, FileDir and HomerView now honor
+<code>/default</code> as DbDo did.</strong> Their optional components
+were marked <code>skipifsilent</code>, so the suite’s install of them
+skipped every one: none of their tools or models was installed or
+updated. Each finish-page entry now says
+<code>Check: homerFinishRuns</code>, the Launch entry
+<code>Check: homerLaunchWanted</code>, and each installer starts itself
+again silently for a plain <code>setup /default</code>. Their always-run
+JAWS steps for silent installs step aside in a <code>/default</code>
+run, so the scripts are not installed twice.</li>
+<li>Elevate Version (F11) starts setup with no switches, so it is
+unchanged.</li>
+</ul></li>
+<li>help.md and the suite’s section of help.md say so.</li>
+</ul>
 <h2 id="december-2026-late-night">1.376.0 – 3 December 2026, late
 night</h2>
 <ul>
@@ -853,7 +888,7 @@ the trail as the category, the licence lists left out – and each Amazon
 guide now says only what keeps a page and what leaves it out.
 Android-only pages go, as the collection’s surfaces say.</li>
 </ul>
-<h2 id="december-2026-morning">1.347.0 – 1 December 2026, morning</h2>
+<h2 id="december-2026-morning-1">1.347.0 – 1 December 2026, morning</h2>
 <ul>
 <li><strong>A checklist for defining a DbDo field.</strong>
 Checklists.md gains its eleventh: name a field with a real word, let the

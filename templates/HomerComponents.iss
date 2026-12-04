@@ -665,7 +665,8 @@ function homerMessageBox(hWnd: Integer; sText, sCaption: String; iType: Cardinal
    and takes every default the finish page would: it runs each finish-page entry
    whose box is marked by default -- Install and Update yes, Reinstall no, Launch
    yes, the user guide no -- and writes the Results box to the setup log. /silent
-   /defaults does the same with a progress window. The switches are read without
+   /defaults does the same with a progress window, and since kit 1.377.0 shows the
+   Results box too, then starts the program when it is closed (homerResultsShown). The switches are read without
    regard to case.
    ONLY WITH A SILENT SWITCH (13 October 2026). /defaults alone used to start
    setup again with /verysilent added, since Inno decides whether to show screens
@@ -696,6 +697,37 @@ begin
     while (Length(sArg) > 0) and ((sArg[1] = '/') or (sArg[1] = '-')) do sArg := Copy(sArg, 2, Length(sArg) - 1);
     if (sArg = 'D') or (sArg = 'DEFAULT') or (sArg = 'DEFAULTS') then Result := True;
   end;
+end;
+
+function homerVerySilent(): Boolean;
+(* /VERYSILENT on the command line, in any case and with any leading slashes or hyphens: no window at all, so nobody is
+   there to read a box. *)
+var
+  i: Integer;
+  sArg: String;
+begin
+  Result := False;
+  for i := 1 to ParamCount do
+  begin
+    sArg := Uppercase(Trim(ParamStr(i)));
+    while (Length(sArg) > 0) and ((sArg[1] = '/') or (sArg[1] = '-')) do sArg := Copy(sArg, 2, Length(sArg) - 1);
+    if sArg = 'VERYSILENT' then Result := True;
+  end;
+end;
+
+function homerResultsShown(): Boolean;
+(* THE RESULTS BOX IN A /DEFAULT RUN (kit 1.377.0, 4 December 2026). Jamal asked that /default behave as pressing Enter
+   on every screen does: the default boxes run, the Results box is shown, and when it is closed the program starts.
+   Until now a silent run never showed the box (kit 1.72.12), since a /VERYSILENT install had stopped on it waiting
+   for an OK nobody could see -- so /default, which runs silently, took the box as read, and the Homer Suite's
+   installer, which runs each app's setup with /silent /default, showed no app's results. Now the box shows in a
+   silent run that says /default, unless it also says /VERYSILENT: /SILENT shows a progress window, so a person is
+   watching, while /VERYSILENT shows nothing and still writes the box to the log alone. Each installer's Results
+   summary asks this, in place of WizardSilent, and the launch that follows the box comes with it. Elevate Version
+   (F11) starts setup with no switches, so it is unchanged.
+   ROLLBACK: return not WizardSilent. *)
+begin
+  Result := (not WizardSilent) or (homerDefaults() and not homerVerySilent());
 end;
 
 function homerFinishRuns(): Boolean;
@@ -835,7 +867,7 @@ procedure homerResultsBox(sBody: String);
    could see. Silent, the results go to the setup log instead -- for /defaults,
    the box taken as read. *)
 begin
-  if WizardSilent then
+  if not homerResultsShown() then
   begin
     Log('Results (not shown: a silent install): ' + sBody);
     homerKeepSetupLog();
@@ -843,8 +875,15 @@ begin
   end;
   Log('Results: ' + sBody);
   homerKeepSetupLog();
-  homerMessageBox(WizardForm.Handle, sBody,
-    '{#SetupSetting("AppName")} Setup Results', MB_OK or $40);  (* $40: the information icon *)
+  (* A SILENT /DEFAULT RUN HAS NO WIZARD TO OWN THE BOX (kit 1.377.0): its window is hidden, and a box owned by a hidden
+     window can open behind whatever has the focus -- under the Homer Suite installer, behind the suite's own window.
+     So it has no owner there, and comes to the front on top of the others. *)
+  if WizardSilent then
+    homerMessageBox(0, sBody, '{#SetupSetting("AppName")} Setup Results',
+      MB_OK or $40 or $10000 or $40000)  (* $40 information icon, $10000 MB_SETFOREGROUND, $40000 MB_TOPMOST *)
+  else
+    homerMessageBox(WizardForm.Handle, sBody,
+      '{#SetupSetting("AppName")} Setup Results', MB_OK or $40);  (* $40: the information icon *)
 end;
 
 function homerLabel(iAt: Integer): String;

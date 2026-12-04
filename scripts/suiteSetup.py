@@ -34,7 +34,10 @@ sSetup = os.path.join(sWork, "HomerSuite_setup.exe")
 sRepo = "JamalMazrui/HomerDev"
 sTag = "homersuite"
 sUrl = "https://github.com/%s/releases/download/%s/HomerSuite_setup.exe" % (sRepo, sTag)
-sSetupArgs = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /default /nolaunch"
+# EACH APP AS ENTER ON EVERY SCREEN (kit 1.377.0, 4 December 2026): /default takes each app's default boxes, shows
+# its Results box, and starts the app when the box is closed, as Jamal asked; /nolaunch, which kept every app from
+# starting, is dropped. /SILENT keeps a progress window, which is what lets the Results box show (homerResultsShown).
+sSetupArgs = "/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /default"
 sLogPath = ""
 
 

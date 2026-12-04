@@ -7,6 +7,15 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.377.0 -- 4 December 2026, morning
+
+- **`/default` is Enter on every screen, Results box included.** Jamal asked that each app run by the Homer Suite installer behave as pressing Enter on its screens would: its default boxes run, its Results box is shown, and when that box is closed the app starts. A silent run never showed the box, so `/default` took it as read, and the suite's `/nolaunch` kept every app from starting. Now:
+  - **A new rule, `homerResultsShown`, in HomerComponents.iss:** the box shows with screens, and in a `/silent /default` run, which a person is watching through its progress window; only `/verysilent` still writes it to the log alone. The kit's own Results box has no owner in a silent run and comes to the front, so it cannot open behind the suite's window.
+  - **The suite runs each app with `/silent /default`, no longer `/nolaunch`,** so each app shows its results and then starts.
+  - **EdSharp, FileDir and HomerView now honor `/default` as DbDo did.** Their optional components were marked `skipifsilent`, so the suite's install of them skipped every one: none of their tools or models was installed or updated. Each finish-page entry now says `Check: homerFinishRuns`, the Launch entry `Check: homerLaunchWanted`, and each installer starts itself again silently for a plain `setup /default`. Their always-run JAWS steps for silent installs step aside in a `/default` run, so the scripts are not installed twice.
+  - Elevate Version (F11) starts setup with no switches, so it is unchanged.
+- help\FinishPage.md and the suite's section of help\HomerDev.md say so.
+
 ## 1.376.0 -- 3 December 2026, late night
 
 - **Shift+F10 opens the Homer Context Menu in DbDo, EdSharp and FileDir:** every command that has no key, each with a letter to press. Jamal found FileDir's Initial Change and Extension Change useful after they lost Shift+I and Shift+X, and no key a Homer rule allows was left for them; now they are Shift+F10 then I, and Shift+F10 then E. The menu is the kit's SuiteCommands.showContextMenu, in exec\CSharp\Mdi.cs, so the three apps build it the same way:
