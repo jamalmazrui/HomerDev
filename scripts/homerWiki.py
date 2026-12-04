@@ -17,6 +17,8 @@ THE PARTS.
   sectionMarkdown(sPlain, sHeading)  one level-two section as Markdown, its subsections as ### headings
   trimmed(sMarkdown, iMax)           cut at a paragraph's end so it is at most iMax characters
   sparqlRows(oCache, sQuery)         a Wikidata query's rows, each a dictionary of variable to value
+  fetchKept(oCache, sUrl, iDays)     an address's body, asked again only when the kept copy is older than iDays
+  sparqlKept(oCache, sQuery, iDays)  sparqlRows, asked again only when the kept answer is older than iDays
   hostKey(sUrl)                      a web address reduced for matching: host without www., then the path, lowercase
   titleFromUrl(sUrl)                 the article title in a Wikipedia address, or ""
 
@@ -26,7 +28,7 @@ does) and be shared under the same license. Wikidata's facts are public domain (
 
 import json, re, urllib.parse
 
-sVersion = "1.348.0"
+sVersion = "1.383.0"
 sWikipediaApi = "https://en.wikipedia.org/w/api.php"
 sWikidataSparql = "https://query.wikidata.org/sparql"
 
@@ -108,6 +110,31 @@ def sparqlRows(oCache, sQuery):
     if not dResult.get("body"): return []
     try:
         dDoc = json.loads(dResult["body"].decode("utf-8"))
+        return [{k: v.get("value", "") for k, v in dRow.items()} for dRow in dDoc.get("results", {}).get("bindings", [])]
+    except Exception:
+        return []
+
+
+def fetchKept(oCache, sUrl, iDays=30):
+    """An address's body, bytes or None, from the cache while its copy is younger than iDays, else asked again (kit
+    1.383.0; first written in RadioTrail's fetchStations as sparqlKept, and moved here when the award databases wanted
+    it too). A monthly refresh of facts that change slowly asks nothing on the other days of the month."""
+    import datetime
+    sFetched = oCache.known(sUrl).get("fetched", "")
+    try: bFresh = bool(sFetched) and (datetime.datetime.now() - datetime.datetime.strptime(sFetched, "%Y-%m-%d %H:%M:%S")).days < iDays
+    except Exception: bFresh = False
+    bWas = oCache.bTrustKept
+    oCache.bTrustKept = bFresh
+    try: return oCache.fetch(sUrl).get("body")
+    finally: oCache.bTrustKept = bWas
+
+
+def sparqlKept(oCache, sQuery, iDays=30):
+    """sparqlRows, from the cache while the kept answer is younger than iDays."""
+    binBody = fetchKept(oCache, sWikidataSparql + "?" + urllib.parse.urlencode({"query": sQuery, "format": "json"}), iDays)
+    if not binBody: return []
+    try:
+        dDoc = json.loads(binBody.decode("utf-8"))
         return [{k: v.get("value", "") for k, v in dRow.items()} for dRow in dDoc.get("results", {}).get("bindings", [])]
     except Exception:
         return []

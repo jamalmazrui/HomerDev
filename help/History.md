@@ -7,6 +7,16 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.383.0 -- 4 December 2026, late afternoon
+
+- **homerWiki asks again only when its answer has aged.** fetchKept gives an address's body from the cache while the kept copy is younger than a given number of days, and sparqlKept does the same for a Wikidata query. RadioTrail had written this for itself; DbDo's new award databases wanted it too, so it lives here once and RadioTrail uses it from here.
+
+## 1.382.0 -- 4 December 2026, mid-afternoon
+
+- **b.suite's guide keeps its braille tables and menus.** The first build read b.suite's PDF files as running text, so a table of clefs and their dot numbers came out as one long paragraph, and a menu of twelve applications as one sentence. The PDF is now read line by line with its layout: a row of a table is one list item ("Treble clef, soprano: 345,34,123"), with its header said once per section; an indented line is a list item; and only a line that runs to the margin is joined to the next. Each chapter is a category, its sections the articles, and the music guide's chapters are marked Music. A table entry that starts like Markdown, such as "# - 3456", is kept as text. Tried on the two files gathered: 56 articles in 13 categories.
+- **LibreOffice Base's guide reads all its pages.** On Jamal's computer, 69 pages gave 4 articles, while the same pages with their scripts trimmed gave 65 here. Scripts, styles, drawings and comments now come out before a page is read, and a page whose display area cannot be found is read from its title on.
+- Both guides are gathered again, since their pages were cleared once the first guides were built.
+
 ## 1.381.0 -- 4 December 2026, afternoon
 
 - **Guides for GuideConnect, LibreOffice Base and Eurobraille's b.suite.** Their help had been gathered but had no reader, so no guide was built. GuideConnect's guide holds Dolphin's knowledge-base articles under the knowledge base's own folders, then Dolphin's questions page, about 54 articles; articles on Dolphin's other products, SuperNova and EasyReader, are left out. LibreOffice Base's guide holds its how-to pages, its windows and dialogs, its wizards and its shortcut keys. b.suite's guide reads its manual and music guide, which are PDF files, through the kit's own PDF conversion, and splits each at its chapters.

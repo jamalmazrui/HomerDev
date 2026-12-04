@@ -2051,10 +2051,16 @@ def readLibreOfficeBase(sFolder):
     for sName in sorted(os.listdir(sFolder)):
         if not sName.endswith(".html"): continue
         sMarkup = readText(os.path.join(sFolder, sName))
+        # SCRIPT AND STYLE OUT FIRST (4 December 2026). The pages as gathered carry scripts whose text holds "<div" and
+        # "</div>", which threw the count of DisplayArea's divisions: 69 pages on Jamal's computer gave 4 articles,
+        # while the same pages with their scripts trimmed, as uploaded, gave 65.
+        sMarkup = re.sub(r"(?is)<(script|style|noscript|template|svg)\b.*?</\1\s*>|<!--.*?-->", "", sMarkup)
         oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup)
         sTitle = stripTags(oTitle.group(1)) if oTitle else ""
         if not sTitle: continue
         sArea = findBalanced(sMarkup, r'<div[^>]*id="DisplayArea"', "div") or ""
+        # Should the area still not balance, the page from its h1 on serves; the cut below ends it at the donation frame.
+        if "<h1" not in sArea.lower(): sArea = sMarkup
         iH1 = sArea.lower().find("<h1")
         if iH1 < 0: continue
         sBody = sArea[iH1:]
@@ -2094,41 +2100,123 @@ def pdfMarkdownLines(sPath):
         return []
 
 
+def pdfLayoutLines(sPath):
+    """A PDF read line by line with its layout, for manuals whose tables and lists matter (b.suite's braille tables,
+    4 December 2026). pdfminer gives each line its place and type size. Lines on one baseline are one row: a row of
+    several cells is a table row, written as a list item, "D half note: 135". Larger type is a heading, the largest
+    level 1. A line that runs to the right margin is joined to the next, since it wrapped; any other line ends its
+    paragraph, so short entries such as "a - 1" stay apart. A line indented past the text's left edge is a list item.
+    Returns Markdown lines, or [] with the reason logged when pdfminer is not here."""
+    try:
+        from pdfminer.high_level import extract_pages
+        from pdfminer.layout import LTTextContainer, LTTextLine, LTChar
+        logging.getLogger("pdfminer").setLevel(logging.ERROR)
+    except Exception as oError:
+        logging.warning("pdf: pdfminer is not available (%s), so %s is read without its layout", oError, os.path.basename(sPath))
+        return []
+    llPages = []
+    for oPage in extract_pages(sPath):
+        lLines = []
+        for oBox in oPage:
+            if not isinstance(oBox, LTTextContainer): continue
+            for oLine in oBox:
+                if not isinstance(oLine, LTTextLine): continue
+                sText = re.sub(r"\s+", " ", oLine.get_text()).strip()
+                lnSizes = [round(o.size, 1) for o in oLine if isinstance(o, LTChar)]
+                if sText and lnSizes: lLines.append((oLine.y0, oLine.x0, oLine.x1, max(set(lnSizes), key=lnSizes.count), sText))
+        llPages.append(lLines)
+    dWeight = {}
+    for lLines in llPages:
+        for _, _, _, nSize, sText in lLines: dWeight[nSize] = dWeight.get(nSize, 0) + len(sText)
+    if not dWeight: return []
+    nBody = max(dWeight, key=dWeight.get)
+    lnHeadings = sorted([n for n in dWeight if n > nBody + 0.5], reverse=True)[:3]
+    lnBodyX0 = sorted(x0 for lLines in llPages for _, x0, _, nSize, _ in lLines if nSize == nBody)
+    nLeft = lnBodyX0[len(lnBodyX0) // 10] if lnBodyX0 else 0
+    lnBodyX1 = sorted(x1 for lLines in llPages for _, _, x1, nSize, _ in lLines if nSize == nBody)
+    nRight = lnBodyX1[int(len(lnBodyX1) * 0.95)] if lnBodyX1 else 0
+    lsOut, sOpen, bWraps, setHeaders = [], "", False, set()
+    def close():
+        nonlocal sOpen
+        if sOpen: lsOut.extend([sOpen, ""]); sOpen = ""
+    for lLines in llPages:
+        dRows = {}
+        for oLine in lLines:
+            iKey = next((k for k in dRows if abs(k - oLine[0]) <= 3), round(oLine[0]))
+            dRows.setdefault(iKey, []).append(oLine)
+        for iKey in sorted(dRows, reverse=True):
+            lCells = sorted(dRows[iKey], key=lambda o: o[1])
+            nSize = max(o[3] for o in lCells)
+            sRow = " ".join(o[4] for o in lCells)
+            if nSize in lnHeadings and len(lCells) == 1 and len(sRow) < 160 and re.search(r"[A-Za-z]{2}", sRow):
+                close(); bWraps = False; setHeaders.clear()
+                lsOut.extend(["#" * (lnHeadings.index(nSize) + 1) + " " + sRow, ""]); continue
+            if len(lCells) > 1:
+                close(); bWraps = False
+                sItem = "- " + lCells[0][4] + ": " + ", ".join(o[4] for o in lCells[1:])
+                # A table's header row is printed again on each page it runs over; it is said once per section.
+                if not re.search(r"\d", sItem):
+                    if sItem in setHeaders: continue
+                    setHeaders.add(sItem)
+                lsOut.extend([sItem, ""]); continue
+            oLine = lCells[0]
+            # A body line that starts like Markdown is text: the braille tables list "# - 3456" and "- - 36".
+            if re.match(r"^(#|>|[-*+]\s|\d+\.\s)", sRow): sRow = "\\" + sRow
+            if sOpen and bWraps: sOpen += " " + sRow
+            else:
+                close()
+                sOpen = ("- " if oLine[1] > nLeft + 12 else "") + sRow
+            bWraps = oLine[2] > nRight - 40
+        close()
+    # Consecutive list items are one list: the blank lines between them go.
+    lsTight = []
+    for i, s in enumerate(lsOut):
+        if not s and lsTight and lsTight[-1].startswith("- ") and i + 1 < len(lsOut) and lsOut[i + 1].startswith("- "): continue
+        lsTight.append(s)
+    return lsTight
+
+
+
 def readEurobrailleBSuite(sFolder):
     """b.suite's documentation is two PDF files, the manual and the music guide, each offered by a download page
-    (makeHarvester version 9 saves them as .pdf). Each is read by the kit's PDF conversion and split at the heading
-    level that gives the most articles of a useful size; the manual and the music guide are a category each."""
+    (makeHarvester version 9 saves them as .pdf). Each is read with its layout (pdfLayoutLines), so its braille tables
+    stay one row an item and its menus one entry an item; failing that, by the kit's PDF conversion. Each top-level
+    chapter is a category, its sections the articles, and its own opening text an article named for the chapter.
+    The music guide's chapters are marked Music, since both documents have chapters on creating and editing files."""
     lArticles = []
     for sName in sorted(os.listdir(sFolder)):
         if not sName.lower().endswith(".pdf"): continue
-        lLines = pdfMarkdownLines(os.path.join(sFolder, sName))
+        sPath = os.path.join(sFolder, sName)
+        lLines = pdfLayoutLines(sPath) or pdfMarkdownLines(sPath)
         if not lLines: continue
-        sCategory = "The b.suite music guide" if "music" in sName.lower() else "The b.suite manual"
-        lBest = []
-        for sMarker in ("#", "##", "###"):
-            lLead, lSections = splitMarkdown(lLines, sMarker)
-            lKeep = [(t, l) for t, l in lSections if len(" ".join(l).split()) >= 30 and not re.match(r"(?i)^(table of )?contents$", t)]
-            if len(lKeep) > len(lBest) and len(lKeep) <= 200: lBest = lKeep
-        # NO HEADINGS BY TYPE SIZE: a manual set in one size still numbers its chapters, "3.2 Braille tables", so a short
-        # line that starts with a chapter number is taken as a heading. Failing that, the text is cut about every 500
-        # words at a paragraph, each part titled with its own first words, so the guide still passes its gates.
-        if len(lBest) < 3:
-            lNumbered = ["## " + s.strip() if re.match(r"^\d+(\.\d+)*\.?\s+[A-Z\u00C0-\u017F]", s.strip()) and len(s.strip()) < 90 else s for s in lLines]
-            lLead, lSections = splitMarkdown(lNumbered, "##")
-            lKeep = [(t, l) for t, l in lSections if len(" ".join(l).split()) >= 30]
-            if len(lKeep) > len(lBest): lBest = lKeep
-        if len(lBest) < 3:
-            lBest, lPart = [], []
+        bMusic = "music" in sName.lower()
+        lsLevels = [m for m in ("#", "##", "###") if any(s.startswith(m + " ") for s in lLines)]
+        if len(lsLevels) < 2: lsLevels = (lsLevels + ["##"])[:2]
+        iBefore = len(lArticles)
+        lLead, lChapters = splitMarkdown(lLines, lsLevels[0])
+        for sChapter, lChapter in lChapters:
+            sChapter = re.sub(r"^\d+(\.\d+)*\.?\s+", "", sChapter).strip()
+            if re.match(r"(?i)^(table of )?contents$", sChapter): continue
+            sCategory = ("Music: " if bMusic else "") + sChapter
+            lOpening, lSections = splitMarkdown(lChapter, lsLevels[1])
+            if len(" ".join(lOpening).split()) >= 30: lArticles.append((sCategory, sChapter, lOpening))
+            for sTitle, lBody in lSections:
+                if len(" ".join(lBody).split()) < 15: continue
+                lBody = [re.sub(r"^#{1,6} ", "#### ", s) if re.match(r"^#{1,6} ", s) else s for s in lBody]
+                lArticles.append((sCategory, re.sub(r"^\d+(\.\d+)*\.?\s+", "", sTitle).strip() or sTitle, lBody))
+        if len(lArticles) - iBefore < 3:
+            # NO USABLE HEADINGS: the text is cut about every 500 words at a paragraph, each part titled with its first
+            # words, so the guide still passes its gates and the log says why.
+            del lArticles[iBefore:]
+            lPart = []
             for s in lLines + [""]:
                 lPart.append(re.sub(r"^#{1,6} ", "", s))
                 if not s.strip() and len(" ".join(lPart).split()) >= 500:
-                    sFirst = " ".join(" ".join(lPart).split()[:8])
-                    lBest.append(("Part %d: %s" % (len(lBest) + 1, sFirst), lPart)); lPart = []
-            if len(" ".join(lPart).split()) >= 30: lBest.append(("Part %d: %s" % (len(lBest) + 1, " ".join(" ".join(lPart).split()[:8])), lPart))
-        for sTitle, lBody in lBest:
-            lBody = [re.sub(r"^#{1,6} ", "#### ", s) if re.match(r"^#{1,6} ", s) else s for s in lBody]
-            lArticles.append((sCategory, re.sub(r"^\d+(\.\d+)*\.?\s+", "", sTitle).strip() or sTitle, lBody))
-        logging.info("Eurobraille b.suite: %s, %d articles", sName, len(lBest))
+                    lArticles.append(("Music guide" if bMusic else "Manual", "Part %d: %s" % (len(lArticles) - iBefore + 1, " ".join(" ".join(lPart).split()[:8])), lPart)); lPart = []
+            if len(" ".join(lPart).split()) >= 30:
+                lArticles.append(("Music guide" if bMusic else "Manual", "Part %d: %s" % (len(lArticles) - iBefore + 1, " ".join(" ".join(lPart).split()[:8])), lPart))
+            logging.warning("Eurobraille b.suite: %s had no usable headings, so it is cut into parts", sName)
+        logging.info("Eurobraille b.suite: %s, %d articles", sName, len(lArticles) - iBefore)
     return lArticles
 
 
