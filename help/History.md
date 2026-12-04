@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.381.0 -- 4 December 2026, afternoon
+
+- **Guides for GuideConnect, LibreOffice Base and Eurobraille's b.suite.** Their help had been gathered but had no reader, so no guide was built. GuideConnect's guide holds Dolphin's knowledge-base articles under the knowledge base's own folders, then Dolphin's questions page, about 54 articles; articles on Dolphin's other products, SuperNova and EasyReader, are left out. LibreOffice Base's guide holds its how-to pages, its windows and dialogs, its wizards and its shortcut keys. b.suite's guide reads its manual and music guide, which are PDF files, through the kit's own PDF conversion, and splits each at its chapters.
+- **A help harvest follows links written relative to a page's base address (makeHarvester version 9).** help.libreoffice.org writes every link relative to `<base href="../../../">`, so LibreOffice Base's harvest found 3 pages of about 150. That harvest is asked for again.
+- **A file offered by a download page is gathered.** b.suite's download pages give their files at the page's own address plus `?wpdmdl=` and a number, which the harvester dropped, so it fetched the page again instead of the file. That field is kept now, and a file whose bytes begin `%PDF` is saved as a PDF.
+
 ## 1.380.0 -- 4 December 2026, early afternoon
 
 - **A help harvest stops at once when its site refuses this computer (makeHarvester version 8).** The day after gnu.org stopped answering, it still refused Jamal's computer outright on every page, so the rests of version 7 waited 2, 4 and 8 minutes for nothing, over and over. Now, when no page has answered in a run, three pages in a row with no answer stop it within a minute or two, saying the site seems to be refusing this computer. The gathering stays unfinished, so a later build tries again. A run that ends with a page still unanswered, even its only seed, is also unfinished, so the queue never marks as done a gathering that got nothing.

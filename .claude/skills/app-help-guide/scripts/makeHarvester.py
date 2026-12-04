@@ -1,4 +1,12 @@
-﻿r"""makeHarvester.py version 8
+﻿r"""makeHarvester.py version 9
+
+VERSION 9 (4 December 2026). THREE GATHERINGS THAT STOPPED SHORT. LibreOffice Base gave 3 pages of some 150, because
+help.libreoffice.org writes its links relative to a <base href="../../../"> and the harvester resolved them against
+the page's own address, which put every link outside the fence; links are now resolved against the page's base when
+it names one. Eurobraille's b.suite gave its 2 download pages but not the manual they offer, because the file's
+address differs from its page only by ?wpdmdl=36189, a field cleanAddress dropped; that field is now kept (the
+changing refresh= token beside it still goes). And the manual is a PDF, which was saved under a .html name; a file
+whose bytes begin %PDF is now saved as .pdf, so the guide builder reads it as one.
 
 VERSION 8 (4 December 2026). A SITE THAT NEVER ANSWERS IS A BLOCK, NOT A PAUSE. The next day gnu.org still refused
 Jamal's computer outright ("a socket operation was attempted to an unreachable network") on every page, so the rests of
@@ -382,6 +390,7 @@ def cleanAddress(sUrl):
         if sField.lower() in ("page", "per_page", "start_page"): lKeep.append((sField, sValue))
         elif sField.lower() in ("cds_mag_code", "cds_page_id", "cds_to_id"): lKeep.append((sField, sValue))
         elif sField.lower() in ("nodeid", "title"): lKeep.append((sField, sValue))
+        elif sField.lower() == "wpdmdl": lKeep.append((sField, sValue))   # a WordPress Download Manager file (version 9)
         elif sField.lower() in ("co", "answer", "topic", "sjid"): lKeep.append((sField, sValue)) if sField.lower() == "co" else None
     return urllib.parse.urlunsplit((oParts.scheme, oParts.netloc, oParts.path, urllib.parse.urlencode(lKeep), ""))
 
@@ -410,6 +419,7 @@ def savePage(sFolder, sUrl, binBody, lManifest):
         logCapped("twin", "twin of " + g_dSeenFingerprints[sFingerprint] + " refused: " + sUrl)
         return False
     sName = makeFileName(sUrl)
+    if binBody[:5] == b"%PDF-": sName = re.sub(r"\.(html|json)$", "", sName) + ".pdf"   # a PDF keeps its kind (version 9)
     sPath = os.path.join(sFolder, sName)
     fHandle = io.open(sPath, "wb")
     fHandle.write(binBody)
@@ -471,6 +481,8 @@ def gatherEstate(sFolder, lManifest):
             logCapped("outside", "outside the estate: " + sUrl)
             continue
         sName = makeFileName(sUrl)
+        if not os.path.isfile(os.path.join(sFolder, sName)) and os.path.isfile(os.path.join(sFolder, re.sub(r"\.(html|json)$", "", sName) + ".pdf")):
+            sName = re.sub(r"\.(html|json)$", "", sName) + ".pdf"
         if os.path.isfile(os.path.join(sFolder, sName)):
             logCapped("already", "already saved, skipping: " + sUrl)
             binBody = io.open(os.path.join(sFolder, sName), "rb").read()
@@ -605,9 +617,13 @@ def queueable(lFound, lSeen, lQueue):
 
 
 def findLinks(sUrl, binBody):
-    """Scans EVERY href on the page, not the last per anchor, and resolves it against this address."""
+    """Scans EVERY href on the page, not the last per anchor, and resolves it against this address, or against the
+    page's <base href> when it names one (version 9)."""
     lFound = []
+    if binBody[:5] == b"%PDF-": return lFound
     sText = binBody.decode("utf-8", "replace")
+    oBase = re.search(r'<base[^>]*\shref\s*=\s*["\']([^"\']+)["\']', sText, re.I)
+    if oBase: sUrl = urllib.parse.urljoin(sUrl, html.unescape(oBase.group(1)).strip())
 {sExtraLinks}
     for oMatch in re.finditer(r'href\s*=\s*["\']([^"\']+)["\']', sText, re.I):
         sHref = html.unescape(oMatch.group(1)).strip()
@@ -682,7 +698,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 8) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 9) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))

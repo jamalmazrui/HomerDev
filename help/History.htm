@@ -195,6 +195,31 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-afternoon">1.381.0 – 4 December 2026,
+afternoon</h2>
+<ul>
+<li><strong>Guides for GuideConnect, LibreOffice Base and Eurobraille’s
+b.suite.</strong> Their help had been gathered but had no reader, so no
+guide was built. GuideConnect’s guide holds Dolphin’s knowledge-base
+articles under the knowledge base’s own folders, then Dolphin’s
+questions page, about 54 articles; articles on Dolphin’s other products,
+SuperNova and EasyReader, are left out. LibreOffice Base’s guide holds
+its how-to pages, its windows and dialogs, its wizards and its shortcut
+keys. b.suite’s guide reads its manual and music guide, which are PDF
+files, through the kit’s own PDF conversion, and splits each at its
+chapters.</li>
+<li><strong>A help harvest follows links written relative to a page’s
+base address (makeHarvester version 9).</strong> help.libreoffice.org
+writes every link relative to
+<code>&lt;base href="../../../"&gt;</code>, so LibreOffice Base’s
+harvest found 3 pages of about 150. That harvest is asked for
+again.</li>
+<li><strong>A file offered by a download page is gathered.</strong>
+b.suite’s download pages give their files at the page’s own address plus
+<code>?wpdmdl=</code> and a number, which the harvester dropped, so it
+fetched the page again instead of the file. That field is kept now, and
+a file whose bytes begin <code>%PDF</code> is saved as a PDF.</li>
+</ul>
 <h2 id="december-2026-early-afternoon">1.380.0 – 4 December 2026, early
 afternoon</h2>
 <ul>
@@ -439,7 +464,7 @@ and the playlist. The installer is linked once it is known to be
 published: from suiteSetup’s record, or, on a computer without one, from
 the release itself.</li>
 </ul>
-<h2 id="december-2026-afternoon">1.371.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-1">1.371.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Each build tries something new.</strong> The new scriptsruns
@@ -514,7 +539,7 @@ already did. The first check after this update still counts them as new,
 since nothing has been kept yet; from the second on, only a finding that
 was not there before counts.</li>
 </ul>
-<h2 id="december-2026-afternoon-1">1.370.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-2">1.370.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>HomerSuite_setup.exe.</strong> One installer for DbDo,
@@ -543,7 +568,7 @@ once it is published.</li>
 <li>HomerDev_setup.exe no longer ships the work and results
 folders.</li>
 </ul>
-<h2 id="december-2026-afternoon-2">1.369.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-3">1.369.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Mail File in the suite catalog.</strong> EdSharp and FileDir
@@ -551,7 +576,7 @@ renamed Mail to Mail File, with their other one-word commands, by
 Homer’s rule of two words in a command’s name, so SuiteCatalog.inix
 names the shared command Mail File.</li>
 </ul>
-<h2 id="december-2026-afternoon-3">1.368.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-4">1.368.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The Homer Suite page’s subtitle begins “A Directory of
@@ -559,7 +584,7 @@ afternoon</h2>
 Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and
 HomerView”. The first build of MyPages with the page stopped on it.</li>
 </ul>
-<h2 id="december-2026-afternoon-4">1.367.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-5">1.367.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>FileDir’s Forward Jump and Forward Keywords in the suite
@@ -591,7 +616,7 @@ Keywords (Control+K), and keeps Jump and Keywords for FileDir until it
 is renamed to match. DbDo’s release had stopped at the suite commands
 check, which still expected Jump and Keywords from DbDo.</li>
 </ul>
-<h2 id="december-2026-afternoon-5">1.364.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-6">1.364.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Homer.MenuSpeech</strong> says a menu item’s description
@@ -905,7 +930,7 @@ property: name, expected types, meaning. From the 14 pages already
 gathered it built 13 articles, all gates clean; the regathering asked
 for on 1 December should bring all 31.</li>
 </ul>
-<h2 id="december-2026-afternoon-6">1.350.0 – 1 December 2026,
+<h2 id="december-2026-afternoon-7">1.350.0 – 1 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A resumed harvest keeps its page count.</strong> A harvester

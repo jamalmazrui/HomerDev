@@ -34,7 +34,7 @@ THE GUIDE FORMAT, THE CATEGORY RULES AND THE GATES are in
 references/guide-format.md.
 """
 
-import datetime, html, html.parser, io, json, logging, os, platform, re, shutil, subprocess, sys, time, urllib.parse
+import datetime, html, html.parser, io, json, logging, os, platform, re, shutil, subprocess, sys, tempfile, time, urllib.parse
 
 iMinCategory = 2
 sBom = "\ufeff"
@@ -1990,6 +1990,146 @@ def readEmacspeak(sFolder):
     tells people how to write for the manual rather than how to use Emacspeak, and Emacspeak At Twenty, its author's
     look back over twenty years (20 pages of history, not help), are left out, with its indexes."""
     return readTexinfo(sFolder, "Emacspeak", re.compile(r"(?i)^(copyright|announcing emacspeak manual|how to contribute|authoring guidelines|credits|emacspeak at twenty)"))
+
+# THE HOMER SUITE COMPARISON, CONTINUED (4 December 2026): the three guides whose harvests waited on a reader.
+def readDolphinGuideConnect(sFolder):
+    """Dolphin's knowledge base is Freshdesk. GuideConnect's category page lists its folders and each folder page its
+    articles; an article is kept only when a GuideConnect folder lists it, since the crawl also reached articles on
+    SuperNova and EasyReader, Dolphin's other products, which have no guide here. The folder is the category. The title
+    is the page's fw-page-title heading and the body its single-article region. Dolphin's own questions page is a run
+    of h3 questions under h2 groups, each question an article under its group's name."""
+    dFolders = {}
+    for sName in sorted(os.listdir(sFolder)):
+        if "_solutions_folders_" not in sName or not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+        sFolderName = html.unescape(stripTags(oTitle.group(1))).split(":")[0].strip() if oTitle else ""
+        if not sFolderName: continue
+        for sId in re.findall(r"/solutions/articles/(\d+)", sMarkup): dFolders.setdefault(sId, sFolderName)
+    lArticles, iOther = [], 0
+    for sName in sorted(os.listdir(sFolder)):
+        if "_solutions_articles_" not in sName or not sName.endswith(".html"): continue
+        oId = re.search(r"_articles_(\d+)", sName)
+        sCategory = dFolders.get(oId.group(1) if oId else "")
+        if not sCategory:
+            iOther += 1; continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r'(?is)<h1[^>]*class="[^"]*fw-page-title[^"]*"[^>]*>(.*?)</h1>', sMarkup) or re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup)
+        sTitle = stripTags(oTitle.group(1)) if oTitle else ""
+        sBody = (findBalanced(sMarkup, r'<div[^>]*class="[^"]*fw-content--single-article', "div")
+                 or findBalanced(sMarkup, r'<[a-z]+[^>]*id="article-body"', "div"))
+        if not sTitle or not sBody: continue
+        sBody = re.sub(r'(?is)<h1[^>]*class="[^"]*fw-page-title.*?</h1>', "", sBody)
+        lArticles.append((sCategory, sTitle, toMarkdown(sBody, 0)))
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.startswith("yourdolphin.com_guideconnect-faqs"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        iStart = sMarkup.find("GuideConnect FAQs</h1>")
+        if iStart < 0: continue
+        sMarkup = sMarkup[iStart:]
+        oEnd = re.search(r"(?i)<h3[^>]*>\s*Dolphin Social", sMarkup)
+        if oEnd: sMarkup = sMarkup[:oEnd.start()]
+        sGroup = "Questions and answers"
+        lMarks = list(re.finditer(r"(?is)<(h[23])[^>]*>(.*?)</\1>", sMarkup))
+        for i, oMark in enumerate(lMarks):
+            sHeading = stripTags(oMark.group(2))
+            if oMark.group(1).lower() == "h2":
+                sGroup = re.sub(r"(?i)\s*FAQs?$", "", sHeading).strip() + " questions"; continue
+            iEnd = lMarks[i + 1].start() if i + 1 < len(lMarks) else len(sMarkup)
+            lBody = toMarkdown(sMarkup[oMark.end():iEnd], 0, "https://yourdolphin.com/")
+            if sHeading and " ".join(lBody).strip(): lArticles.append((sGroup, sHeading, lBody))
+    logging.info("Dolphin GuideConnect: %d articles; %d articles on Dolphin's other products left out", len(lArticles), iOther)
+    return lArticles
+
+
+def readLibreOfficeBase(sFolder):
+    """LibreOffice's help at help.libreoffice.org: the title is the page's h1, and the body is the page's DisplayArea
+    from that h1 on, without the search box above it or the donation and license notes below. The categories follow
+    the help's own layout: the how-to guides under shared/guide, Base's own windows and dialogs under sdatabase and
+    shared/explorer/database, and the shortcut keys; a wizard's pages are gathered under Wizards."""
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup)
+        sTitle = stripTags(oTitle.group(1)) if oTitle else ""
+        if not sTitle: continue
+        sArea = findBalanced(sMarkup, r'<div[^>]*id="DisplayArea"', "div") or ""
+        iH1 = sArea.lower().find("<h1")
+        if iH1 < 0: continue
+        sBody = sArea[iH1:]
+        sBody = re.sub(r"(?is)^<h1[^>]*>.*?</h1>", "", sBody)
+        sBody = re.split(r'(?i)<div[^>]*id="(?:DonationFrame|DEBUG)"|<footer|Please support us!', sBody)[0]
+        # A YouTube video asks to be accepted before it plays; the request, its privacy link and its button say nothing
+        # a reader of this guide can use.
+        sBody = re.sub(r'(?is)<div[^>]*class="youtube_placeholder".*?</button>\s*</div>', "", sBody)
+        lBody = toMarkdown(sBody, 0, "https://help.libreoffice.org/latest/")
+        if len(" ".join(lBody).split()) < 20: continue
+        if "_shared_04_" in sName: sCategory = "Shortcut keys"
+        elif re.search(r"(?i)wizard", sTitle) or re.search(r"(?i)(dabawiz|wizard)", sName): sCategory = "Wizards"
+        elif "_shared_guide_" in sName: sCategory = "How to work with databases"
+        else: sCategory = "Base windows, menus and dialogs"
+        lArticles.append((sCategory, sTitle, lBody))
+    return lArticles
+
+
+def pdfMarkdownLines(sPath):
+    """A PDF as Markdown lines, by the kit's own conversion (exec/Python/conversion.py, whose pdf2md route reads type
+    sizes for headings), or [] with the reason logged when that cannot run here."""
+    sKitPython = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "exec", "Python"))
+    try:
+        if sKitPython not in sys.path: sys.path.insert(0, sKitPython)
+        import conversion
+        sDir = tempfile.mkdtemp(prefix="buildGuide-pdf-")
+        sSource = os.path.join(sDir, "source.pdf")
+        shutil.copyfile(sPath, sSource)
+        dResult = conversion.convert(sSource, os.path.join(sDir, "source.md"))
+        sText = io.open(dResult["path"], encoding="utf-8-sig").read()
+        shutil.rmtree(sDir, ignore_errors=True)
+        logging.info("pdf: %s read by %s, %d words", os.path.basename(sPath), dResult.get("route"), len(sText.split()))
+        sText = re.sub(r"(?s)^\s*---\n.*?\n---\n", "", sText.replace("\r\n", "\n"))   # the conversion's front matter
+        return [s.rstrip() for s in sText.split("\n")]
+    except Exception as oError:
+        logging.warning("pdf: %s could not be read: %s", os.path.basename(sPath), oError)
+        return []
+
+
+def readEurobrailleBSuite(sFolder):
+    """b.suite's documentation is two PDF files, the manual and the music guide, each offered by a download page
+    (makeHarvester version 9 saves them as .pdf). Each is read by the kit's PDF conversion and split at the heading
+    level that gives the most articles of a useful size; the manual and the music guide are a category each."""
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.lower().endswith(".pdf"): continue
+        lLines = pdfMarkdownLines(os.path.join(sFolder, sName))
+        if not lLines: continue
+        sCategory = "The b.suite music guide" if "music" in sName.lower() else "The b.suite manual"
+        lBest = []
+        for sMarker in ("#", "##", "###"):
+            lLead, lSections = splitMarkdown(lLines, sMarker)
+            lKeep = [(t, l) for t, l in lSections if len(" ".join(l).split()) >= 30 and not re.match(r"(?i)^(table of )?contents$", t)]
+            if len(lKeep) > len(lBest) and len(lKeep) <= 200: lBest = lKeep
+        # NO HEADINGS BY TYPE SIZE: a manual set in one size still numbers its chapters, "3.2 Braille tables", so a short
+        # line that starts with a chapter number is taken as a heading. Failing that, the text is cut about every 500
+        # words at a paragraph, each part titled with its own first words, so the guide still passes its gates.
+        if len(lBest) < 3:
+            lNumbered = ["## " + s.strip() if re.match(r"^\d+(\.\d+)*\.?\s+[A-Z\u00C0-\u017F]", s.strip()) and len(s.strip()) < 90 else s for s in lLines]
+            lLead, lSections = splitMarkdown(lNumbered, "##")
+            lKeep = [(t, l) for t, l in lSections if len(" ".join(l).split()) >= 30]
+            if len(lKeep) > len(lBest): lBest = lKeep
+        if len(lBest) < 3:
+            lBest, lPart = [], []
+            for s in lLines + [""]:
+                lPart.append(re.sub(r"^#{1,6} ", "", s))
+                if not s.strip() and len(" ".join(lPart).split()) >= 500:
+                    sFirst = " ".join(" ".join(lPart).split()[:8])
+                    lBest.append(("Part %d: %s" % (len(lBest) + 1, sFirst), lPart)); lPart = []
+            if len(" ".join(lPart).split()) >= 30: lBest.append(("Part %d: %s" % (len(lBest) + 1, " ".join(" ".join(lPart).split()[:8])), lPart))
+        for sTitle, lBody in lBest:
+            lBody = [re.sub(r"^#{1,6} ", "#### ", s) if re.match(r"^#{1,6} ", s) else s for s in lBody]
+            lArticles.append((sCategory, re.sub(r"^\d+(\.\d+)*\.?\s+", "", sTitle).strip() or sTitle, lBody))
+        logging.info("Eurobraille b.suite: %s, %d articles", sName, len(lBest))
+    return lArticles
 
 
 def readAngi(sFolder):
@@ -5732,6 +5872,13 @@ def main():
          "This guide holds the Emacspeak user manual by T. V. Raman, gathered from the project's own site in December 2026. Emacspeak is a speech interface to the Emacs editor, which its author calls the complete audio desktop: it speaks what Emacs shows, with changes of voice for structure such as headings and code.\r\n\r\nThe manual covers installing Emacspeak, its basic use, the audio desktop, its online help, and the many Emacs packages it speaks for, one section each. The manual's copyright page, its chapter on how to write for the manual and its author's look back over twenty years are left out, with its indexes."),
         ("GNU Emacs", "EmacsHelp", readEmacs, "Emacs.md", "GNU Emacs help",
          "This guide holds the GNU Emacs manual, gathered from gnu.org in December 2026, a chapter to a category: the screen, keys and commands, files and buffers, windows, searching, editing text and programs, and customizing Emacs. Emacs runs on Windows as on other systems.\r\n\r\nThe manual's indexes, the licenses it prints and the GNU Manifesto are left out. For a speech interface to Emacs, see the Emacspeak guide."),
+        # GUIDECONNECT, LIBREOFFICE BASE AND B.SUITE (4 December 2026): the rest of the Homer Suite comparison.
+        ("Dolphin GuideConnect", "DolphinGuideConnectHelp", readDolphinGuideConnect, "GuideConnect.md", "GuideConnect help",
+         "This guide holds Dolphin's own help for GuideConnect, gathered from its knowledge base and its questions page in December 2026. GuideConnect is Dolphin's simple, talking, large-print way to use a computer, tablet or TV for email, books, news, the web and documents, made for people with sight loss and run with a keyboard or a remote control.\r\n\r\nThe knowledge base's own folders are the categories: setting up and running GuideConnect, troubleshooting, email, dictation, books and news, and Connect and View, its camera tool. Dolphin's questions page follows, a category for each of its groups. Articles about Dolphin's other products, SuperNova and EasyReader, are left out."),
+        ("LibreOffice Base", "LibreOfficeBaseHelp", readLibreOfficeBase, "LibreOfficeBase.md", "LibreOffice Base help",
+         "This guide holds the help for LibreOffice Base, the database part of the free LibreOffice suite, gathered from help.libreoffice.org in December 2026. Base makes and opens databases of its own and connects to others, with tables, queries, forms and reports.\r\n\r\nIts how-to pages come first, then Base's windows, menus and dialogs, its wizards and its shortcut keys. The help for Writer, Calc and LibreOffice's other parts is not here."),
+        ("Eurobraille b.suite", "EurobrailleBSuiteHelp", readEurobrailleBSuite, "BSuite.md", "Eurobraille b.suite help",
+         "This guide holds Eurobraille's documentation for b.suite, its braille transcription software for Windows, gathered from Eurobraille's site in December 2026. b.suite turns text, mathematics and music into braille and back, and replaces Eurobraille's older esysuite.\r\n\r\nEurobraille publishes two documents, the manual and the music guide, each a category here, split at its own chapters."),
         ("Access", "AccessHelp", readMicrosoftAccess, "Access.md", "Access help",
          "This guide holds Microsoft's own help for Access, its desktop database app, gathered from support.microsoft.com in December 2026. It covers tables, fields and relationships, queries, forms, reports, macros, importing and linking data, and managing a database file, with Microsoft's articles on using Access with a screen reader.\r\n\r\nMicrosoft writes one article for many versions of each app. This guide keeps the latest only: the Microsoft 365 app on Windows, which is where Access runs. An article Microsoft wrote only for an older version such as 2016 or 2021 is left out, and so are legal pages and programmers' references."),
         ("Word", "WordHelp", readMicrosoftWord, "Word.md", "Word help",
