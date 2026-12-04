@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.375.0 -- 3 December 2026, nearly midnight
+
+- **A long step is never silent.** After "Published HomerSuite_setup.exe", the build said nothing for a quarter of an hour while the suite's ten tutorials were spoken, so it sounded as if the installer had failed. The installer was fine: version 1.374.0 was built and published. The silence came from the next step. The build now says each line a kit script writes as it writes it. A script quiet for a minute is named, with how long it has run. The suite tutorials also say up front that a first run can take a quarter of an hour, and name each walk as it is spoken.
+
 ## 1.374.0 -- 3 December 2026, late night
 
 - **Help guides for the programs Homer Suite is compared with.** A comparison of Homer Suite named Microsoft Access, LibreOffice Base, Dolphin's GuideConnect, GNU Emacs and Eurobraille's b.suite, which the app help guide collection did not have. makeHarvester now writes a harvester for each, and one for the Homer Suite's own four user guides, each fenced to its publisher's help and tested before it is written. Access is built by the reader that already builds Word and Excel, and the four Homer guides by a new reader, tested here on the user guides in their repositories: DbDo 84 articles, EdSharp 67, FileDir 30 and HomerView 21, every gate passed. Each guide's parts are its categories and its sections the articles, with its contents list, developer notes and build sections left out. The other four get their readers once their pages are gathered. The collection already had JAWS, NVDA, Narrator, Leasey, VS Code, Windows, QUILL and Freedom Scientific's OpenBook.

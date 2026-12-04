@@ -1005,18 +1005,46 @@ def findIscc():
     return look()
 
 
-def runKitScript(sName, lsArgs):
-    """Runs one of the kit's scripts with this Python: its console lines said, its errors logged. Its exit code."""
+def runKitScript(sName, lsArgs, iTimeout=3600):
+    """Runs one of the kit's scripts with this Python: its console lines said AS THEY COME, its errors logged. Its exit code.
+
+    AS THEY COME (1.375.0, 3 December 2026). The lines were collected and said when the script ended, so on 3 December
+    the suite's tutorials, which take many minutes to speak, left the build silent for a quarter of an hour after "Published
+    HomerSuite_setup.exe", and it seemed to have failed there. Each line is now said when the script writes it, and a
+    script quiet for a minute is named, with how long it has run, so a long step is never mistaken for a hung one."""
+    import threading, time as _time
     try:
-        oDone = subprocess.run([sys.executable, os.path.join(sScriptDir, "scripts", sName)] + lsArgs, capture_output=True,
-                               text=True, encoding="utf-8", errors="replace", timeout=3600)
+        oProcess = subprocess.Popen([sys.executable, "-u", os.path.join(sScriptDir, "scripts", sName)] + lsArgs, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
     except Exception as oError:
         sayLine("%s could not run: %s" % (sName, oError))
         return 1
-    for sLine in (oDone.stdout or "").strip().splitlines(): sayLine(sLine)
-    for sLine in (oDone.stderr or "").strip().splitlines(): logLine("%s stderr: %s" % (sName, sLine))
-    logLine("%s exit %d" % (sName, oDone.returncode))
-    return oDone.returncode
+    lsErrors, dLast = [], {"n": _time.time()}
+    def readErrors():
+        for sLine in oProcess.stderr: lsErrors.append(sLine.rstrip())
+    def readOutput():
+        for sLine in oProcess.stdout:
+            dLast["n"] = _time.time()
+            if sLine.strip(): sayLine(sLine.rstrip())
+    lThreads = [threading.Thread(target=readErrors, daemon=True), threading.Thread(target=readOutput, daemon=True)]
+    for oThread in lThreads: oThread.start()
+    nStart = _time.time()
+    while oProcess.poll() is None:
+        _time.sleep(1)
+        if _time.time() - dLast["n"] >= 60:
+            iMinutes = int((_time.time() - nStart) // 60)
+            sayLine("%s is still working, %d minute%s so far." % (os.path.splitext(sName)[0], iMinutes, "" if iMinutes == 1 else "s"))
+            dLast["n"] = _time.time()
+        if _time.time() - nStart > iTimeout:
+            oProcess.kill()
+            sayLine("%s ran longer than %d minutes and was stopped; its log says how far it got." % (sName, iTimeout // 60))
+            break
+    for oThread in lThreads: oThread.join(10)
+    for sLine in lsErrors:
+        if sLine.strip(): logLine("%s stderr: %s" % (sName, sLine))
+    iCode = oProcess.wait()
+    logLine("%s exit %d" % (sName, iCode))
+    return iCode
 
 
 def buildHomerDevSetup():

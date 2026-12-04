@@ -114,14 +114,22 @@ def speak(bDocs):
     else:
         lsCommand = ["cmd.exe", "/c", os.path.join(sStage, "scripts", "buildTutorials.cmd")] + (["-docs"] if bDocs else [])
     logLine("RUN " + " ".join(lsCommand))
+    # AS IT GOES (1.375.0, 3 December 2026): the first run's log ended at this RUN line, after fifteen silent minutes,
+    # because buildTutorials' lines were kept until it finished. Each line now goes to the log at once, and a line that
+    # names a walk is said on the console, so the build says which walk it is speaking.
     try:
-        oDone = subprocess.run(lsCommand, cwd=sStage, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5400)
+        oProcess = subprocess.Popen(lsCommand, cwd=sStage, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     except Exception as oError:
         logLine("could not run: %s" % oError)
         return 1
-    for sLine in ((oDone.stdout or "") + (oDone.stderr or "")).strip().splitlines(): logLine("  | " + sLine)
-    logLine("exit %d" % oDone.returncode)
-    return oDone.returncode
+    for sLine in oProcess.stdout:
+        sLine = sLine.rstrip()
+        if not sLine: continue
+        logLine("  | " + sLine)
+        if re.search(r"(?i)tutorial_\d|walk|speaking|spoken|wrote|error|fail", sLine): print("  " + sLine[:200], flush=True)
+    iCode = oProcess.wait()
+    logLine("exit %d" % iCode)
+    return iCode
 
 
 def publish(sOut):
@@ -160,6 +168,7 @@ def main(lsArgs):
     if not lsStaged:
         say("Suite tutorials: the kit's help folder holds no SuiteTutorial scripts, so there is nothing to speak.")
         return 0
+    say("Suite tutorials: speaking %s with the tutorial voices; a walk not changed since it was spoken is kept, and a first run can take a quarter of an hour." % libraryPage.countNoun(len(lsStaged), "walk"))
     iExit = speak(bDocs)
     if iExit != 0:
         say("Suite tutorials: the walks were not all spoken; the log names why: %s" % sLogPath)
