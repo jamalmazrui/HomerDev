@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.394.0 -- 5 December 2026, evening
+
+- **Typed text is read back.** After each Type step, recordWalk asks the focused edit box for its text. When a letter is missing, it puts the typed text in whole, the way a person retypes, and the report says so at the top. DbDo's JobTrail walk lost the J of "JobTrail.db" three times: the Open dialog's autocomplete list took the first key after the dialog changed folders.
+- **Help guides label bare addresses in readmes.** The Blind Apps guide failed its gate with 66 lines holding a bare address, and 2htm, extCheck and urlCheck with one each. GitHub readmes and Homer guides now get the same host-named links as every other guide, leaving code and link definitions as written. The four guides rebuild on the next build.
+- **A wrong turn stops the walk.** When a step expects a window and a message box comes up instead, the walk writes down the box's words, closes it and stops. Before, every later step went to the box, and its reports taught nothing. The report's top says where and why the walk stopped.
+
 ## 1.393.0 -- 5 December 2026, afternoon
 
 - **kdpUpdate is retired.** A run meant to be kdpReport sent and published 17 books. It did nothing release does not: release runs kdpSubmit, which builds what changed and submits only the books whose manuscript, cover or answers changed, and kdpReport reads what KDP holds without changing it. Two tools that both publish, answering from different files, could undo each other. The kit's build moves its own kdpUpdate, kdpUpdate.cmd and testKdpUpdate to notes\retired; a book project's cycle does the same with them, its kdpUpdate help page and the KdpPlan that introduced it; kdpBooks.cmd and the cycle no longer copy them into a book project.

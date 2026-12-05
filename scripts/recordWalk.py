@@ -822,6 +822,48 @@ def dialogTextNow():
         return "(the dialog's text could not be read: " + str(exceptionError) + ")"
 
 
+def checkTypedText(sTyped):
+    """After a Type= step, the text of the focused edit box, read back through Windows, and set right when a letter
+    was lost. Returns a note for the log and report, or "" when the box holds what was typed or no edit box has focus.
+
+    WHY (5 December 2026). The JobTrail walk typed "JobTrail.db" into the File name box of the Windows Open dialog
+    three runs running, and each time Windows answered that "obTrail.db" did not exist. The J was lost, not because it
+    was a J, but because it was the first letter after the dialog changed folders (or, with a full path, the first
+    letter after a backslash): the box's autocomplete list opens at that moment and swallows the letter. A person
+    hears the box read back and retypes; the walk now does the same, by asking the box for its text and, when it does
+    not end with what was typed, putting the typed text in with WM_SETTEXT, the way Windows' own automation does.
+    Text typed where there is no edit box, such as DbDo's grid search, is left alone."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        class GuiThreadInfo(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("flags", wintypes.DWORD), ("hwndActive", wintypes.HWND),
+                        ("hwndFocus", wintypes.HWND), ("hwndCapture", wintypes.HWND), ("hwndMenuOwner", wintypes.HWND),
+                        ("hwndMoveSize", wintypes.HWND), ("hwndCaret", wintypes.HWND), ("rcCaret", wintypes.RECT)]
+        iGetText, iGetTextLength, iSetText = 0x000D, 0x000E, 0x000C
+        oUser = ctypes.windll.user32
+        oInfo = GuiThreadInfo()
+        oInfo.cbSize = ctypes.sizeof(GuiThreadInfo)
+        if not oUser.GetGUIThreadInfo(0, ctypes.byref(oInfo)) or not oInfo.hwndFocus: return ""
+        hFocus = oInfo.hwndFocus
+        aClass = ctypes.create_unicode_buffer(64)
+        oUser.GetClassNameW(hFocus, aClass, 64)
+        if "edit" not in aClass.value.lower(): return ""
+        oUser.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        oUser.SendMessageW.restype = ctypes.c_ssize_t
+        iLength = oUser.SendMessageW(hFocus, iGetTextLength, 0, 0)
+        aText = ctypes.create_unicode_buffer(iLength + 2)
+        oUser.SendMessageW(hFocus, iGetText, iLength + 1, ctypes.cast(aText, ctypes.c_void_p).value)
+        sHeld = aText.value
+        if sHeld.endswith(sTyped): return ""
+        aNew = ctypes.create_unicode_buffer(sTyped)
+        oUser.SendMessageW(hFocus, iSetText, 0, ctypes.cast(aNew, ctypes.c_void_p).value)
+        oUser.SendMessageW(hFocus, 0x00B1, len(sTyped), len(sTyped))   # EM_SETSEL: caret at the end, as after typing
+        return "the " + aClass.value + " box held " + repr(sHeld) + " after typing " + repr(sTyped) + "; the typed text was put in whole"
+    except Exception as exceptionError:
+        return "(the typed text could not be checked: " + str(exceptionError) + ")"
+
+
 # ---- the app's own speech ----
 
 def speechLogFiles(sApp):
@@ -1182,6 +1224,7 @@ def main():
     iMatched, iChecked, iNoisySteps = 0, 0, 0
     iAppSpoke, iAppHeard, bLastCutOff = 0, 0, False
     sLastFocus, bLastAskedWindow, lsUnasked = "", False, []
+    lsRetyped = []
     lsClosed = []
     lsReport.extend(["# recordWalk: " + oArgs.app + ", " + os.path.basename(oArgs.walk), "",
                      "Recorded " + datetime.datetime.now().strftime("%d %B %Y at %H:%M") + ". Each step: the key pressed, what the walk expected, "
@@ -1307,7 +1350,13 @@ def main():
                 lsUnasked.append(str(iIndex))
                 send_keys("{ESC}", pause=0.05, vk_packet=False)
                 time.sleep(0.8)
-            if dStep["sType"]: send_keys(escapeText(dStep["sType"]), with_spaces=True, pause=0.05)
+            if dStep["sType"]:
+                send_keys(escapeText(dStep["sType"]), with_spaces=True, pause=0.05)
+                time.sleep(0.3)
+                sTypedNote = checkTypedText(dStep["sType"])
+                if sTypedNote:
+                    logLine("  " + sTypedNote)
+                    lsRetyped.append(str(iIndex) + " (" + sTypedNote + ")")
             # A KEY IS A KEY, NOT A CHARACTER (17 November 2026): send_keys sends a plain character with no modifier as a
             # Unicode packet, not as its key. FileDir's testSay pressed Apostrophe for Say Item Name, JAWS's pass-through
             # script retyped the packet as Semicolon, and FileDir marked the item instead. Keys go as virtual keys;
@@ -1427,6 +1476,7 @@ def main():
                 nAppShare = hearMatch(sAppWant, sHeard)
                 iAppSpoke += 1; iAppHeard += 1 if nAppShare >= 0.5 else 0
                 lsReport.append("- **" + oArgs.app + "'s words heard:** " + str(int(nAppShare * 100)) + "% of \"" + sAppWant + "\"")
+        bWindowMissed = False
         # THE WINDOW AND THE FOCUS (17 November 2026): checked after the listening, when the step has settled; a window
         # that is slow to open is given up to five more seconds.
         for sWant in dStep.get("lWindow", []):
@@ -1435,6 +1485,7 @@ def main():
             while sWant.lower() not in sTitleAfter.lower() and time.time() < nUntil:
                 time.sleep(0.25); sTitleAfter = foregroundExe()[1]
             bShown = sWant.lower() in sTitleAfter.lower()
+            if not bShown: bWindowMissed = True
             iChecked += 1; iMatched += 1 if bShown else 0
             logLine("  window wanted %r, in front %r: %s" % (sWant, sTitleAfter, "yes" if bShown else "NO"))
             lsReport.append("- **Window expected:** " + sWant + " -- " + ("shown" if bShown else "NOT SHOWN; in front: " + (sTitleAfter or "no title")))
@@ -1464,7 +1515,20 @@ def main():
                              "mainTitle": sMainTitle, "peak": round(nPeak, 3), "speechSeconds": round(nSpoken, 2),
                              "cutOff": bCutOff, "noisy": bool(bNoisy), "unaskedBefore": str(iIndex) in lsUnasked, "axe": sAxe})
         logLine("step " + str(iIndex) + " recorded")
+        # A WRONG TURN STOPS THE WALK (5 December 2026). When a step expected a window, another came up instead, and that
+        # one is a Windows dialog with words of its own -- a message box -- the steps after it were written for the
+        # expected window. The JobTrail walk's later twelve steps all went to a "file does not exist" box, and their
+        # reports said nothing useful. The walk stops here; the report keeps the dialog's words, which say what went wrong.
+        if bWindowMissed and sDialog:
+            sayLine("Stopped after step " + str(iIndex) + ": a dialog says " + sDialog[:160])
+            logLine("stopped: an expected window did not open, and a dialog is in front: " + sDialog)
+            dStopped = {"step": iIndex + 1, "exe": sExeAfter, "title": sTitleAfterStep, "appRunning": bool(windowsOf(oArgs.app + ".exe")),
+                        "dialog": sDialog}
+            send_keys("{ESC}", pause=0.05, vk_packet=False)
+            break
     if lsClosed: lsReport.insert(3, "**%s closed during step%s %s.** The run's log keeps the end of %s's own log each time, which says why." % (oArgs.app, "" if len(lsClosed) == 1 else "s", ", ".join(str(i) for i in lsClosed), oArgs.app))
+    if dStopped: lsReport.insert(3, "**The walk stopped before step %d:** %s\n" % (dStopped.get("step", 0), ("a dialog said: " + dStopped["dialog"]) if dStopped.get("dialog") else ((dStopped.get("title") or dStopped.get("exe") or "another window") + " was in front")))
+    if lsRetyped: lsReport.insert(3, "**Typed text was lost and put in whole at step%s %s.** Windows dropped a letter as it was typed, most often to an autocomplete list.\n" % ("" if len(lsRetyped) == 1 else "s", "; ".join(lsRetyped)))
     if lsUnasked: lsReport.insert(3, "**A Yes or No question the walk did not ask for was open before step%s %s, and Escape answered it No.** Something earlier pressed a key that asks; read the step before each.\n" % ("" if len(lsUnasked) == 1 else "s", ", ".join(lsUnasked)))
     if iAppSpoke: lsReport.insert(3, "**At %d of the %d step%s where %s spoke and the walk named nothing to hear, its words were heard.** A miss there is the reader or the recognizer; the app's log shows the app spoke.\n" % (iAppHeard, iAppSpoke, "" if iAppSpoke == 1 else "s", oArgs.app))
     lsReport.insert(3, "**" + str(iMatched) + " of " + str(iChecked) + " expected lines heard.**" + (" Other sound was playing at %d of the steps, so what was heard there may not be the reader; the app's own log is the surer witness." % iNoisySteps if iNoisySteps else ""))
@@ -1492,7 +1556,7 @@ def main():
             with open(oArgs.results, "w", encoding="utf-8") as fOut:
                 json.dump({"app": oArgs.app, "walk": oArgs.walk, "stamp": sStamp, "identity": sIdentity, "report": sReportPath,
                            "log": sLogPath, "steps": lStepResults, "stopped": dStopped, "closedDuring": lsClosed,
-                           "unasked": lsUnasked, "matched": iMatched, "checked": iChecked,
+                           "unasked": lsUnasked, "retyped": lsRetyped, "matched": iMatched, "checked": iChecked,
                            "stillOpen": bool(windowsOf(oArgs.app + ".exe"))}, fOut, indent=1)
             logLine("results written: " + oArgs.results)
         except Exception:

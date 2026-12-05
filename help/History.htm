@@ -195,6 +195,26 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-evening">1.394.0 – 5 December 2026, evening</h2>
+<ul>
+<li><strong>Typed text is read back.</strong> After each Type step,
+recordWalk asks the focused edit box for its text. When a letter is
+missing, it puts the typed text in whole, the way a person retypes, and
+the report says so at the top. DbDo’s JobTrail walk lost the J of
+“JobTrail.db” three times: the Open dialog’s autocomplete list took the
+first key after the dialog changed folders.</li>
+<li><strong>Help guides label bare addresses in readmes.</strong> The
+Blind Apps guide failed its gate with 66 lines holding a bare address,
+and 2htm, extCheck and urlCheck with one each. GitHub readmes and Homer
+guides now get the same host-named links as every other guide, leaving
+code and link definitions as written. The four guides rebuild on the
+next build.</li>
+<li><strong>A wrong turn stops the walk.</strong> When a step expects a
+window and a message box comes up instead, the walk writes down the
+box’s words, closes it and stops. Before, every later step went to the
+box, and its reports taught nothing. The report’s top says where and why
+the walk stopped.</li>
+</ul>
 <h2 id="december-2026-afternoon">1.393.0 – 5 December 2026,
 afternoon</h2>
 <ul>
@@ -594,7 +614,7 @@ and Continue read it as a refusal and stopped. It is now read as advice,
 as the upload check already did, so a confirmed save goes on to the
 Pricing tab.</li>
 </ul>
-<h2 id="december-2026-evening">1.372.0 – 3 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.372.0 – 3 December 2026, evening</h2>
 <ul>
 <li><strong>The Homer Suite has ten walks of its own.</strong>
 help_0_Overview.inix to SuiteTutorial_9_Conclusion.inix take the
@@ -817,7 +837,7 @@ Keywords has no text yet.</li>
 section, so a dialog that offers the same buttons under another title,
 such as DbDo’s And Condition, finds its hints in one place.</li>
 </ul>
-<h2 id="december-2026-evening-1">1.362.0 – 2 December 2026, evening</h2>
+<h2 id="december-2026-evening-2">1.362.0 – 2 December 2026, evening</h2>
 <ul>
 <li><strong>The DbDo Library page says how to get a database, and gives
 one size.</strong> A new section, Getting a Database, gives the two
@@ -913,7 +933,7 @@ ordinal, descrip, pattern, src, as DbDo’s templates have it, with
 pattern watched by the edited trigger, rather than src first and no
 pattern.</li>
 </ul>
-<h2 id="december-2026-evening-2">1.358.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-3">1.358.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>Garbled text is refused as a document’s body.</strong>
 bestMarkdown.pick turned down nothing that converted, so DbDo’s
@@ -1005,7 +1025,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening-3">1.354.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-4">1.354.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
 href.</strong> The first tidy run mended 207 guides, and fixPages then

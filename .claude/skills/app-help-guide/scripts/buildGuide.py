@@ -3114,6 +3114,9 @@ def readWyzant(sFolder):
 dReaderChanged = {
     "ClaudeWeb.md": "2026-11-20 00:00", "ClaudeDesktop.md": "2026-11-20 00:00", "ClaudeIos.md": "2026-11-20 00:00",
     "ClaudeCowork.md": "2026-11-20 00:00", "ClaudeCode.md": "2026-11-20 00:00", "ClaudeDuet.md": "2026-11-20 00:00",
+    # 5 December 2026: readmeLines now labels a readme's bare addresses, so Blind Apps passes its gate.
+    "BlindApps.md": "2026-12-05 12:00", "2htm.md": "2026-12-05 12:00", "extCheck.md": "2026-12-05 12:00",
+    "urlCheck.md": "2026-12-05 12:00",
 }
 
 
@@ -5111,7 +5114,9 @@ def readHomerApp(sFolder, sApp):
             if len(" ".join(lLead).split()) >= 30: lArticles.append((sPartTitle, sPartTitle, lLead))
             for sTitle, lSection in lSections: lArticles.append((sPartTitle, sTitle, lSection))
     logging.info("%s: %d articles from %s", sApp, len(lArticles), ", ".join(lFiles) or "no file")
-    return lArticles
+    # A bare address in a Homer guide is labelled as a readme's is (5 December 2026: 2htm, extCheck and urlCheck each
+    # failed their gate on one).
+    return [(sCategory, sTitle, labelReadmeAddresses(lBody)) for sCategory, sTitle, lBody in lArticles]
 
 
 def readDbDo(sFolder): return readHomerApp(sFolder, "DbDo")
@@ -5194,6 +5199,33 @@ def readmeLines(sText, sBlobBase, sRawBase):
     for sLine in lLines:
         if not sLine.strip() and (not lOut or not lOut[-1].strip()): continue
         lOut.append(sLine)
+    return labelReadmeAddresses(lOut)
+
+
+def labelReadmeAddresses(lLines):
+    """A readme's bare addresses become links labelled by their host, as every other reader's are.
+
+    WHY (5 December 2026). The first Blind Apps guide failed its gate: 66 lines carried a bare address. A readme often
+    writes an address as text, or as GitHub's <https://...> autolink, which a screen reader reads letter by letter and
+    Pandoc leaves as text. labelAddresses already labels them for the HTML readers; readmeLines had not called it.
+    An address in indented code is left as typed, as the gate leaves it, and a reference definition
+    ([name]: https://...) is a link target, not text, so it is left too. An autolink loses its angle brackets first."""
+    lOut, bCode, bAfterBlank, bFence = [], False, True, False
+    for sLine in lLines:
+        if sLine.strip().startswith("```") or sLine.strip().startswith("~~~"): bFence = not bFence
+        if bFence or sLine.strip().startswith("```") or sLine.strip().startswith("~~~"):
+            lOut.append(sLine)
+            continue
+        if not sLine.strip():
+            bAfterBlank = True
+            lOut.append(sLine)
+            continue
+        bCode = (bAfterBlank or bCode) and (sLine.startswith("    ") or sLine.startswith("\t"))
+        bAfterBlank = False
+        if bCode or re.match(r"^\s*\[[^\]]+\]:\s", sLine):
+            lOut.append(sLine)
+            continue
+        lOut.extend(labelAddresses([re.sub(r"<(https?://[^>\s]+)>", r"\1", sLine)]))
     return lOut
 
 

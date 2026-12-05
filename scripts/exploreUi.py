@@ -394,6 +394,13 @@ def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
         if nShare < 0.34:
             dOut.update({"look": "yes", "expected": (dOut.get("expected", "") + "; " if dOut.get("expected") else "")
                          + "only %d%% of what %s said was heard" % (int(nShare * 100), sApp)})
+    # NOT RESPONDING IS A FINDING (5 December 2026). DbDo's Field Statistics, tried on a 113,000-record table, left
+    # Windows calling DbDo "Not Responding" -- the focus after the try said so -- and the try was judged fine because
+    # DbDo had spoken first. The window it was computing then opened during the next command's try, Window Toggle, and
+    # was counted as that command's doing. A command that freezes the app is worth a look, whatever it said.
+    if "(not responding)" in (dOut.get("focus", "") + " " + dStep.get("titleAfter", "")).lower():
+        dOut.update({"look": "yes", "expected": (dOut.get("expected", "") + "; " if dOut.get("expected") else "")
+                     + "%s was not responding after the key" % sApp})
     # ESCAPE CAME BACK, OR DID NOT: the last step of the walk.
     if len(lSteps) >= iTotalSteps:
         dLast = lSteps[iTotalSteps - 1]
