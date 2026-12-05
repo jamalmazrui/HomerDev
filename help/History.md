@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.390.0 -- 5 December 2026, afternoon
+
+- **The suite's command list matches HomerView again.** HomerView's History of Changes is on Control+Shift+F1, as in DbDo, not Shift+F1, and its Show Page Folder in FileDir is called Page Folder in FileDir, as its menu says.
+
 ## 1.389.0 -- 5 December 2026, afternoon
 
 - **A live test can change things safely.** A macro's header may now name a file or folder to copy, such as `Scratch = templates\JobTrail`. runMacro copies it afresh to the app's logs folder before each play, and `{scratch}` in a step stands for the copy's path, so a test can open a database, add a record and leave nothing changed that a person keeps or the app ships.

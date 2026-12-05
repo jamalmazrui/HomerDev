@@ -4435,8 +4435,10 @@ status=current
 
 [HomerView historyOfChanges]
 name=History of Changes
-keys=Shift+F1
+keys=Control+Shift+F1
 status=current
+change=key corrected to Control+Shift+F1, 5 December 2026
+reason=the key HomerView and DbDo have used for the history; this entry said Shift+F1
 
 [HomerView hotkeySummary]
 name=Hotkey Summary
@@ -4733,12 +4735,13 @@ keys=Control+Shift+L
 status=current
 
 [HomerView showPageFolderInFileDir]
-name=Show Page Folder in FileDir
+name=Page Folder in FileDir
 keys=
 change=new
 reason=menu only: the page's saved folder in FileDir; Page Folder keeps opening Explorer; built 17 November 2026 for NVDA and JAWS
 disposition=accepted
 status=implemented
+; renamed from Show Page Folder in FileDir, 5 December 2026: the name HomerView's menu uses, beside Page Folder
 
 [HomerView speechSettings]
 name=Speech Settings
