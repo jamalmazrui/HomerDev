@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.392.0 -- 5 December 2026, afternoon
+
+- **kdpUpdate asks before it sends anything (version 13).** A run started by mistake, meant to be kdpReport, sent and published 17 books before anything said so. Now, before Edge opens, it lists the books it would send and what changed in each, and goes ahead only when yes is typed at the console; --yes answers for an unattended run.
+- **A closed Edge window stops kdpUpdate.** The books after it were each tried and reported as locked, which they were not; now the run stops and names the books it did not reach.
+- **An old upload receipt no longer resends a manuscript.** kdpSubmit version 48 meant a book whose receipt had no sources fingerprint to be recorded as it stood, with nothing uploaded, but the upload step kdpUpdate uses still uploaded. It now records the sources and sends nothing; --reupload sends one on purpose.
+
 ## 1.391.0 -- 5 December 2026, afternoon
 
 - **No window is opened when no code changed.** Live tests, the command explorer and the accessibility scan of an app's main window now fingerprint the app's code and settings, and the kit's version, before anything starts. A program rebuilt with nothing edited no longer counts as changed, so a build with no code changes opens nothing to test.

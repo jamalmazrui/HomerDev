@@ -34,6 +34,14 @@ USAGE
 --book takes a folder name, an ASIN or the start of a title, and may be given more than once; --except leaves books out the
 same way. --ask asks before each Publish.
 --reupload sends the EPUB even when the receipt says KDP holds it. Unknown options stop the script before it does anything.
+--yes answers the question below for a run nobody is watching.
+
+ASKED FIRST (5 December 2026, version 13). Jamal ran kdpUpdate meaning to run kdpReport, the read-only report, and
+22 books were set to be sent and published before anything said so. Publishing cannot be taken back: a submitted update
+goes into KDP's review and then live. So before Edge opens, the run now lists the books it will send, with why each
+counts as changed -- its manuscript or pictures, its build, or its answers (catalog entry or proposed metadata) -- and
+asks for yes at the console. Anything else, or no console to ask at, stops it with nothing sent. --survey, --list and
+--record change nothing on KDP and are not asked about.
 
 WHAT COUNTS AS CHANGED (version 11, 9 October 2026). A book is sent only when something in it changed since its last
 submission: its sources -- the manuscript, cover, pictures and the other files in its folder, by content, never by name
@@ -53,10 +61,10 @@ import kdpSubmit as k
 import kdpBooks as kb
 
 iProcessingMinutes = 20
-lFlags = ["--ask", "--book", "--except", "--limit", "--list", "--no-build", "--no-publish", "--record", "--republish", "--reupload", "--survey"]
+lFlags = ["--ask", "--book", "--except", "--limit", "--list", "--no-build", "--no-publish", "--record", "--republish", "--reupload", "--survey", "--yes"]
 lValueFlags = ["--book", "--except", "--limit"]
 sContentButton = "data-assets-interior-file-upload-browse-button-announce"
-sVersion = "2026-10-15 version 12: a run record in data\\kdpUpdate-run.inix, naming a book a previous run left in progress; version 11: a book is unchanged when its sources' and answers' fingerprints match its last submission, whatever its EPUB's build time; staleness is the audit's sources fingerprint, not file times; --record writes the current fingerprints without opening KDP; version 10: readiness requires the audited EPUB fingerprint, a book unchanged since its last submission is not sent, only a submission counts as one, DRM failure blocks Publish, royalty follows the $2.99-$12.99 band; version 9: an AI answer the author has confirmed (aiConfirmed) is given exactly, even below what KDP holds; version 8: a recent submission is also known from the upload receipt, which survives a replaced data file; version 7: a title that will not open within 72 hours of being submitted is reported as in review, not as a problem; version 6: a book built by its own project, such as Blind Vibe Coding, is read from there, and a title with no ASIN is found on the Bookshelf by its title ID; version 5: when KDP stays on the Content tab without naming a problem, the boxes are checked again and the step tried once more; a live title with an update in review is reported as such; version 4: a title KDP shows as Publishing is locked like one In Review, and is not opened; version 3: AI answers never disclose less than KDP already holds, read live before answering; version 2: a manuscript dated in the future, as an unzipped one can be, no longer counts as newer than its EPUB; version 1 was the first, built on kdpSubmit version 36 and kdpBooks version 14"
+sVersion = "2026-12-05 version 13: before any book is sent, the run says which books and why each counts as changed, and asks for yes at the console (--yes answers it); a closed Edge window stops the run and names the books not reached, rather than calling them locked; version 12: a run record in data\\kdpUpdate-run.inix, naming a book a previous run left in progress; version 11: a book is unchanged when its sources' and answers' fingerprints match its last submission, whatever its EPUB's build time; staleness is the audit's sources fingerprint, not file times; --record writes the current fingerprints without opening KDP; version 10: readiness requires the audited EPUB fingerprint, a book unchanged since its last submission is not sent, only a submission counts as one, DRM failure blocks Publish, royalty follows the $2.99-$12.99 band; version 9: an AI answer the author has confirmed (aiConfirmed) is given exactly, even below what KDP holds; version 8: a recent submission is also known from the upload receipt, which survives a replaced data file; version 7: a title that will not open within 72 hours of being submitted is reported as in review, not as a problem; version 6: a book built by its own project, such as Blind Vibe Coding, is read from there, and a title with no ASIN is found on the Bookshelf by its title ID; version 5: when KDP stays on the Content tab without naming a problem, the boxes are checked again and the step tried once more; a live title with an update in review is reported as such; version 4: a title KDP shows as Publishing is locked like one In Review, and is not opened; version 3: AI answers never disclose less than KDP already holds, read live before answering; version 2: a manuscript dated in the future, as an unzipped one can be, no longer counts as newer than its EPUB; version 1 was the first, built on kdpSubmit version 36 and kdpBooks version 14"
 
 sProject = k.sProject
 
@@ -189,7 +197,17 @@ def bookState(sRoot, dBook):
     bSameBuild = bool(sBuild) and dSubmitted.get("buildKey") == sBuild
     bSameEpub = bool(sSha) and dSubmitted.get("epubSha") == sSha
     bUnchanged = (bSameEpub or (bSameBuild if dSubmitted.get("buildKey") else bSameSources)) and dSubmitted.get("answersKey") == sKey
-    return {"sha": sSha, "answersKey": sKey, "sources": sSources, "buildKey": sBuild, "unchanged": bUnchanged, "root": sRoot, "title": dBook["title"], "epub": sEpub, "manuscript": sManuscript, "data": sData, "titleId": dKdp.get("titleId", ""), "asin": dKdp.get("asin", ""), "problems": lProblems}
+    # WHY IT COUNTS AS CHANGED, IN WORDS (5 December 2026): a run that chose all 22 books said only that they were ready,
+    # so whether a manuscript, the build or an answer had changed could not be told from its log.
+    lWhy = []
+    if not dSubmitted: lWhy.append("no submission recorded")
+    elif not bUnchanged:
+        if not bSameEpub and not (bSameBuild if dSubmitted.get("buildKey") else bSameSources):
+            if dSubmitted.get("sourcesSha") and dSubmitted.get("sourcesSha") != sSources: lWhy.append("its manuscript, cover or pictures")
+            elif dSubmitted.get("buildKey") and dSubmitted.get("buildKey") != sBuild: lWhy.append("its build (template, navigation, catalog entry or Pandoc)")
+            else: lWhy.append("its EPUB")
+        if dSubmitted.get("answersKey") != sKey: lWhy.append("its answers (catalog entry or proposed metadata)")
+    return {"sha": sSha, "answersKey": sKey, "sources": sSources, "buildKey": sBuild, "unchanged": bUnchanged, "root": sRoot, "title": dBook["title"], "epub": sEpub, "manuscript": sManuscript, "data": sData, "titleId": dKdp.get("titleId", ""), "asin": dKdp.get("asin", ""), "problems": lProblems, "why": lWhy, "submittedAt": dSubmitted.get("at", "")}
 
 
 def chosen(lStates):
@@ -629,6 +647,30 @@ def warnUnfinished():
     return lLeft
 
 
+def confirmSend(lReady):
+    """True when the books may be sent: --yes was given, or the person typed yes at the console after hearing which
+    books and why. No console to ask at is a no. See ASKED FIRST at the top."""
+    sVerb = "sent as saved drafts" if "--no-publish" in sys.argv else "sent and published"
+    say(plural(len(lReady), "book") + " would be " + sVerb + " on KDP. Publishing cannot be undone:")
+    for d in lReady: say("  " + d["title"][:60] + ": changed in " + (", ".join(d.get("why") or []) or "a way not recorded"))
+    if "--yes" in sys.argv:
+        log("--yes given, so not asked"); return True
+    if not (sys.stdin and sys.stdin.isatty()):
+        say("There is no console to ask at, so nothing is sent; add --yes to send without asking.")
+        return False
+    try:
+        sAnswer = input("Type yes and press Enter to go ahead; anything else stops with nothing sent: ")
+    except EOFError:
+        sAnswer = ""
+    log("Answer to the question before sending: " + repr(sAnswer))
+    return sAnswer.strip().lower() in ("yes", "y")
+
+
+def browserClosed(oError):
+    """True when an error means the Edge window or its page was closed, as by a person, which no retry can mend."""
+    return "has been closed" in str(oError) or "Target closed" in str(oError)
+
+
 def main():
     sProblem = checkOptions()
     if sProblem:
@@ -667,6 +709,11 @@ def main():
         if not lReady and "--list" not in sys.argv: say("Nothing to do. Log: " + k.sLogPath)
         return 0 if "--list" in sys.argv or (lUnchanged and not any(d["problems"] for d in lStates)) else 2
     bSurvey = "--survey" in sys.argv
+    for d in lReady: log("Changed since its last submission (" + (d.get("submittedAt") or "never") + "): " + d["root"] + " -- " + ("; ".join(d.get("why") or []) or "reason not known"))
+    if not bSurvey and not confirmSend(lReady):
+        endRun({"run": {"started": stamp(), "updated": stamp(), "finished": "", "state": "", "kind": "update", "command": " ".join(sys.argv), "log": k.sLogPath}}, "stopped before sending: not confirmed")
+        say("Nothing was sent to KDP. Log: " + k.sLogPath)
+        return 0
     sProfile = os.path.join(os.environ.get("LOCALAPPDATA", k.sFolder), "KdpSubmit", "edgeProfile")
     try:
         from playwright.sync_api import sync_playwright
@@ -705,6 +752,21 @@ def main():
                     continue
                 if r.get("id") and r["id"] != d["titleId"]: log("The Bookshelf gives title ID " + r["id"] + " where the data file has " + d["titleId"] + "; using the Bookshelf's")
                 d["titleId"] = r.get("id") or d["titleId"]
+                # A CLOSED EDGE STOPS THE RUN (5 December 2026). Edge was closed during Returning Alive's Save as Draft,
+                # and the next four books were each tried, failed to open, and were reported as locked -- which they were
+                # not. Before each book the page is asked whether it is still there; when it is not, the run stops and
+                # says which books it did not reach.
+                bGone = False
+                try: bGone = page.is_closed()
+                except Exception as oError: bGone = browserClosed(oError)
+                if bGone:
+                    lLeft = [x["title"] for x in lReady[iIndex:]]
+                    log("Edge or its page was closed; books not reached: " + "; ".join(lLeft))
+                    for x in lReady[iIndex:]:
+                        setStage(dRun, x["root"], "not reached: Edge was closed")
+                        lResults.append((x["title"], "not reached: Edge was closed, so nothing of it was changed"))
+                    lFailed.append("Edge was closed during the run; " + plural(len(lLeft), "book") + " not reached: " + ", ".join(s[:40] for s in lLeft))
+                    break
                 setStage(dRun, d["root"], "in progress")
                 sOutcome = surveyBook(page, d, k.readInix(d["data"])) if bSurvey else updateBook(page, d, dCatalog[d["root"]])
                 setStage(dRun, d["root"], sOutcome)
@@ -714,7 +776,8 @@ def main():
                 lResults.append((d["title"], sOutcome + (("; " + d["check"]) if d.get("check") else "")))
                 if sOutcome not in ("submitted", "surveyed") and not (sOutcome == "draft" and "--no-publish" in sys.argv):
                     lFailed.append(d["title"] + ": " + sOutcome + (("; " + "; ".join(k.lUnresolved)) if k.lUnresolved else ""))
-            browser.close()
+            try: browser.close()
+            except Exception as oError: log("Edge was already closed: " + str(oError).splitlines()[0][:120])
     except KeyboardInterrupt:
         endRun(dRun, "interrupted")
         say("Stopped by request. data\\" + sRunName + " records which book was in progress, and the next run names it.")
