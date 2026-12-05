@@ -334,6 +334,9 @@ def firstWords(sText, iWords=4):
     return " ".join(re.sub(r"\d+", "#", re.sub(r"[^\w\s]", " ", (sText or "").lower())).split()[:iWords])
 
 
+setCommandNames = set()   # every command's name, lower case, from the key file: filled by the run, read by judge
+
+
 def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
     """{result, said, heard, window, focus, escape, closing, look, learnedSkip} from recordWalk's results.
     setBefore: the lower-case program names running before the try. ANOTHER PROGRAM IN FRONT IS NOT ALWAYS THE
@@ -394,6 +397,24 @@ def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
         if nShare < 0.34:
             dOut.update({"look": "yes", "expected": (dOut.get("expected", "") + "; " if dOut.get("expected") else "")
                          + "only %d%% of what %s said was heard" % (int(nShare * 100), sApp)})
+    # NOT IN THE ALTERNATE MENU (5 December 2026). Compare Database has no key, so exploreUi filtered the Alternate Menu
+    # to its name: DbDo said "0 matches. The list is unchanged.", and the next Enter ran the item that happened to be
+    # selected. A command in the key file that the Alternate Menu cannot find is a finding of its own.
+    for dEarlier in lSteps[:max(0, iCommandSteps - 1)]:
+        if re.match(r"(?i)^0 matches\b", dEarlier.get("appSaid", "")):
+            dOut.update({"look": "yes", "result": "not in the Alternate Menu",
+                         "expected": (dOut.get("expected", "") + "; " if dOut.get("expected") else "")
+                         + "the Alternate Menu's filter found no %s" % dCommand.get("name", "command")})
+            break
+    # THE COMMAND THAT RAN IS THE COMMAND ASKED FOR (5 December 2026). A Homer app says a command's name as it runs it.
+    # exploreUi asked for Compare Database through the Alternate Menu, and DbDo said "Field Statistics": the menu's
+    # filter had not found the asked-for item, and Enter ran whichever was selected. The try was judged "opened Field
+    # Statistics" and passed. When the app's first words are another command's name, the try ran the wrong command.
+    sFirstSaid = dOut.get("said", "").split("|")[0].strip().lower()
+    sAsked = dCommand.get("name", "").lower()
+    if sFirstSaid and sFirstSaid in setCommandNames and sFirstSaid != sAsked and not sAsked.endswith(" " + sFirstSaid):
+        dOut.update({"look": "yes", "expected": (dOut.get("expected", "") + "; " if dOut.get("expected") else "")
+                     + "%s ran %s instead" % (sApp, dOut["said"].split("|")[0].strip())})
     # NOT RESPONDING IS A FINDING (5 December 2026). DbDo's Field Statistics, tried on a 113,000-record table, left
     # Windows calling DbDo "Not Responding" -- the focus after the try said so -- and the try was judged fine because
     # DbDo had spoken first. The window it was computing then opened during the next command's try, Window Toggle, and
@@ -493,6 +514,8 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
         if not sKeyFile:
             logLine("no key file with a [Hotkeys] section, so there is nothing to explore"); return lsDone
         lCommands = readCommands(sKeyFile)
+        setCommandNames.clear()
+        setCommandNames.update(d["name"].lower() for d in lCommands if d.get("name"))
         sLedger = ledgerPath(sProject, sApp)
         dLedger = readLedger(sLedger)
         repairLedger(dLedger)

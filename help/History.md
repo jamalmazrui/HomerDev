@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.395.0 -- 5 December 2026, late afternoon
+
+- **Reference links in readmes become ordinary links.** Many readmes write [changelog][1] and put "[1]: address" at the end. In a guide, those addresses sat far from their links and failed the Blind Apps gate. Each link now carries its own address, and the list at the end goes.
+- **TeamTalk pages share one category in the TTCom guide.** The TTCom User's Guide had landed under Miscellaneous, because its copy under /teamtalk/ was read first. Everything under /teamtalk/ and /ttcom/ is now under TeamTalk and TTCom.
+- **exploreUi notices a wrong command.** Compare Database has no key, so exploreUi looked for it in the Alternate Menu. The filter said "0 matches", and Enter ran Field Statistics, which was selected. A try now needs a look when the menu cannot find the command, or when the app names another command as it runs.
+
 ## 1.394.0 -- 5 December 2026, evening
 
 - **Typed text is read back.** After each Type step, recordWalk asks the focused edit box for its text. When a letter is missing, it puts the typed text in whole, the way a person retypes, and the report says so at the top. DbDo's JobTrail walk lost the J of "JobTrail.db" three times: the Open dialog's autocomplete list took the first key after the dialog changed folders.

@@ -5185,7 +5185,24 @@ def readmeLines(sText, sBlobBase, sRawBase):
         sTarget = re.sub(r"^\./", "", sTarget)
         return sBlobBase + sTarget
     sText = re.sub(r"\]\((<)?([^)\s>]+)(>)?(\s+\"[^\"]*\")?\)", lambda o: "](" + absolute(o.group(2)) + ")", sText)
-    sText = re.sub(r"(?m)^(\s*\[[^\]]+\]:\s*)(<)?(\S+?)(>)?(\s.*)?$", lambda o: o.group(1) + absolute(o.group(3)) + (o.group(5) or ""), sText)
+    # REFERENCE LINKS BECOME INLINE LINKS (5 December 2026). Many readmes write [changelogs][1] with "[1]: address" at
+    # the end. In the guide the definitions sat far from their links -- seventeen lines of bare addresses that failed the
+    # Blind Apps gate -- and a listener reached "[1]" with no way back. Each reference now carries its address inline,
+    # as [changelogs](address), and the definitions go. A reference whose label is not defined is left as written.
+    dRefs = {}
+    def keepRef(o):
+        dRefs[" ".join(o.group(1).lower().split())] = absolute(o.group(2))
+        return ""
+    sText = re.sub(r"(?m)^ {0,3}\[([^\]\n]+)\]:[ \t]*<?([^\s>]+)>?(?:[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*\n?", keepRef, sText)
+    def useRef(o):
+        sLabel = " ".join((o.group(2) or o.group(1)).lower().split())
+        return "[" + o.group(1) + "](" + dRefs[sLabel] + ")" if sLabel in dRefs else o.group(0)
+    if dRefs:
+        sText = re.sub(r"(?<!\\)\[([^\[\]\n]+)\]\[([^\[\]\n]*)\]", useRef, sText)
+        def useShortcut(o):
+            sLabel = " ".join(o.group(1).lower().split())
+            return "[" + o.group(1) + "](" + dRefs[sLabel] + ")" if sLabel in dRefs else o.group(0)
+        sText = re.sub(r"(?<![\]!\\])\[([^\[\]\n]+)\](?![\[(:])", useShortcut, sText)
     sText = re.sub(r'(?i)(href)="(?!https?:|#|mailto:)([^"]+)"', lambda o: '%s="%s"' % (o.group(1), absolute(o.group(2))), sText)
     lLines = [sLine.rstrip() for sLine in sText.split("\n")]
     while lLines and not lLines[0].strip(): lLines.pop(0)
@@ -5296,7 +5313,11 @@ def readDougLee(sFolder):
         sKey = sTitle.lower() + "|" + " ".join(" ".join(lBody).split())[:300]
         if sKey in setSeen: continue
         setSeen.add(sKey)
-        if sPath.startswith("/ttcom"): sCategory = "TTCom"
+        # TEAMTALK PAGES TOGETHER (5 December 2026). The first build put the TTCom User's Guide under Miscellaneous: the
+        # guide is published twice, at /ttcom/ and /teamtalk/ttcom/beta/, and the copy read first, by file name, was the
+        # one under /teamtalk/. Everything under /teamtalk/ -- TTCom, its history, the server box utility, TTConv, Taff,
+        # the migration guide, the Qt scripts -- now shares one category with /ttcom/.
+        if sPath.startswith("/ttcom") or sPath.startswith("/teamtalk/"): sCategory = "TeamTalk and TTCom"
         elif sPath.startswith("/ham/"): sCategory = "Ham radio scripts"
         elif "/nvda/" in sPath + "/": sCategory = "NVDA add-ons"
         elif re.search(r"(?i)\bscripts?\b", sTitle): sCategory = "The JAWS scripts"
