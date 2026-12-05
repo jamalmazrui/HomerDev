@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.389.0 -- 5 December 2026, afternoon
+
+- **A live test can change things safely.** A macro's header may now name a file or folder to copy, such as `Scratch = templates\JobTrail`. runMacro copies it afresh to the app's logs folder before each play, and `{scratch}` in a step stands for the copy's path, so a test can open a database, add a record and leave nothing changed that a person keeps or the app ships.
+
 ## 1.388.0 -- 5 December 2026, afternoon
 
 - **Help guides for the blind apps that had none.** A check of the 204 apps in BlindCreations found about seventy small ones by blind makers with no guide. They keep their help in the readmes of their GitHub repositories, so a new harvester, getBlindAppsHelp, gathers those readmes and buildGuide makes one guide, BlindApps.md, with each app an article under its maker's name. The list is blindApps.tsv beside the scripts; each row was read with git before it was written.

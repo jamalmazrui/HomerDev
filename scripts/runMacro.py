@@ -38,6 +38,18 @@ Each line is one of these, matched in this order:
     Wait <seconds>              waits before the next step
     Wait for window <text>      the same as Expect window
 
+A SCRATCH COPY, SO A TEST MAY CHANGE THINGS (5 December 2026, Jamal: "add a script to the next DbDo build_release
+process that opens DbDo; opens the JobTrail database; opens a table; searches for a record; goes to a related record;
+adds a record; closes DbDo"). A test that adds a record must not add it to a database a person keeps, nor to the
+template the app ships. A header line names what to copy, relative to the app's folder:
+
+    Scratch = templates\JobTrail
+
+Before each play the file or folder is copied afresh to logs\<App>-scratch-<macro>, the old copy removed first, and
+{scratch} in any step stands for that copy's full path ({project} for the app's folder), so a step can type it:
+
+    Type "{scratch}\JobTrail.db"
+
 WHAT IS HIDDEN FROM THE PERSON. Nothing in a macro says how long anything takes. Before each key the runner waits for
 the reader to fall quiet; after it, it listens until the reader has finished, up to fifteen seconds; a window is given
 five more seconds to appear. The kit's recordWalk does the pressing, the listening, the recording and the writing
@@ -382,6 +394,30 @@ def findRecordWalk(sProject):
 
 # ---- playing ----
 
+def scratchCopy(dHeader, sProject, sApp, sMacro, bCopy=True):
+    """(the scratch copy's path, a problem or ""). The header's Scratch names a file or folder in the app's folder; it is
+    copied to logs\\<App>-scratch-<macro>, the earlier copy removed first, when bCopy. Without Scratch, ("", "")."""
+    import shutil
+    sSource = dHeader.get("scratch", "").strip()
+    if not sSource: return "", ""
+    sFrom = os.path.normpath(os.path.join(sProject, sSource.replace("\\", os.sep).replace("/", os.sep)))
+    sName = os.path.basename(sFrom.rstrip("\\/"))
+    sTo = os.path.join(sProject, "logs", "%s-scratch-%s" % (sApp, os.path.splitext(os.path.basename(sMacro))[0]))
+    sPath = sTo if os.path.isdir(sFrom) else os.path.join(sTo, sName)
+    if not os.path.exists(sFrom): return sPath, "Scratch names %s, which is not there" % sFrom
+    if not bCopy: return sPath, ""
+    try:
+        if os.path.isdir(sTo): shutil.rmtree(sTo)
+        if os.path.isdir(sFrom): shutil.copytree(sFrom, sTo)
+        else:
+            os.makedirs(sTo, exist_ok=True)
+            shutil.copy2(sFrom, sPath)
+        logLine("scratch copy: %s copied to %s" % (sFrom, sTo))
+    except Exception as oError:
+        return sPath, "the scratch copy of %s could not be made: %s" % (sFrom, oError)
+    return sPath, ""
+
+
 def play(sMacro, bCheck=False, bHear=True, bKeep=False, sProject="", bStartProject=False):
     """Plays one macro; returns the exit code."""
     global sLogPath
@@ -406,7 +442,10 @@ def play(sMacro, bCheck=False, bHear=True, bKeep=False, sProject="", bStartProje
     sReader = readerRunning() if os.name == "nt" else ""
     dReader = readerCommands(sReader or "jaws")
     logLine("reader running: %s; %d reader commands known" % (sReader or "none", len(dReader)))
+    sScratch, sScratchProblem = scratchCopy(dHeader, sProject, sApp, sMacro, bCopy=not bCheck)
+    lSteps = [(iLine, sLine.replace("{scratch}", sScratch).replace("{project}", sProject)) for iLine, sLine in lSteps]
     lWalk, lsProblems = translate(lSteps, dCommands, dReader, sApp)
+    if sScratchProblem: lsProblems.append(sScratchProblem)
     for sProblem in lsProblems: logLine("PROBLEM " + sProblem)
     try: iListen = max(1, min(30, int(dHeader.get("listen", "") or iDefaultListen)))
     except ValueError: iListen = iDefaultListen
