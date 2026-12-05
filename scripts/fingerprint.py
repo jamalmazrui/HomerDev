@@ -215,6 +215,43 @@ class Cache:
             self.fnLog("fingerprint store not written, so this work runs again next time: %s" % oError)
 
 
+# THE APP'S CODE, NOT ITS BUILD (5 December 2026, Jamal: "fingerprint the code base, so if no code has changed, there
+# is no need to open the window at all"). A program built afresh differs every build -- DbDo stamps its version into
+# the exe -- so a fingerprint of exec\<App>.exe said "changed" when nothing had been edited, and a test opened the
+# app only to find its window the same. The code a live test exercises is the app's source and settings: its
+# programs, scripts, screen reader scripts and configuration files, wherever they are in the project, outside the
+# folders that hold data, documents, products and records. The kit's own version is part of it too, since the kit's
+# classes are compiled into the app and its test engine plays the tests.
+setCodeExts = {".bat", ".cmd", ".cs", ".iss", ".inix", ".js", ".jkm", ".jsd", ".jsh", ".jsm", ".jss", ".json", ".ps1", ".psm1",
+               ".py", ".vbs"}
+setNotCodeFolders = {".git", ".venv", "__pycache__", "data", "exec", "help", "logs", "node_modules", "notes", "results",
+                     "tools", "work", "build", "dist"}
+
+
+def codeFiles(sProject):
+    """The project's code files, sorted: every file with a code extension outside the data, document and product
+    folders. Settings a program writes as it runs live in %LOCALAPPDATA%, not here, so they do not count."""
+    lsFiles = []
+    for sDir, lsDirs, lsNames in os.walk(sProject):
+        lsDirs[:] = sorted(s for s in lsDirs if s.lower() not in setNotCodeFolders)
+        lsFiles += [os.path.join(sDir, s) for s in sorted(lsNames)
+                    if os.path.splitext(s)[1].lower() in setCodeExts and not s.startswith(sStoreName)]
+    return lsFiles
+
+
+def codeFingerprint(oCache, sProject, sKit=""):
+    """One fingerprint of the app's code and the kit's version: what decides whether a live test has anything new to
+    find. Answers (fingerprint, number of files)."""
+    lsFiles = codeFiles(sProject)
+    lsExtra = []
+    if sKit:
+        try:
+            with open(os.path.join(sKit, "version.txt"), encoding="utf-8-sig") as fIn: lsExtra.append("kit " + fIn.read().strip())
+        except OSError:
+            lsExtra.append("kit version unknown")
+    return oCache.fingerprint(lsFiles, lsExtra), len(lsFiles)
+
+
 def main(lsArgs):
     """The batch-file form: check or record a job. Exit 0 current (or recorded), 1 must run, 2 a problem."""
     if len(lsArgs) < 3 or lsArgs[0] not in ("check", "record"):

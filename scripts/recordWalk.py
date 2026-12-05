@@ -787,6 +787,41 @@ def focusNow():
         return "(UI Automation did not answer: " + str(exceptionError) + ")"
 
 
+def dialogTextNow():
+    """The words of a standard Windows dialog in front -- a message box, or an error the Open dialog raises -- or ""
+    when the window in front is not one.
+
+    WHY (5 December 2026). The first JobTrail walk typed a path into DbDo's Open Database dialog and pressed Enter, and
+    a message box came up with its OK button focused. The report said only "Focus: OK", the recording caught a garbled
+    reading, and so what Windows had objected to could not be known: every step after it went to that box. A dialog's
+    own text is in its Static children, which Windows reads back without UI Automation, so it is written down here."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        oUser = ctypes.windll.user32
+        hWnd = oUser.GetForegroundWindow()
+        if not hWnd: return ""
+        aClass = ctypes.create_unicode_buffer(256)
+        oUser.GetClassNameW(hWnd, aClass, 256)
+        if aClass.value != "#32770": return ""
+        lTexts = []
+        fnEnum = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+        def visit(hChild, lParam):
+            aChildClass = ctypes.create_unicode_buffer(64)
+            oUser.GetClassNameW(hChild, aChildClass, 64)
+            if aChildClass.value.lower() in ("static", "directuihwnd") and oUser.IsWindowVisible(hChild):
+                iLength = oUser.GetWindowTextLengthW(hChild)
+                if iLength > 0:
+                    aText = ctypes.create_unicode_buffer(iLength + 1)
+                    oUser.GetWindowTextW(hChild, aText, iLength + 1)
+                    if aText.value.strip(): lTexts.append(" ".join(aText.value.split()))
+            return True
+        oUser.EnumChildWindows(hWnd, fnEnum(visit), 0)
+        return " | ".join(lTexts)
+    except Exception as exceptionError:
+        return "(the dialog's text could not be read: " + str(exceptionError) + ")"
+
+
 # ---- the app's own speech ----
 
 def speechLogFiles(sApp):
@@ -1410,6 +1445,10 @@ def main():
             lsReport.append("- **Focus expected:** " + sWant + " -- " + ("there" if bFocused else "NOT THERE"))
         lsReport.append("- **Heard:** " + (sHeard or "(nothing written down)") + (" -- OTHER SOUND was playing before the key, so this may not be the reader" if bNoisy else ""))
         lsReport.append("- **Focus:** " + sFocus)
+        sDialog = dialogTextNow()
+        if sDialog:
+            logLine("  dialog in front says: " + sDialog)
+            lsReport.append("- **Dialog says:** " + sDialog)
         lsReport.append("- **" + oArgs.app + " said:** " + (sApp or "(nothing in its speech log)"))
         if sAxeCli: lsReport.append("- **Axe.Windows:** " + (sAxe or "(no scan)"))
         lsReport.append("- **Recording:** " + os.path.relpath(sWave, sProject) + ", %.1f s of speech in %.1f s, loudness peak %.3f%s%s" % (nSpoken, nElapsed, nPeak,

@@ -247,6 +247,33 @@ def tries(dEntry):
     except ValueError: return 0
 
 
+# A FAMILY EACH BUILD (5 December 2026, Jamal: "Perhaps randomly select a different family of commands and keys each
+# time"). A family is the commands that share the first word of their names -- the Say commands, the Go to commands,
+# the Forward and Reverse finds, the Copy commands -- since a family shares its key pattern and its kind of answer, and
+# one wrong member usually means the pattern is wrong. Each build picks one family at random, never the one picked
+# last, among those with a command worth trying, and tries its commands in the usual order: never tried, then needing
+# a second look, then tried longest ago. Over builds every family is heard, and a family is heard together, so a
+# member that answers unlike the others stands out.
+dFamilyWords = {"forward": "find", "reverse": "find", "next": "move", "previous": "move", "first": "move", "last": "move"}
+
+
+def familyOf(dCommand):
+    """The family of a command: the first word of its name, with a few pairs taken together (Forward and Reverse finds,
+    Next and Previous moves)."""
+    sFirst = (dCommand["name"].split() or [""])[0].lower()
+    return dFamilyWords.get(sFirst, sFirst)
+
+
+def chooseFamily(lCommands, dLedger, sSeed, sLastFamily):
+    """A family chosen at random among those with a command that can be pressed, not the one chosen last when there is
+    another. Answers the family, or "" when nothing can be pressed."""
+    lSafe = [d for d in lCommands if dLedger.get(d["name"], {}).get("skip", "no") != "yes"]
+    lFamilies = sorted(set(familyOf(d) for d in lSafe))
+    if not lFamilies: return ""
+    lOthers = [s for s in lFamilies if s != sLastFamily] or lFamilies
+    return random.Random(sSeed).choice(lOthers)
+
+
 def chooseCommands(lCommands, dLedger, iCount, sSeed):
     """[(command, why chosen)]: never tried first, in an order that changes each build; then those that need a second
     look, fewest tries first; then the one tried longest ago."""
@@ -349,6 +376,24 @@ def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
         dOut["result"] = "reader only"
     else:
         dOut.update({"result": "silent", "look": "yes"})
+    # EXPECTED AGAINST ACTUAL (5 December 2026, Jamal: "only if you seem to be learning from this UI testing, comparing
+    # expected with actual results, including app behavior and speech behavior"). Until now a try was judged only by
+    # whether something happened, so every try passed and nothing was learned. Each command now carries what its name
+    # and description promise, and a try that does otherwise needs a look:
+    #   a command named Say ... must speak, not open a window or stay silent;
+    #   a command whose description begins List, Open, Choose or Pick must open a window or ask (not Show: Distinct
+    #   Rows shows rows in the grid itself);
+    #   and what the app said must be what the reader said: when the app logged words and fewer than a third of them
+    #   were heard, the reader was talked over, or the words never reached it.
+    lsExpect = expectedResults(dCommand)
+    if lsExpect and dOut.get("result") not in lsExpect:
+        dOut.update({"expected": "expected %s, got %s" % (" or ".join(lsExpect), dOut.get("result", "nothing")), "look": "yes"})
+    if dOut.get("said") and dOut.get("heard"):
+        nShare = wordShare(dOut["said"], dOut["heard"])
+        dOut["heardShare"] = "%d%%" % int(nShare * 100)
+        if nShare < 0.34:
+            dOut.update({"look": "yes", "expected": (dOut.get("expected", "") + "; " if dOut.get("expected") else "")
+                         + "only %d%% of what %s said was heard" % (int(nShare * 100), sApp)})
     # ESCAPE CAME BACK, OR DID NOT: the last step of the walk.
     if len(lSteps) >= iTotalSteps:
         dLast = lSteps[iTotalSteps - 1]
@@ -361,6 +406,24 @@ def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
     elif dStopped:
         dOut["escape"] = "not reached: the walk stopped at step %s" % dStopped.get("step", "?")
     return dOut
+
+
+def expectedResults(dCommand):
+    """What a command's name and description promise: a list of acceptable results, or [] when they promise nothing a
+    try can check."""
+    sName, sDesc = dCommand.get("name", ""), (dCommand.get("desc", "") or "").strip()
+    if re.match(r"(?i)^say\b", sName): return ["spoke", "reader only"]
+    if re.match(r"(?i)^(list|open|choose|pick)\b", sDesc) and not re.search(r"(?i)\b(in your browser|in the browser|in the default)\b", sDesc):
+        return ["window", "question"]
+    return []
+
+
+def wordShare(sSaid, sHeard):
+    """The share of the app's words, three letters or longer and not numbers, that the recognizer wrote down."""
+    lsSaid = [w for w in re.findall(r"[a-z]{3,}", (sSaid or "").lower())]
+    if not lsSaid: return 1.0
+    setHeard = set(re.findall(r"[a-z]{3,}", (sHeard or "").lower()))
+    return sum(1 for w in lsSaid if w in setHeard) / float(len(lsSaid))
 
 
 def tryCommand(sProject, sApp, sExe, sRecordWalk, dCommand, iIndex):
@@ -396,7 +459,7 @@ def tryCommand(sProject, sApp, sExe, sRecordWalk, dCommand, iIndex):
         endApp(sApp)
     dJudged["report"] = os.path.basename(dResults.get("report", "")) if dResults else ""
     dJudged["identity"] = dResults.get("identity", "") if dResults else ""
-    for sField in ("result", "said", "heard", "window", "focus", "escape", "closing", "look", "learnedSkip"):
+    for sField in ("result", "expected", "heardShare", "said", "heard", "window", "focus", "escape", "closing", "look", "learnedSkip"):
         logLine("  %s: %s" % (sField, dJudged.get(sField, "")))
     return dJudged, dResults
 
@@ -439,13 +502,33 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
                 logLine("%s has no window of its own (found %s), so its commands are not explored" % (sApp, dApp.get("since", "")))
                 writeLedger(sLedger, sApp, dLedger, lCommands)
                 return lsDone
+        # NOTHING NEW TO FIND WHEN NO CODE CHANGED (5 December 2026, Jamal: "fingerprint the code base, so if no code
+        # has changed, there is no need to open the window at all"). The app's code and settings, and the kit's version,
+        # are fingerprinted before anything opens; when they match the last exploration, nothing is opened.
+        import fingerprint
+        oCache = fingerprint.Cache(sProject, fnLog=logLine)
+        sCodePrint, iCodeFiles = fingerprint.codeFingerprint(oCache, sProject, os.path.dirname(sScriptDir))
+        logLine("code fingerprint %s over %d files; last exploration %s" % (sCodePrint[:16], iCodeFiles, dApp.get("codeprint", "none")[:16]))
+        if not bList and dApp.get("codeprint", "") == sCodePrint:
+            logLine("no code has changed since the last exploration (%s), so %s is not opened" % (dApp.get("explored", "an earlier build"), sApp))
+            sayLine("%s's code is unchanged since its last exploration, so no commands are tried." % sApp)
+            writeLedger(sLedger, sApp, dLedger, lCommands)
+            return lsDone
         writeLedger(sLedger, sApp, dLedger, lCommands)
         sExe = os.path.join(sProject, "exec", sApp + ".exe")
         sVersion = ""
         try:
             with open(os.path.join(sProject, "version.txt"), encoding="utf-8-sig") as fIn: sVersion = fIn.read().strip()
         except OSError: pass
-        lChosen = chooseCommands(lCommands, dLedger, iCount, "%s %s %s" % (sApp, sVersion, datetime.date.today().isoformat()))
+        sSeed = "%s %s %s" % (sApp, sVersion, datetime.datetime.now().isoformat(timespec="minutes"))
+        sFamily = chooseFamily(lCommands, dLedger, sSeed, dApp.get("lastfamily", ""))
+        lFamily = [d for d in lCommands if familyOf(d) == sFamily] if sFamily else lCommands
+        logLine("family this build: %s (%s); last build's: %s" % (sFamily or "none", countNoun(len(lFamily), "command"), dApp.get("lastfamily", "") or "none"))
+        lChosen = chooseCommands(lFamily, dLedger, iCount, sSeed)
+        if len(lChosen) < iCount and sFamily:
+            # A small family fills the rest from the others, as before.
+            setTaken = set(d["name"] for d, _ in lChosen)
+            lChosen += [(d, s) for d, s in chooseCommands([d for d in lCommands if d["name"] not in setTaken], dLedger, iCount - len(lChosen), sSeed)]
         logLine("%s in the key file; chosen: %s" % (countNoun(len(lCommands), "command"), "; ".join("%s (%s)" % (d["name"], s) for d, s in lChosen) or "none"))
         if bList:
             sayLine(coverage(lCommands, dLedger, sApp))
@@ -505,7 +588,8 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
                            "version": oVersion.group(1) if oVersion else sVersion, "result": dJudged.get("result", ""),
                            "said": dJudged.get("said", "")[:300], "heard": dJudged.get("heard", "")[:300], "window": dJudged.get("window", ""),
                            "focus": dJudged.get("focus", "")[:200], "escape": dJudged.get("escape", ""), "closing": dJudged.get("closing", ""),
-                           "changed": "; ".join(lsChanged), "look": dJudged.get("look", "no"), "report": dJudged.get("report", "")})
+                           "changed": "; ".join(lsChanged), "look": dJudged.get("look", "no"), "report": dJudged.get("report", ""),
+                           "expected": dJudged.get("expected", ""), "heardshare": dJudged.get("heardShare", ""), "family": familyOf(dCommand)})
             # A CHANGE FOR THE BETTER IS NOT A WORRY (3 December 2026): silent last time and spoke now is a fix, noted
             # in changed= and not flagged; a command that spoke before and now says something else, or no longer
             # speaks, is flagged for a person's ear.
@@ -520,6 +604,11 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
             lsReport.append((dCommand, sWhy, dict(dEntry)))
             writeLedger(sLedger, sApp, dLedger, lCommands)
             sayLine(sLine + ".")
+        # THE CODE THIS EXPLORATION HEARD, AND ITS FAMILY, so the next build knows whether anything is new and which
+        # family not to repeat. Kept only when something was tried: an interrupted run leaves them as they were.
+        if lsReport:
+            dApp.update({"codeprint": sCodePrint, "explored": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "lastfamily": sFamily})
+            writeLedger(sLedger, sApp, dLedger, lCommands)
         sReport = writeReport(sProject, sApp, lsReport, lCommands, dLedger, sLedger)
         sayLine("The explore report is %s; what was learned is kept in %s." % (os.path.basename(sReport), os.path.relpath(sLedger, sProject)))
     except Exception:
@@ -540,6 +629,7 @@ def describe(dEntry):
     if dEntry.get("escape", "") and dEntry["escape"] != "back in the main window": sText += "; " + dEntry["escape"]
     if dEntry.get("closing", ""): sText += "; it " + dEntry["closing"]
     if dEntry.get("changed", ""): sText += "; changed since its last try: " + dEntry["changed"]
+    if dEntry.get("expected", ""): sText += "; " + dEntry["expected"]
     return sText
 
 

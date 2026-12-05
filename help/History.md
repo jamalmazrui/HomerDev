@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.391.0 -- 5 December 2026, afternoon
+
+- **No window is opened when no code changed.** Live tests, the command explorer and the accessibility scan of an app's main window now fingerprint the app's code and settings, and the kit's version, before anything starts. A program rebuilt with nothing edited no longer counts as changed, so a build with no code changes opens nothing to test.
+- **The command explorer tries one family each build,** chosen at random and never the same family twice in a row: the Say commands, the finds, the moves, and so on. A family is heard together, so a member that answers unlike the others stands out.
+- **Each try is judged against what the command promises.** A Say command must speak; a command described as listing, opening or choosing must open a window or ask; and the words the app logged must be the words the screen reader was heard saying. A try that does otherwise is marked as needing a look, with what was expected and what happened.
+- **A walk writes down what a dialog says.** When a message box or error comes up, its words go into the report, so a test that stopped at one says why.
+
 ## 1.390.0 -- 5 December 2026, afternoon
 
 - **The suite's command list matches HomerView again.** HomerView's History of Changes is on Control+Shift+F1, as in DbDo, not Shift+F1, and its Show Page Folder in FileDir is called Page Folder in FileDir, as its menu says.

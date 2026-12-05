@@ -489,6 +489,32 @@ def scanProgramWindow(sExe, sRoot, sApp, sLogDir, iLimit=300):
     import axeScan
     axeScan.useLog(logLine)
     sStamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    # NOT OPENED AT ALL WHEN NO CODE CHANGED (5 December 2026, Jamal: "even that takes time when you decide not to
+    # test, so please fingerprint the code base, so if no code has changed, there is no need to open the window at
+    # all"). The window's own fingerprint is taken from the open window, so it cost a launch and a close to learn that
+    # nothing was new. The app's code and settings and the kit's version are fingerprinted first; when they match the
+    # last scan, its verdict stands and the program is never started.
+    oCache, sCodePrint, sJob = None, "", "window scan " + sApp
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import fingerprint
+        oCache = fingerprint.Cache(sRoot, fnLog=logLine)
+        sCodePrint, iCodeFiles = fingerprint.codeFingerprint(oCache, sRoot, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        logLine("code fingerprint %s over %d files" % (sCodePrint[:16], iCodeFiles))
+        if oCache.isCurrent(sJob, sCodePrint, []):
+            lKept = (oCache.d["jobs"].get(sJob, {}).get("findings") or [[]])[0]
+            if len(lKept) == 3:
+                speak(sApp + "'s code is unchanged since its window was last scanned, so it was not opened.")
+                return lKept[0], lKept[1] + " (kept: no code changed since %s)" % oCache.d["jobs"][sJob].get("when", "the last scan"), lKept[2]
+    except Exception:
+        logLine("code fingerprint not taken, so the window is opened as before: " + traceback.format_exc())
+    def keep(sVerdict, sEvidence, sReport):
+        """The verdict, kept against the code it was reached with, then answered."""
+        try:
+            if oCache is not None and sCodePrint: oCache.record(sJob, sCodePrint, [], [(sVerdict, sEvidence, sReport)])
+        except Exception:
+            logLine("the verdict was not kept: " + traceback.format_exc())
+        return sVerdict, sEvidence, sReport
     speak("Opening " + sApp + " to scan its window for accessibility. This takes up to %d minutes." % max(1, iLimit // 60))
     oProcess = subprocess.Popen([sExe], cwd=os.path.dirname(sExe))
     try:
@@ -507,7 +533,7 @@ def scanProgramWindow(sExe, sRoot, sApp, sLogDir, iLimit=300):
     finally:
         if oProcess.poll() is None: axeScan.closeProcess(oProcess)
     if dScan["sProblem"]:
-        return "skip", "the window %s: %s" % (sTitle, dScan["sProblem"]), ""
+        return keep("skip", "the window %s: %s" % (sTitle, dScan["sProblem"]), "")
     sReport = os.path.join(sLogDir, sApp + "-a11yScan-" + sStamp + ".md")
     # NEW SINCE THE LAST CHECK, HERE TOO (3 December 2026): EdSharp's check said "4 errors, 4 new" in the same breath
     # as "unchanged since its scan on 01 December", since this path never gave writeReport the last findings, so every
@@ -517,11 +543,11 @@ def scanProgramWindow(sExe, sRoot, sApp, sLogDir, iLimit=300):
     iNew = axeScan.writeReport(sReport, sApp, "the window " + sTitle, dScan["iErrors"], "", dScan["lFindings"], axeScan.acceptedIn(sRoot), dScan["sFile"],
                                axeScan.lastFindings(sRoot, sLastKey))
     axeScan.keepFindings(sRoot, sLastKey, dScan["lFindings"])
-    if dScan["iErrors"] == 0: return "pass", "Axe.Windows found 0 errors in the window %s" % sTitle, sReport
+    if dScan["iErrors"] == 0: return keep("pass", "Axe.Windows found 0 errors in the window %s" % sTitle, sReport)
     # ONE FORMAT, ALL ITS VALUES (10 November 2026): the count to review had been joined on with +, and % bound only to
     # the last piece of text, so the line raised an error instead of being written.
-    return "warn", ("Axe.Windows: %d error%s in the window %s, %d to review, %d new; review %s before changing anything -- never a name the reader already has"
-                    % (dScan["iErrors"], "" if dScan["iErrors"] == 1 else "s", sTitle, axeScan.iToReview, iNew, os.path.basename(sReport))), sReport
+    return keep("warn", ("Axe.Windows: %d error%s in the window %s, %d to review, %d new; review %s before changing anything -- never a name the reader already has"
+                    % (dScan["iErrors"], "" if dScan["iErrors"] == 1 else "s", sTitle, axeScan.iToReview, iNew, os.path.basename(sReport))), sReport)
 
 
 def pidOf(sApp):

@@ -592,10 +592,20 @@ def fixedTests(sProject, fnLog=None, fnSay=None):
         sys.path.insert(0, sKit)
         import fingerprint
         oCache = fingerprint.Cache(sProject, fnLog=logLine)
-        lsInputs = [sExe, keyFileOf(sProject, sApp), os.path.join(sKit, "runMacro.py"), os.path.join(sKit, "recordWalk.py")]
+        # THE CODE, NOT THE BUILD (5 December 2026, Jamal: "fingerprint the code base, so if no code has changed, there
+        # is no need to open the window at all"). The fingerprint was of exec\<App>.exe, which every build makes anew
+        # with a new version stamped in, so sayBasics played after every build, edited or not. It is now the app's
+        # code and settings (fingerprint.codeFiles: its programs, scripts, key file, templates' settings and these
+        # tests), the kit's version, and the two scripts that play a test.
+        lsInputs = fingerprint.codeFiles(sProject) + [os.path.join(sKit, "runMacro.py"), os.path.join(sKit, "recordWalk.py")]
+        sKitVersion = ""
+        try:
+            with open(os.path.join(os.path.dirname(sKit), "version.txt"), encoding="utf-8-sig") as fIn: sKitVersion = fIn.read().strip()
+        except OSError: pass
+        logLine("live tests are fingerprinted by %d code files and kit %s" % (len(lsInputs), sKitVersion or "of unknown version"))
         lsDue = []
         for sTest in lsTests:
-            sPrint = oCache.fingerprint([s for s in lsInputs + [sTest] if s and os.path.isfile(s)])
+            sPrint = oCache.fingerprint([s for s in lsInputs + [sTest] if s and os.path.isfile(s)], ["kit " + sKitVersion])
             sKey = "live test " + os.path.basename(sTest)
             if oCache.isCurrent(sKey, sPrint, []): logLine("%s: passed with these files before; not played again" % sKey)
             else: lsDue.append((sTest, sKey, sPrint))
