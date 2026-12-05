@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.387.0 -- 5 December 2026, morning
+
+- **LibreOffice Base's keys read right.** The help writes some passages once for each system, all hidden, and its script shows the one that fits. Read as text, every Control key came out as "CommandCtrl+F6". buildGuide now keeps the Windows version of each passage, or else the default, as LibreOffice shows them on Windows.
+- **Its tables are lists.** Each row of a table, such as the shortcut keys and what they do, or the query functions and their SQL, is now a list item: "F6: Jump between the query design areas." A table of sentences names each cell by its column.
+- **More buttons named.** The + and − buttons in the wizards are Add (+) and Remove (−).
+- **Two pages with one title are told apart.** The Relations window and the Relations dialog were both "Relations". The second now has its first sentence after its title.
+
 ## 1.386.0 -- 4 December 2026, night
 
 - **LibreOffice Base's arrow buttons have names.** The help's wizard pages head each arrow button with the arrow alone, so the guide said "v" and "^" as headings. buildGuide now names each one, with the arrow after it, such as Move down (v) and Move all fields (>>).

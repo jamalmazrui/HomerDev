@@ -2043,7 +2043,59 @@ def readDolphinGuideConnect(sFolder):
 
 
 dArrowNames = {">": "Move the selected field", ">>": "Move all fields", "<": "Move the selected field back", "<<": "Move all fields back",
-               "^": "Move up", "v": "Move down"}
+               "^": "Move up", "v": "Move down", "+": "Add", "-": "Remove", "\u2212": "Remove"}
+
+
+def libreOfficeSwitches(sMarkup):
+    """LibreOffice's help writes a passage once for each system or program in a switch, every variant hidden, and its
+    script shows the one that fits: "Command" for a Mac and "Ctrl" otherwise, so the text alone read "CommandCtrl+F6"
+    (5 December 2026). Each switch keeps its Windows variant, or else its default, and drops the rest (Mac, UNIX, and
+    variants for Writer or another program than Base), shown as the script would show them on Jamal's computer."""
+    sOut = sMarkup
+    for iGuard in range(500):
+        oSwitch = re.search(r'(?is)<span[^>]*class="switch(?:inline)?"[^>]*>', sOut)
+        if not oSwitch: break
+        sWhole = findBalanced(sOut[oSwitch.start():], r'<span[^>]*class="switch', "span")
+        sInner = re.sub(r"(?is)^<span[^>]*>|</span>$", "", sWhole)
+        dVariants = {}
+        iAt = 0
+        while True:
+            oVariant = re.search(r'(?is)<span[^>]*\bid="(MAC|UNIX|WIN|default|[A-Z]+)[a-z]', sInner[iAt:])
+            if not oVariant: break
+            sVariant = findBalanced(sInner[iAt + oVariant.start():], r"<span", "span")
+            dVariants.setdefault(oVariant.group(1), re.sub(r"(?is)^<span[^>]*>|</span>$", "", sVariant))
+            iAt += oVariant.start() + max(len(sVariant), 1)
+        sKeep = dVariants.get("WIN", dVariants.get("default", "")) if dVariants else sInner
+        sOut = sOut[:oSwitch.start()] + sKeep + sOut[oSwitch.start() + len(sWhole):]
+    return sOut
+
+
+def libreOfficeTables(sMarkup):
+    """A table as a list a screen reader moves through item by item (5 December 2026): each row an item, its first cell
+    in bold, then the others. A table of terms and their meanings, such as shortcut keys and what they do, reads
+    "F6: Jump between the query design areas."; a column of terms with more columns names each, "IS EMPTY: SQL
+    command: IS NULL; Meaning: is null". A table whose first cells are sentences, such as Report Builder beside Report
+    Wizard, names every cell by its column."""
+    def asList(oTable):
+        lRows = []
+        for sRow in re.findall(r"(?is)<tr\b.*?</tr>", oTable.group(0)):
+            lsCells = [re.sub(r"\s+", " ", stripTags(s)).strip() for s in re.findall(r"(?is)<t[dh]\b.*?</t[dh]>", sRow)]
+            # A cell's closing period would sit before the semicolon that joins it to the next; the item ends with one.
+            lsCells = [s[:-1] if s.endswith(".") and not s.endswith("..") else s for s in lsCells]
+            lRows.append((bool(re.search(r'(?i)<th\b|class="tablehead', sRow)), lsCells))
+        lsHead = lRows[0][1] if lRows and lRows[0][0] else []
+        lBody = [l for bHead, l in lRows[1 if lsHead else 0:] if any(l)]
+        if not lBody: return ""
+        bTerms = sum(len(l[0]) for l in lBody) / len(lBody) <= 40
+        lsItems = []
+        for lsCells in lBody:
+            if bTerms or not lsHead:
+                lsRest = [(lsHead[i] + ": " if lsHead and len(lsCells) > 2 and i < len(lsHead) else "") + s for i, s in enumerate(lsCells) if i and s]
+                lsItems.append("<li><strong>%s</strong>%s.</li>" % (html.escape(lsCells[0]), (": " + html.escape("; ".join(lsRest))) if lsRest else ""))
+            else:
+                lsItems.append("<li>%s.</li>" % html.escape("; ".join("%s: %s" % (lsHead[i] if i < len(lsHead) else "", s) for i, s in enumerate(lsCells) if s)))
+        return "<ul>" + "".join(lsItems) + "</ul>"
+    return re.sub(r"(?is)<table\b.*?</table>", asList, sMarkup)
 
 
 def readLibreOfficeBase(sFolder):
@@ -2081,6 +2133,7 @@ def readLibreOfficeBase(sFolder):
             sName = dArrowNames.get(sArrow)
             return oMatch.group(0) if not sName else "%s%s (%s)%s" % (oMatch.group(1), sName, oMatch.group(2).strip(), oMatch.group(3))
         sBody = re.sub(r"(?is)(<h[2-6][^>]*>)\s*([^<]{1,8}?)\s*(</h[2-6]>)", namedArrow, sBody)
+        sBody = libreOfficeTables(libreOfficeSwitches(sBody))
         lBody = toMarkdown(sBody, 0, "https://help.libreoffice.org/latest/")
         if len(" ".join(lBody).split()) < 20: continue
         if "_shared_04_" in sName: sCategory = "Shortcut keys"
@@ -2088,6 +2141,15 @@ def readLibreOfficeBase(sFolder):
         elif "_shared_guide_" in sName: sCategory = "How to work with databases"
         else: sCategory = "Base windows, menus and dialogs"
         lArticles.append((sCategory, sTitle, lBody))
+    # TWO PAGES, ONE TITLE (5 December 2026): the Relations window and the Relations dialog are both "Relations". A title
+    # already used in its category gets the page's first sentence after it, so a reader can tell the two apart.
+    dSeen = {}
+    for iAt, (sCategory, sTitle, lBody) in enumerate(lArticles):
+        if (sCategory, sTitle) in dSeen:
+            sFirst = next((s for s in lBody if s and not s.startswith(("#", "-", "To access"))), "")
+            sFirst = re.split(r"(?<=[.!?])\s", sFirst)[0].rstrip(".")
+            if sFirst: lArticles[iAt] = (sCategory, "%s -- %s" % (sTitle, sFirst[:80]), lBody)
+        dSeen[(sCategory, sTitle)] = True
     return lArticles
 
 
