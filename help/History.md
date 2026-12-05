@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.386.0 -- 4 December 2026, night
+
+- **LibreOffice Base's arrow buttons have names.** The help's wizard pages head each arrow button with the arrow alone, so the guide said "v" and "^" as headings. buildGuide now names each one, with the arrow after it, such as Move down (v) and Move all fields (>>).
+
 ## 1.385.0 -- 4 December 2026, late night
 
 - **homerFetch waits as long as a site asks.** When a site answers 429 or 503 with a Retry-After header, homerFetch now waits that long, up to five minutes, before asking again, and logs the wait. Wikidata's query service does this when it is asked too much, and asking sooner only lengthens its wait.

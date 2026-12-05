@@ -2042,6 +2042,10 @@ def readDolphinGuideConnect(sFolder):
     return lArticles
 
 
+dArrowNames = {">": "Move the selected field", ">>": "Move all fields", "<": "Move the selected field back", "<<": "Move all fields back",
+               "^": "Move up", "v": "Move down"}
+
+
 def readLibreOfficeBase(sFolder):
     """LibreOffice's help at help.libreoffice.org: the title is the page's h1, and the body is the page's DisplayArea
     from that h1 on, without the search box above it or the donation and license notes below. The categories follow
@@ -2069,6 +2073,14 @@ def readLibreOfficeBase(sFolder):
         # A YouTube video asks to be accepted before it plays; the request, its privacy link and its button say nothing
         # a reader of this guide can use.
         sBody = re.sub(r'(?is)<div[^>]*class="youtube_placeholder".*?</button>\s*</div>', "", sBody)
+        # THE ARROW BUTTONS BY NAME (4 December 2026). A wizard's page heads each of its arrow buttons with the arrow
+        # alone, so a guide heard "v" or "^" as a heading; the help's own sentence under each says what it does. Each is
+        # named for that, with the arrow after it, as the button shows it.
+        def namedArrow(oMatch):
+            sArrow = html.unescape(oMatch.group(2)).strip()
+            sName = dArrowNames.get(sArrow)
+            return oMatch.group(0) if not sName else "%s%s (%s)%s" % (oMatch.group(1), sName, oMatch.group(2).strip(), oMatch.group(3))
+        sBody = re.sub(r"(?is)(<h[2-6][^>]*>)\s*([^<]{1,8}?)\s*(</h[2-6]>)", namedArrow, sBody)
         lBody = toMarkdown(sBody, 0, "https://help.libreoffice.org/latest/")
         if len(" ".join(lBody).split()) < 20: continue
         if "_shared_04_" in sName: sCategory = "Shortcut keys"
