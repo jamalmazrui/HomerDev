@@ -39,7 +39,7 @@ lsExpected = [
     "exec/CSharp/Say.cs", "exec/CSharp/Util.cs", "exec/CSharp/Web.cs",
     "exec/CSharp/ConversionPdf.cs", "exec/CSharp/PdfReader.cs",
     "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "scripts/homerWiki.py", "scripts/testWiki.py", "scripts/testBestMarkdown.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
-    "exec/Python/inix.py", "exec/Python/kdpEpub.py", "scripts/buildBooks.cmd", "scripts/buildBooks.py", "scripts/kdpBooks.cmd", "scripts/kdpBooks.py", "scripts/kdpSubmit.cmd", "scripts/kdpSubmit.py", "scripts/kdpUpdate.cmd", "scripts/kdpUpdate.py", "scripts/testKdpUpdate.py", "templates/books/Book_KDP.inix", "templates/books/books.inix", "templates/books/buildBooks.inix", "templates/books/epub.css", "templates/books/tocEpub.lua", ".claude/skills/homer-books/SKILL.md", "exec/Python/lbc.py", "exec/Python/lbcnet.py", "exec/Python/log.py", "exec/Python/media.py",
+    "exec/Python/inix.py", "exec/Python/kdpEpub.py", "scripts/buildBooks.cmd", "scripts/buildBooks.py", "scripts/kdpBooks.cmd", "scripts/kdpBooks.py", "scripts/kdpSubmit.cmd", "scripts/kdpSubmit.py", "templates/books/Book_KDP.inix", "templates/books/books.inix", "templates/books/buildBooks.inix", "templates/books/epub.css", "templates/books/tocEpub.lua", ".claude/skills/homer-books/SKILL.md", "exec/Python/lbc.py", "exec/Python/lbcnet.py", "exec/Python/log.py", "exec/Python/media.py",
     "exec/Python/mdi.py", "exec/Python/elevate.py", "exec/Python/paths.py", "exec/Python/say.py", "exec/Python/util.py", "exec/Python/web.py",
     "templates/build_APP_.cmd", "templates/build_APP_Py.cmd",
     "templates/_APP__setup.iss", "templates/_APP_.cs",
@@ -2141,6 +2141,21 @@ def retireOldWalk():
     """The kit's one earlier walk, Tutorial_HomerDev.inix, gave way to the
     twelve on 6 October 2026; a copy left from an older unarchive goes, with
     its audio, so the set the checker sees is the set."""
+    # KDPUPDATE RETIRED (5 December 2026): release's kdpSubmit sends the books that changed and kdpReport reads KDP, so
+    # the second publisher goes to notes\retired here too, where an unarchive left it (see projectCycle).
+    import shutil as oShutil
+    for sOld in ("scripts/kdpUpdate.cmd", "scripts/kdpUpdate.py", "scripts/testKdpUpdate.py"):
+        sPath = os.path.join(sScriptDir, sOld)
+        if not os.path.isfile(sPath): continue
+        sFolder = os.path.join(sScriptDir, "notes", "retired")
+        try:
+            os.makedirs(sFolder, exist_ok=True)
+            sTo = os.path.join(sFolder, os.path.basename(sOld))
+            if os.path.exists(sTo): os.remove(sTo)
+            oShutil.move(sPath, sTo)
+            print("Retired " + sOld.replace("/", "\\") + " to notes\\retired: kdpSubmit in release and kdpReport do its work")
+        except OSError as oError:
+            print("Could not retire " + sOld + ": " + str(oError))
     for sOld in ("help/Tutorial_HomerDev.inix", "help/tutorials/Tutorial_HomerDev.mp3"):
         sPath = os.path.join(sScriptDir, sOld)
         if os.path.isfile(sPath):

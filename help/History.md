@@ -7,11 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
-## 1.392.0 -- 5 December 2026, afternoon
+## 1.393.0 -- 5 December 2026, afternoon
 
-- **kdpUpdate asks before it sends anything (version 13).** A run started by mistake, meant to be kdpReport, sent and published 17 books before anything said so. Now, before Edge opens, it lists the books it would send and what changed in each, and goes ahead only when yes is typed at the console; --yes answers for an unattended run.
-- **A closed Edge window stops kdpUpdate.** The books after it were each tried and reported as locked, which they were not; now the run stops and names the books it did not reach.
-- **An old upload receipt no longer resends a manuscript.** kdpSubmit version 48 meant a book whose receipt had no sources fingerprint to be recorded as it stood, with nothing uploaded, but the upload step kdpUpdate uses still uploaded. It now records the sources and sends nothing; --reupload sends one on purpose.
+- **kdpUpdate is retired.** A run meant to be kdpReport sent and published 17 books. It did nothing release does not: release runs kdpSubmit, which builds what changed and submits only the books whose manuscript, cover or answers changed, and kdpReport reads what KDP holds without changing it. Two tools that both publish, answering from different files, could undo each other. The kit's build moves its own kdpUpdate, kdpUpdate.cmd and testKdpUpdate to notes\retired; a book project's cycle does the same with them, its kdpUpdate help page and the KdpPlan that introduced it; kdpBooks.cmd and the cycle no longer copy them into a book project.
+- **A closed Edge window and old receipts.** The fix that an upload receipt with no sources fingerprint records the sources and uploads nothing, as version 48 meant, stays in kdpSubmit (version 53), which release uses.
 
 ## 1.391.0 -- 5 December 2026, afternoon
 

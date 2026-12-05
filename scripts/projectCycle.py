@@ -34,7 +34,7 @@ lsCommonTools = ["check.cmd", "check.py", "fixEncoding.cmd", "fixEncoding.py", "
                  "projectCycle.py", "push.cmd", "tidy.cmd", "tidy.py", "unpushed.cmd", "unpushed.py"]
 dRoleTools = {
     "books": ["buildBooks.cmd", "buildBooks.py", "kdpBooks.cmd", "kdpBooks.py", "kdpFetch.cmd", "kdpFetch.py",
-              "kdpSubmit.cmd", "kdpSubmit.py", "kdpUpdate.cmd", "kdpUpdate.py", "testKdpUpdate.py"],
+              "kdpSubmit.cmd", "kdpSubmit.py"],
     "collection": ["fixPages.cmd", "fixPages.py"],
     "guides": ["fixPages.cmd", "fixPages.py"],
     "pages": [],
@@ -212,6 +212,39 @@ def restoreDraftedSources(sRoot):
 # came first; Show_Harvester_ReadMe documented the old copies. All go to notes\\retired.
 lsPodcastRetired = ["builddirectory.cmd", "builddirectory.py", "harvestshows.cmd", "harvestshows.py", "postpage.cmd",
                     "postpage.ps1", "show_harvester_readme.htm", "show_harvester_readme.md"]
+
+
+# KDPUPDATE IS RETIRED (5 December 2026, Jamal: "I do not want this to happen again. It does not seem like kdpUpdate adds
+# value beyond build_release, which is supposed to only update as needed. If so, delete or move that script to the notes
+# subdirectory."). A run of kdpUpdate meant to be kdpReport sent and published 17 books. It did what release already
+# does: release runs kdpSubmit, which builds what changed and submits only the books whose manuscript, cover or answers
+# changed. Its one survey of what KDP holds is kdpReport's work now, which changes nothing. Two tools that both publish,
+# answering from different files (books.inix against each book's _KDP.inix), was a way for one to undo the other. So
+# kdpUpdate, its test, its help page and the plan that introduced it go to notes\retired in a book project, and the kit
+# no longer refreshes them into it.
+lsKdpUpdateRetired = [os.path.join("scripts", "kdpUpdate.cmd"), os.path.join("scripts", "kdpUpdate.py"),
+                      os.path.join("scripts", "testKdpUpdate.py"), os.path.join("help", "kdpUpdate.md"),
+                      os.path.join("help", "kdpUpdate.htm"), os.path.join("help", "KdpPlan.md"), os.path.join("help", "KdpPlan.htm")]
+
+
+def retireKdpUpdate(sRoot):
+    """Moves kdpUpdate and its papers from a book project into notes\retired, logged; answers how many moved."""
+    iMoved = 0
+    for sPath in lsKdpUpdateRetired:
+        sFrom = os.path.join(sRoot, sPath)
+        if not os.path.isfile(sFrom): continue
+        sFolder = os.path.join(sRoot, "notes", "retired")
+        os.makedirs(sFolder, exist_ok=True)
+        sName = os.path.basename(sPath)
+        sTo, iNext = os.path.join(sFolder, sName), 2
+        while os.path.exists(sTo):
+            sTo = os.path.join(sFolder, "%s-%d%s" % (os.path.splitext(sName)[0], iNext, os.path.splitext(sName)[1]))
+            iNext += 1
+        shutil.move(sFrom, sTo)
+        log("RETIRED %s -> %s: kdpUpdate is retired; release's kdpSubmit sends what changed, and kdpReport reads KDP" % (sPath, sTo))
+        iMoved += 1
+    if iMoved: say("Retired kdpUpdate: %d file%s moved to notes\\retired." % (iMoved, "" if iMoved == 1 else "s"))
+    return iMoved
 
 
 def retireNamed(sRoot, lsNames, sWhy):
@@ -436,7 +469,9 @@ def build(sRoot, sRole, sKit):
     if sRole in ("books", "pages"): settlePapers(sRoot)
     # Python's cache in scripts is remade when needed and never belongs to the project (1.212.0).
     shutil.rmtree(os.path.join(sRoot, "scripts", "__pycache__"), ignore_errors=True)
-    if sRole == "books": settleBooks(sRoot, sKit)
+    if sRole == "books":
+        settleBooks(sRoot, sKit)
+        retireKdpUpdate(sRoot)
     if sRole in ("collection", "guides", "podcasts"):
         restoreDraftedSources(sRoot)
         retireTopKitTools(sRoot, sRole)

@@ -278,13 +278,12 @@ KDP Bookshelf into <code>data\books</code>, and applies proposed changes
 to them.</li>
 <li><code>scripts\kdpSubmit</code> – fills in KDP’s forms for a new book
 from its answers file, and submits it.</li>
-<li><code>scripts\kdpUpdate</code> – sends each ready book’s EPUB and
-answers to its existing KDP title. A book unchanged since its last
-submission is left alone, and its pages on KDP are not opened: unchanged
-means its manuscript, cover, pictures and answers match, by content,
-never by file name or time. The everyday command is
-<code>scripts\kdpUpdate.cmd</code> with nothing after it: it builds any
-book that changed, then sends only the books that changed.</li>
+<li><strong>There is no separate update command.</strong> Release runs
+<code>scripts\kdpSubmit</code>, which builds any book that changed and
+submits only the books whose manuscript, cover or answers changed;
+<code>scripts\kdpReport</code> reads what KDP holds and changes nothing.
+kdpUpdate, a second way to publish, was retired on 5 December 2026 after
+a run meant to be kdpReport published 17 books.</li>
 </ul>
 <p><strong>Editions for other stores.</strong> The Kindle EPUB is built
 from the manuscript as it is. A store that needs a few differences, such
@@ -296,7 +295,7 @@ the Kindle EPUB, from the same manuscript, and checks it with EPUBCheck.
 A passage that no longer matches the manuscript exactly once stops that
 book, so an edition never drifts. The rules live outside the book’s
 folder, so adding an edition never sends the Kindle book to KDP again,
-and kdpUpdate only ever sends the Kindle EPUB; an edition is uploaded to
+and kdpSubmit only ever sends the Kindle EPUB; an edition is uploaded to
 its store by hand.</p>
 <h2 id="where-the-code-comes-from">Where the code comes from</h2>
 <p>The code lives in the kit, in its <code>scripts</code> folder, and
