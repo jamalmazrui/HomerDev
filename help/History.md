@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.388.0 -- 5 December 2026, afternoon
+
+- **Help guides for the blind apps that had none.** A check of the 204 apps in BlindCreations found about seventy small ones by blind makers with no guide. They keep their help in the readmes of their GitHub repositories, so a new harvester, getBlindAppsHelp, gathers those readmes and buildGuide makes one guide, BlindApps.md, with each app an article under its maker's name. The list is blindApps.tsv beside the scripts; each row was read with git before it was written.
+- **Guides for seven more Homer Tools.** 2htm, BatCon, bookFido, extCheck, HomerScribe, urlCheck and urlFido each get a guide from their own user guide, gathered by getHomerToolsHelp, as the Homer Suite's four are.
+- **Doug Lee's guide reaches the rest of his pages.** The TTCom harvester now starts from his ham radio scripts, his NVDA add-ons and the script sets September's gathering missed, and stops at 500 pages instead of 300. buildGuide reads his pages again, with new categories for the ham radio scripts and the NVDA add-ons.
+
 ## 1.387.0 -- 5 December 2026, morning
 
 - **LibreOffice Base's keys read right.** The help writes some passages once for each system, all hidden, and its script shows the one that fits. Read as text, every Control key came out as "CommandCtrl+F6". buildGuide now keeps the Windows version of each passage, or else the default, as LibreOffice shows them on Windows.

@@ -5118,6 +5118,160 @@ def readDbDo(sFolder): return readHomerApp(sFolder, "DbDo")
 def readEdSharp(sFolder): return readHomerApp(sFolder, "EdSharp")
 def readFileDir(sFolder): return readHomerApp(sFolder, "FileDir")
 def readHomerView(sFolder): return readHomerApp(sFolder, "HomerView")
+# THE HOMER TOOLS (5 December 2026): seven more programs, each its own guide, read as the Homer Suite's are.
+def read2htm(sFolder): return readHomerApp(sFolder, "2htm")
+def readBatCon(sFolder): return readHomerApp(sFolder, "BatCon")
+def readBookFido(sFolder): return readHomerApp(sFolder, "bookFido")
+def readExtCheck(sFolder): return readHomerApp(sFolder, "extCheck")
+def readHomerScribe(sFolder): return readHomerApp(sFolder, "HomerScribe")
+def readUrlCheck(sFolder): return readHomerApp(sFolder, "urlCheck")
+def readUrlFido(sFolder): return readHomerApp(sFolder, "urlFido")
+
+
+# ===== BLIND APPS AND DOUG LEE'S PAGES (5 December 2026) =====
+# Jamal: "please check that all blind apps have app help guides, if possible." Of the 204 apps in BlindCreations,
+# about seventy small ones had no guide; each keeps its help in its GitHub readme, gathered by getBlindAppsHelp from
+# the rows of blindApps.tsv, which this reader reads too (Homer DRY). Doug Lee's own pages had a guide, Ttcom.md, built
+# in September by a reader no longer in the kit; it stopped short of his ham radio scripts, his NVDA add-ons and a few
+# script sets, so it is gathered again with those pages as seeds and read here by readDougLee.
+
+def readBlindAppsList():
+    """The rows of blindApps.tsv beside this script: (app, maker, home, source)."""
+    sPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blindApps.tsv")
+    lRows = []
+    for sLine in readText(sPath).lstrip("﻿").replace("\r", "").split("\n")[1:]:
+        lParts = sLine.split("\t")
+        if len(lParts) == 4 and lParts[3].startswith("https://"): lRows.append(tuple(lParts))
+    return lRows
+
+
+def demoteMarkdown(lLines, iBy):
+    """Every heading outside fenced code moved down iBy levels, never past six."""
+    lOut, iFence = [], 0
+    for sLine in lLines:
+        oFence = re.match(r"\s*(`{3,}|~{3,})", sLine)
+        if oFence:
+            iRun = len(oFence.group(1))
+            if not iFence: iFence = iRun
+            elif iRun >= iFence: iFence = 0
+        oHeading = None if iFence else re.match(r"^(#{1,6}) (.+?)\s*#*\s*$", sLine)
+        if oHeading: sLine = "#" * min(6, len(oHeading.group(1)) + iBy) + " " + oHeading.group(2)
+        lOut.append(sLine)
+    return lOut
+
+
+def readmeLines(sText, sBlobBase, sRawBase):
+    """A GitHub readme made ready to sit inside a guide as one article. Its front matter, its own title and its
+    pictures go (a badge or a screenshot says nothing to a listener); a link to a file beside it in the repository
+    becomes a link to that file on GitHub, so it still works from the guide; its headings move down to sit under the
+    article's level-three heading; and a heading written as underlined text becomes a real heading first."""
+    sText = sText.replace("\r\n", "\n").lstrip("﻿")
+    sText = re.sub(r"^\s*<!-- source:.*?-->\s*\n", "", sText)
+    sText = re.sub(r"(?s)^---\n.*?\n---\n", "", sText)
+    sText = re.sub(r"(?m)^(\S[^\n]*)\n=+\s*$", r"# \1", sText)
+    sText = re.sub(r"(?m)^(\S[^\n]*)\n-{3,}\s*$", r"## \1", sText)
+    # Pictures: a linked picture (a badge), then a bare one, then HTML picture tags.
+    sText = re.sub(r"\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)", "", sText)
+    sText = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", sText)
+    sText = re.sub(r"!\[[^\]]*\]\[[^\]]*\]", "", sText)
+    sText = re.sub(r"(?is)</?(img|picture|source)\b[^>]*>", "", sText)
+    def absolute(sTarget):
+        if re.match(r"(?i)^([a-z][a-z0-9+.-]*:|#|/)", sTarget): return sTarget
+        sTarget = re.sub(r"^\./", "", sTarget)
+        return sBlobBase + sTarget
+    sText = re.sub(r"\]\((<)?([^)\s>]+)(>)?(\s+\"[^\"]*\")?\)", lambda o: "](" + absolute(o.group(2)) + ")", sText)
+    sText = re.sub(r"(?m)^(\s*\[[^\]]+\]:\s*)(<)?(\S+?)(>)?(\s.*)?$", lambda o: o.group(1) + absolute(o.group(3)) + (o.group(5) or ""), sText)
+    sText = re.sub(r'(?i)(href)="(?!https?:|#|mailto:)([^"]+)"', lambda o: '%s="%s"' % (o.group(1), absolute(o.group(2))), sText)
+    lLines = [sLine.rstrip() for sLine in sText.split("\n")]
+    while lLines and not lLines[0].strip(): lLines.pop(0)
+    if lLines and re.match(r"^# ", lLines[0]): lLines.pop(0)
+    # A centred block of HTML at the very top is usually the title and badges again; a line left empty of all but
+    # tags says nothing.
+    lLines = [s for s in lLines if not re.match(r"(?i)^\s*(<[^>]+>\s*)+$", s) or re.search(r"(?i)<(table|tr|td|th|pre|code|kbd)\b", s)]
+    lLines = demoteMarkdown(lLines, 2)
+    # Blank lines in a row collapse to one.
+    lOut = []
+    for sLine in lLines:
+        if not sLine.strip() and (not lOut or not lOut[-1].strip()): continue
+        lOut.append(sLine)
+    return lOut
+
+
+def readBlindApps(sFolder):
+    """BLIND APPS: one article for each app, from its GitHub readme, under its maker's name. A maker with one app here
+    shares the category Other makers, since a category needs two articles; each article opens by naming its maker
+    and linking to its home page, so the maker is said either way. A readme under 80 words is left out and logged."""
+    dByUrl = {t[3]: t for t in readBlindAppsList()}
+    dCount = {}
+    for t in dByUrl.values(): dCount[t[1]] = dCount.get(t[1], 0) + 1
+    lArticles, lThin, setSeen = [], [], set()
+    for sName, sUrl in sorted(readManifest(sFolder).items(), key=lambda t: t[1]):
+        tRow = dByUrl.get(sUrl)
+        sPath = os.path.join(sFolder, sName)
+        if not tRow or not os.path.isfile(sPath): continue
+        sApp, sMaker, sHome, sSource = tRow
+        if sApp in setSeen: continue
+        setSeen.add(sApp)
+        oRaw = re.match(r"^https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.*?)[^/]*$", sSource)
+        sBlobBase = "https://github.com/%s/%s/blob/%s/%s" % oRaw.groups() if oRaw else sHome.rstrip("/") + "/"
+        sRawBase = sSource.rsplit("/", 1)[0] + "/"
+        lBody = readmeLines(readText(sPath), sBlobBase, sRawBase)
+        if len(" ".join(lBody).split()) < 80:
+            lThin.append(sApp)
+            continue
+        sCategory = sMaker if dCount.get(sMaker, 0) > 1 else "Other makers"
+        lLead = ["Made by %s. [Its home page](%s) has its downloads and the latest version." % (sMaker, sHome), ""]
+        lArticles.append((sCategory, sApp, lLead + lBody))
+    lMissing = sorted(t[0] for t in dByUrl.values() if t[0] not in setSeen)
+    logging.info("Blind Apps: %d articles; under 80 words, left out: %s; not in the harvest: %s",
+                 len(lArticles), ", ".join(lThin) or "none", ", ".join(lMissing) or "none")
+    return lArticles
+
+
+def readDougLee(sFolder):
+    """DOUG LEE'S PAGES at dlee.org, for Ttcom.md. Each page is one article. Its title is the page's title element
+    (else its first heading), with the byline and revision date that follow it on his pages taken off; the body is the
+    page after its first heading, with those byline lines dropped. The category comes from the address and the title:
+    TTCom for his TeamTalk client's pages, Ham radio scripts for those under /ham/, NVDA add-ons for those under an
+    NVDA folder, The JAWS scripts for any page titled as scripts, and Miscellaneous for the rest. A download (a zip,
+    an installer, a recording) is not a page and is skipped, and a page found twice, as at www.dlee.org and dlee.org,
+    is read once."""
+    dManifest = readManifest(sFolder)
+    lArticles, setSeen = [], set()
+    iSkipped = 0
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        if not re.search(r"(?i)<(html|body|h1)\b", sMarkup):
+            iSkipped += 1
+            continue
+        sUrl = dManifest.get(sName, "")
+        sPath = urllib.parse.urlsplit(sUrl).path.lower() if sUrl else "/" + sName.lower().replace("_", "/")
+        oTitle = re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+        sTitle = stripTags(oTitle.group(1)) if oTitle else ""
+        if not sTitle:
+            oHeading = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup)
+            sTitle = stripTags(oHeading.group(1)) if oHeading else ""
+        sTitle = re.sub(r"(?i)\s*(\bby\s+)?Doug Lee\b.*$|\s*Last Revised\b.*$", "", " ".join(sTitle.split())).strip(" -:|")
+        if not sTitle: continue
+        sBody = findBalanced(sMarkup, r"<body[^>]*>", "body") or sMarkup
+        # His h2 sections sit under the article's level-three heading, so they become level four; his relative links
+        # are resolved against the page's own address.
+        lBody = toMarkdown(afterFirstHeading(sBody), 2, sUrl)
+        while lBody and (not lBody[0].strip() or re.match(r"(?i)^\W*(by\s+)?(Doug Lee|Last Revised|Revised|Copyright)\b", lBody[0].strip())):
+            lBody.pop(0)
+        if len(" ".join(lBody).split()) < 40: continue
+        sKey = sTitle.lower() + "|" + " ".join(" ".join(lBody).split())[:300]
+        if sKey in setSeen: continue
+        setSeen.add(sKey)
+        if sPath.startswith("/ttcom"): sCategory = "TTCom"
+        elif sPath.startswith("/ham/"): sCategory = "Ham radio scripts"
+        elif "/nvda/" in sPath + "/": sCategory = "NVDA add-ons"
+        elif re.search(r"(?i)\bscripts?\b", sTitle): sCategory = "The JAWS scripts"
+        else: sCategory = sMiscellaneous
+        lArticles.append((sCategory, sTitle, lBody))
+    logging.info("Doug Lee: %d articles; %d saved files were downloads rather than pages", len(lArticles), iSkipped)
+    return lArticles
 
 
 def readAiContentDescriber(sFolder):
@@ -6029,6 +6183,24 @@ def main():
          "This guide holds the user guide and its questions and answers for FileDir, a file and folder manager built for screen reader users, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nFileDir is one of the four programs of the Homer Suite. The other three, DbDo, EdSharp and HomerView, each have a guide of their own in this collection. Its history of changes and its notes for developers are not here."),
         ("HomerView", "HomerSuiteHelp", readHomerView, "HomerView.md", "HomerView help",
          "This guide holds the user guide for HomerView, a companion to JAWS and NVDA for reading the web and documents in Microsoft Edge, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nHomerView is one of the four programs of the Homer Suite. The other three, DbDo, EdSharp and FileDir, each have a guide of their own in this collection. Its history of changes and its notes for developers are not here."),
+        ("2htm", "HomerToolsHelp", read2htm, "2htm.md", "2htm help",
+         "This guide holds the user guide for 2htm, which converts documents to accessible web pages, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\n2htm is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
+        ("BatCon", "HomerToolsHelp", readBatCon, "BatCon.md", "BatCon help",
+         "This guide holds the user guide for BatCon, which converts a batch of files between formats with the Homer Development Kit's conversions, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nBatCon is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
+        ("bookFido", "HomerToolsHelp", readBookFido, "bookFido.md", "bookFido help",
+         "This guide holds the user guide for bookFido, which gathers your book lists from Audible, Kindle, Goodreads, Bookshare and the National Library Service into one catalog, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nbookFido is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
+        ("extCheck", "HomerToolsHelp", readExtCheck, "extCheck.md", "extCheck help",
+         "This guide holds the user guide for extCheck, which checks Office and Markdown files for accessibility, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nextCheck is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
+        ("HomerScribe", "HomerToolsHelp", readHomerScribe, "HomerScribe.md", "HomerScribe help",
+         "This guide holds the user guide for HomerScribe, which describes videos and transcribes audio on your own computer, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nHomerScribe is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
+        ("urlCheck", "HomerToolsHelp", readUrlCheck, "urlCheck.md", "urlCheck help",
+         "This guide holds the user guide for urlCheck, which checks web pages for accessibility, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nurlCheck is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
+        ("urlFido", "HomerToolsHelp", readUrlFido, "urlFido.md", "urlFido help",
+         "This guide holds the user guide for urlFido, which downloads the files of the types you choose, such as PDFs, from web pages, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nurlFido is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
+        ("Blind Apps", "BlindAppsHelp", readBlindApps, "BlindApps.md", "Blind Apps help",
+         "This guide holds the help for about seventy small programs made by blind developers, gathered in December 2026 from each program's own readme in its public repository on GitHub. Most run on Windows or with the NVDA or JAWS screen readers; a few are for the web or for iPhone. Each program is one article, under the name of the person who made it. A maker with one program here is under Other makers. Each article opens with a link to the program's home page, where its downloads and latest version are.\r\n\r\nThe programs come from the BlindCreations directory. Programs with a guide of their own in this collection are not repeated here; neither are programs made only for a Mac, for Android or for a device, nor those whose only page is a shop or an app store listing. Pictures in the readmes, such as badges and screenshots, are left out."),
+        ("TTCom", "TtcomHelp", readDougLee, "Ttcom.md", "TTCom and Doug Lee's scripts",
+         "This guide holds Doug Lee's own documentation, gathered from dlee.org in December 2026: TTCom, his text-based TeamTalk client, and the JAWS scripts and NVDA add-ons he publishes for programs made by others, including his scripts for ham radio programs. Each page of his is one article. One publisher, several programs, as with Hartgen Consultancy elsewhere in this collection.\r\n\r\nThe help for many of the programs his scripts work with has a guide of its own here, among them Discord, MicroSIP, TeamSpeak, TeamTalk, TeamViewer, 3CX, Virtual Audio Cable, Winlink and Wireshark."),
         # EMACS AND EMACSPEAK (4 December 2026): Texinfo manuals, read by readTexinfo.
         ("Emacspeak", "EmacspeakHelp", readEmacspeak, "Emacspeak.md", "Emacspeak help",
          "This guide holds the Emacspeak user manual by T. V. Raman, gathered from the project's own site in December 2026. Emacspeak is a speech interface to the Emacs editor, which its author calls the complete audio desktop: it speaks what Emacs shows, with changes of voice for structure such as headings and code.\r\n\r\nThe manual covers installing Emacspeak, its basic use, the audio desktop, its online help, and the many Emacs packages it speaks for, one section each. The manual's copyright page, its chapter on how to write for the manual and its author's look back over twenty years are left out, with its indexes."),

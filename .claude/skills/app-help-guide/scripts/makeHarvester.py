@@ -867,6 +867,46 @@ def zendeskEstate(sProduct, sScriptName, sFolder, sHost, iMaxPages):
     }
 
 
+# BLIND APPS (5 December 2026, Jamal: "please check that all blind apps have app help guides, if possible"). Of the 204
+# apps in his BlindCreations directory, about seventy small ones by blind makers had no guide. Each keeps its help in
+# the readme of its public GitHub repository, so the guide is gathered from those readmes, fetched plainly from
+# raw.githubusercontent.com as AI Content Describer's is. The list lives in blindApps.tsv beside this script, so
+# buildGuide names each app and its maker from the same rows (Homer DRY). Every row was seen to answer on 5 December
+# 2026: its repository, its default branch and its readme file were read with git before it was written down. Left
+# out: apps with no readme or under 80 words (Frame PDF Studio, News Fusion, ScanMaster), apps made only for a Mac,
+# Android or hardware, and apps whose only page is a shop or an app store listing.
+def readBlindAppsList():
+    """The rows of blindApps.tsv: (app, maker, home, source)."""
+    sPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blindApps.tsv")
+    lRows = []
+    with io.open(sPath, "r", encoding="utf-8-sig") as fHandle:
+        for sLine in fHandle.read().splitlines()[1:]:
+            lParts = sLine.split("\t")
+            if len(lParts) == 4 and lParts[3].startswith("https://"): lRows.append(tuple(lParts))
+    return lRows
+
+
+def blindAppsEstate():
+    """The harvester block for the BlindApps guide: exactly the readmes blindApps.tsv names, and nothing they link to."""
+    import re
+    lSources = [t[3] for t in readBlindAppsList()]
+    return {
+        "sProduct": "Blind Apps",
+        "sScriptName": "getBlindAppsHelp.py",
+        "sSystem": "the readmes of small apps by blind makers, in their public GitHub repositories",
+        "sFolder": "BlindAppsHelp",
+        "sZipName": "BlindAppsHelp.zip",
+        "iMaxPages": len(lSources) + 10,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"%s"' % s for s in lSources),
+        "sFencePattern": "^(" + "|".join(re.escape(s) for s in lSources) + ")$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"\w",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    }
+
+
 lEstates = [
     {
         "sProduct": "Blinkist",
@@ -3168,11 +3208,29 @@ lEstates = [
         "sFolder": "TtcomHelp",
         "sLogName": "getTtcomHelp.log",
         "sZipName": "TtcomHelp.zip",
-        "iMaxPages": 300,
+        # MORE OF DOUG LEE'S PAGES (5 December 2026). September's gathering stopped at 300 pages before it reached his
+        # ham radio scripts (OpenGD77CPS, RT Systems RadioEngine, iaxRpt, NetLogger, Winlink), his NVDA add-ons for
+        # TeamSpeak and Virtual Audio Cable, and his scripts for Dell Audio, JGauge, MuseScore and TeamViewer. Each is
+        # now a seed, so it is gathered first, and the limit is 500. The ham radio index was seen to answer, with
+        # those five links, on 5 December 2026.
+        "iMaxPages": 500,
         "nDelay": 1.5,
         "sSeeds": ('"https://www.dlee.org/",\n'
                    '              "https://www.dlee.org/ttcom/",\n'
-                   '              "https://www.dlee.org/ttcom/doc/"'),
+                   '              "https://www.dlee.org/ttcom/doc/",\n'
+                   '              "https://www.dlee.org/ham/",\n'
+                   '              "https://www.dlee.org/ham/opengd77/",\n'
+                   '              "https://www.dlee.org/ham/radioEngine/",\n'
+                   '              "https://www.dlee.org/ham/iaxrpt/",\n'
+                   '              "https://www.dlee.org/ham/netlogger/",\n'
+                   '              "https://www.dlee.org/ham/winlink/",\n'
+                   '              "https://www.dlee.org/dell/",\n'
+                   '              "https://www.dlee.org/dmr/",\n'
+                   '              "https://www.dlee.org/jgauge/",\n'
+                   '              "https://www.dlee.org/musescore3/",\n'
+                   '              "https://www.dlee.org/teamviewer/",\n'
+                   '              "https://www.dlee.org/teamspeak/NVDA/",\n'
+                   '              "https://www.dlee.org/vac/NVDA/"'),
         "sFencePattern": r"^https://(www\.)?dlee\.org/",
         "sSubjectPattern": "",
         "sReadyPattern": r"(ttcom|teamtalk|client|command)",
@@ -3764,6 +3822,26 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
+    # THE HOMER TOOLS (5 December 2026): seven more of Jamal's programs, each from its own user guide in its public
+    # repository, as the Homer Suite is gathered. Each repository's default branch, main, and its help file were read
+    # with git on 5 December 2026. Their history, announcements, tutorials and developer notes stay out.
+    {
+        "sProduct": "Homer Tools",
+        "sScriptName": "getHomerToolsHelp.py",
+        "sSystem": "the user guides in seven programs' public repositories",
+        "sFolder": "HomerToolsHelp",
+        "sZipName": "HomerToolsHelp.zip",
+        "iMaxPages": 20,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"https://raw.githubusercontent.com/jamalmazrui/%s/main/help/%s.md"' % (s, s)
+                                           for s in ("2htm", "BatCon", "bookFido", "extCheck", "HomerScribe", "urlCheck", "urlFido")),
+        "sFencePattern": r"^https://raw\.githubusercontent\.com/jamalmazrui/(2htm|BatCon|bookFido|extCheck|HomerScribe|urlCheck|urlFido)/main/help/\1\.md$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(2htm|BatCon|bookFido|extCheck|HomerScribe|urlCheck|urlFido)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    blindAppsEstate(),
     # BOX AND EGNYTE: both Zendesk centres. Box's Developer Resources and its admin courses are kept out when the
     # guide is built, by section, as Bitwarden's administrator half was; the listing gathers them with the rest.
     zendeskEstate("Box", "getBoxHelp.py", "BoxHelp", "support.box.com", 2500),
