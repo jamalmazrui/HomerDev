@@ -195,6 +195,15 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-late-night">1.385.0 – 4 December 2026, late
+night</h2>
+<ul>
+<li><strong>homerFetch waits as long as a site asks.</strong> When a
+site answers 429 or 503 with a Retry-After header, homerFetch now waits
+that long, up to five minutes, before asking again, and logs the wait.
+Wikidata’s query service does this when it is asked too much, and asking
+sooner only lengthens its wait.</li>
+</ul>
 <h2 id="december-2026-night">1.384.0 – 4 December 2026, night</h2>
 <ul>
 <li><strong>A table’s url field is TEXTURL.</strong> The standard url
@@ -374,7 +383,7 @@ unchanged.</li>
 </ul></li>
 <li>help.md and the suite’s section of help.md say so.</li>
 </ul>
-<h2 id="december-2026-late-night">1.376.0 – 3 December 2026, late
+<h2 id="december-2026-late-night-1">1.376.0 – 3 December 2026, late
 night</h2>
 <ul>
 <li><strong>Shift+F10 opens the Homer Context Menu in DbDo, EdSharp and
@@ -437,7 +446,7 @@ minute is named, with how long it has run. The suite tutorials also say
 up front that a first run can take a quarter of an hour, and name each
 walk as it is spoken.</li>
 </ul>
-<h2 id="december-2026-late-night-1">1.374.0 – 3 December 2026, late
+<h2 id="december-2026-late-night-2">1.374.0 – 3 December 2026, late
 night</h2>
 <ul>
 <li><strong>Help guides for the programs Homer Suite is compared
@@ -748,7 +757,7 @@ on GitHub, so a download always points at the current version, and the
 app’s own walks. MyPages’ post runs it before posting, as it runs
 skillsPage for Homer Skills.</li>
 </ul>
-<h2 id="december-2026-late-night-2">1.360.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-3">1.360.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>checkDb knows every column type the kit knows.</strong> Its
@@ -813,7 +822,7 @@ without Pandoc, and the kit’s build runs it when either file changes.
 Each collection built by docCollection is rebuilt once, since the kit
 module changed.</li>
 </ul>
-<h2 id="december-2026-late-night-3">1.357.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-4">1.357.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>A defs row with no table is the whole database’s.</strong>

@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.385.0 -- 4 December 2026, late night
+
+- **homerFetch waits as long as a site asks.** When a site answers 429 or 503 with a Retry-After header, homerFetch now waits that long, up to five minutes, before asking again, and logs the wait. Wikidata's query service does this when it is asked too much, and asking sooner only lengthens its wait.
+
 ## 1.384.0 -- 4 December 2026, night
 
 - **A table's url field is TEXTURL.** The standard url field that Import and the homer-db skill give a new table is declared TEXTURL, a single web address, as every other web address field is, rather than TEXTLINE. Both have SQLite's TEXT affinity, so nothing stored changes. DbDo's Open url (Control+Shift+U) now offers every such field of a record, as Browse HTML does Markdown fields.

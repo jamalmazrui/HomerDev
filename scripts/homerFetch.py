@@ -41,7 +41,7 @@ it kept the July-August 2023 issue as a page with only the site's menu. Two reme
 
 import datetime, gzip, hashlib, io, os, time, urllib.error, urllib.request, zlib
 
-sVersion = "1.359.0"
+sVersion = "1.385.0"
 
 
 def unpacked(binBody, sEncoding=""):
@@ -204,6 +204,15 @@ class Cache:
                     return self.result(sUrl, "unchanged", binKept, 304, "")
                 sError = "HTTP %d %s" % (iCode, oError.reason)
                 if iCode in (400, 401, 403, 404, 410): break   # asking again will not change the answer
+                # TOO MANY QUESTIONS (kit 1.385.0, 4 December 2026): a site that says 429 or 503 with Retry-After says how
+                # long to wait; Wikidata's query service does, and asking sooner lengthens the wait. Up to five minutes.
+                if iCode in (429, 503):
+                    try: nAfter = float(oError.headers.get("Retry-After") or 0)
+                    except (TypeError, ValueError): nAfter = 0
+                    if nAfter > 0:
+                        nAfter = min(nAfter, 300)
+                        self.fLog("WAIT %.0f seconds, as %s asked (HTTP %d)" % (nAfter, sUrl[:80], iCode))
+                        time.sleep(nAfter)
             except Exception as oError:
                 sError = "%s: %s" % (type(oError).__name__, oError)
             self.fLog("RETRY %d of %d for %s: %s" % (iTry, self.iRetries, sUrl, sError))
