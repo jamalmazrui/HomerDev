@@ -137,6 +137,7 @@ lLanguageCodes = ["af", "am", "ar", "az", "be", "bg", "bn", "bs", "ca", "cs", "c
 nDelay = {nDelay}
 nTimeout = 30
 sFetchMode = "{sFetch}"
+sEdgePattern = r"{sEdgePattern}"
 sFolderName = "{sFolder}"
 sProduct = "{sProduct}"
 sSubjectPattern = r"{sSubjectPattern}"
@@ -331,6 +332,10 @@ def fetchAddress(sUrl):
         logCapped("unfetchable address", "refused: it carries control characters")
         return 0, b"", "", sUrl
     if sFetchMode == "edge": return fetchWithEdge(sUrl)
+    # SOME PAGES BY EDGE, THE REST BY PYTHON (5 December 2026). Dolphin's manuals page draws its list of manuals with
+    # script, while the manuals themselves are PDF files that Edge would show in its viewer rather than hand over. An
+    # estate's sEdgePattern names the pages Edge draws; every other address, the files among them, is fetched as before.
+    if sEdgePattern and re.search(sEdgePattern, sUrl, re.I): return fetchWithEdge(sUrl)
     """Fetches one address, returning status, body bytes, content type and the final address."""
     if urllib.parse.urlsplit(sUrl).netloc.lower() in g_dCurlHosts: return fetchWithCurl(sUrl)
     for iAttempt in range(1, iRetries + 1):
@@ -377,6 +382,9 @@ def isEnglish(sUrl):
     dQuery = urllib.parse.parse_qs(oParts.query)
     for sField in ("lang", "language", "locale", "setln", "hl"):
         for sValue in dQuery.get(sField, []):
+            # A NUMBER IS A FORM'S CHOICE, NOT A LANGUAGE CODE (5 December 2026): Dolphin's manuals form sends
+            # language=2 for English (United States), and the run refused its own seed as a translation.
+            if sValue.isdigit(): continue
             if sValue.lower().replace("_", "-").split("-")[0] not in ("en", ""): return False
     return True
 
@@ -391,6 +399,14 @@ def cleanAddress(sUrl):
         elif sField.lower() in ("cds_mag_code", "cds_page_id", "cds_to_id"): lKeep.append((sField, sValue))
         elif sField.lower() in ("nodeid", "title"): lKeep.append((sField, sValue))
         elif sField.lower() == "wpdmdl": lKeep.append((sField, sValue))   # a WordPress Download Manager file (version 9)
+        # pid NAMES THE PRODUCT (5 December 2026): Dolphin's manuals page, support/manuals?pid=16, lists GuideConnect's
+        # manuals; stripped to support/manuals it fell outside the fence, and the first run gathered no manual at all.
+        elif sField.lower() == "pid": lKeep.append((sField, sValue))
+        # A SUBMITTED SEARCH FORM KEEPS ITS ANSWERS (5 December 2026). Dolphin's manuals page lists no manual until its
+        # form is sent, a plain GET: support/manuals?product=16&version=1&language=2&submitted=submitted. An address
+        # that says submitted keeps the form's product, version and language, so the list of manuals is reachable.
+        elif sField.lower() in ("product", "version", "language", "submitted") and any(
+                s.lower() == "submitted" for s, _ in urllib.parse.parse_qsl(oParts.query)): lKeep.append((sField, sValue))
         elif sField.lower() in ("co", "answer", "topic", "sjid"): lKeep.append((sField, sValue)) if sField.lower() == "co" else None
     return urllib.parse.urlunsplit((oParts.scheme, oParts.netloc, oParts.path, urllib.parse.urlencode(lKeep), ""))
 
@@ -432,7 +448,10 @@ def savePage(sFolder, sUrl, binBody, lManifest):
 def belongs(sUrl):
     """The positive fence: an address is followed only if it is inside the help estate."""
     if not isEnglish(sUrl): return False
-    if re.search(r"\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|pdf|zip)(\?|$)", sUrl, re.I): return False
+    # A PDF THE FENCE NAMES IS WANTED (5 December 2026): a manual published as a PDF, such as GuideConnect's, is let in
+    # when the estate's fence itself ends in \.pdf; every other PDF, and every picture, style and script, stays out.
+    bPdfWanted = r"{sFencePattern}".find(r"\.pdf") >= 0 and bool(re.search(r"\.pdf$", sUrl, re.I))
+    if not bPdfWanted and re.search(r"\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|pdf|zip)(\?|$)", sUrl, re.I): return False
     return bool(re.search(r"{sFencePattern}", sUrl, re.I))
 
 
@@ -2491,6 +2510,117 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
+    # THREE SQLITE AND DATABASE TOOLS (6 December 2026, Jamal: "do app help guides for SQLiteStudio, DB Browser for
+    # SQLite, and dbeaver -- also looking for learnings from each"). Each is gathered from its publisher's own
+    # documentation: Letos's and DB Browser's GitHub wikis, and DBeaver's documentation site.
+    #
+    # LETOS, FORMERLY SQLITESTUDIO. The project was renamed in 2026 and its wiki moved with the repository to
+    # pawelsalawa/letos; the user manual is a wiki page of contents linking a page a topic. Only top-level wiki pages are
+    # in the fence (a page's history and comparisons are a level deeper); the reader leaves out pages for developers.
+    {
+        "sProduct": "Letos (formerly SQLiteStudio)",
+        "sScriptName": "getLetosHelp.py",
+        "sSystem": "the project's own documentation",
+        "sFolder": "LetosHelp",
+        "sLogName": "getLetosHelp.log",
+        "sZipName": "LetosHelp.zip",
+        "iMaxPages": 150,
+        "nDelay": 2.0,
+        "sSeeds": ('"https://github.com/pawelsalawa/letos/wiki/User_Manual",\n'
+                   '              "https://github.com/pawelsalawa/letos/wiki",\n'
+                   '              "https://github.com/pawelsalawa/letos/wiki/FAQ"'),
+        "sFencePattern": r"^https://github\.com/pawelsalawa/letos/wiki(/[^/?#]+)?/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(markdown-body|wiki)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # DB BROWSER FOR SQLITE. Its documentation is its GitHub wiki; the home page lists the pages for users and the pages
+    # for its developers, and the reader keeps the users'.
+    {
+        "sProduct": "DB Browser for SQLite",
+        "sScriptName": "getDbBrowserHelp.py",
+        "sSystem": "the project's own documentation",
+        "sFolder": "DbBrowserHelp",
+        "sLogName": "getDbBrowserHelp.log",
+        "sZipName": "DbBrowserHelp.zip",
+        "iMaxPages": 150,
+        "nDelay": 2.0,
+        "sSeeds": ('"https://github.com/sqlitebrowser/sqlitebrowser/wiki",\n'
+                   '              "https://github.com/sqlitebrowser/sqlitebrowser/wiki/Keyboard-shortcuts",\n'
+                   '              "https://github.com/sqlitebrowser/sqlitebrowser/wiki/Browse-Data"'),
+        "sFencePattern": r"^https://github\.com/sqlitebrowser/sqlitebrowser/wiki(/[^/?#]+)?/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(markdown-body|wiki)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # DBEAVER. The documentation of DBeaver Community, the free edition, at dbeaver.com/docs/dbeaver/, the current
+    # release only: the same pages are kept for each past release under a version number (24.3/, 25.1/), which the fence
+    # leaves out. It has its own Accessibility Guide and shortcut lists, seeded so they come first.
+    {
+        "sProduct": "DBeaver",
+        "sScriptName": "getDbeaverHelp.py",
+        "sSystem": "the project's own documentation",
+        "sFolder": "DbeaverHelp",
+        "sLogName": "getDbeaverHelp.log",
+        "sZipName": "DbeaverHelp.zip",
+        "iMaxPages": 1200,
+        "nDelay": 1.0,
+        "sSeeds": ('"https://dbeaver.com/docs/dbeaver/",\n'
+                   '              "https://dbeaver.com/docs/dbeaver/Accessibility-Guide/",\n'
+                   '              "https://dbeaver.com/docs/dbeaver/Shortcuts/"'),
+        "sFencePattern": r"^https://dbeaver\.com/docs/dbeaver/(?!\d+\.\d+/)[^?#]*$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(dbeaver|md-content)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # NOTEPAD++ (5 December 2026). The Notepad++ guide of 30 July lost nearly every bit of inline code as it was made:
+    # "Find Next (`F3`)" became "Find Next (0)", and the shortcuts, tag names and file names with it -- 141 lost in all.
+    # It is gathered again from the manual's own site, a page a section, and built by buildGuide's readNotepadPlusPlus,
+    # which keeps inline code. The seeds are the manual's own contents.
+    {
+        "sProduct": "Notepad++",
+        "sScriptName": "getNotepadPlusPlusHelp.py",
+        "sSystem": "the project's own documentation",
+        "sFolder": "NotepadPlusPlusHelp",
+        "sLogName": "getNotepadPlusPlusHelp.log",
+        "sZipName": "NotepadPlusPlusHelp.zip",
+        "iMaxPages": 120,
+        "nDelay": 1.5,
+        "sSeeds": ('"https://npp-user-manual.org/docs/getting-started/",\n'
+                   '              "https://npp-user-manual.org/docs/files/",\n'
+                   '              "https://npp-user-manual.org/docs/editing/",\n'
+                   '              "https://npp-user-manual.org/docs/searching/",\n'
+                   '              "https://npp-user-manual.org/docs/views/",\n'
+                   '              "https://npp-user-manual.org/docs/session/",\n'
+                   '              "https://npp-user-manual.org/docs/function-list/",\n'
+                   '              "https://npp-user-manual.org/docs/auto-completion/",\n'
+                   '              "https://npp-user-manual.org/docs/programing-languages/",\n'
+                   '              "https://npp-user-manual.org/docs/user-defined-language-system/",\n'
+                   '              "https://npp-user-manual.org/docs/udl/introduction/",\n'
+                   '              "https://npp-user-manual.org/docs/macros/",\n'
+                   '              "https://npp-user-manual.org/docs/run-menu/",\n'
+                   '              "https://npp-user-manual.org/docs/plugins/",\n'
+                   '              "https://npp-user-manual.org/docs/plugin-communication/",\n'
+                   '              "https://npp-user-manual.org/docs/command-prompt/",\n'
+                   '              "https://npp-user-manual.org/docs/preferences/",\n'
+                   '              "https://npp-user-manual.org/docs/config-files/",\n'
+                   '              "https://npp-user-manual.org/docs/encoding/",\n'
+                   '              "https://npp-user-manual.org/docs/themes/",\n'
+                   '              "https://npp-user-manual.org/docs/binary-translation/",\n'
+                   '              "https://npp-user-manual.org/docs/user-interface/",\n'
+                   '              "https://npp-user-manual.org/docs/upgrading/",\n'
+                   '              "https://npp-user-manual.org/docs/shell-extension/",\n'
+                   '              "https://npp-user-manual.org/docs/ghost-typing/",\n'
+                   '              "https://npp-user-manual.org/docs/other-resources/"'),
+        "sFencePattern": r"^https://npp-user-manual\.org/docs/",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(notepad|editing|search|plugin|macro)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     {
         "sProduct": "Typora",
         "sScriptName": "getTyporaHelp.py",
@@ -3712,11 +3842,23 @@ lEstates = [
         "iMaxPages": 120,
         "nDelay": 1.5,
         "sSeeds": ('"https://support.yourdolphin.com/support/solutions/103000259903",\n'
-                   '              "https://yourdolphin.com/guideconnect-faqs"'),
+                   '              "https://yourdolphin.com/guideconnect-faqs",\n'
+                   '              "https://yourdolphin.com/support/manuals?pid=16",\n'
+                   '              "https://yourdolphin.com/support/manuals?product=16&version=1&language=2&submitted=submitted",\n'
+                   '              "https://yourdolphin.com/support/manuals?product=16&version=1&language=1&submitted=submitted"'),
+        # THE USER MANUAL TOO (5 December 2026, Jamal: "Either revise the existing Dolphin docs or create a new app help
+        # guide for this addressbook"). The knowledge base says almost nothing of GuideConnect's address book; the user
+        # manual has its chapter. Dolphin's manuals page lists the manuals by script, so Edge draws it (sEdgePattern),
+        # and the fence admits English GuideConnect manuals in PDF from Dolphin's upload folder, which Python fetches.
+        # The manuals form, sent for GuideConnect in US and UK English, is itself a seed (second run, 5 December 2026:
+        # the page lists nothing until its form is sent), and any PDF in Dolphin's manuals folder is let in, since only
+        # those result pages link to one and a manual's file name need not say GuideConnect.
         "sFencePattern": (r"^https://(support\.yourdolphin\.com/support/solutions/(103000259903|folders/\d+|articles/\d+-[a-z0-9-]+)"
-                          r"|yourdolphin\.com/guideconnect-faqs)/?$"),
-        "sSubjectPattern": r"(guide ?connect|guide)",
-        "sReadyPattern": r"(support/solutions|freshdesk|GuideConnect)",
+                          r"|yourdolphin\.com/guideconnect-faqs|yourdolphin\.com/support/manuals\?(pid=16|product=16&[^#]*submitted=submitted)"
+                          r"|yourdolphin\.com/assets/upload/manuals/[^?#]*\.pdf)/?$"),
+        "sEdgePattern": r"yourdolphin\.com/support/manuals",
+        "sSubjectPattern": r"(guide ?connect|guide|manual)",
+        "sReadyPattern": r"(support/solutions|freshdesk|GuideConnect|%PDF)",
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
@@ -4482,6 +4624,7 @@ def writeScripts(sOutputFolder):
     for dEstate in lEstates:
         dFields = dict(dEstate)
         dFields.setdefault("sFetch", "plain")
+        dFields.setdefault("sEdgePattern", "")
         dFields.setdefault("iBrowserWait", 30)
         # A STATUS LIST OF ONE IS STILL A LIST (17 November 2026, the second time): "(200)" is the number 200, not a
         # tuple, and Wyzant's second harvester stopped at its first page with "argument of type 'int' is not a container".

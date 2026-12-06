@@ -7,6 +7,48 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.405.0 -- 6 December 2026
+
+- **Three SQLite tools get help guides.** The harvester has estates for Letos (formerly SQLiteStudio) and DB Browser for SQLite, from their GitHub wikis, and for DBeaver, from dbeaver.com's current documentation only. A new reader, readSitePages, makes an article of each page, whether a GitHub wiki page or a documentation site's page; it leaves out pages on building, releasing and translating the app, a page's history, and pages under 40 words, and cuts a very long page at its sections. DBeaver's guide puts its Accessibility Guide and shortcuts first.
+
+## 1.404.0 -- 5 December 2026, late night
+
+- **exploreUi counts a menu as what a pick promised.** DbDo's Context Menu opened its menu, and the reader said "Edit, submenu", but the try was judged a miss because a menu is not a window. A command that promises a pick and opens a menu now passes.
+- **A harvester can start from a sent search form.** Dolphin's manuals page lists no manual until its form is sent, as a plain GET. An address that says submitted now keeps the form's product, version and language, and a language given as a number, such as language=2, is no longer taken for a translation. The GuideConnect estate starts from the form sent for US and UK English, admits any PDF in Dolphin's manuals folder, and its reader prefers the US English manual.
+
+## 1.403.0 -- 5 December 2026, late night
+
+- **/default works when Windows refuses the restart.** "DbDo_setup -default" read the switch and started setup again silently, as designed. But Windows answered "Access is denied" to the elevated copy's Exec, so the run went on with every screen. The restart now asks Windows' shell (ShellExec) when Exec is refused, and both start in the setup file's own folder. Any spelling still works: default, defaults or d, with or without /, - or --.
+- **The harvester keeps pid in an address.** Dolphin's manuals page is support/manuals?pid=16. Without its pid it fell outside the GuideConnect fence, and the first run gathered no manual.
+
+## 1.402.0 -- 5 December 2026, night
+
+- **The player plays a YouTube search as its top match.** An address such as https://www.youtube.com/results?search_query=The+Beatles+Yesterday is a good thing to keep in a record: it opens as a page of results in a browser, and it never goes stale the way one video's address can. yt-dlp, though, reads it as a list of every result. Mpv.playableTarget now turns it into mpv's own form for one answer, ytdl://ytsearch1:The Beatles Yesterday, so the player plays the top match. YouTube Music's search address works the same way. DbDo's Beatles and MichaelJackson databases use it.
+
+## 1.401.0 -- 5 December 2026, night
+
+- **Lbc's OK checks every pattern and shows one message.** Pressing OK, or Control+Enter, now checks every field's pattern, not just until the first failure. A message box names each field that does not fit and says why, one line a field. When it is closed, the first of those fields takes focus with its text selected. Before, only the first failure was spoken, and a spoken sentence can be cut off by the next one; a message box stays until it is closed. Every Homer app's dialogs get this. DbDo needs 1.401.0.
+
+## 1.400.0 -- 5 December 2026, night
+
+- **GuideConnect's guide gets the user manual.** The knowledge base says almost nothing about GuideConnect's address book, and the manual has a chapter on it. Dolphin's manuals page draws its list with script, so the harvester now lets an estate name the pages Edge should draw (sEdgePattern), while Python still fetches the files those pages link to. A PDF that the estate's fence names is now let in. The GuideConnect reader adds the newest English manual, each chapter a category beginning "Manual:".
+- **One way to cut a manual into articles.** b.suite and GuideConnect now share pdfChapterArticles: each top-level chapter is a category and each section an article. A manual without usable headings is cut into parts of about 500 words.
+
+## 1.399.0 -- 5 December 2026, late night
+
+- **A walk stops when the Alternate Menu cannot find a command.** DbDo lists only the commands that can run at that moment, so Next Table or View is not there when one table is open. DbDo said "0 matches", and the next Enter ran Test Integrity, which happened to be selected. runMacro now marks the step that filters the menu with StopIf=0 matches, and recordWalk ends the walk there. exploreUi counts such a try as not played and tries the command again in a later build.
+- **Help guides drop sponsor banners and invisible spaces.** Every build removes a line made only of linked pictures asking for money, and any zero-width space outside code. The Joplin guide had 141 banners and 950 such spaces.
+- **Jutoh's guide is renamed Jutoh.md.** It had been saved as Juto.md.
+- **Each Microsoft app's functions get their own category name.** Access's 147 expression functions had been filed under "Excel functions". They are now "Access functions" the next time Access is gathered.
+- **Notepad++ is gathered again.** The July guide had lost almost all of its inline code, including 141 keyboard shortcuts. A new gatherer reads npp-user-manual.org, and a new reader keeps the code.
+- **notes\HelpGuideLearnings.md** reviews 13 app help guides, how well each was made and what the Homer Suite can learn from each app.
+- **Compare Database and Test Integrity are removed** from the suite's command list, at Jamal's ruling.
+
+## 1.398.0 -- 5 December 2026, late night
+
+- **Type puts text in whole.** Typing one letter at a time raced the Open dialog's autocomplete list, which took the J of "JobTrail.db" in six plays running. When an edit box has focus, a Type step now sets its text through UI Automation's Value pattern, falling back to WM_SETTEXT, and leaves the caret at the end. The app gets the same change notice as from typing. Where no edit box has focus, as in a list's type-ahead search, the keys are pressed. The text is still read back and checked.
+- **Type keys presses each character.** A walk that tests typing itself, such as an autocomplete list, writes Type keys. The keys now go with a quarter-second pause after the first, when an autocomplete list opens, and 0.08 seconds between the rest.
+
 ## 1.397.0 -- 5 December 2026, night
 
 - **Each macro play gets its own scratch copy.** The JobTrail walk opened its fresh copy of JobTrail.db, and DbDo said "actions, 1 row, filtered: job_id = 3". DbDo remembers each database's last filter by its path, and the new copy sat where the last play's copy had been. Each play's copy now has a path of its own, stamped with the time, and earlier copies are removed.

@@ -50,6 +50,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Pipes;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace Homer {
@@ -389,7 +390,25 @@ return sendRaw(sb.ToString());
 // loadFile: play something. bAppend adds it to the end of the list instead of
 // replacing what is there, which is how a whole play list is handed over.
 public bool loadFile(string sTarget, bool bAppend) {
-return command("loadfile", sTarget, bAppend ? "append-play" : "replace");
+return command("loadfile", playableTarget(sTarget), bAppend ? "append-play" : "replace");
+}
+
+// playableTarget: a YouTube search becomes its first answer (5 December 2026, Jamal: "use the YouTube url syntax
+// that searches for a track ... so Control+P plays a YouTube music video of the current record track"). An address
+// such as https://www.youtube.com/results?search_query=The+Beatles+Yesterday is the right thing to keep in a url
+// field: Open url shows the results in a browser, and the address never goes stale as a single video's can. Given
+// to yt-dlp as it is, though, it is a play list of every result, page after page. So the player turns it into
+// mpv's own form for one search answer, ytdl://ytsearch1:The Beatles Yesterday, and plays only the top match.
+// YouTube Music's search address, music.youtube.com/search?q=, is read the same way. Anything else is unchanged,
+// and so is a search when yt-dlp is not here, since mpv could not answer it anyway.
+public string playableTarget(string sTarget) {
+if (string.IsNullOrEmpty(sTarget) || sYtDlp.Length == 0) return sTarget;
+Match oSearch = Regex.Match(sTarget.Trim(), @"^https?://(?:www\.|m\.)?(?:youtube\.com/results\?(?:[^#]*&)?search_query=|music\.youtube\.com/search\?(?:[^#]*&)?q=)([^&#]+)", RegexOptions.IgnoreCase);
+if (!oSearch.Success) return sTarget;
+string sQuery;
+try { sQuery = Uri.UnescapeDataString(oSearch.Groups[1].Value.Replace("+", " ")).Trim(); }
+catch (Exception) { return sTarget; }
+return sQuery.Length == 0 ? sTarget : "ytdl://ytsearch1:" + sQuery;
 }
 
 public bool playIndex(int iIndex) { return command("set_property", "playlist-pos", iIndex); }

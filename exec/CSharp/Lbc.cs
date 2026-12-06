@@ -3778,8 +3778,9 @@ public class LbcDialog : IDisposable
 
     // PATTERNS, CHECKED ONLY WHEN OK IS PRESSED (3 November 2026). addPattern gives a field a .NET regular
     // expression and a sentence to say when its value does not match. Nothing is checked while typing or moving;
-    // pressing OK, or Control+Enter, checks every pattern in the order the fields were added, and the first
-    // failure is said, its field takes focus with its text selected, and the dialog stays open. AN EMPTY VALUE IS
+    // pressing OK, or Control+Enter, checks every pattern in the order the fields were added; a message box names
+    // every failure (see checkPatterns), the first failing field then takes focus with its text selected, and the
+    // dialog stays open. AN EMPTY VALUE IS
     // TESTED TOO (3 November 2026), so a pattern can make a field required -- ^\s*\S refuses a blank -- and a
     // pattern that allows a blank says so with ^$| in front. A read-only field is not checked. A pattern that is not a valid
     // expression fails with a sentence that says so, rather than letting a broken check pass everything.
@@ -3806,8 +3807,18 @@ public class LbcDialog : IDisposable
         return "";
     }
 
+    // EVERY FIELD CHECKED, ONE MESSAGE, THEN THE FIRST BAD FIELD (5 December 2026, Jamal: "activation of the submit or
+    // OK button of the dialog should prompt checks against all regex patterns if defined, and in the case of a
+    // failure, there should be an explanatory messagebox and then focus should be moved automatically to the first
+    // field that violated a regex"). Until now the first failure was only spoken, and the dialog stopped looking. Now
+    // OK checks every pattern; a message box names each field that does not fit and says why, one line a field, in the
+    // order the fields come; when it is closed, the first of them takes focus with its text selected, so typing
+    // replaces it. A message box is read in full by every screen reader and stays until it is closed, where a spoken
+    // sentence can be cut off by the next one. The kit's own speech and log still say which field failed.
     public bool checkPatterns()
     {
+        Control ctlFirst = null;
+        List<string> lsProblems = new List<string>();
         foreach (object[] aOne in lsPatterns)
         {
             Control ctl = (Control) aOne[0];
@@ -3826,11 +3837,24 @@ public class LbcDialog : IDisposable
             string sOpening = sValue.Length == 0 ? "This field cannot be left blank." : "This value does not fit.";
             sSay = string.IsNullOrEmpty(sSay) ? sOpening : (sSay.StartsWith("The pattern for this field is not") ? sSay : sOpening + " " + sSay);
             try { Homer.Log.info("Lbc: " + sName + " failed its pattern " + sPattern); } catch { }
-            Say.sayForced(sName + ": " + sSay);
-            try { ctl.Focus(); if (tb != null) tb.SelectAll(); } catch { }
-            return false;
+            lsProblems.Add(sName + ": " + sSay);
+            if (ctlFirst == null) ctlFirst = ctl;
         }
-        return true;
+        if (ctlFirst == null) return true;
+        string sText = lsProblems.Count == 1
+            ? lsProblems[0]
+            : lsProblems.Count + " fields need a change:\n\n" + string.Join("\n", lsProblems.ToArray());
+        if (lsProblems.Count > 1) sText += "\n\nAfter OK, the focus goes to the first of them.";
+        try { LbcMessage.show(frm, sText, "Check the fields", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        catch { Say.sayForced(lsProblems[0]); }
+        try
+        {
+            ctlFirst.Focus();
+            TextBoxBase tbFirst = ctlFirst as TextBoxBase;
+            if (tbFirst != null) tbFirst.SelectAll();
+        }
+        catch { }
+        return false;
     }
 
     private string tipOf(Control ctl)

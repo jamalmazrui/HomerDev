@@ -355,6 +355,14 @@ def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
     dOut.update({"said": dStep.get("appSaid", ""), "heard": dStep.get("heard", ""), "focus": dStep.get("focus", "")})
     sMain = dStep.get("mainTitle", "") or (lSteps[0].get("mainTitle", "") if lSteps else "")
     lsClosed = [int(s) for s in dResults.get("closedDuring", [])]
+    # NOT IN THE ALTERNATE MENU NOW (5 December 2026). A command with no key is found by filtering the Alternate Menu to
+    # its name. DbDo lists only what can run in the moment, so Next Table or View, with one table open, is not there:
+    # DbDo says "0 matches", and the walk now stops (StopIf) rather than run whatever is selected, as it ran Test
+    # Integrity. That is no fault of the command; it is tried again in a later build, when the state may differ.
+    for dEarlier in lSteps:
+        if re.match(r"(?i)^0 matches\b", dEarlier.get("appSaid", "")):
+            return dict(dOut, result="not played", notPlayed="not in the Alternate Menu just now, so it could not be reached",
+                        look="no")
     if dStopped and dStopped.get("step", 99) <= iCommandSteps + 1:
         if not dStopped.get("appRunning", True):
             dOut.update({"result": "closed", "look": "yes", "learnedSkip": sApp + " closed when it was pressed"})
@@ -398,6 +406,14 @@ def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
     #   and what the app said must be what the reader said: when the app logged words and fewer than a third of them
     #   were heard, the reader was talked over, or the words never reached it.
     lsExpect = expectedResults(dCommand)
+    # A MENU IS AS GOOD AS A WINDOW (5 December 2026). DbDo's Context Menu, "Pick from a menu of the commands that have
+    # no key", opened its menu, and the reader said "Edit, submenu"; but a menu is not a window, so the try was judged
+    # "expected window or question, got spoke", and DbDo's own "Context Menu" counted as unheard, though it was the
+    # menu's own words that took its place. When a command that promises a pick opens a menu, that is what it promised.
+    if lsExpect and "window" in lsExpect and re.search(r"(?i)\b(sub)?menu\b", dOut.get("heard", "") or ""):
+        dOut["result"] = "opened a menu"
+        lsExpect = lsExpect + ["opened a menu"]
+        dOut["said"] = ""   # the menu's words stand in for the app's echo, so the heard share is not counted
     if lsExpect and dOut.get("result") not in lsExpect:
         dOut.update({"expected": "expected %s, got %s" % (" or ".join(lsExpect), dOut.get("result", "nothing")), "look": "yes"})
     if dOut.get("said") and dOut.get("heard"):
@@ -406,15 +422,6 @@ def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
         if nShare < 0.34:
             dOut.update({"look": "yes", "expected": (dOut.get("expected", "") + "; " if dOut.get("expected") else "")
                          + "only %d%% of what %s said was heard" % (int(nShare * 100), sApp)})
-    # NOT IN THE ALTERNATE MENU (5 December 2026). Compare Database has no key, so exploreUi filtered the Alternate Menu
-    # to its name: DbDo said "0 matches. The list is unchanged.", and the next Enter ran the item that happened to be
-    # selected. A command in the key file that the Alternate Menu cannot find is a finding of its own.
-    for dEarlier in lSteps[:max(0, iCommandSteps - 1)]:
-        if re.match(r"(?i)^0 matches\b", dEarlier.get("appSaid", "")):
-            dOut.update({"look": "yes", "result": "not in the Alternate Menu",
-                         "expected": (dOut.get("expected", "") + "; " if dOut.get("expected") else "")
-                         + "the Alternate Menu's filter found no %s" % dCommand.get("name", "command")})
-            break
     # THE COMMAND THAT RAN IS THE COMMAND ASKED FOR (5 December 2026). A Homer app says a command's name as it runs it.
     # exploreUi asked for Compare Database through the Alternate Menu, and DbDo said "Field Statistics": the menu's
     # filter had not found the asked-for item, and Enter ran whichever was selected. The try was judged "opened Field

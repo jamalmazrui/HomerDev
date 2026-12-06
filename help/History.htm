@@ -195,7 +195,134 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
-<h2 id="december-2026-night">1.397.0 – 5 December 2026, night</h2>
+<h2 id="december-2026">1.405.0 – 6 December 2026</h2>
+<ul>
+<li><strong>Three SQLite tools get help guides.</strong> The harvester
+has estates for Letos (formerly SQLiteStudio) and DB Browser for SQLite,
+from their GitHub wikis, and for DBeaver, from dbeaver.com’s current
+documentation only. A new reader, readSitePages, makes an article of
+each page, whether a GitHub wiki page or a documentation site’s page; it
+leaves out pages on building, releasing and translating the app, a
+page’s history, and pages under 40 words, and cuts a very long page at
+its sections. DBeaver’s guide puts its Accessibility Guide and shortcuts
+first.</li>
+</ul>
+<h2 id="december-2026-late-night">1.404.0 – 5 December 2026, late
+night</h2>
+<ul>
+<li><strong>exploreUi counts a menu as what a pick promised.</strong>
+DbDo’s Context Menu opened its menu, and the reader said “Edit,
+submenu”, but the try was judged a miss because a menu is not a window.
+A command that promises a pick and opens a menu now passes.</li>
+<li><strong>A harvester can start from a sent search form.</strong>
+Dolphin’s manuals page lists no manual until its form is sent, as a
+plain GET. An address that says submitted now keeps the form’s product,
+version and language, and a language given as a number, such as
+language=2, is no longer taken for a translation. The GuideConnect
+estate starts from the form sent for US and UK English, admits any PDF
+in Dolphin’s manuals folder, and its reader prefers the US English
+manual.</li>
+</ul>
+<h2 id="december-2026-late-night-1">1.403.0 – 5 December 2026, late
+night</h2>
+<ul>
+<li><strong>/default works when Windows refuses the restart.</strong>
+“DbDo_setup -default” read the switch and started setup again silently,
+as designed. But Windows answered “Access is denied” to the elevated
+copy’s Exec, so the run went on with every screen. The restart now asks
+Windows’ shell (ShellExec) when Exec is refused, and both start in the
+setup file’s own folder. Any spelling still works: default, defaults or
+d, with or without /, - or –.</li>
+<li><strong>The harvester keeps pid in an address.</strong> Dolphin’s
+manuals page is support/manuals?pid=16. Without its pid it fell outside
+the GuideConnect fence, and the first run gathered no manual.</li>
+</ul>
+<h2 id="december-2026-night">1.402.0 – 5 December 2026, night</h2>
+<ul>
+<li><strong>The player plays a YouTube search as its top match.</strong>
+An address such as
+https://www.youtube.com/results?search_query=The+Beatles+Yesterday is a
+good thing to keep in a record: it opens as a page of results in a
+browser, and it never goes stale the way one video’s address can.
+yt-dlp, though, reads it as a list of every result. Mpv.playableTarget
+now turns it into mpv’s own form for one answer, ytdl://ytsearch1:The
+Beatles Yesterday, so the player plays the top match. YouTube Music’s
+search address works the same way. DbDo’s Beatles and MichaelJackson
+databases use it.</li>
+</ul>
+<h2 id="december-2026-night-1">1.401.0 – 5 December 2026, night</h2>
+<ul>
+<li><strong>Lbc’s OK checks every pattern and shows one
+message.</strong> Pressing OK, or Control+Enter, now checks every
+field’s pattern, not just until the first failure. A message box names
+each field that does not fit and says why, one line a field. When it is
+closed, the first of those fields takes focus with its text selected.
+Before, only the first failure was spoken, and a spoken sentence can be
+cut off by the next one; a message box stays until it is closed. Every
+Homer app’s dialogs get this. DbDo needs 1.401.0.</li>
+</ul>
+<h2 id="december-2026-night-2">1.400.0 – 5 December 2026, night</h2>
+<ul>
+<li><strong>GuideConnect’s guide gets the user manual.</strong> The
+knowledge base says almost nothing about GuideConnect’s address book,
+and the manual has a chapter on it. Dolphin’s manuals page draws its
+list with script, so the harvester now lets an estate name the pages
+Edge should draw (sEdgePattern), while Python still fetches the files
+those pages link to. A PDF that the estate’s fence names is now let in.
+The GuideConnect reader adds the newest English manual, each chapter a
+category beginning “Manual:”.</li>
+<li><strong>One way to cut a manual into articles.</strong> b.suite and
+GuideConnect now share pdfChapterArticles: each top-level chapter is a
+category and each section an article. A manual without usable headings
+is cut into parts of about 500 words.</li>
+</ul>
+<h2 id="december-2026-late-night-2">1.399.0 – 5 December 2026, late
+night</h2>
+<ul>
+<li><strong>A walk stops when the Alternate Menu cannot find a
+command.</strong> DbDo lists only the commands that can run at that
+moment, so Next Table or View is not there when one table is open. DbDo
+said “0 matches”, and the next Enter ran Test Integrity, which happened
+to be selected. runMacro now marks the step that filters the menu with
+StopIf=0 matches, and recordWalk ends the walk there. exploreUi counts
+such a try as not played and tries the command again in a later
+build.</li>
+<li><strong>Help guides drop sponsor banners and invisible
+spaces.</strong> Every build removes a line made only of linked pictures
+asking for money, and any zero-width space outside code. The Joplin
+guide had 141 banners and 950 such spaces.</li>
+<li><strong>Jutoh’s guide is renamed Jutoh.md.</strong> It had been
+saved as Juto.md.</li>
+<li><strong>Each Microsoft app’s functions get their own category
+name.</strong> Access’s 147 expression functions had been filed under
+“Excel functions”. They are now “Access functions” the next time Access
+is gathered.</li>
+<li><strong>Notepad++ is gathered again.</strong> The July guide had
+lost almost all of its inline code, including 141 keyboard shortcuts. A
+new gatherer reads npp-user-manual.org, and a new reader keeps the
+code.</li>
+<li><strong>notes.md</strong> reviews 13 app help guides, how well each
+was made and what the Homer Suite can learn from each app.</li>
+<li><strong>Compare Database and Test Integrity are removed</strong>
+from the suite’s command list, at Jamal’s ruling.</li>
+</ul>
+<h2 id="december-2026-late-night-3">1.398.0 – 5 December 2026, late
+night</h2>
+<ul>
+<li><strong>Type puts text in whole.</strong> Typing one letter at a
+time raced the Open dialog’s autocomplete list, which took the J of
+“JobTrail.db” in six plays running. When an edit box has focus, a Type
+step now sets its text through UI Automation’s Value pattern, falling
+back to WM_SETTEXT, and leaves the caret at the end. The app gets the
+same change notice as from typing. Where no edit box has focus, as in a
+list’s type-ahead search, the keys are pressed. The text is still read
+back and checked.</li>
+<li><strong>Type keys presses each character.</strong> A walk that tests
+typing itself, such as an autocomplete list, writes Type keys. The keys
+now go with a quarter-second pause after the first, when an autocomplete
+list opens, and 0.08 seconds between the rest.</li>
+</ul>
+<h2 id="december-2026-night-3">1.397.0 – 5 December 2026, night</h2>
 <ul>
 <li><strong>Each macro play gets its own scratch copy.</strong> The
 JobTrail walk opened its fresh copy of JobTrail.db, and DbDo said
@@ -362,7 +489,7 @@ wizards are Add (+) and Remove (−).</li>
 Relations window and the Relations dialog were both “Relations”. The
 second now has its first sentence after its title.</li>
 </ul>
-<h2 id="december-2026-night-1">1.386.0 – 4 December 2026, night</h2>
+<h2 id="december-2026-night-4">1.386.0 – 4 December 2026, night</h2>
 <ul>
 <li><strong>LibreOffice Base’s arrow buttons have names.</strong> The
 help’s wizard pages head each arrow button with the arrow alone, so the
@@ -370,7 +497,7 @@ guide said “v” and “^” as headings. buildGuide now names each one, with
 the arrow after it, such as Move down (v) and Move all fields
 (&gt;&gt;).</li>
 </ul>
-<h2 id="december-2026-late-night">1.385.0 – 4 December 2026, late
+<h2 id="december-2026-late-night-4">1.385.0 – 4 December 2026, late
 night</h2>
 <ul>
 <li><strong>homerFetch waits as long as a site asks.</strong> When a
@@ -379,7 +506,7 @@ that long, up to five minutes, before asking again, and logs the wait.
 Wikidata’s query service does this when it is asked too much, and asking
 sooner only lengthens its wait.</li>
 </ul>
-<h2 id="december-2026-night-2">1.384.0 – 4 December 2026, night</h2>
+<h2 id="december-2026-night-5">1.384.0 – 4 December 2026, night</h2>
 <ul>
 <li><strong>A table’s url field is TEXTURL.</strong> The standard url
 field that Import and the homer-db skill give a new table is declared
@@ -558,7 +685,7 @@ unchanged.</li>
 </ul></li>
 <li>help.md and the suite’s section of help.md say so.</li>
 </ul>
-<h2 id="december-2026-late-night-1">1.376.0 – 3 December 2026, late
+<h2 id="december-2026-late-night-5">1.376.0 – 3 December 2026, late
 night</h2>
 <ul>
 <li><strong>Shift+F10 opens the Homer Context Menu in DbDo, EdSharp and
@@ -621,7 +748,7 @@ minute is named, with how long it has run. The suite tutorials also say
 up front that a first run can take a quarter of an hour, and name each
 walk as it is spoken.</li>
 </ul>
-<h2 id="december-2026-late-night-2">1.374.0 – 3 December 2026, late
+<h2 id="december-2026-late-night-6">1.374.0 – 3 December 2026, late
 night</h2>
 <ul>
 <li><strong>Help guides for the programs Homer Suite is compared
@@ -646,7 +773,7 @@ a current Windows program. The braille notetakers and phones in the
 comparison run outside Windows, the web, the iPhone and Alexa, which
 this collection covers.</li>
 </ul>
-<h2 id="december-2026-night-3">1.373.0 – 3 December 2026, night</h2>
+<h2 id="december-2026-night-6">1.373.0 – 3 December 2026, night</h2>
 <ul>
 <li><strong>An uploaded book is not a published one.</strong> On 3
 December, kdpSubmit sent nine revised books. Seven were published. Blind
@@ -875,7 +1002,7 @@ letters, and says what JAWS says for an item with no letter.</li>
 Settings or Options, and for Alternate Menu, which show windows that
 name themselves, now that they carry no dots.</li>
 </ul>
-<h2 id="december-2026">1.363.0 – 3 December 2026</h2>
+<h2 id="december-2026-1">1.363.0 – 3 December 2026</h2>
 <ul>
 <li><strong>Search.literal</strong> turns a value into a Homer pattern
 that finds it as written: its first line, at most 200 characters, in
@@ -920,7 +1047,7 @@ keeps it. Apps had used 5, 10, 15, 20 and 25 seconds.
 <li><strong>The research behind both</strong> is written up in Say.cs
 and in HomerDev.md, under Timing: double presses and progress.</li>
 </ul>
-<h2 id="december-2026-1">1.361.0 – 2 December 2026</h2>
+<h2 id="december-2026-2">1.361.0 – 2 December 2026</h2>
 <ul>
 <li><strong>The DbDo Library page.</strong> The new scriptsmakes a Homer
 directory page of a Homer app’s database library: every database with a
@@ -932,7 +1059,7 @@ on GitHub, so a download always points at the current version, and the
 app’s own walks. MyPages’ post runs it before posting, as it runs
 skillsPage for Homer Skills.</li>
 </ul>
-<h2 id="december-2026-late-night-3">1.360.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-7">1.360.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>checkDb knows every column type the kit knows.</strong> Its
@@ -942,7 +1069,7 @@ dates, now TEXTDATE, were “not one of DbDo’s field types”. It now adds
 every name and alias in the kit’s columnTypes, read from the kit it
 ships in.</li>
 </ul>
-<h2 id="december-2026-night-4">1.359.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-7">1.359.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>INTEGER names join TEXT and BLOB.</strong> The column-type
 vocabulary gains a third storage prefix. INTEGERBOOL is a yes or no,
@@ -997,7 +1124,7 @@ without Pandoc, and the kit’s build runs it when either file changes.
 Each collection built by docCollection is rebuilt once, since the kit
 module changed.</li>
 </ul>
-<h2 id="december-2026-late-night-4">1.357.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-8">1.357.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>A defs row with no table is the whole database’s.</strong>
@@ -1009,7 +1136,7 @@ choices, kept with an empty table for any table, the same way. A row
 with tbl empty, NULL or * now counts as database-wide and is not checked
 against the tables.</li>
 </ul>
-<h2 id="december-2026-night-5">1.356.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-8">1.356.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>Say Percent says the number, then the percent.</strong>
 SuiteCommands.sayPercent, Shift+5 in DbDo and FileDir, follows Jamal’s
@@ -1240,7 +1367,7 @@ read.</li>
 escaped description, a page with none, and an MHTML page. Pages in
 notesmay now be .mht or .mhtml too.</li>
 </ul>
-<h2 id="december-2026-2">1.345.0 – 1 December 2026</h2>
+<h2 id="december-2026-3">1.345.0 – 1 December 2026</h2>
 <ul>
 <li><strong>The schema.org reader.</strong> StructuredData.cs finds a
 page’s JSON-LD blocks, reads them with a small JSON reader of its own

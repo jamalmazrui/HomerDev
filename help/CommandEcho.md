@@ -30,7 +30,7 @@ A command's name is spoken as it starts if and only if nothing else would tell y
 
 ## DbDo
 
-182 commands: 20 spoken, 58 dialog, 27 window, 28 focus, 49 result.
+180 commands: 20 spoken, 57 dialog, 26 window, 28 focus, 49 result.
 
 ### DbDo: Spoken
 
@@ -61,7 +61,6 @@ A command's name is spoken as it starts if and only if nothing else would tell y
 - Alternate Menu (Alt+F10)
 - Backup Database
 - Choose Visible Columns
-- Compare Database
 - Current Windows (F4)
 - Edit Cell (F2)
 - Edit Notes (Alt+Shift+N)
@@ -139,7 +138,6 @@ A command's name is spoken as it starts if and only if nothing else would tell y
 - Statistics from Column (Alt+Shift+S)
 - Table Properties (Alt+Enter)
 - Table Summary (Alt+T)
-- Test Integrity
 - Tutorials Transcript
 - Where Am I
 

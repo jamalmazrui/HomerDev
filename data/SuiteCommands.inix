@@ -170,7 +170,10 @@ status=implemented
 [DbDo compareDatabase]
 name=Compare Database
 keys=
-status=current
+change=removed by ruling, 5 December 2026
+reason=Jamal: "drop the compare-database and test-integrity commands, as I do not think they add value at this time"
+disposition=removed by ruling
+status=implemented
 
 [DbDo completeMark]
 name=Complete Mark
@@ -1327,7 +1330,10 @@ status=current
 [DbDo testIntegrity]
 name=Test Integrity
 keys=
-status=current
+change=removed by ruling, 5 December 2026
+reason=Jamal: "drop the compare-database and test-integrity commands, as I do not think they add value at this time"
+disposition=removed by ruling
+status=implemented
 
 [DbDo toggleMarked]
 name=Toggle Mark

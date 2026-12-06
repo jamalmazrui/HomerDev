@@ -835,10 +835,21 @@ begin
   sLog := ExpandConstant('{tmp}\..\HomerSetupDefault-' + GetDateTimeString('yyyymmdd-hhnnss', #0, #0) + '.log');
   sParams := sParams + ' /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /LOG="' + sLog + '"';
   Log('/default: starting setup again silently, every default taken, as Enter on every screen: ' + ExpandConstant('{srcexe}') + sParams);
-  if Exec(ExpandConstant('{srcexe}'), sParams, '', SW_SHOW, ewNoWait, iCode) then
+  (* ACCESS IS DENIED, THEN THE SHELL (kit 1.403.0, 5 December 2026). Jamal ran "DbDo_setup -default" and got the whole
+     wizard: the log said the switch was read and setup was started again, and then "setup could not be started again
+     (Access is denied)". Exec is CreateProcess, which this elevated copy, started by Setup's own spawn, was refused for
+     its own setup file. ShellExec asks Windows' shell instead, as a double-click does, which runs it; Exec is still
+     tried first, since it worked before, and the folder of the setup file is the working folder for both. *)
+  if Exec(ExpandConstant('{srcexe}'), sParams, ExtractFileDir(ExpandConstant('{srcexe}')), SW_SHOW, ewNoWait, iCode) then
     Result := True
   else
-    Log('/default: setup could not be started again (' + SysErrorMessage(iCode) + '); this run goes on with its screens');
+  begin
+    Log('/default: Exec could not start setup again (' + SysErrorMessage(iCode) + '); the shell is asked instead');
+    if ShellExec('', ExpandConstant('{srcexe}'), sParams, ExtractFileDir(ExpandConstant('{srcexe}')), SW_SHOW, ewNoWait, iCode) then
+      Result := True
+    else
+      Log('/default: setup could not be started again (' + SysErrorMessage(iCode) + '); this run goes on with its screens');
+  end;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;

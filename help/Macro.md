@@ -41,7 +41,8 @@ Each line is matched in this order:
 - **Press** key: a key by its Homer name, such as `Control+Shift+F`, `Escape` or `Shift+Slash`. Add `twice` to press it twice.
 - **Run** command: an app command, when a reader command has the same name.
 - **Start** app: says which app the macro plays in. Every macro brings its app forward first, so this line is optional.
-- **Type** text: types the text. Quotation marks around it are dropped.
+- **Type** text: puts the text in. In an edit box, the text goes in whole, the way Windows' own automation fills a box, so no autocomplete list can steal a letter. Anywhere else, such as a list's type-ahead search, each character is pressed. Quotation marks around the text are dropped.
+- **Type keys** text: presses each character, even in an edit box. Use it when the walk tests what typing does, such as an autocomplete list.
 - **Wait** seconds: waits before the next step.
 - **Wait for window** text: the same as Expect window.
 

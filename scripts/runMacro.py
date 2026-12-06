@@ -278,9 +278,9 @@ def translate(lSteps, dCommands, dReader, sApp):
     """([walk step dictionaries], [problems]). Each step: sKey, sType, iPress, sSay, lHear, lWindow, lFocus, nPause."""
     lWalk, lsProblems = [], []
     nPause = 0.0
-    def addStep(sSay, sKey="", sType="", iPress=1):
+    def addStep(sSay, sKey="", sType="", iPress=1, bKeys=False):
         nonlocal nPause
-        lWalk.append({"sKey": sKey, "sType": sType, "iPress": iPress, "sSay": sSay, "lHear": [], "lWindow": [], "lFocus": [], "nPause": nPause})
+        lWalk.append({"sKey": sKey, "sType": sType, "bKeys": bKeys, "iPress": iPress, "sSay": sSay, "lHear": [], "lWindow": [], "lFocus": [], "nPause": nPause})
         nPause = 0.0
     def expect(iLine, sKind, sText):
         if not lWalk:
@@ -297,6 +297,7 @@ def translate(lSteps, dCommands, dReader, sApp):
         lWalk[-1]["lWindow"].append("Alternate Menu")
         addStep(sText + ": filter the list", sKey="Control+F")
         addStep(sText + ": its name", sType=sShown + ",", sKey="Enter")
+        lWalk[-1]["lStopIf"] = ["0 matches"]   # not in the menu now: stop, rather than run whatever is selected
         addStep(sText + ": run it", sKey="Enter", iPress=iPress)
     def runReader(iLine, sName, sText, iPress):
         sScript = re.sub(r"\s+", "", sName).lower()
@@ -335,6 +336,15 @@ def translate(lSteps, dCommands, dReader, sApp):
         elif sVerb == "start":
             if sArg and sArg.lower() != sApp.lower(): lsProblems.append("line %d: this macro plays in %s, not %s" % (iLine, sApp, sArg))
         elif sVerb == "type":
+            # TYPE PUTS TEXT IN; TYPE KEYS PRESSES IT (5 December 2026). Type sets an edit box's text whole, as
+            # recordWalk decides; "Type keys" presses each character, for a walk that tests what keystrokes do,
+            # such as an autocomplete list or a grid's type-ahead search.
+            oKeys = re.match(r'^keys\s+(.+)$', sRest, re.I)
+            if oKeys:
+                sKeysArg = oKeys.group(1).strip()
+                sKeysArg = sKeysArg[1:-1] if len(sKeysArg) >= 2 and sKeysArg[0] == sKeysArg[-1] == '"' else sKeysArg
+                addStep(sText, sType=sKeysArg, bKeys=True)
+                continue
             if not sArg: lsProblems.append("line %d: Type needs text" % iLine); continue
             addStep(sText, sType=sArg)
         elif sVerb == "wait":
@@ -351,13 +361,14 @@ def writeWalk(sPath, lWalk, sMacro, iListen):
     lsLines = ["; written by runMacro from " + sMacro + ", " + sStamp, ""]
     for dStep in lWalk:
         lsLines += ["[step]", "Say=" + dStep["sSay"]]
-        if dStep["sType"]: lsLines.append("Type=" + dStep["sType"])
+        if dStep["sType"]: lsLines.append(("TypeKeys=" if dStep.get("bKeys") else "Type=") + dStep["sType"])
         if dStep["sKey"]: lsLines.append("Key=" + dStep["sKey"])
         if dStep["iPress"] > 1: lsLines.append("Press=" + str(dStep["iPress"]))
         if dStep["nPause"]: lsLines.append("Pause=" + str(dStep["nPause"]))
         lsLines.append("Wait=" + str(iListen + (2 if dStep["iPress"] > 1 else 0)))
         lsLines += ["Hear=" + s for s in dStep["lHear"]]
-        lsLines += ["Window=" + s for s in dStep["lWindow"]] + ["Focus=" + s for s in dStep["lFocus"]] + [""]
+        lsLines += ["Window=" + s for s in dStep["lWindow"]] + ["Focus=" + s for s in dStep["lFocus"]]
+        lsLines += ["StopIf=" + s for s in dStep.get("lStopIf", [])] + [""]
     with open(sPath, "w", encoding="utf-8-sig", newline="\r\n") as fOut:
         fOut.write("\n".join(lsLines))
     return sPath

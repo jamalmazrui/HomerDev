@@ -1476,6 +1476,10 @@ def readMicrosoftSupport(sFolder, sProduct):
         sCategory = ""
         if oPath.group(1): sCategory = "Accessibility and keyboard"
         elif len(lParts) > 1: sCategory = dMicrosoftFolders.get(lParts[0], "")
+        # FUNCTIONS ARE THE APP'S OWN (5 December 2026). Microsoft keeps every app's function articles in a functions
+        # folder, and the map named them "Excel functions" in whatever guide they fell in: Access's guide had 147 of its
+        # own expression functions -- Abs, DateSerial, IIf -- under "Excel functions".
+        if sCategory == "Excel functions" and sProduct != "Excel": sCategory = sProduct + " functions"
         if not sCategory and sProduct == "Excel" and re.search(r"(?i)\bfunctions?$", sTitle): sCategory = "Excel functions"
         if not sCategory:
             for sPattern, sLabel in lTopics:
@@ -2038,6 +2042,24 @@ def readDolphinGuideConnect(sFolder):
             iEnd = lMarks[i + 1].start() if i + 1 < len(lMarks) else len(sMarkup)
             lBody = toMarkdown(sMarkup[oMark.end():iEnd], 0, "https://yourdolphin.com/")
             if sHeading and " ".join(lBody).strip(): lArticles.append((sGroup, sHeading, lBody))
+    # THE USER MANUAL (5 December 2026). The knowledge base and the questions page say almost nothing of the address
+    # book, the calendar and the other everyday parts; the GuideConnect User Manual does, a chapter each. The harvester
+    # now brings the manual's PDF from Dolphin's manuals page. It is read with its layout, as b.suite's manual is, each
+    # chapter a category headed "Manual:", so the address book has its own place in the guide. Only one manual is kept:
+    # the newest by its version number, US English before UK English of the same version.
+    lsManuals = [s for s in os.listdir(sFolder) if s.lower().endswith(".pdf")]
+    def manualRank(sName):
+        oVersion = re.search(r"(?i)v(?:er(?:sion)?)?[ _.-]?(\d+(?:[._]\d+)*)", sName)
+        lnVersion = [int(x) for x in re.split(r"[._]", oVersion.group(1))] if oVersion else [0]
+        return (lnVersion, "us" in re.split(r"[^a-z]+", sName.lower()), "uk" in sName.lower())
+    for sName in sorted(lsManuals, key=manualRank, reverse=True)[:1]:
+        sPath = os.path.join(sFolder, sName)
+        lLines = pdfLayoutLines(sPath) or pdfMarkdownLines(sPath)
+        lFound = pdfChapterArticles(lLines, "Manual: ", "Manual", "Dolphin GuideConnect") if lLines else []
+        lArticles += lFound
+        logging.info("Dolphin GuideConnect: the manual %s gave %d articles%s", sName, len(lFound),
+                     "; %d other manuals left out" % (len(lsManuals) - 1) if len(lsManuals) > 1 else "")
+    if not lsManuals: logging.warning("Dolphin GuideConnect: no manual PDF was gathered, so the guide has no address book chapter")
     logging.info("Dolphin GuideConnect: %d articles; %d articles on Dolphin's other products left out", len(lArticles), iOther)
     return lArticles
 
@@ -2251,6 +2273,37 @@ def pdfLayoutLines(sPath):
 
 
 
+def pdfChapterArticles(lLines, sPrefix, sFallback, sProduct):
+    """A manual's Markdown lines as articles (shared by b.suite and GuideConnect, 5 December 2026): each top-level
+    chapter a category, named with sPrefix before it; each section beneath it an article; a chapter's own opening text
+    an article named for the chapter. With fewer than three articles found -- no usable headings -- the text is cut
+    about every 500 words at a paragraph, each part titled with its first words and filed under sFallback."""
+    lArticles = []
+    lsLevels = [m for m in ("#", "##", "###") if any(s.startswith(m + " ") for s in lLines)]
+    if len(lsLevels) < 2: lsLevels = (lsLevels + ["##"])[:2]
+    lLead, lChapters = splitMarkdown(lLines, lsLevels[0])
+    for sChapter, lChapter in lChapters:
+        sChapter = re.sub(r"^\d+(\.\d+)*\.?\s+", "", sChapter).strip()
+        if re.match(r"(?i)^(table of )?contents$", sChapter): continue
+        sCategory = sPrefix + sChapter
+        lOpening, lSections = splitMarkdown(lChapter, lsLevels[1])
+        if len(" ".join(lOpening).split()) >= 30: lArticles.append((sCategory, sChapter, lOpening))
+        for sTitle, lBody in lSections:
+            if len(" ".join(lBody).split()) < 15: continue
+            lBody = [re.sub(r"^#{1,6} ", "#### ", s) if re.match(r"^#{1,6} ", s) else s for s in lBody]
+            lArticles.append((sCategory, re.sub(r"^\d+(\.\d+)*\.?\s+", "", sTitle).strip() or sTitle, lBody))
+    if len(lArticles) < 3:
+        lArticles, lPart = [], []
+        for s in lLines + [""]:
+            lPart.append(re.sub(r"^#{1,6} ", "", s))
+            if not s.strip() and len(" ".join(lPart).split()) >= 500:
+                lArticles.append((sFallback, "Part %d: %s" % (len(lArticles) + 1, " ".join(" ".join(lPart).split()[:8])), lPart)); lPart = []
+        if len(" ".join(lPart).split()) >= 30:
+            lArticles.append((sFallback, "Part %d: %s" % (len(lArticles) + 1, " ".join(" ".join(lPart).split()[:8])), lPart))
+        logging.warning("%s: a manual had no usable headings, so it is cut into parts", sProduct)
+    return lArticles
+
+
 def readEurobrailleBSuite(sFolder):
     """b.suite's documentation is two PDF files, the manual and the music guide, each offered by a download page
     (makeHarvester version 9 saves them as .pdf). Each is read with its layout (pdfLayoutLines), so its braille tables
@@ -2264,33 +2317,9 @@ def readEurobrailleBSuite(sFolder):
         lLines = pdfLayoutLines(sPath) or pdfMarkdownLines(sPath)
         if not lLines: continue
         bMusic = "music" in sName.lower()
-        lsLevels = [m for m in ("#", "##", "###") if any(s.startswith(m + " ") for s in lLines)]
-        if len(lsLevels) < 2: lsLevels = (lsLevels + ["##"])[:2]
-        iBefore = len(lArticles)
-        lLead, lChapters = splitMarkdown(lLines, lsLevels[0])
-        for sChapter, lChapter in lChapters:
-            sChapter = re.sub(r"^\d+(\.\d+)*\.?\s+", "", sChapter).strip()
-            if re.match(r"(?i)^(table of )?contents$", sChapter): continue
-            sCategory = ("Music: " if bMusic else "") + sChapter
-            lOpening, lSections = splitMarkdown(lChapter, lsLevels[1])
-            if len(" ".join(lOpening).split()) >= 30: lArticles.append((sCategory, sChapter, lOpening))
-            for sTitle, lBody in lSections:
-                if len(" ".join(lBody).split()) < 15: continue
-                lBody = [re.sub(r"^#{1,6} ", "#### ", s) if re.match(r"^#{1,6} ", s) else s for s in lBody]
-                lArticles.append((sCategory, re.sub(r"^\d+(\.\d+)*\.?\s+", "", sTitle).strip() or sTitle, lBody))
-        if len(lArticles) - iBefore < 3:
-            # NO USABLE HEADINGS: the text is cut about every 500 words at a paragraph, each part titled with its first
-            # words, so the guide still passes its gates and the log says why.
-            del lArticles[iBefore:]
-            lPart = []
-            for s in lLines + [""]:
-                lPart.append(re.sub(r"^#{1,6} ", "", s))
-                if not s.strip() and len(" ".join(lPart).split()) >= 500:
-                    lArticles.append(("Music guide" if bMusic else "Manual", "Part %d: %s" % (len(lArticles) - iBefore + 1, " ".join(" ".join(lPart).split()[:8])), lPart)); lPart = []
-            if len(" ".join(lPart).split()) >= 30:
-                lArticles.append(("Music guide" if bMusic else "Manual", "Part %d: %s" % (len(lArticles) - iBefore + 1, " ".join(" ".join(lPart).split()[:8])), lPart))
-            logging.warning("Eurobraille b.suite: %s had no usable headings, so it is cut into parts", sName)
-        logging.info("Eurobraille b.suite: %s, %d articles", sName, len(lArticles) - iBefore)
+        lFound = pdfChapterArticles(lLines, "Music: " if bMusic else "", "Music guide" if bMusic else "Manual", "Eurobraille b.suite")
+        lArticles += lFound
+        logging.info("Eurobraille b.suite: %s, %d articles", sName, len(lFound))
     return lArticles
 
 
@@ -3783,6 +3812,126 @@ def readSimplePages(sFolder, sProductName, sCategoryRule=None):
         lBody = toMarkdown(sBody, 0)
         if len(" ".join(lBody).split()) < 30: continue
         sCategory = sCategoryRule(sName) if sCategoryRule else sProductName
+        lArticles.append((sCategory, sTitle, lBody))
+    return lArticles
+
+
+def readSitePages(sFolder, sProduct, lGroups, sDefault, sSkip=""):
+    """A page an article, for a GitHub wiki or a MkDocs-style documentation site (6 December 2026: Letos, formerly
+    SQLiteStudio; DB Browser for SQLite; DBeaver). The body is the wiki's markdown-body, else the page's article, else
+    its main region; the title is the wiki's page title or the page's h1, without the site's name. A page whose file
+    name matches sSkip -- the developers' pages, a page's history, the wiki's sidebar -- is left out, and so is a page
+    under 40 words. Each page goes in the first category of lGroups, (pattern, category) pairs, whose pattern its file
+    name or title matches, else sDefault. A page of more than 4,000 words with at least four second-level headings is
+    cut at them, each part an article in the page's own category, so a long manual page reads as its sections."""
+    lArticles, setSeen, iSkipped = [], set(), 0
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith((".html", ".htm")): continue
+        if re.search(r"(?i)(_history|_compare|_pages|_new|_edit)", sName) or (sSkip and re.search(sSkip, sName)):
+            iSkipped += 1
+            continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oWikiTitle = re.search(r'(?is)<h1[^>]*class="[^"]*gh-header-title[^"]*"[^>]*>(.*?)</h1>', sMarkup)
+        oTitle = oWikiTitle or re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup)
+        sTitle = stripTags(oTitle.group(1)).rstrip("#¶").strip() if oTitle else ""
+        if not sTitle:
+            oPageTitle = re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+            sTitle = stripTags(oPageTitle.group(1)).strip() if oPageTitle else ""
+        sTitle = re.sub(r"\s*[·|-]\s*(pawelsalawa|sqlitebrowser|DBeaver Documentation|DBeaver).*$", "", sTitle).strip()
+        sTitle = sTitle.replace("_", " ").strip()
+        if not sTitle or sTitle.lower() in setSeen: continue
+        sBody = (findBalanced(sMarkup, r'<div[^>]*class="[^"]*markdown-body', "div")
+                 or findBalanced(sMarkup, r'<article[^>]*class="[^"]*md-content__inner', "article")
+                 or findBalanced(sMarkup, r"<article[^>]*>", "article")
+                 or findBalanced(sMarkup, r"<main[^>]*>", "main"))
+        if not sBody: continue
+        sCategory = next((sGroup for sRule, sGroup in lGroups if re.search(sRule, sName + " " + sTitle)), sDefault)
+        lTokens = [(oMatch.start(), oMatch.end(), stripTags(oMatch.group(1)).rstrip("#¶").strip())
+                   for oMatch in re.finditer(r"(?is)<h2[^>]*>(.*?)</h2>", sBody)]
+        lWhole = toMarkdown(sBody, 0)
+        if len(" ".join(lWhole).split()) > 4000 and len(lTokens) >= 4:
+            lOpening = toMarkdown(sBody[:lTokens[0][0]], 0)
+            if len(" ".join(lOpening).split()) >= 40: lArticles.append((sCategory, sTitle, lOpening))
+            for iIndex, (iStart, iAfter, sPart) in enumerate(lTokens):
+                iEnd = lTokens[iIndex + 1][0] if iIndex + 1 < len(lTokens) else len(sBody)
+                lBody = toMarkdown(sBody[iAfter:iEnd], 0)
+                if sPart and len(" ".join(lBody).split()) >= 25: lArticles.append((sCategory, sTitle + ": " + sPart, lBody))
+        elif len(" ".join(lWhole).split()) >= 40:
+            lArticles.append((sCategory, sTitle, lWhole))
+        setSeen.add(sTitle.lower())
+    logging.info("%s: %d articles; %d pages left out by name", sProduct, len(lArticles), iSkipped)
+    return lArticles
+
+
+def readLetos(sFolder):
+    """Letos, formerly SQLiteStudio: its GitHub wiki, without the pages on building, translating and contributing."""
+    return readSitePages(sFolder, "Letos", [
+        (r"(?i)(user.?manual|getting.?started|first|install|portable|faq|configuration)", "Getting started"),
+        (r"(?i)(sql|function|collation|snippet|editor|query|ddl|formatter)", "SQL and its editor"),
+        (r"(?i)(populat|import|export|data|grid|form)", "Data: browsing, editing, importing and exporting"),
+        (r"(?i)(erd|diagram|table|index|trigger|view|schema)", "Tables, views and diagrams"),
+        (r"(?i)(plugin|extension|script|tcl|python|command.?line|cli)", "Plugins, scripts and the command line"),
+        ], "Other pages", r"(?i)(compil|contribut|translat|donat|developer|coding|build|release|changelog|_sidebar|_footer)")
+
+
+def readDbBrowser(sFolder):
+    """DB Browser for SQLite: its GitHub wiki, the users' pages; the pages on building it, releasing it, translating
+    it and its nightly builds are its developers', and are left out."""
+    return readSitePages(sFolder, "DB Browser for SQLite", [
+        (r"(?i)(home|getting.?started|faq|install|portable|settings|preferences)", "Getting started"),
+        (r"(?i)(keyboard|shortcut)", "Keyboard shortcuts"),
+        (r"(?i)(browse|data|filter|edit|import|export|csv|plot)", "Browsing and editing data"),
+        (r"(?i)(sql|query|execute|pragma)", "SQL and settings of the database"),
+        (r"(?i)(encrypt|sqlcipher|extension|project)", "Encryption, extensions and project files"),
+        ], "Other pages", r"(?i)(build|nightly|release|merging|translat|source.?code|github.?action|win64|macos|setting.?up|_sidebar|_footer)")
+
+
+def readDbeaver(sFolder):
+    """DBeaver Community's documentation, the current release only. Pages about DBeaver's paid editions, its cloud
+    service and its team server are left out, since the guide is for the free desktop edition."""
+    return readSitePages(sFolder, "DBeaver", [
+        (r"(?i)(accessib|shortcut|keyboard|hotkey)", "Accessibility and keyboard"),
+        (r"(?i)(install|getting.?started|basic|first|ui|interface|workspace|preferences|settings|theme|update|license|faq)", "Getting started and settings"),
+        (r"(?i)(connect|driver|jdbc|ssh|ssl|proxy|network|authenticat|odbc|sqlite|postgres|mysql|oracle|sql.?server|mongo|redis)", "Connections and drivers"),
+        (r"(?i)(sql.?editor|sql.?script|sql.?template|autocomplet|execut|query|explain|parameter|variable|console|format)", "The SQL editor"),
+        (r"(?i)(data.?editor|result|grid|record|filter|value|panel|view.?data|edit.?data|spreadsheet)", "Viewing and editing data"),
+        (r"(?i)(navigator|object|table|column|view|index|constraint|trigger|schema|ddl|compare|metadata)", "Database objects"),
+        (r"(?i)(er.?diagram|diagram|erd)", "Diagrams"),
+        (r"(?i)(transfer|import|export|migrat|backup|restore|dump|csv|xlsx|json)", "Moving data: import, export and backup"),
+        (r"(?i)(task|schedul|project|bookmark|git|version)", "Tasks and projects"),
+        (r"(?i)(\bai\b|ai.?assistant|ai-|chat|copilot|openai|smart)", "AI features"),
+        ], "Other pages", r"(?i)(enterprise|ultimate|team.?edition|cloudbeaver|cloud.?explorer|pricing|purchase|subscription|release.?notes|_sidebar)")
+
+
+def readNotepadPlusPlus(sFolder):
+    """THE NOTEPAD++ USER MANUAL, at npp-user-manual.org, a page a section (5 December 2026). The guide of 30 July lost
+    its inline code -- "Find Next (`F3`)" read "Find Next (0)" -- so it is built again here, through toMarkdown, which
+    keeps code. The manual's text is the page's article, else its main region; the site's menu is left behind. Pages
+    are grouped by what they are for, from their addresses."""
+    dGroups = [
+        (r"getting-started|upgrading|user-interface|views|session|files|history|license|certs", "Getting started and working with files"),
+        (r"editing|searching|encoding|binary-translation|ghost-typing", "Editing and searching"),
+        (r"preferences|config-files|themes|shell-extension", "Settings and customising"),
+        (r"programing-languages|function-list|auto-completion|user-defined-language|udl", "Programming languages"),
+        (r"macros|run-menu|plugins|plugin-communication|command-prompt", "Macros, plugins and the command line"),
+    ]
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith((".html", ".htm")): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup)
+        sTitle = stripTags(oTitle.group(1)).rstrip("#¶").strip() if oTitle else ""
+        if not sTitle:
+            oPageTitle = re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+            sTitle = re.sub(r"\s*[|:-]\s*Notepad\+\+.*$", "", stripTags(oPageTitle.group(1))).strip() if oPageTitle else ""
+        if not sTitle: continue
+        sBody = (findBalanced(sMarkup, r"<article[^>]*>", "article")
+                 or findBalanced(sMarkup, r"<main[^>]*>", "main")
+                 or findBalanced(sMarkup, r'<div[^>]*(id|class)="[^"]*(body-inner|content|markdown)', "div"))
+        if not sBody: continue
+        lBody = toMarkdown(sBody, 0)
+        if len(" ".join(lBody).split()) < 30: continue
+        sCategory = next((sGroup for sRule, sGroup in dGroups if re.search(sRule, sName)), "Other pages")
         lArticles.append((sCategory, sTitle, lBody))
     return lArticles
 
@@ -5656,7 +5805,8 @@ def ensureLines(sPath, lsWanted, lsUnwanted, sHeader):
 
 
 # dGuideRenames: guides whose file name is renamed once by the build, old name to new.
-dGuideRenames = {"Drive": "GoogleDrive"}
+# Juto (5 December 2026): the Jutoh ebook editor's guide was saved as Juto.md, a letter short of its product's name.
+dGuideRenames = {"Drive": "GoogleDrive", "Juto": "Jutoh"}
 
 
 def settleLayout(sRoot):
@@ -5759,6 +5909,38 @@ def settleLayout(sRoot):
         if iFixed:
             io.open(sPath, "wb").write(b"\xef\xbb\xbf" + "\n".join(lLines).encode("utf-8"))
             logging.info("ESCAPED %d heading tag%s named in the prose of %s", iFixed, "" if iFixed == 1 else "s", sName)
+    # SPONSOR BANNERS AND INVISIBLE SPACES LEAVE EVERY GUIDE (5 December 2026). The Joplin guide, made before these
+    # readers, opened 141 of its articles with a row of linked pictures -- "Donate using PayPal", "Sponsor on GitHub",
+    # "Become a patron" -- and carried 950 zero-width spaces, which Docusaurus puts after each heading and a screen
+    # reader may say as "blank" or stop on. Any guide is cleaned here: a line made only of linked pictures that asks
+    # for money goes, and a zero-width space outside code goes. The source becomes newer than its page, so fixPages
+    # rebuilds the page in this same build.
+    for sName in sorted(os.listdir(sRoot)):
+        if not sName.lower().endswith(".md"): continue
+        sPath = os.path.join(sRoot, sName)
+        sText = io.open(sPath, "rb").read().decode("utf-8-sig", errors="replace")
+        if "\u200b" not in sText and "(image:" not in sText: continue
+        lLines, iFence, iBanners, iSpaces, lOut = sText.split("\n"), 0, 0, 0, []
+        for sLine in lLines:
+            oFence = re.match(r"\s*(`{3,})", sLine)
+            if oFence:
+                iRun = len(oFence.group(1))
+                if not iFence: iFence = iRun
+                elif iRun >= iFence: iFence = 0
+                lOut.append(sLine)
+                continue
+            if not iFence:
+                sBare = re.sub(r"\[\(image:[^\]]*\)\]\([^)]*\)", "", sLine).strip()
+                if not sBare and re.search(r"(?i)\(image:[^)]*(donat|sponsor|patron|paypal|buy me a coffee|ko-fi)", sLine):
+                    iBanners += 1
+                    continue
+                if "\u200b" in sLine:
+                    iSpaces += sLine.count("\u200b")
+                    sLine = sLine.replace("\u200b", "")
+            lOut.append(sLine)
+        if iBanners or iSpaces:
+            io.open(sPath, "wb").write(b"\xef\xbb\xbf" + "\n".join(lOut).encode("utf-8"))
+            logging.info("CLEANED %s: %d sponsor banner%s and %d zero-width space%s", sName, iBanners, "" if iBanners == 1 else "s", iSpaces, "" if iSpaces == 1 else "s")
     sLocal = ensureLines(os.path.join(sRoot, "LocalFiles.txt"), lsLocalLines, [],
                          "# LocalFiles.txt -- what belongs to this collection on this disk, but never in the repository.\n"
                          "# Harvested pages are kept in data\\harvests for the next build; harvest archives are outputs.")
@@ -6071,6 +6253,14 @@ def main():
          "This guide holds NV Access's own user guide for NVDA, together with its quick reference of every key command, gathered on 31 August 2026 from the addresses that always point at the current release — version 2026.1.1 at the time of gathering.\r\n\r\nNVDA's changes file was gathered too and is deliberately not here: it is 89,433 words of release notes, more than the user guide itself, and a reader looking for how to use NVDA should not have to walk past every fix since 2006 to reach it. Say the word and it becomes a volume of its own.\r\n\r\nThe JAWS courses and the JAWS scripting reference are in this collection too, so the two screen readers can be read side by side."),
         ("Mermaid", "MermaidHelp", readMermaid, "Mermaid.md", "Mermaid help",
          "This guide holds Mermaid's own documentation, gathered on 30 August 2026. Mermaid turns text into diagrams — flowcharts, sequence diagrams, Gantt charts, mind maps and more — so the diagram's source stays readable, which is why it is worth having.\r\n\r\nThe syntax pages are the bulk of it and the reason to read it: one page for each kind of diagram, describing the words that make it. Mermaid's configuration reference is not here, because it is generated from the source code and written for people extending Mermaid rather than using it."),
+        ("Letos (formerly SQLiteStudio)", "LetosHelp", readLetos, "Letos.md", "Letos (formerly SQLiteStudio) help",
+         "This guide holds the documentation of Letos, the free, open-source SQLite database manager known until 2026 as SQLiteStudio, gathered from its GitHub wiki in December 2026: its user manual, a page a topic -- the SQL editor, custom functions and collations, code snippets, extensions, populating tables, DDL history, the diagram editor -- and its questions page. Pages on building and translating it are left out."),
+        ("DB Browser for SQLite", "DbBrowserHelp", readDbBrowser, "DbBrowser.md", "DB Browser for SQLite help",
+         "This guide holds the documentation of DB Browser for SQLite (DB4S), the free, open-source tool with a spreadsheet-like view of SQLite databases, gathered from its GitHub wiki in December 2026: browsing and editing data, executing SQL, keyboard shortcuts, encrypted databases and the rest of the pages for its users. Pages on building and releasing it are left out."),
+        ("DBeaver", "DbeaverHelp", readDbeaver, "DBeaver.md", "DBeaver help",
+         "This guide holds the documentation of DBeaver Community, the free, open-source database tool for many kinds of databases, gathered from dbeaver.com in December 2026, current release only: its Accessibility Guide and keyboard shortcuts first, then connections and drivers, the SQL editor, viewing and editing data, database objects, diagrams, moving data, tasks and its other features. Pages about its paid editions and its cloud service are left out."),
+        ("Notepad++", "NotepadPlusPlusHelp", readNotepadPlusPlus, "NotepadPlusPlus.md", "Notepad++ help",
+         "This guide holds the Notepad++ User Manual, the free Windows text and source-code editor's own documentation, gathered from npp-user-manual.org, a page for each section of the manual: files, editing, searching, sessions, macros, the Run menu, plugins, settings and programming languages. It replaces a July guide that had lost its keyboard shortcuts."),
         ("Typora", "TyporaHelp", readTypora, "Typora.md", "Typora help",
          "This guide holds Typora's own support pages, gathered on 24 August 2026 — writing and editing in Markdown, images and diagrams, themes, exporting, and the licence."),
         ("Zettlr", "ZettlrHelp", readZettlr, "Zettlr.md", "Zettlr help",
@@ -6261,7 +6451,7 @@ def main():
          "This guide holds the GNU Emacs manual, gathered from gnu.org in December 2026, a chapter to a category: the screen, keys and commands, files and buffers, windows, searching, editing text and programs, and customizing Emacs. Emacs runs on Windows as on other systems.\r\n\r\nThe manual's indexes, the licenses it prints and the GNU Manifesto are left out. For a speech interface to Emacs, see the Emacspeak guide."),
         # GUIDECONNECT, LIBREOFFICE BASE AND B.SUITE (4 December 2026): the rest of the Homer Suite comparison.
         ("Dolphin GuideConnect", "DolphinGuideConnectHelp", readDolphinGuideConnect, "GuideConnect.md", "GuideConnect help",
-         "This guide holds Dolphin's own help for GuideConnect, gathered from its knowledge base and its questions page in December 2026. GuideConnect is Dolphin's simple, talking, large-print way to use a computer, tablet or TV for email, books, news, the web and documents, made for people with sight loss and run with a keyboard or a remote control.\r\n\r\nThe knowledge base's own folders are the categories: setting up and running GuideConnect, troubleshooting, email, dictation, books and news, and Connect and View, its camera tool. Dolphin's questions page follows, a category for each of its groups. Articles about Dolphin's other products, SuperNova and EasyReader, are left out."),
+         "This guide holds Dolphin's own help for GuideConnect, gathered from its knowledge base, its questions page and its user manual in December 2026. GuideConnect is Dolphin's simple, talking, large-print way to use a computer, tablet or TV for email, books, news, the web and documents, made for people with sight loss and run with a keyboard or a remote control.\r\n\r\nThe knowledge base's own folders are the categories: setting up and running GuideConnect, troubleshooting, email, dictation, books and news, and Connect and View, its camera tool. Dolphin's questions page follows, a category for each of its groups. Then comes the GuideConnect User Manual, each of its chapters a category beginning \"Manual:\", among them the address book, where contacts are added, edited, sorted and used for email, letters and video calls. Articles about Dolphin's other products, SuperNova and EasyReader, are left out."),
         ("LibreOffice Base", "LibreOfficeBaseHelp", readLibreOfficeBase, "LibreOfficeBase.md", "LibreOffice Base help",
          "This guide holds the help for LibreOffice Base, the database part of the free LibreOffice suite, gathered from help.libreoffice.org in December 2026. Base makes and opens databases of its own and connects to others, with tables, queries, forms and reports.\r\n\r\nIts how-to pages come first, then Base's windows, menus and dialogs, its wizards and its shortcut keys. The help for Writer, Calc and LibreOffice's other parts is not here."),
         ("Eurobraille b.suite", "EurobrailleBSuiteHelp", readEurobrailleBSuite, "BSuite.md", "Eurobraille b.suite help",
