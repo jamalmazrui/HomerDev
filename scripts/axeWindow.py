@@ -499,7 +499,11 @@ def scanProgramWindow(sExe, sRoot, sApp, sLogDir, iLimit=300):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import fingerprint
         oCache = fingerprint.Cache(sRoot, fnLog=logLine)
-        sCodePrint, iCodeFiles = fingerprint.codeFingerprint(oCache, sRoot, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        # The kit counts by its scanner's own files, not its version: a kit release that changed only, say,
+        # exploreUi does not reopen every app (5 December 2026, HomerDev reopened for exactly that).
+        sHere = os.path.dirname(os.path.abspath(__file__))
+        sCodePrint, iCodeFiles = fingerprint.codeFingerprint(oCache, sRoot, lsKitFiles=[os.path.join(sHere, "axeWindow.py"),
+            os.path.join(sHere, "axeScan.py"), os.path.join(sHere, "fingerprint.py")], bWindowOnly=True)
         logLine("code fingerprint %s over %d files" % (sCodePrint[:16], iCodeFiles))
         if oCache.isCurrent(sJob, sCodePrint, []):
             lKept = (oCache.d["jobs"].get(sJob, {}).get("findings") or [[]])[0]

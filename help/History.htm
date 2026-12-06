@@ -195,6 +195,38 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-night">1.397.0 – 5 December 2026, night</h2>
+<ul>
+<li><strong>Each macro play gets its own scratch copy.</strong> The
+JobTrail walk opened its fresh copy of JobTrail.db, and DbDo said
+“actions, 1 row, filtered: job_id = 3”. DbDo remembers each database’s
+last filter by its path, and the new copy sat where the last play’s copy
+had been. Each play’s copy now has a path of its own, stamped with the
+time, and earlier copies are removed.</li>
+<li><strong>A command that opens a web page is not an
+interruption.</strong> DbDo’s License opened its page in Firefox, which
+was already running, so exploreUi called it an interruption and would
+have pressed License again every build. When the window that comes
+forward bears the command’s name, or the command’s description says it
+opens a web page, exploreUi learns not to press it again.</li>
+</ul>
+<h2 id="december-2026-evening">1.396.0 – 5 December 2026, evening</h2>
+<ul>
+<li><strong>HomerReport reads issues again.</strong> On this computer gh
+is a .cmd file. Windows’ command processor split
+“issues?state=open&amp;per_page=100” at the “&amp;”, so gh failed for
+every repository and the report said 0 issues open, while EdSharp and
+extCheck each had one. homerIssues and repoStats now send these query
+values as gh’s own -f fields, which hold no “&amp;”.</li>
+<li><strong>A window is reopened only when its own code
+changed.</strong> The window scan reopened HomerDev because
+exploreUi.py, buildGuide.py and the version files had changed, though
+none of them draws a window. The window fingerprint now leaves out the
+scripts, tests and skill folders and the plugin manifest. It counts the
+kit’s scanner files instead of the kit’s version. Every app’s window is
+scanned once more under the new fingerprint, then only when its own code
+changes.</li>
+</ul>
 <h2 id="december-2026-late-afternoon">1.395.0 – 5 December 2026, late
 afternoon</h2>
 <ul>
@@ -213,7 +245,7 @@ said “0 matches”, and Enter ran Field Statistics, which was selected. A
 try now needs a look when the menu cannot find the command, or when the
 app names another command as it runs.</li>
 </ul>
-<h2 id="december-2026-evening">1.394.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.394.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>Typed text is read back.</strong> After each Type step,
 recordWalk asks the focused edit box for its text. When a letter is
@@ -330,7 +362,7 @@ wizards are Add (+) and Remove (−).</li>
 Relations window and the Relations dialog were both “Relations”. The
 second now has its first sentence after its title.</li>
 </ul>
-<h2 id="december-2026-night">1.386.0 – 4 December 2026, night</h2>
+<h2 id="december-2026-night-1">1.386.0 – 4 December 2026, night</h2>
 <ul>
 <li><strong>LibreOffice Base’s arrow buttons have names.</strong> The
 help’s wizard pages head each arrow button with the arrow alone, so the
@@ -347,7 +379,7 @@ that long, up to five minutes, before asking again, and logs the wait.
 Wikidata’s query service does this when it is asked too much, and asking
 sooner only lengthens its wait.</li>
 </ul>
-<h2 id="december-2026-night-1">1.384.0 – 4 December 2026, night</h2>
+<h2 id="december-2026-night-2">1.384.0 – 4 December 2026, night</h2>
 <ul>
 <li><strong>A table’s url field is TEXTURL.</strong> The standard url
 field that Import and the homer-db skill give a new table is declared
@@ -614,7 +646,7 @@ a current Windows program. The braille notetakers and phones in the
 comparison run outside Windows, the web, the iPhone and Alexa, which
 this collection covers.</li>
 </ul>
-<h2 id="december-2026-night-2">1.373.0 – 3 December 2026, night</h2>
+<h2 id="december-2026-night-3">1.373.0 – 3 December 2026, night</h2>
 <ul>
 <li><strong>An uploaded book is not a published one.</strong> On 3
 December, kdpSubmit sent nine revised books. Seven were published. Blind
@@ -632,7 +664,7 @@ and Continue read it as a refusal and stopped. It is now read as advice,
 as the upload check already did, so a confirmed save goes on to the
 Pricing tab.</li>
 </ul>
-<h2 id="december-2026-evening-1">1.372.0 – 3 December 2026, evening</h2>
+<h2 id="december-2026-evening-2">1.372.0 – 3 December 2026, evening</h2>
 <ul>
 <li><strong>The Homer Suite has ten walks of its own.</strong>
 help_0_Overview.inix to SuiteTutorial_9_Conclusion.inix take the
@@ -855,7 +887,7 @@ Keywords has no text yet.</li>
 section, so a dialog that offers the same buttons under another title,
 such as DbDo’s And Condition, finds its hints in one place.</li>
 </ul>
-<h2 id="december-2026-evening-2">1.362.0 – 2 December 2026, evening</h2>
+<h2 id="december-2026-evening-3">1.362.0 – 2 December 2026, evening</h2>
 <ul>
 <li><strong>The DbDo Library page says how to get a database, and gives
 one size.</strong> A new section, Getting a Database, gives the two
@@ -910,7 +942,7 @@ dates, now TEXTDATE, were “not one of DbDo’s field types”. It now adds
 every name and alias in the kit’s columnTypes, read from the kit it
 ships in.</li>
 </ul>
-<h2 id="december-2026-night-3">1.359.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-4">1.359.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>INTEGER names join TEXT and BLOB.</strong> The column-type
 vocabulary gains a third storage prefix. INTEGERBOOL is a yes or no,
@@ -951,7 +983,7 @@ ordinal, descrip, pattern, src, as DbDo’s templates have it, with
 pattern watched by the edited trigger, rather than src first and no
 pattern.</li>
 </ul>
-<h2 id="december-2026-evening-3">1.358.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-4">1.358.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>Garbled text is refused as a document’s body.</strong>
 bestMarkdown.pick turned down nothing that converted, so DbDo’s
@@ -977,7 +1009,7 @@ choices, kept with an empty table for any table, the same way. A row
 with tbl empty, NULL or * now counts as database-wide and is not checked
 against the tables.</li>
 </ul>
-<h2 id="december-2026-night-4">1.356.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-5">1.356.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>Say Percent says the number, then the percent.</strong>
 SuiteCommands.sayPercent, Shift+5 in DbDo and FileDir, follows Jamal’s
@@ -1043,7 +1075,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening-4">1.354.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-5">1.354.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
 href.</strong> The first tidy run mended 207 guides, and fixPages then

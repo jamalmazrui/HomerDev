@@ -396,18 +396,29 @@ def findRecordWalk(sProject):
 
 def scratchCopy(dHeader, sProject, sApp, sMacro, bCopy=True):
     """(the scratch copy's path, a problem or ""). The header's Scratch names a file or folder in the app's folder; it is
-    copied to logs\\<App>-scratch-<macro>, the earlier copy removed first, when bCopy. Without Scratch, ("", "")."""
+    copied to logs\\<App>-scratch-<macro>-<stamp>, earlier copies removed first, when bCopy. Without Scratch, ("", "")."""
     import shutil
     sSource = dHeader.get("scratch", "").strip()
     if not sSource: return "", ""
     sFrom = os.path.normpath(os.path.join(sProject, sSource.replace("\\", os.sep).replace("/", os.sep)))
     sName = os.path.basename(sFrom.rstrip("\\/"))
-    sTo = os.path.join(sProject, "logs", "%s-scratch-%s" % (sApp, os.path.splitext(os.path.basename(sMacro))[0]))
+    # A NEW FOLDER EACH PLAY (5 December 2026). The JobTrail walk's fifth play opened its fresh copy of JobTrail.db and
+    # DbDo said "actions, 1 row, filtered: job_id = 3": DbDo remembers each database's last filter by its path, in
+    # %LOCALAPPDATA%, and the copy sat at the same path as the copy the fourth play had filtered. An app may remember
+    # anything by path, so each play's copy gets a path of its own, stamped with the play's time; the earlier copies of
+    # the same macro are removed, so the logs folder holds one.
+    sPrefix = "%s-scratch-%s" % (sApp, os.path.splitext(os.path.basename(sMacro))[0])
+    sTo = os.path.join(sProject, "logs", sPrefix + "-" + sStamp)
     sPath = sTo if os.path.isdir(sFrom) else os.path.join(sTo, sName)
     if not os.path.exists(sFrom): return sPath, "Scratch names %s, which is not there" % sFrom
     if not bCopy: return sPath, ""
     try:
-        if os.path.isdir(sTo): shutil.rmtree(sTo)
+        sLogs = os.path.join(sProject, "logs")
+        for sOld in os.listdir(sLogs):
+            sOldPath = os.path.join(sLogs, sOld)
+            if os.path.isdir(sOldPath) and (sOld.lower() == sPrefix.lower() or sOld.lower().startswith(sPrefix.lower() + "-")):
+                shutil.rmtree(sOldPath, ignore_errors=True)
+                logLine("scratch copy: removed the earlier copy %s" % sOldPath)
         if os.path.isdir(sFrom): shutil.copytree(sFrom, sTo)
         else:
             os.makedirs(sTo, exist_ok=True)

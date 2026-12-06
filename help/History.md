@@ -7,6 +7,16 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.397.0 -- 5 December 2026, night
+
+- **Each macro play gets its own scratch copy.** The JobTrail walk opened its fresh copy of JobTrail.db, and DbDo said "actions, 1 row, filtered: job_id = 3". DbDo remembers each database's last filter by its path, and the new copy sat where the last play's copy had been. Each play's copy now has a path of its own, stamped with the time, and earlier copies are removed.
+- **A command that opens a web page is not an interruption.** DbDo's License opened its page in Firefox, which was already running, so exploreUi called it an interruption and would have pressed License again every build. When the window that comes forward bears the command's name, or the command's description says it opens a web page, exploreUi learns not to press it again.
+
+## 1.396.0 -- 5 December 2026, evening
+
+- **HomerReport reads issues again.** On this computer gh is a .cmd file. Windows' command processor split "issues?state=open&per_page=100" at the "&", so gh failed for every repository and the report said 0 issues open, while EdSharp and extCheck each had one. homerIssues and repoStats now send these query values as gh's own -f fields, which hold no "&".
+- **A window is reopened only when its own code changed.** The window scan reopened HomerDev because exploreUi.py, buildGuide.py and the version files had changed, though none of them draws a window. The window fingerprint now leaves out the scripts, tests and skill folders and the plugin manifest. It counts the kit's scanner files instead of the kit's version. Every app's window is scanned once more under the new fingerprint, then only when its own code changes.
+
 ## 1.395.0 -- 5 December 2026, late afternoon
 
 - **Reference links in readmes become ordinary links.** Many readmes write [changelog][1] and put "[1]: address" at the end. In a guide, those addresses sat far from their links and failed the Blind Apps gate. Each link now carries its own address, and the list at the end goes.

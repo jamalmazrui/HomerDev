@@ -228,23 +228,34 @@ setNotCodeFolders = {".git", ".venv", "__pycache__", "data", "exec", "help", "lo
                      "tools", "work", "build", "dist"}
 
 
-def codeFiles(sProject):
+# THE WINDOW'S OWN CODE (5 December 2026). The kit's window scan reopened HomerDev because exploreUi.py, buildGuide.py
+# and the plugin's version files had changed -- none of which draws a window. A window comes from the app's own source
+# and settings; the build, test and skill folders, and the plugin's manifest, are left out of a window fingerprint.
+setNotWindowFolders = {"scripts", ".claude", ".claude-plugin", "tests"}
+
+
+def codeFiles(sProject, bWindowOnly=False):
     """The project's code files, sorted: every file with a code extension outside the data, document and product
-    folders. Settings a program writes as it runs live in %LOCALAPPDATA%, not here, so they do not count."""
+    folders. Settings a program writes as it runs live in %LOCALAPPDATA%, not here, so they do not count. With
+    bWindowOnly, only what draws the app's window: the build, test and skill folders are left out too."""
     lsFiles = []
     for sDir, lsDirs, lsNames in os.walk(sProject):
-        lsDirs[:] = sorted(s for s in lsDirs if s.lower() not in setNotCodeFolders)
+        lsDirs[:] = sorted(s for s in lsDirs if s.lower() not in setNotCodeFolders
+                           and not (bWindowOnly and s.lower() in setNotWindowFolders))
         lsFiles += [os.path.join(sDir, s) for s in sorted(lsNames)
                     if os.path.splitext(s)[1].lower() in setCodeExts and not s.startswith(sStoreName)]
     return lsFiles
 
 
-def codeFingerprint(oCache, sProject, sKit=""):
+def codeFingerprint(oCache, sProject, sKit="", lsKitFiles=None, bWindowOnly=False):
     """One fingerprint of the app's code and the kit's version: what decides whether a live test has anything new to
-    find. Answers (fingerprint, number of files)."""
-    lsFiles = codeFiles(sProject)
+    find. Answers (fingerprint, number of files). With lsKitFiles, those kit files stand for the kit instead of its
+    version, so a kit release that did not touch them does not count as a change; bWindowOnly is codeFiles'."""
+    lsFiles = codeFiles(sProject, bWindowOnly)
     lsExtra = []
-    if sKit:
+    if lsKitFiles:
+        lsFiles = lsFiles + [s for s in lsKitFiles if os.path.isfile(s)]
+    elif sKit:
         try:
             with open(os.path.join(sKit, "version.txt"), encoding="utf-8-sig") as fIn: lsExtra.append("kit " + fIn.read().strip())
         except OSError:

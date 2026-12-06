@@ -82,8 +82,14 @@ def fetchIssues(sRepo, oNow):
     each with its comments. Pull requests are left out."""
     sSince = (oNow - datetime.timedelta(days=iRecentDays)).strftime("%Y-%m-%dT%H:%M:%SZ")
     dById = {}
-    for sQuery in ("state=open&per_page=100", "state=all&per_page=100&since=" + sSince):
-        iCode, oJson, sText = gh(["api", "repos/%s/issues?%s" % (sRepo, sQuery)])
+    # NO "&" ON THE COMMAND LINE (5 December 2026). gh on this computer is C:\bin\gh.cmd, a batch file, so Windows'
+    # command processor read "issues?state=open&per_page=100" as two commands: "'per_page' is not recognized", gh
+    # failed for every repository, and HomerReport said 0 issues open while EdSharp and extCheck each had one. The
+    # query now goes as gh's own -f fields on a GET, which hold no character the command processor treats specially.
+    for lsQuery in (["state=open", "per_page=100"], ["state=all", "per_page=100", "since=" + sSince]):
+        lsFields = []
+        for sField in lsQuery: lsFields += ["-f", sField]
+        iCode, oJson, sText = gh(["api", "-X", "GET", "repos/%s/issues" % sRepo] + lsFields)
         if iCode != 0 or not isinstance(oJson, list):
             return [], (sText or "gh failed")[:200]
         for dRaw in oJson:
@@ -94,7 +100,7 @@ def fetchIssues(sRepo, oNow):
         dRaw = dById[iNumber]
         lComments = []
         if dRaw.get("comments", 0):
-            iCode, oJson, sText = gh(["api", "repos/%s/issues/%d/comments?per_page=100" % (sRepo, iNumber)])
+            iCode, oJson, sText = gh(["api", "-X", "GET", "repos/%s/issues/%d/comments" % (sRepo, iNumber), "-f", "per_page=100"])
             if iCode == 0 and isinstance(oJson, list): lComments = oJson
         sLastBy = lComments[-1]["user"]["login"] if lComments else dRaw["user"]["login"]
         lIssues.append({
@@ -289,7 +295,7 @@ def postReply(sKey, dEntry, oNow):
     """Posts one approved reply, then closes the issue when close=yes. Answers a one-line result."""
     sRepo, sNumber = dEntry.get("repo", ""), dEntry.get("number", "")
     if not sRepo or not sNumber.isdigit(): return "%s: no repository or number, so nothing was posted" % sKey
-    iCode, oJson, sText = gh(["api", "repos/%s/issues/%s/comments?per_page=100" % (sRepo, sNumber)])
+    iCode, oJson, sText = gh(["api", "-X", "GET", "repos/%s/issues/%s/comments" % (sRepo, sNumber), "-f", "per_page=100"])
     if iCode != 0 or not isinstance(oJson, list): return "%s: its comments could not be read, so nothing was posted: %s" % (sKey, sText[:120])
     if str(len(oJson)) != dEntry.get("comments", "") and oJson and oJson[-1]["user"]["login"].lower() != sRepo.split("/")[0].lower():
         dEntry["stale"] = "yes"

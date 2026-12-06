@@ -360,8 +360,17 @@ def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
             dOut.update({"result": "closed", "look": "yes", "learnedSkip": sApp + " closed when it was pressed"})
         else:
             sOther = (dStopped.get("exe", "") + ": " + dStopped.get("title", "")).strip(": ")
-            if dStopped.get("exe", "").lower() in setBefore:
+            # A BROWSER ALREADY OPEN CAN STILL BE THE COMMAND'S DOING (5 December 2026). DbDo's License opened its page
+            # in Firefox, which was running already, so the try was called an interruption and License was due to be
+            # pressed again -- opening Firefox each build. When the window in front is titled with the command's own
+            # name, or the command says it opens a web page, the command brought it forward.
+            sAskedName = dCommand.get("name", "").lower()
+            bCommandsDoing = bool(sAskedName) and sAskedName in dStopped.get("title", "").lower() \
+                or bool(re.search(r"(?i)\b(web ?page|browser|online|web site|website)\b", dCommand.get("desc", "")))
+            if dStopped.get("exe", "").lower() in setBefore and not bCommandsDoing:
                 dOut.update({"result": "interrupted", "window": sOther})
+            elif bCommandsDoing:
+                dOut.update({"result": "left the app", "window": sOther, "learnedSkip": "it opens a page in another program (%s)" % sOther})
             else:
                 dOut.update({"result": "left the app", "window": sOther, "learnedSkip": "it brought to the front a program it started (%s)" % sOther})
         return dOut

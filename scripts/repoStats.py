@@ -71,7 +71,12 @@ def gh(lsArgs):
 
 def pages(sPath):
     """Every page of a list the API gives a page at a time."""
-    iCode, vResult = gh(["api", "--paginate", sPath])
+    # The query goes as gh's -f fields on a GET, never as "?a=1&b=2": when gh is a .cmd file, Windows' command
+    # processor splits a command line at "&" (5 December 2026: homerIssues failed that way for every repository).
+    sBare, _, sQuery = sPath.partition("?")
+    lsFields = []
+    for sField in [s for s in sQuery.split("&") if s]: lsFields += ["-f", sField]
+    iCode, vResult = gh(["api", "--paginate", "-X", "GET", sBare] + lsFields)
     if iCode or not isinstance(vResult, (list, str)): return iCode, vResult if not iCode else []
     if isinstance(vResult, str):
         # --paginate joins pages as "][": one list.
