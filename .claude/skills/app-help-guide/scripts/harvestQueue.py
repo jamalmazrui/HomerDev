@@ -1,10 +1,17 @@
-﻿r"""harvestQueue.py version 10 -- gathers the help guides a collection has asked for, as the first part of its build.
+﻿r"""harvestQueue.py version 11 -- gathers the help guides a collection has asked for, as the first part of its build.
 
     harvestQueue <collection>       what the kit's projectCycle runs before buildGuide, in a guides collection
     harvestQueue                    the collection in the current folder, by hand
     harvestQueue <collection> --trim [Folder ...]
                                     trims the named harvests' archives now, or every harvest's when none is named;
                                     a collection's scripts\trimHarvest.cmd runs this for the current folder
+
+VERSION 11 (6 December 2026). A SITE THAT REFUSES TWO BUILDS RUNNING IS LEFT ALONE. gnu.org stopped answering Jamal's
+computer on 3 December, after 481 pages of the Emacs manual, and every build since spent minutes asking it again for
+nothing. Now, when a gathering's harvester stops because its site stopped answering (exit 75), saves no new page, and
+its last run ended the same way, the gathering is marked finished with what it has: request.txt says partial=yes, the
+guide is built from the pages already saved, and the build stops asking. To try the site again, give the guide a later
+asked= day.
 
 VERSION 10 (4 December 2026). RESUMED GATHERINGS GO LAST. Emacs, resumed from the day before, was first in the queue,
 and while gnu.org refused Jamal's computer the three new guides behind it (Eurobraille b.suite, Homer Suite and
@@ -446,7 +453,7 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="\r\n")
     iResult = 0
     try:
-        log("harvestQueue.py version 7; script %s" % os.path.abspath(__file__))
+        log("harvestQueue.py version 11; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s" % (platform.python_version(), sys.executable, platform.platform()))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
         if bTrim:
@@ -492,10 +499,13 @@ def main():
                 continue
             sHarvest = os.path.join(sRoot, "data", "harvests", sFolder)
             dRequest = readRequest(sHarvest)
+            sExitBefore = dRequest.get("exit", "")
+            iPagesBefore = pageCount(sHarvest)
             dRequest["asked"] = sAsked
             dRequest["started"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             dRequest.pop("finished", None)
             dRequest.pop("trimmed", None)
+            dRequest.pop("partial", None)
             writeRequest(sHarvest, dRequest)
             say("%d of %d: gathering %s help." % (iNumber, len(lToGather), sGuide))
             iCode = runCommand([sys.executable, sScript] + ([sProduct] if isLlms(sHarvester) else []), sRoot)
@@ -506,12 +516,19 @@ def main():
             # first page with a fault of mine, and request.txt still said finished, so the next build would have skipped
             # it as done. Now only a run that saved pages or ended cleanly is finished; the next build tries again.
             # EXIT 75 IS UNFINISHED (version 9): the site stopped answering, so the rest of the estate waits for the next build.
-            if iCode == 75: log("%s: the site stopped answering, so it is not marked finished; the next build resumes it" % sGuide)
+            # REFUSED TWO BUILDS RUNNING (version 11): finished with what it has, so the build stops asking.
+            bGaveUp = iCode == 75 and sExitBefore == "75" and iPages == iPagesBefore and iPages > 0
+            if bGaveUp:
+                dRequest["finished"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                dRequest["partial"] = "yes"
+                log("%s: the site refused this computer on two builds running and gave no new page, so it is marked finished with the %d pages saved (partial=yes); a later asked= day tries again" % (sGuide, iPages))
+                say("%s: the site still refuses this computer, so the guide is built from the %d pages already saved." % (sGuide, iPages))
+            elif iCode == 75: log("%s: the site stopped answering, so it is not marked finished; the next build resumes it" % sGuide)
             elif iCode == 0 or iPages > 0: dRequest["finished"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             else: log("%s: ended with an error and saved nothing, so it is not marked finished; the next build tries again" % sGuide)
             writeRequest(sHarvest, dRequest)
             if dRequest.get("finished"): writeRecord(os.path.join(sRoot, "data"), sFolder, dRequest)
-            sNote = "" if iCode == 0 else ("; the site stopped answering, so the next build resumes it" if iCode == 75 else "; it ended with an error its log names")
+            sNote = "; the site refuses this computer, so the guide uses the pages saved before" if bGaveUp else "" if iCode == 0 else ("; the site stopped answering, so the next build resumes it" if iCode == 75 else "; it ended with an error its log names")
             if iPages == 0: sNote += "; no page was saved, and its log says why"
             lResults.append((sGuide, "results\\%s.zip, %d page%s%s" % (sFolder, iPages, "" if iPages == 1 else "s", sNote)))
         say("Gathered %d of %d. Upload from results:" % (len([t for t in lResults if t[1].startswith("results")]), len(lToGather)))

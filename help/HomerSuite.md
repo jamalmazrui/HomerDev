@@ -29,10 +29,12 @@ The same command has the same name, the same key and the same one-sentence descr
 - **Documents:** the Help menus of DbDo, EdSharp and FileDir list the same documents: the guide, the quick start, the history of changes, the list of keys, answers to frequent questions, the tutorials, the announcement, the developer guide and the license.
 - **Keys you learn once:**
   - F4 lists the open windows, and Control+Tab moves among them.
+  - Alt+LeftArrow goes back to the window you were in before, and Alt+RightArrow forward again, as in a browser.
+  - Shift+F5 in a text box runs what is at the cursor: a web address, an email address, a file or a folder, after a box to confirm it.
   - Control+C copies, and Alt+C adds to what you copied.
   - Control+J jumps, Control+K searches by keywords, and F3 repeats the last search.
   - Alt+V runs a script.
-  - F11 installs the newest version.
+  - F11 installs the newest version, and each app says "Press F11 to elevate version." when it starts and a newer one is out.
   - Alt says and Control changes: when a letter needs a modifier, a key that only speaks uses Alt, and a key that changes your data uses Control.
 - **HomerView's exceptions:** HomerView follows these too, except where Microsoft Edge already owns a key. Its guide is a Help menu item with no key, Where Am I is Alt+Shift+Slash, and installing the newest version is Control+F11.
 - **Say keys:** each app answers a question in words, such as how many items there are or where you are. A second press spells a short answer or shows a long one in a window.

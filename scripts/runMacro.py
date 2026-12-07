@@ -495,6 +495,18 @@ def play(sMacro, bCheck=False, bHear=True, bKeep=False, sProject="", bStartProje
     if bStartProject and os.path.isfile(sExe): lCommand += ["--exe", sExe]
     sayLine("Playing %s: %s in %s. Keep your hands off the keyboard; switch windows to stop." % (dHeader.get("name", os.path.basename(sMacro)), countNoun(len(lWalk), "step"), sApp))
     logLine("run: " + subprocess.list2cmdline(lCommand) + " in " + sProject)
+    # A SCRATCH WALK LEAVES THE APP AS IT FOUND IT (kit 1.411.0, 6 December 2026). After the JobTrail walk, every DbDo
+    # start opened the walk's scratch copy in C:\DbDo\logs -- Jamal's own launch after setup included -- since DbDo
+    # remembers the last database in %LOCALAPPDATA%\DbDo\DbDo.inix, and the next walk deletes that copy. So a walk
+    # with a scratch copy saves the app's settings file first and puts it back after, once the app is closed.
+    sSettings = os.path.join(os.environ.get("LOCALAPPDATA", ""), sApp, sApp + ".inix") if sScratch else ""
+    binSettings = None
+    if sSettings and os.path.isfile(sSettings):
+        try:
+            with open(sSettings, "rb") as oFile: binSettings = oFile.read()
+            logLine("settings file saved before the scratch walk: %s (%d bytes)" % (sSettings, len(binSettings)))
+        except OSError as oError:
+            logLine("settings file could not be saved before the walk: %s" % oError)
     try:
         iCode = subprocess.call(lCommand, cwd=sProject)
     except Exception:
@@ -502,6 +514,15 @@ def play(sMacro, bCheck=False, bHear=True, bKeep=False, sProject="", bStartProje
         sayLine("recordWalk could not be started; the log says why.")
         return 2
     logLine("recordWalk exit code %d" % iCode)
+    if binSettings is not None:
+        if appIsOpen(sApp):
+            logLine("settings file not put back: %s is still open, and would write its own on closing" % sApp)
+        else:
+            try:
+                with open(sSettings, "wb") as oFile: oFile.write(binSettings)
+                logLine("settings file put back as it was before the scratch walk: %s" % sSettings)
+            except OSError as oError:
+                logLine("settings file could not be put back: %s" % oError)
     return iCode
 
 

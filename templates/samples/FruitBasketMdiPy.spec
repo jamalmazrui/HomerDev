@@ -2,7 +2,7 @@
 from PyInstaller.utils.hooks import collect_all
 
 datas = []
-binaries = [('c:/HomerDev/exec/Homer.dll', '.')]
+binaries = [('C:/HomerDev/exec/Homer.dll', '.')]
 hiddenimports = ['lbcnet', 'log', 'mdi', 'paths']
 tmp_ret = collect_all('pythonnet')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
@@ -12,7 +12,7 @@ datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 a = Analysis(
     ['FruitBasketMdiPy.py'],
-    pathex=['c:/HomerDev/exec/Python'],
+    pathex=['C:/HomerDev/exec/Python'],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,

@@ -320,8 +320,10 @@ status=current
 
 [DbDo enterChildTable]
 name=Enter Child Table
-keys=Alt+RightArrow or Enter
-status=current
+keys=Enter
+change=6 December 2026: Enter alone, was Alt+RightArrow or Enter
+reason=Alt+RightArrow goes forward through the windows visited in every Homer MDI app (Jamal's ruling)
+status=implemented
 
 [DbDo evaluateExpression]
 name=Evaluate Expression
@@ -330,8 +332,10 @@ status=current
 
 [DbDo exitChildTable]
 name=Exit Child Table
-keys=Alt+LeftArrow or Backspace
-status=current
+keys=Backspace
+change=6 December 2026: Backspace alone, was Alt+LeftArrow or Backspace
+reason=Alt+LeftArrow goes back through the windows visited in every Homer MDI app (Jamal's ruling)
+status=implemented
 
 [DbDo exitDbDo]
 name=Exit DbDo
@@ -340,8 +344,10 @@ status=current
 
 [DbDo exitToRootTable]
 name=Exit to Root Table
-keys=Alt+Home
-status=current
+keys=Alt+Backspace
+change=6 December 2026: was Alt+Home
+reason=Backspace goes up a level, Alt+Backspace all the way up (Jamal's ruling)
+status=implemented
 
 [DbDo exportData]
 name=Export Data
@@ -450,6 +456,18 @@ name=Get Database
 keys=
 change=new 26 November 2026: a DbDo database from a path or url, a .db or a .zip with its files, copied into DbDo's data folder, where Open Template Database lists it
 reason=menu only, File menu G: getting a database is occasional; "DbDo database" is the term, as people say "an Access database"
+status=implemented
+
+[DbDo goBack]
+name=Go Back
+keys=Alt+LeftArrow
+change=6 December 2026: new, the kit's WindowHistory, Jamal's ruling for every Homer MDI app
+status=implemented
+
+[DbDo goForward]
+name=Go Forward
+keys=Alt+RightArrow
+change=6 December 2026: new, the kit's WindowHistory, Jamal's ruling for every Homer MDI app
 status=implemented
 
 [DbDo goToRecord]
@@ -622,9 +640,9 @@ reason=Open Database makes a working copy of every file that is not a database, 
 
 [DbDo openCellValue]
 name=Open Cell Value
-keys=Shift+Enter
-change=27 November 2026: from Control+Shift+H (26 November) and Control+Enter before it, which means OK in every Lbc dialog and a page break in EdSharp
-reason=Enter goes into a record's children, Shift+Enter out to what the cell names, as FileDir's Shift+Enter opens the item itself
+keys=Control+Shift+Enter
+change=6 December 2026: from Shift+Enter, which now says where Enter would go (Shift says, never acts); Control+Shift opens outside DbDo, as Control+Shift+H does; before that, 27 November 2026: from Control+Shift+H (26 November) and Control+Enter before it, which means OK in every Lbc dialog and a page break in EdSharp
+reason=Shift says, never acts; Control+Shift opens what the record names outside DbDo
 status=implemented
 
 [DbDo openCommandPrompt]
@@ -1150,10 +1168,19 @@ status=retired
 change=retired 5 November 2026
 reason=one Replace dialog now, so Shift+V says its pattern and setting too; and its menu letter, X, came from inside "Regex"
 
+[DbDo sayParent]
+name=Say Parent
+keys=Shift+Backspace
+change=6 December 2026: new, Jamal's ruling
+reason=says where Backspace would go, without moving
+status=implemented
+
 [DbDo sayRelated]
 name=Say Related
-keys=Shift+R
-status=current
+keys=Shift+Enter
+change=6 December 2026: back from Say Whole Record, Jamal's ruling (Shift+R is Say Replace Values)
+reason=says where Enter would go, without moving
+status=implemented
 
 [DbDo sayReplacementValue]
 name=Say Replace Values
@@ -1723,6 +1750,18 @@ change=renamed from Forward Find with Regular Expression, was Control+F3
 disposition=accepted
 status=implemented
 
+[EdSharp goBack]
+name=Go Back
+keys=Alt+LeftArrow
+change=7 December 2026: new, the kit's WindowHistory, as in DbDo and FileDir
+status=implemented
+
+[EdSharp goForward]
+name=Go Forward
+keys=Alt+RightArrow
+change=7 December 2026: new, the kit's WindowHistory, as in DbDo and FileDir
+status=implemented
+
 [EdSharp goToContents]
 name=Go to Contents
 keys=Shift+F6
@@ -2001,8 +2040,11 @@ status=current
 
 [EdSharp nextChunk]
 name=Next Chunk
-keys=Alt+RightArrow
-status=current
+keys=
+change=7 December 2026: retired, was Alt+RightArrow
+reason=never used (Jamal); Alt+RightArrow goes forward through the windows visited
+disposition=removed by ruling
+status=implemented
 
 [EdSharp nextFont]
 name=Next Font
@@ -2164,9 +2206,10 @@ status=implemented
 
 [EdSharp previousChunk]
 name=Previous Chunk
-keys=Alt+LeftArrow
-change=renamed from Prior Chunk, was Alt+LeftArrow
-disposition=accepted
+keys=
+change=7 December 2026: retired, was Alt+LeftArrow (renamed from Prior Chunk before)
+reason=never used (Jamal); Alt+LeftArrow goes back through the windows visited
+disposition=removed by ruling
 status=implemented
 
 [EdSharp previousFont]

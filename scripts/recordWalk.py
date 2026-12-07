@@ -1395,6 +1395,12 @@ def main():
             if bNoisy and bLastCutOff:
                 logLine("  the last step's speech was still going; pressed anyway (not counted as other sound)")
                 bNoisy = False
+            # THE APP'S OWN START IS NOT OTHER SOUND (6 December 2026). Every walk of the day, ten of them, said other
+            # sound played at one step, always the first, Jamal's audio paused or not: the sound before the first key is
+            # the screen reader reading the window that just opened. It is logged, not counted, and not said aloud.
+            elif bNoisy and iIndex == 1:
+                logLine("  sound before the first key: the screen reader reading the app's opening window (not counted as other sound)")
+                bNoisy = False
             elif bNoisy:
                 logLine("  still sound after %d s of waiting for quiet; pressed anyway" % nMaxSettle if nSettle else "  other sound playing; pressed without waiting for quiet")
                 iNoisySteps += 1
@@ -1426,6 +1432,14 @@ def main():
                 sHow = "" if dStep.get("bKeys") else setFocusedText(dStep["sType"])
                 if sHow:
                     logLine("  the text was put in whole, " + sHow)
+                    # HEARD, NOT JUST SET (6 December 2026, Jamal: "Control+O was still failing"). It was not: the path
+                    # went in and Enter opened JobTrail. But text put in through UI Automation makes no sound, so the
+                    # step that should have said the path was 8 seconds of silence, and by ear the open sounded as if
+                    # it failed. Selecting the text from its end makes the screen reader say it, as JAWS and NVDA
+                    # both say newly selected text; Enter then takes the whole box as before.
+                    time.sleep(0.2)
+                    send_keys("{END}+{HOME}", pause=0.05, vk_packet=False)
+                    logLine("  then selected from its end, so the reader says it")
                 else:
                     sFirst, sRest = dStep["sType"][:1], dStep["sType"][1:]
                     send_keys(escapeText(sFirst), with_spaces=True, pause=0.05)

@@ -7,6 +7,43 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.412.0 -- 7 December 2026
+
+- **Shift+F5 runs what is at the cursor, in every Lbc text box.** As EdSharp's Run at Cursor always has, it takes the selection, or else the run of characters at the cursor between spaces, tidies it into a web address, an email address, a file or a folder, shows it in a box to confirm or change, and starts it. A new LbcRun class holds it, LbcForm runs it on Shift+F5 when a text box has focus, ahead of any app command, and EdSharp's Run at Cursor now calls it, so it is one piece of code everywhere.
+- **EdSharp gets Go Back and Go Forward.** Its Next Chunk and Previous Chunk, never used, are retired, and Alt+RightArrow and Alt+LeftArrow go forward and back through the windows visited, as in DbDo and FileDir. The suite's command list records both changes.
+
+## 1.411.0 -- 6 December 2026, afternoon
+
+- **Every Homer app tells you when a newer version is out.** Elevate's configure now starts a check in the background. When a newer release is on GitHub, the app says "Press F11 to elevate version." four seconds after its window opens; when it is the newest, or the computer is offline, it says nothing, and a command-line run, which opens no window, stays silent. The answer is kept for an hour, so a build's many test launches do not use up GitHub's sixty unsigned questions an hour; F11 always asks afresh. Python's elevate does the same. Any app that configures Elevate gets this with no change of its own.
+- **Back and forward through the windows visited, in every Homer MDI app.** A new WindowHistory class in Mdi.cs keeps the windows visited, as a browser keeps pages; Alt+LeftArrow goes back and Alt+RightArrow forward. A window counts as a visit only once it has stayed in front a third of a second, which fixes FileDir: Go to Quick Folder closes a window and opens Quick, Windows brought another window to the front for an instant in between, and Alt+LeftArrow went there instead of to the folder you left. MdiFrame offers Go Back and Go Forward to every app made with newHomerApp --mdi; FileDir and DbDo use the class from their own frames.
+- **/default works by its backstop.** The 12:08 run of DbDo_setup -default could neither start a copy of setup (the setup file could not even be read for copying) nor the setup file itself, so the finish page finished itself, with no key pressed, as 1.410.0 arranged.
+- **A walk leaves the app as it found it.** After the JobTrail walk, DbDo remembered the walk's scratch copy as its last database, and every later start, your own included, opened that copy in logs. runMacro now saves the app's settings file before a walk with a scratch copy and puts it back after.
+- **A walk's first step is not other sound.** Every walk said other sound played at one step, always the first: the screen reader reading the window that had just opened. That sound is now logged, not counted or said.
+- **Native libraries are named as such.** getPdfPig said it "could not read the version of" nvdaControllerClient.dll, sqlean.dll and SQLite.Interop.dll; they are native code, with no .NET version and no need of a redirect, and it now says so.
+
+## 1.410.0 -- 6 December 2026, midday
+
+- **/default finishes without a key, even when setup cannot start again.** "DbDo_setup.exe -default" skipped every screen up to the finish page, but Windows said "Access is denied" both times setup tried to start itself again silently, once directly and once through the shell, so the finish page waited for Enter and the run seemed unaffected by the switch. Two changes. Setup now copies its own file to the temporary folder and starts the copy, since the refusal was for the setup file that the first copy, the one that showed the UAC prompt, still holds; copies from earlier runs are deleted first. And if no copy can be started, the finish page finishes itself under /default, with every box as marked by default, as Enter would.
+
+## 1.409.0 -- 6 December 2026, afternoon
+
+- **GuideConnect's guide names its key card.** Dolphin's Quick Reference Guide came in, US and UK, but it is a four-page card of keys, not a manual with chapters, so the guide made it one article named "Part 1". It is now an article named "Keys for the keyboard, remote control and touch screen". The card has no address book chapter; Dolphin publishes none.
+- **A PDF is named .pdf once.** An address that already ended .pdf was saved as .pdf.pdf. Pages saved under the old name are still found.
+- **No pilcrows in headings.** DBeaver's pages end each heading with a permalink shown as a pilcrow, and its guide kept four of them. The page reader now drops the link, and tidy (version 4) removes a pilcrow that ends a heading in a guide already built.
+- **harvestQueue says its own version.** Its log said version 7 since version 8; it now says 11.
+
+## 1.408.0 -- 6 December 2026, noon
+
+- **GuideConnect's guide gets its Quick Reference Guide.** With its form sent, Dolphin's manuals page offers GuideConnect a Quick Reference Guide, US_GuideConnect_QRG_V1.10-web.pdf, kept in Dolphin's QRGs folder rather than its manuals folder, so the harvester's fence turned it away. Both folders are now let in, and the guide's reader already prefers the US edition with the highest version.
+
+## 1.407.0 -- 6 December 2026, late morning
+
+- **A walk's typed path is heard.** Control+O worked in every play: the path went into the Open dialog and Enter opened JobTrail. But text put in through UI Automation makes no sound, so that step was 8 seconds of silence and sounded like a failure. recordWalk now selects the text from its end after putting it in, so the screen reader says it, and the step's recording holds the path.
+
+## 1.406.0 -- 6 December 2026, morning
+
+- **The Emacs gathering no longer looks hung, and stops asking a site that refuses.** gnu.org has not answered this computer since 3 December. Each page cost some 80 seconds: an instant "unreachable network" for gnu.org's IPv6 address, then a 21-second wait for its IPv4 address, three times a page, with nothing said. The harvester (makeHarvester version 10) now tries a page with no route only once, and says on the first unanswered page that it will try 2 more before stopping, so a refused run ends in about a minute and a quarter. harvestQueue (version 11) marks a gathering finished with the pages it has (partial=yes) when its site refuses two builds running and gives no new page, so the Emacs guide is built from its 481 pages and the build stops asking. A later asked= day tries again.
+
 ## 1.405.0 -- 6 December 2026
 
 - **Three SQLite tools get help guides.** The harvester has estates for Letos (formerly SQLiteStudio) and DB Browser for SQLite, from their GitHub wikis, and for DBeaver, from dbeaver.com's current documentation only. A new reader, readSitePages, makes an article of each page, whether a GitHub wiki page or a documentation site's page; it leaves out pages on building, releasing and translating the app, a page's history, and pages under 40 words, and cuts a very long page at its sections. DBeaver's guide puts its Accessibility Guide and shortcuts first.

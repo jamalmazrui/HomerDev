@@ -66,6 +66,8 @@ public class LbcTextBox : TextBox
     //   Alt+Y            Say Yield: line and character counts
     //   Alt+Apostrophe   Say Clipboard
     //   Shift+F1         Focus Tip
+    //   Shift+F5         Run at Cursor: start the selection or the chunk at
+    //                    the cursor (LbcRun, in LbcForm.ProcessCmdKey)
     // showLookupPick: open an alphabetical pick list of lsLookupValues
     // and, on OK, replace the text with the chosen value. Mirrors the
     // edit dialog's pickLookupValue so the F4 behavior is identical,
@@ -531,6 +533,22 @@ public class LbcForm : Form
         // this dialog shows as its access key goes to that control, in every Homer app; any other key goes on as before.
         if ((keyData & Keys.Modifiers) == Keys.Alt && ownsMnemonic(this, (char) (keyData & Keys.KeyCode)))
             return base.ProcessCmdKey(ref msg, keyData);
+        // RUN AT CURSOR ON SHIFT+F5 IN EVERY LBC TEXT BOX (kit 1.412.0, 7 December 2026, Jamal: "I want Shift+F5 to be an
+        // Lbc hotkey for run-at-cursor, like in EdSharp, but implemented generally"). In a text box with focus, the
+        // selection, or else the run of characters at the cursor, is started as EdSharp's Run at Cursor starts it: a web
+        // address, an email address, a file or a folder. It comes before an app's own commands, so no app key takes
+        // Shift+F5 inside a dialog; outside a text box Shift+F5 goes on as before.
+        if (keyData == (Keys.Shift | Keys.F5))
+        {
+            Control ctlRun = ActiveControl;
+            while (ctlRun is ContainerControl && ((ContainerControl) ctlRun).ActiveControl != null) ctlRun = ((ContainerControl) ctlRun).ActiveControl;
+            TextBoxBase tbRun = ctlRun as TextBoxBase;
+            if (tbRun != null)
+            {
+                LbcRun.atCursor(tbRun.SelectedText, tbRun.Text, tbRun.SelectionStart);
+                return true;
+            }
+        }
         if (commandKey != null)
         {
             try { if (commandKey(keyData)) return true; }
@@ -6878,6 +6896,61 @@ public static class LbcMessage
 // which owns the dialogs; fSay, its speech; fReadSetting and fWriteSetting, where input history is kept; and
 // fRecentFolders, its recent folders. Left empty, each hook has a plain default: the kit's Say, no kept history,
 // no recent folders.
+// ------- LbcRun: Run at Cursor, the selection or the chunk at the cursor -------
+//
+// SHIFT+F5 IN EVERY LBC TEXT BOX (kit 1.412.0, 7 December 2026), from EdSharp's Run at Cursor, which now calls it too.
+// A chunk is the run of characters at the cursor between white space, as EdSharp has long defined it. The text is
+// tidied -- line breaks dropped, angle brackets and a closing period trimmed, "www." made a web address and a bare email
+// address a mailto: link -- then shown in a box to confirm or change, and started as Windows starts what is opened:
+// a web address in the browser, an email address in the mail program, a file in its program, a folder in its window.
+public static class LbcRun {
+    // chunkAt: the run of non-white-space characters that holds the cursor, or ends just before it.
+    public static string chunkAt(string sText, int iIndex) {
+        if (string.IsNullOrEmpty(sText)) return "";
+        if (iIndex < 0) iIndex = 0;
+        if (iIndex > sText.Length) iIndex = sText.Length;
+        if (iIndex == sText.Length || char.IsWhiteSpace(sText[iIndex])) {
+            if (iIndex > 0 && !char.IsWhiteSpace(sText[iIndex - 1])) iIndex--;
+            else return "";
+        }
+        int iStart = iIndex, iEnd = iIndex;
+        while (iStart > 0 && !char.IsWhiteSpace(sText[iStart - 1])) iStart--;
+        while (iEnd < sText.Length && !char.IsWhiteSpace(sText[iEnd])) iEnd++;
+        return sText.Substring(iStart, iEnd - iStart);
+    }
+
+    // target: the text tidied into what Windows can start.
+    public static string target(string sText) {
+        string s = Regex.Replace(sText ?? "", "(\r|\n)", "");
+        s = Regex.Replace(s, "^(<| )+", "");
+        s = Regex.Replace(s, "(>| |\\.)+$", "");
+        s = s.Trim();
+        if (s.Contains("://")) return s;
+        if (s.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) return "http://" + s;
+        if (s.Contains("@") && !s.StartsWith("mailto", StringComparison.OrdinalIgnoreCase)) return "mailto:" + s;
+        return s;
+    }
+
+    // atCursor: Run at Cursor for a text box's selection, else its chunk at the cursor. True when something was started.
+    public static bool atCursor(string sSelected, string sText, int iIndex) {
+        bool bSelected = !string.IsNullOrEmpty(sSelected);
+        string sTitle = bSelected ? "Run Selected at Cursor" : "Run Chunk at Cursor";
+        string sRun = target(bSelected ? sSelected : chunkAt(sText, iIndex));
+        string sResult = (LbcAsk.input(sTitle, "Path", sRun) ?? "").Trim();
+        if (sResult.Length == 0) return false;
+        try {
+            Process.Start(sResult);
+            try { Log.info("Run at Cursor: " + sResult); } catch { }
+            return true;
+        }
+        catch (Exception ex) {
+            try { Log.warn("Run at Cursor: " + sResult + ": " + ex.Message); } catch { }
+            LbcAsk.message("Run at Cursor", "Could not run " + sResult + ": " + ex.Message);
+            return false;
+        }
+    }
+}
+
 public static class LbcAsk {
 
 public static Form oMainForm = null;

@@ -70,10 +70,15 @@ function WriteConfig {
   foreach ($need in $these) {
     $path = Join-Path $out $need
     if (-not (Test-Path $path)) { continue }
+    # A NATIVE LIBRARY IS NOT A FAULT (kit 1.411.0, 6 December 2026): DbDo's build said "could not read the version
+    # of" nvdaControllerClient.dll, sqlean.dll and SQLite.Interop.dll, which are native code with no .NET version and
+    # need no redirect. Windows says so with BadImageFormatException; only another failure is reported as one.
     try {
       $an = [Reflection.AssemblyName]::GetAssemblyName($path)
     } catch {
-      Say ('could not read the version of ' + $need); continue
+      # PowerShell wraps a .NET method's exception, so the base exception is the one to test.
+      if ($_.Exception.GetBaseException() -is [System.BadImageFormatException]) { Say ($need + ' is a native library, so it needs no redirect'); continue }
+      Say ('could not read the version of ' + $need + ': ' + $_.Exception.GetBaseException().Message); continue
     }
     $token = ($an.GetPublicKeyToken() | ForEach-Object { $_.ToString('x2') }) -join ''
     # A library without a strong name takes no redirect, and an empty token would make the

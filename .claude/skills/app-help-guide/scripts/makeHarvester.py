@@ -1,4 +1,14 @@
-﻿r"""makeHarvester.py version 9
+﻿r"""makeHarvester.py version 10
+
+VERSION 10 (6 December 2026). THE EMACS RUN LOOKED HUNG A THIRD TIME. gnu.org has not answered Jamal's computer since
+3 December. Each page cost some 80 seconds: Windows says at once that gnu.org's IPv6 address is on "an unreachable
+network" (WinError 10051), then waits 21 seconds for its IPv4 address, which never answers, and that was tried three
+times a page, with nothing said on the console. Jamal stopped it after three minutes, a minute before it would have
+stopped itself. Two changes. NO ROUTE IS NOT RETRIED: an address that fails with no route to the host (10051, 10065,
+or the same errors by their Linux names) is tried once, not three times, since a second try seconds later meets the
+same wall; a run refused from the start now stops in about a minute and a quarter. THE CONSOLE SAYS SO: the first page
+that gets no answer, in a run where nothing has answered yet, is said aloud with how many more pages will be tried
+before the run stops. harvestQueue version 11 also stops asking a site that has refused two builds running.
 
 VERSION 9 (4 December 2026). THREE GATHERINGS THAT STOPPED SHORT. LibreOffice Base gave 3 pages of some 150, because
 help.libreoffice.org writes its links relative to a <base href="../../../"> and the harvester resolved them against
@@ -359,6 +369,11 @@ def fetchAddress(sUrl):
             if oError.code in (403, 404, 410): return oError.code, binBody, "", sUrl
         except (urllib.error.URLError, http.client.HTTPException, socket.timeout, ConnectionError) as oError:
             logging.warning("attempt %d for %s failed: %s", iAttempt, sUrl, oError)
+            # NO ROUTE IS NOT RETRIED (version 10): Windows' 10051 and 10065, Linux's 101 and 113.
+            oReason = getattr(oError, "reason", oError)
+            if isinstance(oReason, OSError) and (getattr(oReason, "winerror", None) in (10051, 10065) or oReason.errno in (101, 113, 10051, 10065)):
+                logging.warning("%s has no route from this computer, so it is not tried again for this page", urllib.parse.urlsplit(sUrl).netloc)
+                return 0, b"", "", sUrl
             if isinstance(getattr(oError, "reason", None), ssl.SSLError) or isinstance(oError, ssl.SSLError):
                 sHost = urllib.parse.urlsplit(sUrl).netloc.lower()
                 g_dCurlHosts[sHost] = True
@@ -435,7 +450,8 @@ def savePage(sFolder, sUrl, binBody, lManifest):
         logCapped("twin", "twin of " + g_dSeenFingerprints[sFingerprint] + " refused: " + sUrl)
         return False
     sName = makeFileName(sUrl)
-    if binBody[:5] == b"%PDF-": sName = re.sub(r"\.(html|json)$", "", sName) + ".pdf"   # a PDF keeps its kind (version 9)
+    # A PDF keeps its kind (version 9), named .pdf once: an address already ending .pdf was saved as .pdf.pdf (version 10).
+    if binBody[:5] == b"%PDF-": sName = re.sub(r"(\.pdf)?\.(html|json)$", "", sName, flags=re.I) + ".pdf"
     sPath = os.path.join(sFolder, sName)
     fHandle = io.open(sPath, "wb")
     fHandle.write(binBody)
@@ -500,8 +516,8 @@ def gatherEstate(sFolder, lManifest):
             logCapped("outside", "outside the estate: " + sUrl)
             continue
         sName = makeFileName(sUrl)
-        if not os.path.isfile(os.path.join(sFolder, sName)) and os.path.isfile(os.path.join(sFolder, re.sub(r"\.(html|json)$", "", sName) + ".pdf")):
-            sName = re.sub(r"\.(html|json)$", "", sName) + ".pdf"
+        for sPdfName in (re.sub(r"(\.pdf)?\.(html|json)$", "", sName, flags=re.I) + ".pdf", re.sub(r"\.(html|json)$", "", sName) + ".pdf"):
+            if not os.path.isfile(os.path.join(sFolder, sName)) and os.path.isfile(os.path.join(sFolder, sPdfName)): sName = sPdfName
         if os.path.isfile(os.path.join(sFolder, sName)):
             logCapped("already", "already saved, skipping: " + sUrl)
             binBody = io.open(os.path.join(sFolder, sName), "rb").read()
@@ -516,6 +532,8 @@ def gatherEstate(sFolder, lManifest):
             iRefused += 1
             lStreak.append(sUrl)
             logging.warning("%s gave no answer and was not saved (%d in a row)", sUrl, iRefused)
+            if iRefused == 1 and iAnswered == 0:
+                say("%s: %s is not answering; trying 2 more pages before this run stops." % (sProduct, urllib.parse.urlsplit(sUrl).netloc))
             # REFUSED FROM THE START (version 8): nothing has answered in this run, so this is a block, not a pause.
             if iRefused >= 3 and iAnswered == 0:
                 g_dRun["bUnfinished"] = True
@@ -717,7 +735,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 9) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 10) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -3853,9 +3871,12 @@ lEstates = [
         # The manuals form, sent for GuideConnect in US and UK English, is itself a seed (second run, 5 December 2026:
         # the page lists nothing until its form is sent), and any PDF in Dolphin's manuals folder is let in, since only
         # those result pages link to one and a manual's file name need not say GuideConnect.
+        # THE QUICK REFERENCE GUIDE (6 December 2026, third run). The sent form's pages came back, but what they offer
+        # for GuideConnect is a Quick Reference Guide in Dolphin's QRGs folder (US_GuideConnect_QRG_V1.10-web.pdf, and
+        # UK_GC_QRG_WEB.pdf for the UK), not its manuals folder, so the fence turned it away. Both folders are let in.
         "sFencePattern": (r"^https://(support\.yourdolphin\.com/support/solutions/(103000259903|folders/\d+|articles/\d+-[a-z0-9-]+)"
                           r"|yourdolphin\.com/guideconnect-faqs|yourdolphin\.com/support/manuals\?(pid=16|product=16&[^#]*submitted=submitted)"
-                          r"|yourdolphin\.com/assets/upload/manuals/[^?#]*\.pdf)/?$"),
+                          r"|yourdolphin\.com/assets/upload/(manuals|QRGs)/[^?#]*\.pdf)/?$"),
         "sEdgePattern": r"yourdolphin\.com/support/manuals",
         "sSubjectPattern": r"(guide ?connect|guide|manual)",
         "sReadyPattern": r"(support/solutions|freshdesk|GuideConnect|%PDF)",

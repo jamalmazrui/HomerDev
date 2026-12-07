@@ -13,8 +13,10 @@
 // WHAT THE FRAME GIVES EVERY APP, so no app writes it again:
 //
 //   Window   F4 Current Windows, Shift+F4 Say Windows Open, Control+Tab and
-//            Control+Shift+Tab Next and Previous Window, Control+F4 Close
-//            Window, Control+Shift+F4 Close All But Current Window
+//            Control+Shift+Tab Next and Previous Window, Alt+LeftArrow and
+//            Alt+RightArrow Go Back and Go Forward through the windows visited
+//            (WindowHistory), Control+F4 Close Window, Control+Shift+F4 Close
+//            All But Current Window
 //   Edit     Control+Apostrophe Save Clipboard, Control+Shift+Apostrophe
 //            Append Clipboard, Alt+Shift+Apostrophe Clear Clipboard
 //   Query    Alt+Apostrophe Say Clipboard
@@ -1033,6 +1035,159 @@ public static class SuiteCommands {
 
 // ------- the frame -------
 
+// ------- WindowHistory: back and forward through the windows visited -------
+//
+// ALT+LEFTARROW AND ALT+RIGHTARROW, IN EVERY HOMER MDI APP (kit 1.411.0, 6 December 2026, Jamal: "the bindings of
+// Alt+RightArrow and Alt+LeftArrow should travel through the history of open windows in all Homer MDI apps. Right now,
+// that is not working properly in FileDir. For example, if I pick a quick folder and then want to return to the folder
+// previously, Alt+LeftArrow does not get me there."). As in a browser: each window that comes to the front is a visit,
+// Back goes to the one before, Forward undoes a Back, and a new visit after a Back drops what was ahead.
+//
+// A VISIT IS A WINDOW THAT STAYS. FileDir's Go to Quick Folder closes the current window and opens Quick; in between,
+// Windows brings another open window to the front for an instant, and that instant was recorded as a visit, so Back
+// from Quick went to the window that had flashed past, not to the folder Jamal had left. Now a window is recorded only
+// once it has been in front for a third of a second, or when Back or Forward is asked for first, so a window passed
+// through on the way somewhere else never enters the history.
+//
+// A visit is a key the app chooses -- FileDir's is the folder's path, DbDo's the window's own number -- and the app
+// says, when asked, whether a key can still be reached and how to reach it: FileDir reopens a closed folder, while an
+// app whose windows cannot be reopened steps over a closed one. The frame's own windows use attachFrame, which does
+// both for windows that are open.
+public static class WindowHistory {
+    public const int iSettleMs = 330;
+    public const int iLimit = 200;
+    public static List<string> lsVisits = new List<string>();
+    public static int iAt = -1;
+    public static bool bReplaying = false;
+    static string sPending = null;
+    static Timer oSettle = null;
+
+    // visit: this key came to the front. Recorded once it has stayed there, unless a Back or Forward brought it.
+    public static void visit(string sKey) {
+        if (bReplaying || string.IsNullOrEmpty(sKey)) return;
+        sPending = sKey;
+        try {
+            if (oSettle == null) {
+                oSettle = new Timer();
+                oSettle.Interval = iSettleMs;
+                oSettle.Tick += delegate(object oSender, EventArgs evArgs) { oSettle.Stop(); flush(); };
+            }
+            oSettle.Stop();
+            oSettle.Start();
+        }
+        catch { flush(); }
+    }
+
+    // flush: record the waiting visit now.
+    public static void flush() {
+        string sKey = sPending;
+        sPending = null;
+        if (oSettle != null) try { oSettle.Stop(); } catch { }
+        if (string.IsNullOrEmpty(sKey)) return;
+        record(sKey);
+    }
+
+    // record: add a visit at once, as a browser does: arriving where you are is no visit, and what was ahead goes.
+    public static void record(string sKey) {
+        if (bReplaying || string.IsNullOrEmpty(sKey)) return;
+        if (iAt >= 0 && iAt < lsVisits.Count && string.Equals(lsVisits[iAt], sKey, StringComparison.OrdinalIgnoreCase)) return;
+        if (iAt >= 0 && iAt < lsVisits.Count - 1) lsVisits.RemoveRange(iAt + 1, lsVisits.Count - iAt - 1);
+        lsVisits.Add(sKey);
+        while (lsVisits.Count > iLimit) lsVisits.RemoveAt(0);
+        iAt = lsVisits.Count - 1;
+    }
+
+    // forget: a key that can never be reached again leaves the history, the pointer kept on the same visit.
+    public static void forget(string sKey) {
+        for (int i = lsVisits.Count - 1; i >= 0; i--) {
+            if (!string.Equals(lsVisits[i], sKey, StringComparison.OrdinalIgnoreCase)) continue;
+            lsVisits.RemoveAt(i);
+            if (i <= iAt) iAt--;
+        }
+        // Two visits made neighbors by the removal are one.
+        for (int i = lsVisits.Count - 1; i > 0; i--) {
+            if (!string.Equals(lsVisits[i], lsVisits[i - 1], StringComparison.OrdinalIgnoreCase)) continue;
+            lsVisits.RemoveAt(i);
+            if (i <= iAt) iAt--;
+        }
+        if (iAt >= lsVisits.Count) iAt = lsVisits.Count - 1;
+        if (iAt < 0 && lsVisits.Count > 0) iAt = 0;
+    }
+
+    // go: one step back (-1) or forward (1). fnReachable says whether a key can still be reached; fnGo goes there and
+    // says what it arrived at. A key that cannot be reached is stepped over. sThing names what is visited ("window",
+    // "folder"), for "No window back." Returns true when it went somewhere.
+    public static bool go(int iStep, Func<string, bool> fnReachable, Func<string, bool> fnGo, string sThing) {
+        flush();
+        string sWay = iStep < 0 ? "back" : "forward";
+        int iWant = iAt + iStep;
+        while (iWant >= 0 && iWant < lsVisits.Count && !safeTest(fnReachable, lsVisits[iWant])) iWant += iStep;
+        if (iWant < 0 || iWant >= lsVisits.Count) {
+            Say.sayForced("No " + sThing + " " + sWay + ".");
+            return false;
+        }
+        iAt = iWant;
+        bReplaying = true;
+        try { return fnGo(lsVisits[iWant]); }
+        catch (Exception ex) { try { Log.warn("WindowHistory.go: " + ex.Message); } catch { } return false; }
+        finally { bReplaying = false; }
+    }
+
+    static bool safeTest(Func<string, bool> fn, string sKey) {
+        try { return fn == null || fn(sKey); } catch { return false; }
+    }
+
+    // ---- the windows of a frame, for an app whose history is its open windows ----
+
+    static int iNextWindow = 0;
+    static Dictionary<Form, string> dWindowKeys = new Dictionary<Form, string>();
+
+    // keyOf: a window's key, its own number for this session, given the first time it is asked for.
+    public static string keyOf(Form frm) {
+        if (frm == null) return "";
+        string sKey;
+        if (!dWindowKeys.TryGetValue(frm, out sKey)) {
+            iNextWindow++;
+            sKey = "window " + iNextWindow;
+            dWindowKeys[frm] = sKey;
+            Form frmKept = frm;
+            frm.FormClosed += delegate(object oSender, FormClosedEventArgs evArgs) { dWindowKeys.Remove(frmKept); };
+        }
+        return sKey;
+    }
+
+    public static Form windowOf(Form frmFrame, string sKey) {
+        if (frmFrame == null) return null;
+        foreach (Form frm in frmFrame.MdiChildren) {
+            string sHave;
+            if (frm != null && !frm.IsDisposed && dWindowKeys.TryGetValue(frm, out sHave) && sHave == sKey) return frm;
+        }
+        return null;
+    }
+
+    // attachFrame: every child that comes to the front of frmFrame is a visit.
+    public static void attachFrame(Form frmFrame) {
+        if (frmFrame == null) return;
+        frmFrame.MdiChildActivate += delegate(object oSender, EventArgs evArgs) {
+            Form frm = frmFrame.ActiveMdiChild;
+            if (frm != null && !frm.IsDisposed) visit(keyOf(frm));
+        };
+    }
+
+    // goWindow: back or forward among frmFrame's windows that are still open.
+    public static bool goWindow(Form frmFrame, int iStep) {
+        return go(iStep,
+            delegate(string sKey) { return windowOf(frmFrame, sKey) != null; },
+            delegate(string sKey) {
+                Form frm = windowOf(frmFrame, sKey);
+                if (frm == null) return false;
+                frm.Activate();
+                return true;
+            },
+            "window");
+    }
+}
+
 public class MdiFrame : LbcForm {
     private Dictionary<string, ToolStripMenuItem> dMenus =
         new Dictionary<string, ToolStripMenuItem>(StringComparer.OrdinalIgnoreCase);
@@ -1075,6 +1230,7 @@ public class MdiFrame : LbcForm {
         this.MdiChildActivate += delegate(object oSender, EventArgs evArgs) {
             if (bCloseWithLastWindow && this.MdiChildren.Length == 0 && this.Visible) this.Close();
         };
+        WindowHistory.attachFrame(this);
     }
 
     public string appName { get { return sAppName; } }
@@ -1190,6 +1346,9 @@ public class MdiFrame : LbcForm {
         addCommand("Say Windows Open", "Shift+F4", "Say how many windows are open, and their titles.", delegate() { return MdiWindows.sayOpen(this); }).sRepeat = "review";
         addCommand("Next Window", "Control+Tab", "Go to the next window.", delegate() { return MdiWindows.step(this, 1); });
         addCommand("Previous Window", "Control+Shift+Tab", "Go to the previous window.", delegate() { return MdiWindows.step(this, -1); });
+        // Back and forward through the windows visited (kit 1.411.0), as in a browser.
+        addCommand("Go Back", "Alt+LeftArrow", "Go back to the window visited before this one.", delegate() { return WindowHistory.goWindow(this, -1); }).bNoEcho = true;
+        addCommand("Go Forward", "Alt+RightArrow", "Go forward to the window left by Go Back.", delegate() { return WindowHistory.goWindow(this, 1); }).bNoEcho = true;
         addCommand("Close Window", "Control+F4", "Close this window.", delegate() { return MdiWindows.closeCurrent(this); });
         addCommand("Close All but Current Window", "Control+Shift+F4", "Close every window but this one.", delegate() { return MdiWindows.closeOthers(this); });
         moveExitLast(menuNow);

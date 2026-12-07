@@ -2055,7 +2055,13 @@ def readDolphinGuideConnect(sFolder):
     for sName in sorted(lsManuals, key=manualRank, reverse=True)[:1]:
         sPath = os.path.join(sFolder, sName)
         lLines = pdfLayoutLines(sPath) or pdfMarkdownLines(sPath)
-        lFound = pdfChapterArticles(lLines, "Manual: ", "Manual", "Dolphin GuideConnect") if lLines else []
+        # A QUICK REFERENCE CARD IS ONE ARTICLE (6 December 2026, fourth run). What Dolphin's manuals page offers for
+        # GuideConnect is a four-page card of keys -- keyboard, remote control and touch screen -- not a manual with
+        # chapters, so it has no address book chapter. Cut into parts it became one article named "Part 1"; it is now
+        # one article named for what it is.
+        if re.search(r"(?i)qrg|quick.?ref", sName):
+            lFound = [("Quick reference guide", "Keys for the keyboard, remote control and touch screen", lLines)] if lLines else []
+        else: lFound = pdfChapterArticles(lLines, "Manual: ", "Manual", "Dolphin GuideConnect") if lLines else []
         lArticles += lFound
         logging.info("Dolphin GuideConnect: the manual %s gave %d articles%s", sName, len(lFound),
                      "; %d other manuals left out" % (len(lsManuals) - 1) if len(lsManuals) > 1 else "")
@@ -3146,6 +3152,8 @@ dReaderChanged = {
     # 5 December 2026: readmeLines now labels a readme's bare addresses, so Blind Apps passes its gate.
     "BlindApps.md": "2026-12-05 12:00", "2htm.md": "2026-12-05 12:00", "extCheck.md": "2026-12-05 12:00",
     "urlCheck.md": "2026-12-05 12:00",
+    # 6 December 2026: GuideConnect's quick reference card is one article named for what it is, not "Part 1".
+    "GuideConnect.md": "2026-12-06 12:00",
 }
 
 
@@ -3840,6 +3848,9 @@ def readSitePages(sFolder, sProduct, lGroups, sDefault, sSkip=""):
         sTitle = re.sub(r"\s*[·|-]\s*(pawelsalawa|sqlitebrowser|DBeaver Documentation|DBeaver).*$", "", sTitle).strip()
         sTitle = sTitle.replace("_", " ").strip()
         if not sTitle or sTitle.lower() in setSeen: continue
+        # A HEADING'S PERMALINK IS NOT TEXT (6 December 2026): DBeaver's MkDocs pages end each heading with a link
+        # showing a pilcrow, which came through as "###### macOS\u00b6".
+        sMarkup = re.sub(r'(?is)<a[^>]*class="[^"]*headerlink[^"]*"[^>]*>.*?</a>', "", sMarkup)
         sBody = (findBalanced(sMarkup, r'<div[^>]*class="[^"]*markdown-body', "div")
                  or findBalanced(sMarkup, r'<article[^>]*class="[^"]*md-content__inner', "article")
                  or findBalanced(sMarkup, r"<article[^>]*>", "article")
@@ -4634,7 +4645,7 @@ def buildGuide(sProduct, sTitle, sPreamble, lArticles, sOutputPath):
 #   escaped (\*\*dshow-fps \*\*), which Pandoc prints as asterisks; rule 7 now mends that form too. Whatever rule 7
 #   still leaves, and every empty or clipped level-six heading (Word's field-code switches), is quoted in the log as
 #   it stands in the Markdown, a few lines per guide, so the next repair is written from the source, not a guess.
-iTidyVersion = 3
+iTidyVersion = 4
 oMojibake = re.compile("(?:â€[\u0080-¿–-›ˆ˜ŒœŠšŸŽž™ƒ]"
                        "|[ÂÃ][\u0080-¿–-›ˆ˜ŒœŠšŸŽž™ƒ€])+")
 
@@ -4701,6 +4712,12 @@ def tidyLines(lLines, dCounts):
         if re.fullmatch(r"#{1,6}|[+*-]", sLine.strip()) and sLine == sLine.lstrip():
             sLine = "".join("\\" + sCharacter for sCharacter in sLine.strip())
             dCounts["symbols escaped"] = dCounts.get("symbols escaped", 0) + 1
+        # A HEADING'S PILCROW GOES (tidy version +1, 6 December 2026): MkDocs sites such as DBeaver's end each heading
+        # with a permalink shown as a pilcrow, and the guide kept it ("###### macOS\u00b6"). The reader now drops the
+        # link; this mends guides built before, whose harvests are deleted.
+        if re.match(r"^#{1,6} ", sLine) and sLine.rstrip().endswith("\u00b6"):
+            sLine = sLine.rstrip().rstrip("\u00b6").rstrip()
+            dCounts["heading pilcrows removed"] = dCounts.get("heading pilcrows removed", 0) + 1
         oHeading = re.match(r"^(#{1,6}) \S", sLine)
         if oHeading:
             iLevel = len(oHeading.group(1))

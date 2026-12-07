@@ -821,7 +821,8 @@ function homerStartForDefaults(): Boolean;
    ROLLBACK: return False without starting anything, and /default skips pages as before. *)
 var
   i, iCode: Integer;
-  sArg, sLog, sParams: String;
+  sArg, sCopy, sLog, sParams, sStamp: String;
+  findRec: TFindRec;
 begin
   Result := False;
   if not homerDefaults() or WizardSilent then exit;
@@ -832,7 +833,8 @@ begin
     if Pos(' ', sArg) > 0 then sArg := '"' + sArg + '"';
     sParams := sParams + ' ' + sArg;
   end;
-  sLog := ExpandConstant('{tmp}\..\HomerSetupDefault-' + GetDateTimeString('yyyymmdd-hhnnss', #0, #0) + '.log');
+  sStamp := GetDateTimeString('yyyymmdd-hhnnss', #0, #0);
+  sLog := ExpandConstant('{tmp}\..\HomerSetupDefault-' + sStamp + '.log');
   sParams := sParams + ' /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /LOG="' + sLog + '"';
   Log('/default: starting setup again silently, every default taken, as Enter on every screen: ' + ExpandConstant('{srcexe}') + sParams);
   (* ACCESS IS DENIED, THEN THE SHELL (kit 1.403.0, 5 December 2026). Jamal ran "DbDo_setup -default" and got the whole
@@ -840,6 +842,34 @@ begin
      (Access is denied)". Exec is CreateProcess, which this elevated copy, started by Setup's own spawn, was refused for
      its own setup file. ShellExec asks Windows' shell instead, as a double-click does, which runs it; Exec is still
      tried first, since it worked before, and the folder of the setup file is the working folder for both. *)
+  (* A COPY OF THE SETUP FILE, NOT THE FILE ITSELF (kit 1.410.0, 6 December 2026). The shell was refused too: Jamal ran
+     "DbDo_setup.exe -default" again, and Exec and ShellExec both said "Access is denied" for C:\DbDo\DbDo_setup.exe,
+     the file the copy that showed the UAC prompt was started from and still holds. So the setup file is copied to the
+     temporary folder, as HomerSetupDefault-<time>-<name>, and the copy is started; copies left by earlier runs are
+     deleted first. Every installer here carries all its files inside itself, so a copy installs the same. The
+     original is still tried, by Exec and then the shell, if the copy cannot be made or started. *)
+  if FindFirst(ExpandConstant('{tmp}\..\HomerSetupDefault-*.exe'), findRec) then
+  begin
+    try
+      repeat
+        if DeleteFile(ExpandConstant('{tmp}\..\') + findRec.Name) then Log('/default: an earlier copy was deleted: ' + findRec.Name);
+      until not FindNext(findRec);
+    finally
+      FindClose(findRec);
+    end;
+  end;
+  sCopy := ExpandConstant('{tmp}\..\HomerSetupDefault-' + sStamp + '-' + ExtractFileName(ExpandConstant('{srcexe}')));
+  if FileCopy(ExpandConstant('{srcexe}'), sCopy, False) then
+  begin
+    if Exec(sCopy, sParams, ExtractFileDir(sCopy), SW_SHOW, ewNoWait, iCode) then
+    begin
+      Log('/default: setup started again from a copy: ' + sCopy);
+      Result := True;
+      exit;
+    end;
+    Log('/default: the copy could not be started (' + SysErrorMessage(iCode) + '); the setup file itself is tried');
+  end
+  else Log('/default: the setup file could not be copied to ' + sCopy + '; the setup file itself is tried');
   if Exec(ExpandConstant('{srcexe}'), sParams, ExtractFileDir(ExpandConstant('{srcexe}')), SW_SHOW, ewNoWait, iCode) then
     Result := True
   else
@@ -848,7 +878,25 @@ begin
     if ShellExec('', ExpandConstant('{srcexe}'), sParams, ExtractFileDir(ExpandConstant('{srcexe}')), SW_SHOW, ewNoWait, iCode) then
       Result := True
     else
-      Log('/default: setup could not be started again (' + SysErrorMessage(iCode) + '); this run goes on with its screens');
+      Log('/default: setup could not be started again (' + SysErrorMessage(iCode) + '); this run skips its screens and finishes itself');
+  end;
+end;
+
+<event('CurPageChanged')>
+procedure homerFinishForDefaults(CurPageID: Integer);
+(* THE FINISH PAGE FINISHES ITSELF UNDER /DEFAULT (kit 1.410.0, 6 December 2026). When setup could not start again
+   silently, /default skipped every screen up to the finish page (ShouldSkipPage), and the finish page then waited for
+   Enter, so the run seemed unaffected by the switch. Now, under /default with screens, the finish page is finished as
+   soon as it opens, with every box as it was marked by default -- what Enter on that page does. The Next button's own
+   handler is called; no key is sent and no window is clicked. Inno's help lets ShouldSkipPage skip wpFinished, but does
+   not say whether the page's marked entries then run, so the page is opened and finished instead. This is an event
+   attribute, so an installer's own CurPageChanged still runs too.
+   ROLLBACK: delete this procedure, and the finish page waits for Enter as before. *)
+begin
+  if (CurPageID = wpFinished) and homerDefaults() and (not WizardSilent) then
+  begin
+    Log('/default: the finish page is finished at once, every box as marked by default');
+    WizardForm.NextButton.OnClick(WizardForm.NextButton);
   end;
 end;
 

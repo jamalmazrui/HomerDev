@@ -32,6 +32,14 @@
 // cut-off or altered download never runs. A release without a digest is
 // checked by size alone, as before nothing was checked at all.
 
+// A SILENT CHECK AT LAUNCH (kit 1.411.0, 6 December 2026, Jamal's request: "Make every Homer app silently check for
+// an update when launching, and if found, say 'Press F11 to elevate version.'"). configure starts it, so every app that
+// configures Elevate gets it with no code of its own. It runs on a background thread, says nothing when this version
+// is the newest or the web cannot be reached, and speaks only through the app's own window, once one is open and the
+// app has had four seconds to say its own opening words -- so a command-line run, which opens no window, stays silent.
+// An answer is kept for an hour in %LOCALAPPDATA%\HomerDev\elevate-<repo>.txt, so a build's many test launches do not
+// spend GitHub's sixty unsigned questions an hour. F11 itself always asks afresh.
+
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -84,16 +92,128 @@ namespace Homer
             sSetupUrlFound = "";
             sSetupDigestFound = "";
             iSetupSizeFound = 0;
+            if (isConfigured) startLaunchCheck();
             return isConfigured;
+        }
+
+        // ---- the silent check at launch ----
+
+        const int iLaunchQuietMs = 4000;
+        const int iLaunchWaitMs = 60000;
+        const string sLaunchSentence = "Press F11 to elevate version.";
+        static readonly object oCheckLock = new object();
+        static bool bLaunchStarted = false;
+
+        // Set false before configure to skip the launch check (a program with no F11, or a test).
+        public static bool launchCheck = true;
+
+        static void startLaunchCheck()
+        {
+            if (!launchCheck || bLaunchStarted) return;
+            bLaunchStarted = true;
+            int iStartTick = Environment.TickCount;
+            try
+            {
+                System.Threading.Thread oThread = new System.Threading.Thread(delegate() { launchCheckWork(iStartTick); });
+                oThread.IsBackground = true;
+                oThread.Name = "Elevate launch check";
+                oThread.Start();
+            }
+            catch { }
+        }
+
+        static string cachePath()
+        {
+            string sBase = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrEmpty(sBase)) return "";
+            return Path.Combine(Path.Combine(sBase, "HomerDev"), "elevate-" + sRepo + ".txt");
+        }
+
+        static string cachedLatest()
+        {
+            // The latest version found within the hour, or "".
+            try
+            {
+                string sPath = cachePath();
+                if (sPath == "" || !File.Exists(sPath)) return "";
+                if ((DateTime.UtcNow - File.GetLastWriteTimeUtc(sPath)).TotalMinutes > 60) return "";
+                return File.ReadAllText(sPath).Trim();
+            }
+            catch { return ""; }
+        }
+
+        static void keepLatest(string sLatest)
+        {
+            try
+            {
+                string sPath = cachePath();
+                if (sPath == "" || sLatest == "") return;
+                Directory.CreateDirectory(Path.GetDirectoryName(sPath));
+                File.WriteAllText(sPath, sLatest);
+            }
+            catch { }
+        }
+
+        static void launchCheckWork(int iStartTick)
+        {
+            try
+            {
+                string sLatest = cachedLatest();
+                if (sLatest == "")
+                {
+                    int iOutcome = check();
+                    if (iOutcome != iCurrent && iOutcome != iNewer) return;   // offline or refused: silent
+                    sLatest = sLatestFound;
+                    keepLatest(sLatest);
+                }
+                if (!isNewer(sLatest, sThisVersion)) return;
+                // Wait for the app's window, and for its own opening words to be said.
+                Form oForm = null;
+                while (unchecked(Environment.TickCount - iStartTick) < iLaunchWaitMs)
+                {
+                    try { if (Application.OpenForms.Count > 0) oForm = Application.OpenForms[0]; } catch { oForm = null; }
+                    if (oForm != null && oForm.IsHandleCreated && unchecked(Environment.TickCount - iStartTick) >= iLaunchQuietMs) break;
+                    oForm = null;
+                    System.Threading.Thread.Sleep(250);
+                }
+                if (oForm == null) return;   // no window: a command-line run stays silent
+                oForm.BeginInvoke((MethodInvoker)delegate() { speakLaunch(sLatest); });
+            }
+            catch { }
+        }
+
+        static void speakLaunch(string sLatest)
+        {
+            // Through the kit's Say, found when it runs, so Elevate still compiles alone.
+            try
+            {
+                Type oSay = Type.GetType("Homer.Say");
+                if (oSay == null)
+                    foreach (System.Reflection.Assembly oAssembly in AppDomain.CurrentDomain.GetAssemblies())
+                    {
+                        oSay = oAssembly.GetType("Homer.Say");
+                        if (oSay != null) break;
+                    }
+                if (oSay == null) return;
+                System.Reflection.MethodInfo oMethod = oSay.GetMethod("sayForced", new Type[] { typeof(string) });
+                if (oMethod != null) oMethod.Invoke(null, new object[] { sLaunchSentence });
+            }
+            catch { }
         }
 
         public static int check()
         {
             // Asks GitHub once. Returns one of the outcome constants (iCurrent, iNewer and the rest); on iCurrent
             // or iNewer, latestVersion and setupUrl are filled in.
+            if (!isConfigured) return iNotConfigured;
+            lock (oCheckLock) { return checkLocked(); }
+        }
+
+        static int checkLocked()
+        {
+            // check's work, one at a time: the launch check and F11 may ask at once.
             Match oAsset, oTag;
             string sBody, sJsonTag, sJsonUrl;
-            if (!isConfigured) return iNotConfigured;
             sBody = fetch(string.Format(sApiFormat, sOwner, sRepo));
             if (sBody == "") return iCheckFailed;
             oTag = Regex.Match(sBody, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
@@ -118,6 +238,7 @@ namespace Homer
                 if (oSize.Success && long.TryParse(oSize.Groups[1].Value, out iSize)) iSetupSizeFound = iSize;
                 if (oDigest.Success) sSetupDigestFound = oDigest.Groups[1].Value.ToLowerInvariant();
             }
+            keepLatest(sLatestFound);
             return isNewer(sLatestFound, sThisVersion) ? iNewer : iCurrent;
         }
 

@@ -76,15 +76,78 @@ sSetupUrlFound = ""
 sThisVersion = ""
 
 
-def configure(sOwnerIn, sRepoIn, sVersionIn):
-    """Name the repository and this program's version. True when all three are given."""
+def configure(sOwnerIn, sRepoIn, sVersionIn, bLaunchCheck=True):
+    """Name the repository and this program's version. True when all three are given.
+
+    A SILENT CHECK AT LAUNCH (kit 1.411.0, as Elevate.cs): unless bLaunchCheck is False -- a program with no window and
+    no F11 passes False -- a background thread asks GitHub (or takes an answer kept within the hour), and only when a
+    newer version is on the web says "Press F11 to elevate version.", four seconds after configure, so the program's own
+    opening words come first. Offline, or with this version the newest, it says nothing."""
     global sLatestFound, sOwner, sRepo, sSetupUrlFound, sThisVersion
     sOwner = (sOwnerIn or "").strip()
     sRepo = (sRepoIn or "").strip()
     sThisVersion = (sVersionIn or "").strip()
     sLatestFound = ""
     sSetupUrlFound = ""
+    if isConfigured() and bLaunchCheck: startLaunchCheck()
     return isConfigured()
+
+
+iLaunchQuietSeconds = 4
+sLaunchSentence = "Press F11 to elevate version."
+bLaunchStarted = False
+
+
+def cachePath():
+    sBase = os.environ.get("LOCALAPPDATA", "")
+    return os.path.join(sBase, "HomerDev", "elevate-%s.txt" % sRepo) if sBase else ""
+
+
+def cachedLatest():
+    """The latest version found within the hour, the same file Elevate.cs keeps, or ""."""
+    import time
+    try:
+        sPath = cachePath()
+        if not sPath or not os.path.isfile(sPath) or time.time() - os.path.getmtime(sPath) > 3600: return ""
+        with open(sPath, encoding="utf-8") as oFile: return oFile.read().strip()
+    except Exception:
+        return ""
+
+
+def keepLatest(sLatest):
+    try:
+        sPath = cachePath()
+        if not sPath or not sLatest: return
+        os.makedirs(os.path.dirname(sPath), exist_ok=True)
+        with open(sPath, "w", encoding="utf-8") as oFile: oFile.write(sLatest)
+    except Exception:
+        pass
+
+
+def startLaunchCheck():
+    global bLaunchStarted
+    if bLaunchStarted: return
+    bLaunchStarted = True
+    import threading
+    import time
+    nStart = time.time()
+
+    def work():
+        try:
+            sLatest = cachedLatest()
+            if not sLatest:
+                if check() not in (iCurrent, iNewer): return
+                sLatest = sLatestFound
+            if not isNewer(sLatest, sThisVersion): return
+            nLeft = iLaunchQuietSeconds - (time.time() - nStart)
+            if nLeft > 0: time.sleep(nLeft)
+            import say
+            say.sayForced(sLaunchSentence)
+        except Exception:
+            pass
+
+    oThread = threading.Thread(target=work, name="Elevate launch check", daemon=True)
+    oThread.start()
 
 
 def isConfigured():
@@ -162,6 +225,7 @@ def check():
     if sTag[:1] in ("v", "V"): sTag = sTag[1:]
     sLatestFound = sTag
     sSetupUrlFound = sAsset
+    keepLatest(sLatestFound)
     return iNewer if isNewer(sLatestFound, sThisVersion) else iCurrent
 
 
