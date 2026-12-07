@@ -41,7 +41,7 @@ Learned from an app built from the kit by another AI that had only these documen
 Each skill holds the rules for one kind of work. Claude loads a skill by its description; other agents should open the matching SKILL.md before the task. When a task spans several, read each.
 
 - **app-help-guide** -- build a screen-reader-friendly help guide for a product from the publisher's own help pages. `.claude/skills/app-help-guide/SKILL.md`
-- **blind-creators** -- add, verify or remove a person or work in the Blind Authors, Developers, Presenters or Creators directories. `.claude/skills/blind-creators/SKILL.md`
+- **blind-creators** -- add, verify or remove a person or work in the Blind Authors, Developers, Presenters, Creators, Apps, Books or Skills directories, rebuild BlindCreations.db, or screen a newsletter issue for candidates. `.claude/skills/blind-creators/SKILL.md`
 - **convention-database** -- build a DbDo database of any organization's convention or conference from its agenda: sessions, rooms, speakers and sponsors, linked. `.claude/skills/convention-database/SKILL.md`
 - **convention-walking-guide** -- research and write a convention walking guide for blind white cane and guide dog users, organized by the tasks a traveler sets out to do, with a separate organizer worksheet; two 2026 Virginia conventions are its worked examples. `.claude/skills/convention-walking-guide/SKILL.md`
 - **readable-text** -- edit machine text -- captions, transcripts, OCR output, hard-wrapped or escaped text -- into readable, faithful prose, marking doubt rather than guessing and saying where the words came from. `.claude/skills/readable-text/SKILL.md`

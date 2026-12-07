@@ -94,9 +94,9 @@ def main():
             # logged so the vocabulary's choice of INTEGERBOOL over BOOLEAN, and of no NUMBER names, rests on this
             # computer's driver, not only on its source code.
             try:
-                lsDeFacto = ["BOOLEAN", "BOOL", "BIT", "DATETIME", "TIMESTAMP", "DATE", "NUMERIC", "NUMBERINTEGER", "INTEGERBOOL", "TEXTTIME", "TEXTDATE"]
+                lsDeFacto = ["BOOLEAN", "BOOL", "BIT", "DATETIME", "TIMESTAMP", "DATE", "NUMERIC", "NUMBERINTEGER", "INTEGERBOOL", "TEXTTIME", "TEXTDATE", "TEXTDATETIME"]
                 oAdo.Execute("CREATE TABLE f (%s)" % ", ".join('"c%d" %s' % (i, s) for i, s in enumerate(lsDeFacto)))
-                oAdo.Execute("INSERT INTO f VALUES (1, 1, 1, '2026-12-01 17:00:00', '2026-12-01 17:00:00', '2026-12-01', 1, 1, 1, '2026-12-01 17:00:00', '2026-12-01')")
+                oAdo.Execute("INSERT INTO f VALUES (1, 1, 1, '2026-12-01 17:00:00', '2026-12-01 17:00:00', '2026-12-01', 1, 1, 1, '17:00:00', '2026-12-01', '2026-12-01 17:00:00')")
                 oRs = win32com.client.Dispatch("ADODB.Recordset")
                 oRs.Open("SELECT * FROM f", oAdo, 0, 1)
                 for i, sName in enumerate(lsDeFacto):

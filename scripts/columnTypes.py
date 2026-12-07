@@ -4,7 +4,7 @@ UTF-8 text, BLOB for bytes); the rest names the format by its usual file extensi
 No name but an INTEGER one may contain INT, and no BLOB name CHAR, CLOB or TEXT, or SQLite stores it otherwise. INTEGER
 names (kit 1.359.0) hold whole numbers; Schema.cs says why INTEGERBOOL rather than BOOLEAN. See help\\ColumnTypes.md."""
 
-import os
+import os, re
 
 # (type, file extension, MIME type, lines: multi | single | binary, action, meaning), alphabetical
 lTypes = [
@@ -27,8 +27,10 @@ lTypes = [
     ("INTEGERBOOL", "", "", "single", "", "yes or no, stored as 1 or 0"),
     ("TEXTCSV", ".csv", "text/csv", "multi", "edit", "comma-separated values"),
     ("TEXTDATE", "", "", "single", "", "a date, as YYYY-MM-DD, or a year and month, or a year alone"),
+    ("TEXTDATETIME", "", "", "single", "", "a date and time, as YYYY-MM-DD HH:MM:SS"),
     ("TEXTDBDO", ".dbdo", "text/x-dbdo", "multi", "edit", "a DbDo routine of dot-prompt commands"),
     ("TEXTEMAIL", "", "", "single", "mail", "an email address, written to with mailto"),
+    ("TEXTFOLDER", "", "", "single", "open", "the path of a folder, opened by Windows"),
     ("TEXTHTML", ".htm", "text/html", "multi", "edit", "a web page"),
     ("TEXTICS", ".ics", "text/calendar", "multi", "edit", "iCalendar events"),
     ("TEXTINIX", ".inix", "text/x-inix", "multi", "edit", "Homer settings, in sections of key = value lines"),
@@ -38,12 +40,12 @@ lTypes = [
     ("TEXTM3U", ".m3u", "audio/x-mpegurl", "multi", "edit", "a playlist"),
     ("TEXTMARKDOWN", ".md", "text/markdown", "multi", "edit", "Markdown"),
     ("TEXTMEMO", ".txt", "text/plain", "multi", "edit", "lines of plain text"),
-    ("TEXTPATH", "", "", "single", "open", "the path of a file or folder, opened by Windows"),
+    ("TEXTPATH", "", "", "single", "open", "the path of a file, opened by Windows"),
     ("TEXTPHONE", "", "", "single", "call", "a phone number, called with tel"),
     ("TEXTSQL", ".sql", "application/sql", "multi", "edit", "SQL statements"),
     ("TEXTSRT", ".srt", "application/x-subrip", "multi", "edit", "SubRip captions"),
     ("TEXTSVG", ".svg", "image/svg+xml", "multi", "edit", "an SVG drawing, which is text"),
-    ("TEXTTIME", "", "", "single", "", "a date and time, as YYYY-MM-DD HH:MM:SS"),
+    ("TEXTTIME", "", "", "single", "", "a time of day, as HH:MM or HH:MM:SS"),
     ("TEXTTSV", ".tsv", "text/tab-separated-values", "multi", "edit", "tab-separated values"),
     ("TEXTURL", "", "", "single", "browse", "a web address, opened in the default browser"),
     ("TEXTVCAL", ".vcs", "text/x-vcalendar", "multi", "edit", "vCalendar events"),
@@ -104,3 +106,13 @@ def isMultiline(sType):
     if t: return t[3] == "multi"
     s = canonical(sType)
     return affinityOf(s) == "TEXT" and s.startswith("TEXT") and s != "TEXT"
+
+
+def effectiveType(sDeclared, sColumn, sSample=None):
+    """The type a column is read as (kit 1.416.0, twin of ColumnTypes.effectiveType): an older TEXTTIME named added or
+    edited, or holding a value with a date, is TEXTDATETIME; TEXTTIME now means a time of day."""
+    s = canonical(sDeclared)
+    if s != "TEXTTIME": return s
+    if (sColumn or "").strip().lower() in ("added", "edited"): return "TEXTDATETIME"
+    if sSample and re.match(r"^[0-9]{4}-", str(sSample).strip()): return "TEXTDATETIME"
+    return s

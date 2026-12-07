@@ -177,6 +177,14 @@ if not defined sRunner if defined sKitDir if exist "!sKitDir!\scripts\build_rele
 set "sSummary="
 
 call :step build "!sBuild!" !sBuildArgs! || goto :stopped
+rem THE BUILD IS RECORDED FOR PUSH'S GATE (kit 1.419.0, 7 December 2026). An app's accept.inix runs its build as a
+rem check, so push built the app a second time with the same files (DbDo: 6 minutes). check --record-build notes the
+rem fingerprint of every file git carries now; the gate counts the build as passed while that still holds, and builds
+rem again if tidy or anything else changed a file. A project without the kit's check simply builds twice, as before.
+if exist "scripts\check.cmd" (
+  call "scripts\check.cmd" --record-build >nul 2>&1
+  >> "%sLog%" echo build: recorded for push's check, exit code !errorlevel!
+)
 call :step tidy "scripts\tidy.cmd" || goto :stopped
 rem PUSH AND RELEASE VERIFY (14 October 2026, from an audit by another AI). Build and tidy may trust a file's
 rem remembered hash while its size and time are unchanged, which keeps them quick; the checks before anything goes

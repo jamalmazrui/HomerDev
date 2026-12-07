@@ -56,7 +56,9 @@ namespace Homer {
 // as an integer (sqlite3odbc.c, mapsqltype). And why not NUMBERINTEGER or NUMBERREAL? The driver knows no name
 // starting with "number", so ADO would see text. INTEGER is never extended on a primary key: only the exact name
 // INTEGER makes INTEGER PRIMARY KEY the rowid, so every id stays INTEGER. TEXTDATE is a date alone, YYYY-MM-DD, or a
-// year and month, or a year, beside TEXTTIME for a date and time. scripts\checkTypes proves each prefix, and logs what ADO makes
+// year and month, or a year; TEXTTIME is a time of day, HH:MM or HH:MM:SS; and TEXTDATETIME a date and time,
+// YYYY-MM-DD HH:MM:SS, as added and edited are (kit 1.416.0, 7 December 2026: TEXTTIME had meant a date and time;
+// SQL, HTML's input types, .NET and Django all say "time" for a time of day and "datetime" for both, so Homer does too). scripts\checkTypes proves each prefix, and logs what ADO makes
 // of the de facto names, on every kit build.
 public static class ColumnTypes {
     public static readonly string[][] aTypes = new string[][] {
@@ -79,8 +81,10 @@ public static class ColumnTypes {
         new string[] { "INTEGERBOOL", "", "", "single", "", "yes or no, stored as 1 or 0" },
         new string[] { "TEXTCSV", ".csv", "text/csv", "multi", "edit", "comma-separated values" },
         new string[] { "TEXTDATE", "", "", "single", "", "a date, as YYYY-MM-DD, or a year and month, or a year alone" },
+        new string[] { "TEXTDATETIME", "", "", "single", "", "a date and time, as YYYY-MM-DD HH:MM:SS" },
         new string[] { "TEXTDBDO", ".dbdo", "text/x-dbdo", "multi", "edit", "a DbDo routine of dot-prompt commands" },
         new string[] { "TEXTEMAIL", "", "", "single", "mail", "an email address, written to with mailto" },
+        new string[] { "TEXTFOLDER", "", "", "single", "open", "the path of a folder, opened by Windows" },
         new string[] { "TEXTHTML", ".htm", "text/html", "multi", "edit", "a web page" },
         new string[] { "TEXTICS", ".ics", "text/calendar", "multi", "edit", "iCalendar events" },
         new string[] { "TEXTINIX", ".inix", "text/x-inix", "multi", "edit", "Homer settings, in sections of key = value lines" },
@@ -90,12 +94,12 @@ public static class ColumnTypes {
         new string[] { "TEXTM3U", ".m3u", "audio/x-mpegurl", "multi", "edit", "a playlist" },
         new string[] { "TEXTMARKDOWN", ".md", "text/markdown", "multi", "edit", "Markdown" },
         new string[] { "TEXTMEMO", ".txt", "text/plain", "multi", "edit", "lines of plain text" },
-        new string[] { "TEXTPATH", "", "", "single", "open", "the path of a file or folder, opened by Windows" },
+        new string[] { "TEXTPATH", "", "", "single", "open", "the path of a file, opened by Windows" },
         new string[] { "TEXTPHONE", "", "", "single", "call", "a phone number, called with tel" },
         new string[] { "TEXTSQL", ".sql", "application/sql", "multi", "edit", "SQL statements" },
         new string[] { "TEXTSRT", ".srt", "application/x-subrip", "multi", "edit", "SubRip captions" },
         new string[] { "TEXTSVG", ".svg", "image/svg+xml", "multi", "edit", "an SVG drawing, which is text" },
-        new string[] { "TEXTTIME", "", "", "single", "", "a date and time, as YYYY-MM-DD HH:MM:SS" },
+        new string[] { "TEXTTIME", "", "", "single", "", "a time of day, as HH:MM or HH:MM:SS" },
         new string[] { "TEXTTSV", ".tsv", "text/tab-separated-values", "multi", "edit", "tab-separated values" },
         new string[] { "TEXTURL", "", "", "single", "browse", "a web address, opened in the default browser" },
         new string[] { "TEXTVCAL", ".vcs", "text/x-vcalendar", "multi", "edit", "vCalendar events" },
@@ -154,12 +158,24 @@ public static class ColumnTypes {
     // isBinary: whether the type stores bytes -- its name gives BLOB affinity.
     public static bool isBinary(string sType) { return affinityOf(canonical(sType)) == "BLOB" && (sType ?? "").Trim().Length > 0; }
     // isMultiline: whether the type holds lines of text: a format that is text, or an unknown TEXT name other than
-    // TEXT, TEXTLINE and TEXTTIME; never a value type or a binary one.
+    // TEXT, TEXTLINE and the date and time types; never a value type or a binary one.
     public static bool isMultiline(string sType) {
         string[] a = rowOf(sType);
         if (a != null) return a[3] == "multi";
         string s = canonical(sType);
         return affinityOf(s) == "TEXT" && s.StartsWith("TEXT") && s != "TEXT";
+    }
+    // effectiveType (kit 1.416.0, 7 December 2026): the type a column is read as. A database made before TEXTTIME came
+    // to mean a time of day declares its added and edited, and any other date-and-time field, TEXTTIME; DbDo's build
+    // retypes the ones it knows, and this reads any other the same way: TEXTTIME named added or edited, or holding a
+    // value with a date (sSample, any filled value of the column, may be null), is TEXTDATETIME.
+    public static string effectiveType(string sDeclared, string sColumn, string sSample) {
+        string s = canonical(sDeclared);
+        if (s != "TEXTTIME") return s;
+        string sName = (sColumn ?? "").Trim().ToLowerInvariant();
+        if (sName == "added" || sName == "edited") return "TEXTDATETIME";
+        if (!string.IsNullOrEmpty(sSample) && Regex.IsMatch(sSample.Trim(), "^[0-9]{4}-")) return "TEXTDATETIME";
+        return s;
     }
     // affinityOf: the affinity SQLite gives a declared type, by its rules in their order (sqlite.org/datatype3.html).
     public static string affinityOf(string sDeclared) {

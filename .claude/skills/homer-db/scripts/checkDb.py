@@ -17,7 +17,7 @@ database outside any project still logs beside itself, in <folder>\logs.
 """
 import datetime, glob, os, platform, re, sqlite3, sys
 
-lsFieldTypes = ["BLOB", "BOOLEAN", "INTEGER", "INTEGERBOOL", "NUMERIC", "REAL", "TEXT", "TEXTDATE", "TEXTLINE", "TEXTMARKDOWN", "TEXTMEMO", "TEXTTIME"]
+lsFieldTypes = ["BLOB", "BOOLEAN", "INTEGER", "INTEGERBOOL", "NUMERIC", "REAL", "TEXT", "TEXTDATE", "TEXTLINE", "TEXTMARKDOWN", "TEXTMEMO", "TEXTTIME", "TEXTDATETIME"]
 # THE KIT'S WHOLE VOCABULARY (kit 1.360.0, 1 December 2026). The list above was written by hand and fell behind: the
 # 21:33 build warned 161 times that marked, now INTEGERBOOL, was "not one of DbDo's field types". Every name in the
 # kit's columnTypes (and its aliases) counts as well, read from the kit this script ships in, so a new type is known
@@ -206,6 +206,35 @@ def checkDatabase(sPath):
                 and not any(sName.startswith(sVirtual + "_") for sVirtual in lsVirtual)]
     if lsVirtual: note("pass", ", ".join(lsVirtual), "a full-text or other virtual table, with its shadow tables, is SQLite's own and not checked as a table")
     for sVirtual in lsVirtual: checkFullText(oCon, sVirtual, dict(lRows).get(sVirtual, ""), note)
+    # THE HOMER INDEX AND WHERE ONE BELONGS (kit 1.419.0, 7 December 2026), by the kit's homerFts: each index should
+    # index notes and tags, store its rank, use no prefix index and keep its three triggers (conformPlan says what
+    # differs; DbDo's checkTemplates --repair carries it out), and a table that recommend() says should have an index
+    # and lacks one is named. Both are warnings: a database without them still works.
+    oFts = None
+    try:
+        _sys.path.insert(0, _sKitScripts)
+        import homerFts as oFts
+        if not hasattr(oFts, "conformPlan"): oFts = None
+    except Exception:
+        oFts = None
+    finally:
+        try: _sys.path.remove(_sKitScripts)
+        except Exception: pass
+    if oFts:
+        setIndexed = set()
+        for sVirtual in lsVirtual:
+            dIndex = oFts.describe(oCon, sVirtual)
+            if not dIndex: continue
+            setIndexed.add(dIndex["table"])
+            lsPlan = oFts.conformPlan(oCon, sVirtual)
+            if lsPlan: note("warn", sVirtual, "not yet the Homer index: it should " + "; ".join(lsPlan))
+            else: note("pass", sVirtual, "the Homer index: notes and tags indexed where the table has them, rank stored, no prefix index, three triggers")
+        for sName, sSql in lRows:
+            if sName in lsVirtual or isSystemTable(sName) or sName.lower() in lsOwnTables or sName.lower() == "views" or sName in setIndexed: continue
+            if any(sName.startswith(s + "_") for s in lsVirtual): continue
+            try: bWants, sWhy = oFts.recommend(oCon, sName)
+            except Exception: continue
+            if bWants: note("warn", sName, "has no full-text index, though it would gain one: " + sWhy)
     lsTriggers = [r[0].lower() for r in oCon.execute("SELECT name FROM sqlite_master WHERE type='trigger'")]
     lsUser = [s for s in lsTables if s.lower() not in lsOwnTables]
     dPrimes = {}
@@ -226,10 +255,15 @@ def checkDatabase(sPath):
             note("fail", sSub, "first column should be %s INTEGER PRIMARY KEY AUTOINCREMENT, found %s" % (sPk, oFirst[1] if oFirst else "none"))
         for iIndex, sName in ((1, "added"), (2, "edited")):
             oCol = lsCols[iIndex] if len(lsCols) > iIndex else None
-            if oCol and oCol[1] == sName and (oCol[2] or "").upper() == "TEXTTIME" and "CURRENT_TIMESTAMP" in str(oCol[4] or "").upper():
-                note("pass", sSub, "%s is column %d, TEXTTIME defaulting to the current time" % (sName, iIndex + 1))
+            # TEXTDATETIME (kit 1.416.0, 7 December 2026): TEXTTIME now means a time of day. An older TEXTTIME added or
+            # edited is read as a date and time, so it is a warning, which DbDo's retypeText step puts right.
+            sDeclared = (oCol[2] or "").upper() if oCol else ""
+            if oCol and oCol[1] == sName and sDeclared == "TEXTDATETIME" and "CURRENT_TIMESTAMP" in str(oCol[4] or "").upper():
+                note("pass", sSub, "%s is column %d, TEXTDATETIME defaulting to the current time" % (sName, iIndex + 1))
+            elif oCol and oCol[1] == sName and sDeclared == "TEXTTIME" and "CURRENT_TIMESTAMP" in str(oCol[4] or "").upper():
+                note("warn", sSub, "%s is TEXTTIME, the older name; it should be TEXTDATETIME, which DbDo's retypeText gives it" % sName)
             else:
-                note("fail" if sName not in lsNames else "warn", sSub, "%s should be column %d, TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP" % (sName, iIndex + 1))
+                note("fail" if sName not in lsNames else "warn", sSub, "%s should be column %d, TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP" % (sName, iIndex + 1))
         # A FIELD AN UPGRADE ADDED MAY FOLLOW MARKED (1.94.1, from an audit by another AI). The kit's Schema adds a field
         # a newer template gained with ALTER TABLE, which can only append, so an upgraded table has it after marked.
         # Nothing is wrong with the data, and rebuilding a person's table to move one field is a risk not worth taking,
@@ -283,9 +317,9 @@ def checkDatabase(sPath):
         if ("trg_%s_edited" % sTable).lower() in lsTriggers: note("pass", sSub, "trg_%s_edited keeps edited current" % sTable)
         else: note("warn", sSub, "no trg_%s_edited trigger, so edited changes only when DbDo itself edits" % sTable)
         if "maps" in [t.lower() for t in lsTables] and sLower not in lsOwnTables and "prime" in lsNames:
-            for sTrig, sWhat in (("trg_%s_maps" % sTable, "edit"), ("trg_%s_maps_delete" % sTable, "deletion")):
-                if sTrig.lower() in lsTriggers: note("pass", sSub, "%s keeps maps links whole after an %s" % (sTrig, sWhat))
-                else: note("warn", sSub, "no %s trigger, so a record's maps links break on its %s" % (sTrig, sWhat))
+            for sTrig, sWhat in (("trg_%s_maps" % sTable, "an edit"), ("trg_%s_maps_delete" % sTable, "a deletion")):
+                if sTrig.lower() in lsTriggers: note("pass", sSub, "%s keeps maps links whole after %s" % (sTrig, sWhat))
+                else: note("warn", sSub, "no %s trigger, so a record's maps links break on %s" % (sTrig, sWhat))
         for sName in lsNames:
             if sName.endswith("_id") and sName != sPk:
                 lsDeclared = [r[2] for r in oCon.execute('PRAGMA foreign_key_list("%s")' % sTable) if r[3] == sName]

@@ -1657,6 +1657,21 @@ public class LbcDialog : IDisposable
         return lb;
     }
 
+    // fieldClaimsLetter: whether a label or other control outside the button row has c as its access key.
+    private static bool fieldClaimsLetter(Control ctlParent, Control ctlSkip, char c)
+    {
+        foreach (Control ctl in ctlParent.Controls)
+        {
+            if (ctl == ctlSkip) continue;
+            string sText = ctl.Text ?? "";
+            int iAmp = sText.IndexOf('&');
+            while (iAmp >= 0 && iAmp + 1 < sText.Length && sText[iAmp + 1] == '&') iAmp = sText.IndexOf('&', iAmp + 2);
+            if ((ctl is Label || ctl is ButtonBase) && iAmp >= 0 && iAmp + 1 < sText.Length && Char.ToUpper(sText[iAmp + 1]) == Char.ToUpper(c)) return true;
+            if (ctl.HasChildren && fieldClaimsLetter(ctl, ctlSkip, c)) return true;
+        }
+        return false;
+    }
+
     // addCheckListBox: a multi-select list as a CheckedListBox. Each
     // item toggles with Space (CheckOnClick also toggles on click), and
     // screen readers announce the checked state -- the accessible multi-
@@ -2924,6 +2939,10 @@ public class LbcDialog : IDisposable
             // than a button with none. The clash is resolved by moving
             // to the label's next unused letter, and if every letter is
             // taken the access key is dropped rather than duplicated.
+            // Help takes Alt+H only when no field claims H (house rule, 29 October 2026; kit 1.414.0): a dialog
+            // with an &Hour: list, such as the date and time picker, leaves Help on F1 alone.
+            if (string.Equals(sPlain, "Help", StringComparison.OrdinalIgnoreCase) && btn.Text.IndexOf('&') >= 0
+                && fieldClaimsLetter(frm, pnlButtonRow, 'H')) btn.Text = sPlain;
             int iAmp = btn.Text.IndexOf('&');
             if (iAmp >= 0 && iAmp + 1 < btn.Text.Length)
             {
@@ -6952,6 +6971,129 @@ public static class LbcRun {
 }
 
 public static class LbcAsk {
+// pickDateTime (kit 1.414.0, 7 December 2026, Jamal's design): a dialog of list boxes -- Year, Month and Day for a
+// date, Hour, Minute and Second for a time, all six for both -- that composes a value in SQLite's own text forms:
+// yyyy-MM-dd, HH:mm:ss, or yyyy-MM-dd HH:mm:ss. Years run newest first, the other parts in ascending order. Each list
+// opens on the part of sCurrent, else of now; Day holds only the days of the month chosen, and keeps its place when
+// Year or Month changes. Month and Minute share the letter M, so Month, met first, keeps Alt+M and Minute has no
+// access key when both are there, by the suite's rule that the first to claim a letter keeps it; in a time alone,
+// Minute takes Alt+M. OK, or Control+Enter from any list, returns the value; Cancel or Escape returns null.
+public static string pickDateTime(string sTitle, bool bDate, bool bTime, string sCurrent) {
+    return pickDateTime(sTitle, bDate ? 3 : 0, bTime, sCurrent);
+}
+
+// pickDateTime with iDateParts (kit 1.414.0, 7 December 2026): 3 asks for a whole date, 2 for a year and month, 1 for
+// a year alone, and 0 for no date -- for a catalog date such as 1952 or 1952-06, or a year field such as born or year.
+public static string pickDateTime(string sTitle, int iDateParts, bool bTime, string sCurrent) {
+    const int iFirstYear = 1900;
+    const int iYearsAhead = 10;
+    iDateParts = Math.Max(0, Math.Min(3, iDateParts));
+    bool bDate = iDateParts > 0;
+    if (!bDate && !bTime) return null;
+    DateTime dtNow = DateTime.Now;
+    int iYear = dtNow.Year, iMonth = dtNow.Month, iDay = dtNow.Day, iHour = dtNow.Hour, iMinute = dtNow.Minute, iSecond = dtNow.Second;
+    string sValue = (sCurrent ?? "").Trim();
+    Match oDate = Regex.Match(sValue, @"^([0-9]{4})(?:-([0-9]{1,2})(?:-([0-9]{1,2}))?)?");
+    if (oDate.Success) {
+        iYear = int.Parse(oDate.Groups[1].Value);
+        if (oDate.Groups[2].Success) iMonth = Math.Max(1, Math.Min(12, int.Parse(oDate.Groups[2].Value)));
+        if (oDate.Groups[3].Success) iDay = Math.Max(1, int.Parse(oDate.Groups[3].Value));
+    }
+    Match oTime = Regex.Match(sValue, @"(?:^|[ T])([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?");
+    if (oTime.Success) {
+        iHour = Math.Min(23, int.Parse(oTime.Groups[1].Value));
+        iMinute = Math.Min(59, int.Parse(oTime.Groups[2].Value));
+        iSecond = oTime.Groups[3].Success ? Math.Min(59, int.Parse(oTime.Groups[3].Value)) : 0;
+    }
+    List<string> lsYears = new List<string>();
+    int iTop = Math.Max(dtNow.Year + iYearsAhead, iYear);
+    int iBottom = Math.Min(iFirstYear, iYear);
+    for (int i = iTop; i >= iBottom; i--) lsYears.Add(i.ToString());
+    List<string> lsMonths = numbers(1, 12);
+    List<string> lsHours = numbers(0, 23);
+    List<string> lsSixty = numbers(0, 59);
+    using (LbcDialog dlg = new LbcDialog(string.IsNullOrEmpty(sTitle) ? (bDate && bTime ? "Pick Date and Time" : iDateParts == 1 ? "Pick Year" : bDate ? "Pick Date" : "Pick Time") : sTitle, ownerForm())) {
+        ListBox lbYear = null, lbMonth = null, lbDay = null, lbHour = null, lbMinute = null, lbSecond = null;
+        if (bDate) {
+            lbYear = dlg.addListBox("&Year:", lsYears, iYear.ToString());
+            if (iDateParts >= 2) lbMonth = dlg.addListBox("&Month:", lsMonths, iMonth.ToString("00"));
+            if (iDateParts >= 3) {
+                int iDays = DateTime.DaysInMonth(iYear, iMonth);
+                lbDay = dlg.addListBox("&Day:", numbers(1, iDays), Math.Min(iDay, iDays).ToString("00"));
+                ListBox lbYearKept = lbYear, lbMonthKept = lbMonth, lbDayKept = lbDay;
+                EventHandler fnDays = delegate(object oSender, EventArgs evArgs) { fitDays(lbYearKept, lbMonthKept, lbDayKept); };
+                lbYear.SelectedIndexChanged += fnDays;
+                lbMonth.SelectedIndexChanged += fnDays;
+            }
+        }
+        if (bTime) {
+            lbHour = dlg.addListBox("&Hour:", lsHours, iHour.ToString("00"));
+            lbMinute = dlg.addListBox(iDateParts >= 2 ? "Minute:" : "&Minute:", lsSixty, iMinute.ToString("00"));
+            lbSecond = dlg.addListBox("&Second:", lsSixty, iSecond.ToString("00"));
+        }
+        // A list that opens on its first item may restore the last pick, so each part is chosen again here.
+        if (bDate) selectText(lbYear, iYear.ToString());
+        if (lbMonth != null) selectText(lbMonth, iMonth.ToString("00"));
+        if (lbDay != null) { fitDays(lbYear, lbMonth, lbDay); selectText(lbDay, Math.Min(iDay, lbDay.Items.Count).ToString("00")); }
+        if (bTime) { selectText(lbHour, iHour.ToString("00")); selectText(lbMinute, iMinute.ToString("00")); selectText(lbSecond, iSecond.ToString("00")); }
+        if (!string.Equals(dlg.runWithButtons(new string[] { "OK", "Cancel" }), "OK", StringComparison.OrdinalIgnoreCase)) return null;
+        string sDate = bDate ? picked(lbYear) : "";
+        if (lbMonth != null) sDate += "-" + picked(lbMonth);
+        if (lbDay != null) sDate += "-" + picked(lbDay);
+        string sTime = bTime ? (picked(lbHour) + ":" + picked(lbMinute) + ":" + picked(lbSecond)) : "";
+        return bDate && bTime ? sDate + " " + sTime : bDate ? sDate : sTime;
+    }
+}
+
+// pickValue (kit 1.414.0, 7 December 2026): pick one of lsValues for a field, opening on sCurrent when it is listed --
+// never on the pick remembered from another record, since the field's own value is the one being changed. lsShown, when
+// given and as long, holds what each value is shown and spoken as (Yes for 1, say); the value itself is returned.
+// sLabel names the list (DbDo passes the field's name). Returns null when cancelled or when there is nothing to pick.
+public static string pickValue(string sTitle, string sLabel, IList<string> lsValues, IList<string> lsShown, string sCurrent) {
+    if (lsValues == null || lsValues.Count == 0) return null;
+    List<string> lsNames = new List<string>((lsShown != null && lsShown.Count == lsValues.Count) ? lsShown : lsValues);
+    int iAt = -1;
+    for (int i = 0; i < lsValues.Count; i++) if (string.Equals(lsValues[i], sCurrent ?? "", StringComparison.OrdinalIgnoreCase)) { iAt = i; break; }
+    using (LbcDialog dlg = new LbcDialog(string.IsNullOrEmpty(sTitle) ? "Pick Value" : sTitle, ownerForm())) {
+        ListBox lb = dlg.addPickBox(fieldLabel(string.IsNullOrEmpty(sLabel) ? "Values" : sLabel), lsNames, iAt >= 0 ? lsNames[iAt] : lsNames[0], null);
+        lb.SelectedIndex = Math.Max(0, iAt);
+        dlg.primaryList = lb;
+        if (!dlg.runOkCancel()) return null;
+        return lb.SelectedIndex >= 0 ? lsValues[lb.SelectedIndex] : null;
+    }
+}
+
+// numbers: iFirst to iLast as two-digit text, ascending.
+static List<string> numbers(int iFirst, int iLast) {
+    List<string> ls = new List<string>();
+    for (int i = iFirst; i <= iLast; i++) ls.Add(i.ToString("00"));
+    return ls;
+}
+
+// selectText: select the item whose text is s, if there is one.
+static void selectText(ListBox lb, string s) {
+    int i = lb.Items.IndexOf(s);
+    if (i >= 0) lb.SelectedIndex = i;
+}
+
+static string picked(ListBox lb) {
+    return (lb != null && lb.SelectedItem != null) ? lb.SelectedItem.ToString() : "";
+}
+
+// fitDays: Day holds the days of the year and month chosen, keeping its day, or the last day when that is gone.
+static void fitDays(ListBox lbYear, ListBox lbMonth, ListBox lbDay) {
+    int iYear, iMonth, iDay;
+    if (!int.TryParse(picked(lbYear), out iYear) || !int.TryParse(picked(lbMonth), out iMonth)) return;
+    int iDays = DateTime.DaysInMonth(iYear, iMonth);
+    if (lbDay.Items.Count == iDays) return;
+    if (!int.TryParse(picked(lbDay), out iDay)) iDay = 1;
+    lbDay.BeginUpdate();
+    lbDay.Items.Clear();
+    for (int i = 1; i <= iDays; i++) lbDay.Items.Add(i.ToString("00"));
+    lbDay.SelectedIndex = Math.Min(iDay, iDays) - 1;
+    lbDay.EndUpdate();
+}
+
 
 public static Form oMainForm = null;
 public static Func<object, bool, bool> fSay = null;
@@ -7210,6 +7352,41 @@ if (dlg.ShowDialog() == DialogResult.OK) sReturn = dlg.SelectedPath;
 return sReturn;
 } // FolderBrowseDialog method
 
+// pickFolder (kit 1.416.0, 7 December 2026): a folder, chosen in the Windows Open dialog rather than the older folder
+// tree of folderBrowseDialog, which is slow and awkward with a screen reader. The file name box says "Choose this
+// folder"; move to the folder, or type its path, and press Enter. Starts in sDefaultDir when it exists. Returns the
+// folder's full path, or null when cancelled.
+public static string pickFolder(string sTitle, string sDefaultDir) {
+    const string sChooseName = "Choose this folder";
+    using (OpenFileDialog dlg = new OpenFileDialog()) {
+        dlg.Title = string.IsNullOrEmpty(sTitle) ? "Choose Folder" : sTitle;
+        dlg.ValidateNames = false;
+        dlg.CheckFileExists = false;
+        dlg.CheckPathExists = true;
+        dlg.FileName = sChooseName;
+        if (!string.IsNullOrEmpty(sDefaultDir) && Directory.Exists(sDefaultDir)) dlg.InitialDirectory = sDefaultDir;
+        if (dlg.ShowDialog(ownerForm()) != DialogResult.OK) return null;
+        string sPicked = dlg.FileName ?? "";
+        if (Directory.Exists(sPicked)) return sPicked;
+        string sDir = Path.GetDirectoryName(sPicked);
+        return string.IsNullOrEmpty(sDir) ? null : sDir;
+    }
+}
+
+// pickFile (kit 1.416.0, 7 December 2026): a file, chosen in the Windows Open dialog, starting at sCurrent when that
+// file or its folder exists. Returns the file's full path, or null when cancelled.
+public static string pickFile(string sTitle, string sCurrent) {
+    using (OpenFileDialog dlg = new OpenFileDialog()) {
+        dlg.Title = string.IsNullOrEmpty(sTitle) ? "Choose File" : sTitle;
+        dlg.Filter = "All files (*.*)|*.*";
+        string sNow = (sCurrent ?? "").Trim();
+        if (File.Exists(sNow)) { dlg.FileName = Path.GetFileName(sNow); dlg.InitialDirectory = Path.GetDirectoryName(sNow); }
+        else if (Directory.Exists(sNow)) dlg.InitialDirectory = sNow;
+        if (dlg.ShowDialog(ownerForm()) != DialogResult.OK) return null;
+        return dlg.FileName;
+    }
+}
+
 // ---- message boxes ----
 
 public static void show(object oText) {
@@ -7264,6 +7441,8 @@ return null;
 public static string openFileDialog(string sTitle, string sDefaultFile, string sFilter, int iIndex) {
 string sReturn = "";
 OpenFileDialog dlg = new OpenFileDialog();
+// The title the caller gives is the dialog's (kit 1.416.0, 7 December 2026); it had been left unused.
+if (!string.IsNullOrEmpty(sTitle)) dlg.Title = sTitle;
 if (File.Exists(sDefaultFile)) {
 dlg.FileName = sDefaultFile;
 string sDefaultDir = Path.GetDirectoryName(sDefaultFile);

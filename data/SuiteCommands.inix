@@ -716,7 +716,8 @@ status=current
 name=Pick Value
 keys=Control+F2
 status=current
-change=built 15 November 2026: it was a stub, and Tutorial 4 teaches it, so it now works rather than losing its key
+change=built 15 November 2026: it was a stub, and Tutorial 4 teaches it, so it now works rather than losing its key; 7 December 2026: every field and every form, with F4 and Alt+DownArrow as its Windows aliases in a form
+reason=F2 is the edit family; Control+F2 picks what F2 would type, in the grid and in every record form, so one command keeps one key
 
 [DbDo playStream]
 name=Play Media

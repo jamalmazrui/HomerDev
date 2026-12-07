@@ -34,6 +34,13 @@ KeyOwnership.inix for reserved keys, checkDescriptions for wording, jawsKeys'
 audit for JAWS key maps, and the live tests in each app's scripts\tests for what
 a person actually hears.
 
+**HomerView is the exception, by Jamal's ruling (7 December 2026).** It is a
+layer on a web browser, so some suite keys belong to the browser there (F12 is
+the browser's developer tools). Optimizing the suite's keys does not bend to
+HomerView: DbDo, EdSharp and FileDir choose the best key for the suite, and
+HomerView reaches the same command with the screen reader's key added as a
+prefix (NVDA+F12, JAWS+F12, Insert+F12) wherever the plain key is the
+browser's. Keep its names and descriptions the same as the other apps'.
 **Before delivering, go through the kit's checklists** in `help\Checklists.md`: naming a command, describing it, choosing its key and menu letter, deciding what it says, building a dialog, writing documentation, saving a text file, and adding a command to every app. They gather the rules below and in the other Homer skills into one list per decision.
 
 ## Dialogs (Lbc)

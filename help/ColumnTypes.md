@@ -79,11 +79,13 @@ Each type below gives its extension, its MIME type where it has one, and what it
 ### Single values
 
 - **TEXTDATE**: A date alone, as YYYY-MM-DD, or a year and month, or a year.
+- **TEXTDATETIME**: A date and time, as YYYY-MM-DD HH:MM:SS, as added and edited are.
 - **TEXTEMAIL**: An email address, written to with mailto. Written to with the default mail program.
 - **TEXTLINE** (text/plain): One line of plain text.
-- **TEXTPATH**: The path of a file or folder, opened by Windows. Opened by Windows.
+- **TEXTFOLDER**: The path of a folder, opened by Windows.
+- **TEXTPATH**: The path of a file, opened by Windows.
 - **TEXTPHONE**: A phone number, called with tel. Called with the default phone program.
-- **TEXTTIME**: A date and time, as YYYY-MM-DD HH:MM:SS.
+- **TEXTTIME**: A time of day, as HH:MM or HH:MM:SS, such as a meeting's start.
 - **TEXTURL**: A web address, opened in the default browser. Opened in the default browser.
 
 ### Aliases

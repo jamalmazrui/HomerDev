@@ -1,15 +1,17 @@
 ---
 name: blind-creators
 description: >-
-  Maintains Jamal Mazrui's four companion reference directories of blind and
-  low-vision creators: BlindAuthors.md, BlindDevelopers.md, BlindPresenters.md,
-  and the consolidated BlindCreators.md (each with a matching .htm). Use this
-  skill whenever the user asks to evaluate, vet, add, update, verify, or remove
-  a person or work in any of these directories; to check whether someone
-  qualifies as a blind author, developer, or presenter; to regenerate the
-  consolidated Blind Creators listing; to audit a directory file for format
-  and link problems; or to bump and package a new release — even if they only
-  forward an email or name an app and ask "is this person worth listing."
+  Maintains Jamal Mazrui's directories of blind and low-vision creators and
+  their works: BlindAuthors, BlindDevelopers, BlindPresenters, the generated
+  BlindCreators, and the work lists BlindApps, BlindBooks and BlindSkills,
+  plus DbDo's BlindCreations.db built from them. Use this skill whenever the
+  user asks to evaluate, vet, add, update, verify, or remove a person or work
+  in any of these directories; to screen a newsletter issue (such as Top Tech
+  Tidbits) or a forwarded email for candidates; to check whether someone
+  qualifies as a blind author, developer, or presenter; to regenerate Blind
+  Creators or BlindCreations.db; to audit a directory file; or to bump and
+  package a new release -- even if they only name an app and ask "is this
+  person worth listing."
 license: MIT
 metadata:
   author: Jamal Mazrui
@@ -19,8 +21,10 @@ metadata:
 
 # Blind Creators Directories
 
-Four screen-reader-friendly Markdown reference guides, each published as a
-GitHub Pages site and as a downloadable .md:
+Screen-reader-friendly Markdown reference guides, each published as a GitHub
+Pages site from Jamal's MyPages project, where each page's source is
+`C:\MyPages\pages\<Name>\<Name>.md` (the scripts accept that folder or a flat
+folder of the .md files). Four list people:
 
 - **Blind Authors** — sole-authored books published 2000 or later, available
   today as electronic text or audio through a working link.
@@ -33,6 +37,12 @@ GitHub Pages site and as a downloadable .md:
 - **Blind Creators** — one alphabetical listing consolidating the other three,
   so a person who writes, codes, and speaks appears once with every category
   under a single entry. It is generated, never hand-edited.
+
+Three list works: **Blind Apps** (every qualifying app of a listed developer,
+no cap, with Platform, Category, Tech and statistics), **Blind Books** and
+**Blind Skills** (free nonvisual-technique lessons that play directly). DbDo's
+`scripts\buildBlindCreations.cmd C:\MyPages\pages` turns the pages into the
+library database BlindCreations.db; rebuild it whenever a page changes.
 
 Read `references/inclusion-rules.md` before evaluating anyone. Read
 `references/entry-formats.md` before writing or editing an entry. The two
@@ -69,6 +79,28 @@ scripts in `scripts/` do the mechanical work; each has a `.cmd` wrapper.
    Verification notes, caveats, and dead-end searches never go in the
    documents.
 
+## Screening a newsletter
+
+When the user hands over newsletter issues (saved .html pages in a temp.zip, or
+.md or .txt), follow `references/newsletter-review.md`. In short:
+
+1. `newsletterCandidates.cmd <issues> --pages C:\MyPages\pages` writes a
+   report that groups the items worth a look: new works by listed creators,
+   possible new creators, possible Blind Skills lessons, items the ledger has
+   judged before, and works already listed.
+2. Verify each candidate by the workflow above. A product link must be a page
+   you opened yourself; a social post is a lead, not a link.
+3. Record every verdict, with what is missing for a pending one, in
+   `references/candidate-ledger.md`, and add any handle that stood for a
+   listed person to its Aliases list. The next screen reads both.
+4. Write the verified additions as `additions.inix` and run
+   `addEntries.cmd C:\MyPages\pages additions.inix`, then
+   `buildCreators.cmd --dir C:\MyPages\pages`, then DbDo's
+   `scripts\buildBlindCreations.cmd C:\MyPages\pages`.
+5. Deliver MyPages.zip (the changed pages) and DbDo.zip (the database and a
+   History entry) in files.zip, with HomerDev.zip when the ledger or the
+   scripts changed, and report every candidate's verdict and reason in chat.
+
 ## Running the scripts
 
 Check one directory file (encoding, anchors, bare URLs, works per entry,
@@ -83,8 +115,24 @@ Rebuild the consolidated listing from the three sources in the same folder
     buildCreators.cmd
     buildCreators.cmd --version v3.4.0 --htm
 
-Both write a detailed log beside the script (`<script>-yyyyMMdd-HHmmss.log`).
-The console stays short; the log has everything.
+Add verified apps, developers and presenters from a spec file (its format is
+in the script's opening comment), writing every table of contents line,
+appendix line, link reference and count; `--dry` reports without writing:
+
+    addEntries.cmd C:\MyPages\pages additions.inix
+
+Recompute BlindApps' whole By the Numbers section from its entries, or only
+check that it is current:
+
+    appStats.cmd C:\MyPages\pages\BlindApps\BlindApps.md
+    appStats.cmd C:\MyPages\pages\BlindApps\BlindApps.md --check
+
+Screen newsletter issues for candidates:
+
+    newsletterCandidates.cmd "Volume 1097.html" --pages C:\MyPages\pages
+
+Each writes a detailed log to the kit's logs folder (beside the script when
+run outside the kit). The console stays short; the log has everything.
 
 ## Conventions (do not deviate without reason)
 
@@ -166,6 +214,14 @@ The console stays short; the log has everything.
   what was checked and ask the owner to supply it.
 - **Future events do not count.** A talk announced for next week is not yet a
   public presentation.
+- **Counts come from scripts, not arithmetic.** A newsletter review once bumped
+  a dozen BlindApps numbers by hand and left a category out of order and a
+  developer-page sentence stale; addEntries and appStats now compute them.
+- **Find a working page before judging an app.** Newsletter items link to
+  Mastodon posts and blog posts. Clone or ls-remote a guessed GitHub repository
+  (owner from the post's handle) when web fetching is limited, and search the
+  developer's site; record the post as a lead in the ledger until a product
+  page opens.
 - **Blind Creators must be regenerated, not patched.** Hand edits are lost on
   the next build; put the change in the source directory instead.
 - **Duplicate surnames** get disambiguated anchors (`cr-adams-kirk`,

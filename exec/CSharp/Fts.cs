@@ -14,7 +14,9 @@
 // WHAT IT MAKES. An FTS5 table named <table>_fts that reads its text from the table itself (an external-content index,
 // so the database is not twice its size), and three triggers -- trg_<fts>_insert, trg_<fts>_delete and
 // trg_<fts>_update -- that keep it current as records are added, edited and deleted. Words are split on Unicode rules
-// with accents folded, so cafe finds café, and prefix indexes make a search for blind* fast.
+// with accents folded, so cafe finds café. Since kit 1.419.0 (7 December 2026) it makes the Homer index homerFts.conform
+// describes: no prefix index (they cost space for a speed nobody hears), and the rank stored in the index -- a title or
+// name column 10, tags 2, others 1 -- so every search ordered by rank weighs alike.
 //
 // The caller runs each statement, in order, on its own connection: this class holds no connection and no driver.
 
@@ -25,7 +27,7 @@ namespace Homer {
 
 public static class Fts {
     public const string Tokenize = "unicode61 remove_diacritics 2";
-    public const string Prefix = "2 3";
+    public const string Prefix = "";
 
     // quoted: an SQL name in double quotes.
     public static string quoted(string sName) {
@@ -59,7 +61,7 @@ public static class Fts {
             lsChanged.Add("old." + quoted(sColumn) + " IS NOT new." + quoted(sColumn));
         }
         string sCols = string.Join(", ", lsQuoted.ToArray());
-        string sOptions = "content=" + quoted(sTable) + ", content_rowid=" + quoted(sKey) + ", tokenize='" + Tokenize + "', prefix='" + Prefix + "'";
+        string sOptions = "content=" + quoted(sTable) + ", content_rowid=" + quoted(sKey) + ", tokenize='" + Tokenize + "'" + (Prefix.Length > 0 ? ", prefix='" + Prefix + "'" : "");
         string sDelete = "INSERT INTO " + quoted(sFts) + " (" + quoted(sFts) + ", rowid, " + sCols + ") VALUES ('delete', old." + quoted(sKey) + ", " + string.Join(", ", lsOld.ToArray()) + ");";
         string sInsert = "INSERT INTO " + quoted(sFts) + " (rowid, " + sCols + ") VALUES (new." + quoted(sKey) + ", " + string.Join(", ", lsNew.ToArray()) + ");";
         List<string> lsOut = dropStatements(sFts);
@@ -69,8 +71,26 @@ public static class Fts {
         lsOut.Add("CREATE TRIGGER " + quoted("trg_" + sFts + "_update") + " AFTER UPDATE OF " + sCols + " ON " + quoted(sTable)
             + " WHEN " + string.Join(" OR ", lsChanged.ToArray()) + " BEGIN " + sDelete + " " + sInsert + " END");
         lsOut.Add(rebuildStatement(sFts));
+        lsOut.Add("INSERT INTO " + quoted(sFts) + " (" + quoted(sFts) + ", rank) VALUES ('rank', '" + defaultRank(lsColumns) + "')");
         lsOut.Add("INSERT INTO " + quoted(sFts) + " (" + quoted(sFts) + ") VALUES ('optimize')");
         return lsOut;
+    }
+
+    // defaultRank: bm25 weights as homerFts.defaultRank gives them: a title or name column 10 (else the first column 10,
+    // and a first column before a title 5), tags 2, others 1.
+    public static string defaultRank(List<string> lsColumns) {
+        bool bTitled = false;
+        foreach (string sColumn in lsColumns) if (sColumn == "title" || sColumn == "name") bTitled = true;
+        List<string> lsWeights = new List<string>();
+        for (int i = 0; i < lsColumns.Count; i++) {
+            string sColumn = lsColumns[i];
+            string sWeight = "1.0";
+            if (sColumn == "title" || sColumn == "name") sWeight = "10.0";
+            else if (i == 0) sWeight = bTitled ? "5.0" : "10.0";
+            else if (sColumn == "tags") sWeight = "2.0";
+            lsWeights.Add(sWeight);
+        }
+        return "bm25(" + string.Join(", ", lsWeights.ToArray()) + ")";
     }
 
     // rebuildStatement: what refills an index from its table, to mend it.

@@ -5,7 +5,7 @@ description: >-
   opens them: plural lower-case table names, an integer key named for the singular, such as book_id, the
   standard fields added, edited, notes, tags, url, look, prime and marked in
   their fixed order, DbDo's field types (TEXTLINE, TEXTMEMO, TEXTMARKDOWN,
-  TEXTTIME), the defs, maps and views tables, pick lists, a database's own
+  TEXTDATE, TEXTTIME, TEXTDATETIME), the defs, maps and views tables, pick lists, a database's own
   folder with its .inix settings, reports and scripts, and a checkDb script
   that reports where a database departs from all of this. Use this skill
   whenever the user wants to design a database, add or change a table or
@@ -41,7 +41,7 @@ before the design and again before the first full build.
 
 1. `<singular>_id INTEGER PRIMARY KEY AUTOINCREMENT` -- the English singular of
    the table name: `job_id` in `jobs`, `story_id` in `stories`.
-2. `added` and `edited`, each `TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP`.
+2. `added` and `edited`, each `TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`.
    Times are SQLite's own form, `yyyy-MM-dd HH:mm:ss`, so they sort as text.
 3. The data fields, in the order a person would fill them in.
 4. Foreign keys, named for the table they point at in the singular:
@@ -97,7 +97,8 @@ singular, person_id, in the engine and in checkDb alike (kit 1.91.0).
 - **Each user table gets its own first letter**, because the table list is
   reached by typing one.
 - Field types decide the editor: `TEXTLINE` one line, `TEXTMEMO` several short
-  lines, `TEXTMARKDOWN` prose, `TEXTTIME` a timestamp, `TEXTDATE` a date alone,
+  lines, `TEXTMARKDOWN` prose, `TEXTDATE` a date alone, `TEXTTIME` a time of day,
+  `TEXTDATETIME` a date and time,
   `INTEGER` a whole number, `INTEGERBOOL` a yes or no stored as 1 or 0 (not
   `BOOLEAN`, which the SQLite ODBC driver hands ADO as True or False), and
   `REAL`, `NUMERIC`, `BLOB`, `TEXT` as usual. An id is always plain `INTEGER`.

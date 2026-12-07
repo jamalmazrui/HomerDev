@@ -21,7 +21,22 @@ when an indexed field changes: marking a record touches no indexed field and cos
 THE SETTINGS. sTokenize defaults to "unicode61 remove_diacritics 2": words are split on Unicode rules and accents
 are folded, so cafe finds café. "porter unicode61 remove_diacritics 2" adds English stemming, so describe finds
 described and description; it finds more and ranks less exactly, so a template tries both and keeps one. sPrefix
-"2 3" adds prefix indexes, so a search for blind* is fast.
+"2 3" would add prefix indexes, so a search for blind* is faster; NO PREFIX INDEX IS THE DEFAULT (kit 1.419.0,
+7 December 2026), as the knowledge-base checklist ruled and every shipped index already had: they cost space for a
+speed nobody hears, since a prefix search of a whole knowledge base is already instant.
+
+THE HOMER INDEX (kit 1.419.0, 7 December 2026), what conform() makes any index into:
+  - the table's notes and tags are indexed whenever it has them, since a person searches their own words first;
+  - the rank is stored in the index, so every search ordered by rank weighs alike: a title or name column 10 (the
+    first column when there is neither), tags 2, every other column 1, unless the builder chose its own weights, which
+    are kept;
+  - unicode61 with accents folded, no prefix index, the three triggers, the update trigger only when an indexed
+    field changes.
+
+WHEN A TABLE SHOULD HAVE ONE: recommend() says so for a table of at least 500 records whose searchable text averages
+200 characters or more, or for any table with a long-text field of its own (TEXTMARKDOWN other than notes, such as a
+recipe's steps or a talk's resources), which grows by words a person will want to find. A short list -- a few
+contacts, ten thousand film titles -- is found as quickly by Keywords, which also finds letters inside words.
 
 SEARCHING, for a database's saved queries (DbDo runs them as SQL):
 
@@ -37,9 +52,11 @@ DbDo LEAVES THE INDEX OUT OF ITS LIST OF TABLES (DbDo, 25 November 2026), with i
 _docsize, _idx), since they are SQLite's bookkeeping, not anybody's records.
 """
 
-sVersion = "1.292.0"
+import re
+
+sVersion = "1.419.0"
 sDefaultTokenize = "unicode61 remove_diacritics 2"
-sDefaultPrefix = "2 3"
+sDefaultPrefix = ""
 
 
 def quoted(sName):
@@ -112,3 +129,120 @@ def integrityProblem(oDb, sFts):
         return ""
     except Exception as oError:
         return str(oError) or "the integrity check failed"
+
+
+# ---- the Homer index: rank, describe, conform, recommend (kit 1.419.0, 7 December 2026) ----
+
+iMinRecords = 500
+iMinAverage = 200
+lsUnsearched = ["added", "edited", "look", "prime", "marked", "url"]
+
+
+def defaultRank(lsColumns, dKept=None):
+    """bm25 weights: a title or name column 10 (else the first column 10, and a first column before a title 5), tags 2,
+    others 1; a weight in dKept (column -> weight) is kept."""
+    lsWeights = []
+    for iAt, sColumn in enumerate(lsColumns):
+        if dKept and sColumn in dKept: nWeight = dKept[sColumn]
+        elif sColumn in ("title", "name"): nWeight = 10.0
+        elif iAt == 0: nWeight = 5.0 if any(s in ("title", "name") for s in lsColumns) else 10.0
+        elif sColumn == "tags": nWeight = 2.0
+        else: nWeight = 1.0
+        lsWeights.append("%.1f" % nWeight)
+    return "bm25(%s)" % ", ".join(lsWeights)
+
+
+def setRank(oDb, sFts, sRank):
+    """Stores the rank in the index, so ORDER BY rank uses these weights."""
+    oDb.execute("INSERT INTO %s (%s, rank) VALUES ('rank', ?)" % (quoted(sFts), quoted(sFts)), (sRank,))
+    return True
+
+
+def describe(oDb, sFts):
+    """What an index is: its table, key, columns, tokenizer, prefix and stored rank, from its own definition."""
+    oRow = oDb.execute("SELECT sql FROM sqlite_master WHERE name = ?", (sFts,)).fetchone()
+    if not oRow or "fts5" not in (oRow[0] or "").lower(): return None
+    sSql = oRow[0]
+    def option(sName):
+        oMatch = re.search(r"\b%s\s*=\s*(?:'([^']*)'|\"([^\"]*)\"|([A-Za-z0-9_]+))" % sName, sSql, re.I)
+        return next((g for g in oMatch.groups() if g is not None), "") if oMatch else ""
+    lsColumns = [r[1] for r in oDb.execute("PRAGMA table_info(%s)" % quoted(sFts))]
+    sRank = ""
+    try:
+        oRank = oDb.execute("SELECT v FROM %s WHERE k = 'rank'" % quoted(sFts + "_config")).fetchone()
+        sRank = oRank[0] if oRank else ""
+    except Exception: pass
+    oUpdate = oDb.execute("SELECT sql FROM sqlite_master WHERE type = 'trigger' AND name = ?", ("trg_" + sFts + "_update",)).fetchone()
+    lsTriggers = [r[0] for r in oDb.execute("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name IN (?, ?, ?)", tuple("trg_" + sFts + s for s in ("_insert", "_delete", "_update")))]
+    return {"fts": sFts, "table": option("content"), "key": option("content_rowid") or "rowid", "columns": lsColumns,
+            "tokenize": option("tokenize"), "prefix": option("prefix"), "rank": sRank, "triggers": len(lsTriggers),
+            "updateWhen": bool(oUpdate and " WHEN " in oUpdate[0].upper())}
+
+
+def rankWeights(sRank, lsColumns):
+    """column -> weight from a stored bm25 rank, for the columns it names in order; {} when it is not bm25."""
+    oMatch = re.match(r"\s*bm25\s*\(([^)]*)\)\s*$", sRank or "", re.I)
+    if not oMatch: return {}
+    lsWeights = [s.strip() for s in oMatch.group(1).split(",") if s.strip()]
+    try: return {sColumn: float(sWeight) for sColumn, sWeight in zip(lsColumns, lsWeights)}
+    except ValueError: return {}
+
+
+def conformPlan(oDb, sFts):
+    """What conform would change, as a list of sentences; [] when the index is already the Homer index."""
+    d = describe(oDb, sFts)
+    if not d or not d["table"]: return []
+    lsTable = [r[1] for r in oDb.execute("PRAGMA table_info(%s)" % quoted(d["table"]))]
+    lsPlan = []
+    lsAdd = [s for s in ("notes", "tags") if s in lsTable and s not in d["columns"]]
+    if lsAdd: lsPlan.append("index " + " and ".join(lsAdd))
+    if not d["rank"]: lsPlan.append("store its rank")
+    if d["prefix"]: lsPlan.append("drop its prefix index (%s)" % d["prefix"])
+    if d["tokenize"] != sDefaultTokenize: lsPlan.append("tokenize with %s, not %s" % (sDefaultTokenize, d["tokenize"] or "the default"))
+    if d["triggers"] != 3 or not d["updateWhen"]: lsPlan.append("remake its triggers")
+    return lsPlan
+
+
+def conform(oDb, sFts, fnLog=None):
+    """Makes an index the Homer index (see above), keeping its columns, their order and any weights it had. Returns the
+    sentences of conformPlan that it carried out; [] when nothing needed changing. The caller commits."""
+    lsPlan = conformPlan(oDb, sFts)
+    if not lsPlan: return []
+    d = describe(oDb, sFts)
+    lsTable = [r[1] for r in oDb.execute("PRAGMA table_info(%s)" % quoted(d["table"]))]
+    lsColumns = d["columns"] + [s for s in ("notes", "tags") if s in lsTable and s not in d["columns"]]
+    dKept = rankWeights(d["rank"], d["columns"])
+    if dKept and "notes" in lsColumns and "notes" not in dKept: dKept["notes"] = 1.0
+    if dKept and "tags" in lsColumns and "tags" not in dKept: dKept["tags"] = 2.0
+    createIndex(oDb, d["table"], d["key"], lsColumns, sFts, sDefaultTokenize, "")
+    setRank(oDb, sFts, defaultRank(lsColumns, dKept))
+    optimize(oDb, sFts)
+    if fnLog: fnLog("%s: %s" % (sFts, "; ".join(lsPlan)))
+    return lsPlan
+
+
+def searchableColumns(oDb, sTable):
+    """The text fields a person would search: TEXT, TEXTLINE, TEXTMEMO and TEXTMARKDOWN, less DbDo's own fields and
+    links."""
+    lsOut = []
+    for oCol in oDb.execute("PRAGMA table_xinfo(%s)" % quoted(sTable)):
+        sName, sType, iHidden = oCol[1], (oCol[2] or "").upper(), oCol[6]
+        if iHidden or oCol[5] or sName in lsUnsearched or sName.endswith("_url") or sName.endswith("_id"): continue
+        if sType in ("TEXT", "TEXTLINE", "TEXTMEMO", "TEXTMARKDOWN"): lsOut.append(sName)
+    return lsOut
+
+
+def recommend(oDb, sTable):
+    """(bool, reason): whether a table without an index should have one, by the rule above."""
+    lsCols = searchableColumns(oDb, sTable)
+    if not lsCols: return False, "it has no text fields"
+    lsLong = [r[1] for r in oDb.execute("PRAGMA table_info(%s)" % quoted(sTable)) if (r[2] or "").upper() == "TEXTMARKDOWN" and r[1] != "notes"]
+    iRecords = oDb.execute("SELECT count(*) FROM %s" % quoted(sTable)).fetchone()[0]
+    if lsLong: return True, "it has a long-text field of its own (%s)" % ", ".join(lsLong)
+    if iRecords < iMinRecords: return False, "%d records, fewer than %d" % (iRecords, iMinRecords)
+    # notes and tags are left out of the average: a builder often writes a sentence restating the other fields there
+    # (an award's "won the prize in 2018"), which says nothing about whether the record's own text is worth searching.
+    lsOwn = [s for s in lsCols if s not in ("notes", "tags")] or lsCols
+    nAverage = oDb.execute("SELECT avg(%s) FROM %s" % (" + ".join("coalesce(length(%s), 0)" % quoted(s) for s in lsOwn), quoted(sTable))).fetchone()[0] or 0
+    if nAverage >= iMinAverage: return True, "%d records averaging %d characters of text" % (iRecords, nAverage)
+    return False, "%d records, but only %d characters of text on average" % (iRecords, nAverage)

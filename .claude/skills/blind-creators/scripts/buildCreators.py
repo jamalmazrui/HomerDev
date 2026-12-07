@@ -104,7 +104,7 @@ def readSource(sPath):
         if re.match(r"^## ", sBlock.split("\n", 1)[1] if "\n" in sBlock else ""): pass
         sName = m.group(1).strip()
         sRest = sBlock[m.end():]
-        sRest = re.split(r"^## ", sRest, 1, flags=re.M)[0]
+        sRest = re.split(r"^## ", sRest, maxsplit=1, flags=re.M)[0]
         mProf = re.search(r"^Profiles: (.*)$", sRest, re.M)
         lProfiles = re.findall(r"\[([^\]]+?)\]\(((?:[^()]|\([^()]*\))+)\)", mProf.group(1)) if mProf else []
         sBefore = sRest.split("\n#### ", 1)[0]
@@ -118,10 +118,14 @@ def readSource(sPath):
             lDescLines = [x.strip() for x in mW.group(2).strip().split("\n") if x.strip()]
             lDescLines = [x for x in lDescLines if not re.match(r"^(Wikipedia|Format|Accessible edition|NLS|Bookshare|Also on):", x, re.I)]
             sDesc = dropInternalLinks(lDescLines[0]) if lDescLines else ""
-            sDesc = re.sub(r"\s*\[?see the full entry.*$", "", sDesc, flags=re.I).strip()
+            sDesc = re.sub(r"[;,]?\s*\[?see the full entry.*$", "", sDesc, flags=re.I).strip()
+            if sDesc and sDesc[-1] not in ".!?": sDesc += "."  # a cut cross-reference left "...reader;" (7 December 2026)
             if re.search(r"\(co-created\)$", sTitle) and not sDesc: continue
             lWorks.append((sTitle, sDesc))
-        d[sName] = {"bio": sBio, "profiles": lProfiles, "works": lWorks[:3]}
+        # EVERY WORK THE SOURCE SHOWS (7 December 2026). The sources already hold each person to three works, with
+        # the owner's exceptions (Doug Lee's scripts); a cap here dropped those, so the published page had drifted
+        # from the build and was being patched by hand. Reproduce the source; it decides.
+        d[sName] = {"bio": sBio, "profiles": lProfiles, "works": lWorks}
     logLine("read " + os.path.basename(sPath) + ": " + str(len(d)) + " entries")
     return d
 
@@ -152,9 +156,16 @@ def assignAnchors(lPeople):
     return lPeople
 
 
+def pagePath(sDir, sFile):
+    # MYPAGES LAYOUT (7 December 2026): C:\MyPages\pages keeps each page in its own folder, pages\BlindApps\BlindApps.md;
+    # a flat folder of the four .md files still works.
+    sNested = os.path.join(sDir, os.path.splitext(sFile)[0], sFile)
+    return sNested if os.path.isfile(sNested) else os.path.join(sDir, sFile)
+
+
 def nextVersion(sDir, sGiven):
     if sGiven: return sGiven
-    sPath = os.path.join(sDir, "BlindCreators.md")
+    sPath = pagePath(sDir, "BlindCreators.md")
     if os.path.isfile(sPath):
         m = re.search(r'^version:\s*"?v(\d+)\.(\d+)\.(\d+)"?', open(sPath, "rb").read().decode("utf-8-sig"), re.M)
         if m: return "v" + m.group(1) + "." + str(int(m.group(2)) + 1) + ".0"
@@ -189,8 +200,7 @@ def render(lPeople, sVersion):
     w("keywords: [blindness, low vision, accessibility, blind authors, blind developers, blind presenters, screen readers]")
     w("---")
     w("")
-    w("# Blind Creators")
-    w("")
+    # NO H1 (7 December 2026): the title comes from the front matter, as on the published page and its companions.
     w("## Introduction {#introduction}")
     w("")
     w("This directory brings together people who are blind or have low vision and who create in one or more of three ways: authoring books, developing apps, or making presentations. It consolidates three companion directories — [Blind Authors](https://jamalmazrui.github.io/BlindAuthors/), [Blind Developers](https://jamalmazrui.github.io/BlindDevelopers/), and [Blind Presenters](https://jamalmazrui.github.io/BlindPresenters/) — into a single alphabetical listing. It is meant as a resource for aspiring blind creators and as a way to find and reach the people listed.")
@@ -299,7 +309,7 @@ def main():
     dSources = {}
     lMissing = []
     for sFile in dSourceFiles:
-        sPath = os.path.join(sDir, sFile)
+        sPath = pagePath(sDir, sFile)
         if os.path.isfile(sPath): dSources[sFile] = readSource(sPath)
         else: lMissing.append(sFile)
     if lMissing:
@@ -309,7 +319,7 @@ def main():
     lPeople = assignAnchors(mergePeople(dSources))
     sVersion = nextVersion(sDir, oArgs.version)
     sText, iTotal, dCat, iMulti, iThree = render(lPeople, sVersion)
-    sOut = os.path.join(sDir, "BlindCreators.md")
+    sOut = pagePath(sDir, "BlindCreators.md")
     open(sOut, "wb").write(b"\xef\xbb\xbf" + sText.replace("\n", "\r\n").encode("utf-8"))
     logLine("wrote " + sOut + " " + (sVersion or "(no version)") + ": " + str(iTotal) + " people; apps " + str(dCat["Apps"]) + ", books " + str(dCat["Books"]) + ", presentations " + str(dCat["Presentations"]) + "; multi " + str(iMulti) + ", all three " + str(iThree))
     print("BlindCreators.md " + (sVersion + " " if sVersion else "") + ": " + plural(iTotal, "person", "people") + " (" + str(dCat["Books"]) + " authors, " + str(dCat["Apps"]) + " developers, " + str(dCat["Presentations"]) + " presenters; " + str(iMulti) + " in more than one category)")

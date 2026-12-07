@@ -195,6 +195,189 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-late-afternoon">1.419.0 – 7 December 2026, late
+afternoon</h2>
+<ul>
+<li><strong>One build per cycle.</strong> An app’s accept.inix runs its
+build as a check, so push’s gate built DbDo a second time with the same
+files: 8 minutes in the build step, 6 more inside push. build_release
+now runs <code>check --record-build</code> after its build passes, which
+records the fingerprint of every file git carries; the gate counts an
+accept check that runs the app’s build.cmd as passed while that
+fingerprint still holds, and builds again when tidy or anything else
+changed a file, or with –fresh or –build. push run on its own still
+builds.</li>
+<li><strong>No more c_ constants in the kit’s scripts.</strong>
+recordWalk, runMacro, exploreUi and homerIssues used the obsolete c_
+prefix, so every project’s tidy renamed them in its copy, and the next
+build copied the kit’s back: a change in every cycle, which alone would
+make push build again. The kit’s copies now use the plain names, as do
+the blind-creators scripts of 1.418.0.</li>
+<li><strong>The Homer full-text index.</strong> homerFts gains conform,
+conformPlan, describe, defaultRank, setRank and recommend. An index
+indexes the table’s notes and tags, stores its rank (a title or name 10,
+tags 2, others 1, a builder’s own weights kept), uses no prefix index –
+the default is now none, as the knowledge-base checklist ruled and every
+shipped index had – and keeps its three triggers. recommend says a table
+should have one when it has a long-text field of its own or 500 records
+averaging 200 characters of real text. Homer.Fts in C#, which DbDo’s
+Search index uses, now makes the same index, with no prefix and its rank
+stored.</li>
+<li><strong>checkDb judges full-text indexes.</strong> It warns when an
+index is not yet the Homer index, saying what differs, and when a table
+that should have one lacks it. Its maps-trigger findings now read “after
+an edit” and “after a deletion”.</li>
+<li><strong>Indexes, written down.</strong> homer-db’s conventions now
+say which indexes DbDo keeps and which it retires, and why: DbDo reads a
+table whole, so an index serves a filter, a saved query’s sort, a join
+or a trigger, never the grid.</li>
+<li><strong>HomerView’s keys.</strong> homer-ui records Jamal’s ruling:
+the suite’s keys are chosen for DbDo, EdSharp and FileDir, and
+HomerView, a layer on a browser, reaches the same command with the
+screen reader’s key added where the browser owns the plain one
+(NVDA+F12).</li>
+</ul>
+<h2 id="december-2026-afternoon">1.418.0 – 7 December 2026,
+afternoon</h2>
+<ul>
+<li><strong>A newsletter review, written down so it can be
+repeated.</strong> The blind-creators skill now covers the whole job
+Jamal gave by hand on 7 December: screening issues of an access
+technology newsletter for creators and works the directories should add,
+verifying them, and writing them into the pages and DbDo’s
+BlindCreations.db. Its new references/newsletter-review.md is the
+procedure, and its SKILL.md names the work lists (Blind Apps, Blind
+Books, Blind Skills) and the MyPages layout beside the four people
+lists.</li>
+<li><strong>newsletterCandidates screens an issue.</strong> It reads
+saved issues (a web page goes through the kit’s conversion), splits them
+into items, matches each against the people and works the pages already
+hold and against the ledger, and writes a report of the items to look
+at: new works by listed creators, possible new creators, possible
+lessons, items judged before, and works already listed. Dated event
+listings and sponsor sections are skipped. On the three issues reviewed
+it set 66 of 198 items aside for a look, among them every candidate
+found by hand.</li>
+<li><strong>A ledger of verdicts.</strong>
+references/candidate-ledger.md records every candidate’s verdict
+(include, pending with what is missing, or excluded with the reason) and
+the handles that stand for listed people, such as <span class="citation"
+data-cites="TheQuinbox">@TheQuinbox</span> for Quin Gillespie. The
+screen reads it, so next week’s review picks up the pending leads
+instead of searching again.</li>
+<li><strong>addEntries writes an addition everywhere it
+belongs.</strong> From a short additions.inix it adds an app to Blind
+Apps under its letter with its platform, category and developer appendix
+lines and link reference (a new developer gets a new appendix section),
+a developer or presenter with the table of contents and appendix lines,
+and then every count. Run on the published pages with the day’s three
+additions, it reproduced the hand-made Blind Apps exactly.</li>
+<li><strong>appStats computes Blind Apps’ numbers.</strong> The whole By
+the Numbers section – platforms, categories, AI, languages, other
+technology, sources and the most prolific developers – now comes from
+the entries. It found that the hand edit had left Media and listening
+below a smaller category; the developer page’s numbers, likewise
+computed, corrected “9 have five or more” to 10 and its Windows count to
+the 91 Blind Apps gives.</li>
+<li><strong>buildCreators matches the published page again.</strong> It
+kept only three works per person, so Doug Lee’s scripts were dropped and
+the page was being patched by hand; it now reproduces what each source
+shows. It no longer writes a level-one heading the front matter already
+gives, reads MyPages’ pages&lt;Name&gt;&lt;Name&gt;.md layout as well as
+a flat folder, and ends a description cut before “see the full entry”
+with a period instead of a semicolon.</li>
+</ul>
+<h2 id="december-2026-early-afternoon">1.417.0 – 7 December 2026, early
+afternoon</h2>
+<ul>
+<li><strong>Soundalikes count as numbers in a walk.</strong> At JAWS’s
+rate the recognizer wrote “free rows” for “3 rows”, and DbDo’s JobTrail
+walk scored the line as missed though DbDo said it. recordWalk now reads
+won, too, free, for and fore as 1, 2, 3, 4 and 4, on both sides, so a
+walk whose own line has “for” still matches.</li>
+</ul>
+<h2 id="december-2026-noon">1.416.0 – 7 December 2026, noon</h2>
+<ul>
+<li><strong>TEXTTIME is a time of day; TEXTDATETIME is a date and
+time.</strong> At Jamal’s request, after research: SQLite stores dates
+and times as ISO text, and SQL, HTML’s input types, .NET’s DateOnly,
+TimeOnly and DateTime, Django and SQLAlchemy all say “time” for a time
+of day and “datetime” for both. TEXTTIME had meant a date and time, as
+added and edited hold. Now TEXTTIME is HH:MM or HH:MM:SS, for a
+meeting’s start, and the new TEXTDATETIME is YYYY-MM-DD HH:MM:SS, for
+added, edited and any date with a time. All are TEXT, so renaming a
+field’s type changes no stored value. ColumnTypes and its Python twin
+list both; the conversion scripts and the homer-db skill make added and
+edited TEXTDATETIME; checkDb passes TEXTDATETIME and warns on an older
+TEXTTIME added or edited; checkTypes logs what the database driver makes
+of TEXTDATETIME on every build.</li>
+<li><strong>effectiveType.</strong>
+<code>ColumnTypes.effectiveType(declared, column, sample)</code> and its
+Python twin read an older TEXTTIME named added or edited, or holding a
+date, as TEXTDATETIME, so a database not yet retyped is read
+rightly.</li>
+<li><strong>TEXTFOLDER, and TEXTPATH a file.</strong> TEXTPATH had meant
+a file or a folder. Now TEXTPATH is a file’s path and the new TEXTFOLDER
+a folder’s, so a program can offer the right picker.</li>
+<li><strong>pickFile and pickFolder.</strong>
+<code>LbcAsk.pickFile(title, current)</code> picks a file in the Windows
+Open dialog. <code>LbcAsk.pickFolder(title, current)</code> picks a
+folder in the same dialog, whose file name box says “Choose this
+folder”, rather than the older folder tree, which is slow and awkward
+with a screen reader. Both start where the current value points and
+return null when cancelled. <code>openFileDialog</code> now uses the
+title it is given.</li>
+</ul>
+<h2 id="december-2026-late-morning">1.415.0 – 7 December 2026, late
+morning</h2>
+<ul>
+<li><strong>pickValue: a list that opens on the field’s own
+value.</strong>
+<code>LbcAsk.pickValue(title, label, values, shown, current)</code>
+picks one value for a field, with an optional second list for what each
+value is shown and spoken as – Yes and No for 1 and 0, say – while the
+value itself is returned. It always opens on the current value, never on
+the pick remembered from another record, since the field’s own value is
+the one being changed. Returns null when cancelled.</li>
+<li><strong>pickDateTime asks for a year, or a year and month,
+alone.</strong> A new overload takes the number of date parts: 3 a whole
+date, 2 a year and month, 1 a year, 0 none. A catalog date such as 1952
+or 1952-06, or a whole-number year field such as born, gets just the
+lists it needs, and the dialog is titled Pick Year for a year alone. The
+older overload still works.</li>
+<li><strong>Why list boxes, not the calendar.</strong> Research for
+Jamal on 7 December 2026: WinForms’ month calendar and date-time picker
+have had screen reader gaps (Narrator did not speak the date while
+arrowing the calendar until the control moved to UI Automation), and a
+U.S. government usability study found date pickers and combo boxes
+caused major friction for people using assistive technology. List boxes
+are the best-supported control there is, so every kit picker is made of
+them.</li>
+</ul>
+<h2 id="december-2026-afternoon-1">1.414.0 – 7 December 2026,
+afternoon</h2>
+<ul>
+<li><strong>A date and time picker for every app.</strong>
+<code>LbcAsk.pickDateTime(title, date, time, current)</code> opens a
+dialog of list boxes – Year, Month and Day for a date, Hour, Minute and
+Second for a time – and returns the value in SQLite’s text forms:
+yyyy-MM-dd, HH:mm:ss, or both with a space between. Years run newest
+first, from ten years ahead down to 1900 (wider when the current value
+lies outside that range); the other parts run from low to high, in two
+digits. Each list starts on the part of the current value, else of now,
+and Day holds only the days of the chosen month. Month keeps Alt+M;
+Minute has no access key beside it and takes Alt+M in a time alone. OK
+or Control+Enter returns the value; Cancel or Escape returns null. Each
+part is selected again after the lists are built, so a list’s remembered
+last pick never overrides the value being edited. DbDo is the first
+user.</li>
+<li><strong>Number words count as digits in a walk.</strong> The
+recognizer writes a small number sometimes as a digit and sometimes as a
+word: the JobTrail walk heard “three rows” for “3 rows” and “one to
+four” for “Record 1 of 4”, and scored both as missed. recordWalk now
+reads zero through twenty as digits on both sides, so those two lines
+score 100% and 75%, both above the 60% a line needs.</li>
+</ul>
 <h2 id="december-2026-morning">1.413.0 – 7 December 2026, morning</h2>
 <ul>
 <li><strong>The check at launch always answers.</strong> At Jamal’s
@@ -220,7 +403,7 @@ and Previous Chunk, never used, are retired, and Alt+RightArrow and
 Alt+LeftArrow go forward and back through the windows visited, as in
 DbDo and FileDir. The suite’s command list records both changes.</li>
 </ul>
-<h2 id="december-2026-afternoon">1.411.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-2">1.411.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Every Homer app tells you when a newer version is
@@ -276,7 +459,7 @@ still holds; copies from earlier runs are deleted first. And if no copy
 can be started, the finish page finishes itself under /default, with
 every box as marked by default, as Enter would.</li>
 </ul>
-<h2 id="december-2026-afternoon-1">1.409.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-3">1.409.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>GuideConnect’s guide names its key card.</strong> Dolphin’s
@@ -295,7 +478,7 @@ pilcrow that ends a heading in a guide already built.</li>
 <li><strong>harvestQueue says its own version.</strong> Its log said
 version 7 since version 8; it now says 11.</li>
 </ul>
-<h2 id="december-2026-noon">1.408.0 – 6 December 2026, noon</h2>
+<h2 id="december-2026-noon-1">1.408.0 – 6 December 2026, noon</h2>
 <ul>
 <li><strong>GuideConnect’s guide gets its Quick Reference
 Guide.</strong> With its form sent, Dolphin’s manuals page offers
@@ -305,7 +488,7 @@ harvester’s fence turned it away. Both folders are now let in, and the
 guide’s reader already prefers the US edition with the highest
 version.</li>
 </ul>
-<h2 id="december-2026-late-morning">1.407.0 – 6 December 2026, late
+<h2 id="december-2026-late-morning-1">1.407.0 – 6 December 2026, late
 morning</h2>
 <ul>
 <li><strong>A walk’s typed path is heard.</strong> Control+O worked in
@@ -489,7 +672,7 @@ kit’s scanner files instead of the kit’s version. Every app’s window is
 scanned once more under the new fingerprint, then only when its own code
 changes.</li>
 </ul>
-<h2 id="december-2026-late-afternoon">1.395.0 – 5 December 2026, late
+<h2 id="december-2026-late-afternoon-1">1.395.0 – 5 December 2026, late
 afternoon</h2>
 <ul>
 <li><strong>Reference links in readmes become ordinary links.</strong>
@@ -527,7 +710,7 @@ box’s words, closes it and stops. Before, every later step went to the
 box, and its reports taught nothing. The report’s top says where and why
 the walk stopped.</li>
 </ul>
-<h2 id="december-2026-afternoon-2">1.393.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-4">1.393.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>kdpUpdate is retired.</strong> A run meant to be kdpReport
@@ -545,7 +728,7 @@ an upload receipt with no sources fingerprint records the sources and
 uploads nothing, as version 48 meant, stays in kdpSubmit (version 53),
 which release uses.</li>
 </ul>
-<h2 id="december-2026-afternoon-3">1.391.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-5">1.391.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>No window is opened when no code changed.</strong> Live
@@ -568,7 +751,7 @@ expected and what happened.</li>
 message box or error comes up, its words go into the report, so a test
 that stopped at one says why.</li>
 </ul>
-<h2 id="december-2026-afternoon-4">1.390.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-6">1.390.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The suite’s command list matches HomerView again.</strong>
@@ -576,7 +759,7 @@ HomerView’s History of Changes is on Control+Shift+F1, as in DbDo, not
 Shift+F1, and its Show Page Folder in FileDir is called Page Folder in
 FileDir, as its menu says.</li>
 </ul>
-<h2 id="december-2026-afternoon-5">1.389.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-7">1.389.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A live test can change things safely.</strong> A macro’s
@@ -587,7 +770,7 @@ step stands for the copy’s path, so a test can open a database, add a
 record and leave nothing changed that a person keeps or the app
 ships.</li>
 </ul>
-<h2 id="december-2026-afternoon-6">1.388.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-8">1.388.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Help guides for the blind apps that had none.</strong> A
@@ -650,7 +833,7 @@ rather than TEXTLINE. Both have SQLite’s TEXT affinity, so nothing
 stored changes. DbDo’s Open url (Control+Shift+U) now offers every such
 field of a record, as Browse HTML does Markdown fields.</li>
 </ul>
-<h2 id="december-2026-late-afternoon-1">1.383.0 – 4 December 2026, late
+<h2 id="december-2026-late-afternoon-2">1.383.0 – 4 December 2026, late
 afternoon</h2>
 <ul>
 <li><strong>homerWiki asks again only when its answer has aged.</strong>
@@ -682,7 +865,7 @@ area cannot be found is read from its title on.</li>
 <li>Both guides are gathered again, since their pages were cleared once
 the first guides were built.</li>
 </ul>
-<h2 id="december-2026-afternoon-7">1.381.0 – 4 December 2026,
+<h2 id="december-2026-afternoon-9">1.381.0 – 4 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Guides for GuideConnect, LibreOffice Base and Eurobraille’s
@@ -707,8 +890,8 @@ b.suite’s download pages give their files at the page’s own address plus
 fetched the page again instead of the file. That field is kept now, and
 a file whose bytes begin <code>%PDF</code> is saved as a PDF.</li>
 </ul>
-<h2 id="december-2026-early-afternoon">1.380.0 – 4 December 2026, early
-afternoon</h2>
+<h2 id="december-2026-early-afternoon-1">1.380.0 – 4 December 2026,
+early afternoon</h2>
 <ul>
 <li><strong>A help harvest stops at once when its site refuses this
 computer (makeHarvester version 8).</strong> The day after gnu.org
@@ -747,7 +930,7 @@ failed. Jamal had found titles in a magazine database’s writer column
 and asked whether other databases needed better reading of names; these
 lines answer that at each build, for every database.</li>
 </ul>
-<h2 id="december-2026-late-morning-1">1.378.0 – 4 December 2026, late
+<h2 id="december-2026-late-morning-2">1.378.0 – 4 December 2026, late
 morning</h2>
 <ul>
 <li><strong>An app installed by the Homer Suite installer now says what
@@ -951,7 +1134,7 @@ and the playlist. The installer is linked once it is known to be
 published: from suiteSetup’s record, or, on a computer without one, from
 the release itself.</li>
 </ul>
-<h2 id="december-2026-afternoon-8">1.371.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-10">1.371.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Each build tries something new.</strong> The new scriptsruns
@@ -1026,7 +1209,7 @@ already did. The first check after this update still counts them as new,
 since nothing has been kept yet; from the second on, only a finding that
 was not there before counts.</li>
 </ul>
-<h2 id="december-2026-afternoon-9">1.370.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-11">1.370.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>HomerSuite_setup.exe.</strong> One installer for DbDo,
@@ -1055,7 +1238,7 @@ once it is published.</li>
 <li>HomerDev_setup.exe no longer ships the work and results
 folders.</li>
 </ul>
-<h2 id="december-2026-afternoon-10">1.369.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-12">1.369.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Mail File in the suite catalog.</strong> EdSharp and FileDir
@@ -1063,7 +1246,7 @@ renamed Mail to Mail File, with their other one-word commands, by
 Homer’s rule of two words in a command’s name, so SuiteCatalog.inix
 names the shared command Mail File.</li>
 </ul>
-<h2 id="december-2026-afternoon-11">1.368.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-13">1.368.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The Homer Suite page’s subtitle begins “A Directory of
@@ -1071,7 +1254,7 @@ afternoon</h2>
 Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and
 HomerView”. The first build of MyPages with the page stopped on it.</li>
 </ul>
-<h2 id="december-2026-afternoon-12">1.367.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-14">1.367.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>FileDir’s Forward Jump and Forward Keywords in the suite
@@ -1081,7 +1264,7 @@ with where each starts as the app’s own word: DbDo’s at the current
 record, FileDir’s at the next item. The FileDir-only Jump and Keywords
 entries are gone.</li>
 </ul>
-<h2 id="december-2026-noon-1">1.366.0 – 3 December 2026, noon</h2>
+<h2 id="december-2026-noon-2">1.366.0 – 3 December 2026, noon</h2>
 <ul>
 <li><strong>The Homer Suite page.</strong> The new scriptswrites
 MyPages’ Homer Suite page: DbDo, EdSharp, FileDir and HomerView, a few
@@ -1103,7 +1286,7 @@ Keywords (Control+K), and keeps Jump and Keywords for FileDir until it
 is renamed to match. DbDo’s release had stopped at the suite commands
 check, which still expected Jump and Keywords from DbDo.</li>
 </ul>
-<h2 id="december-2026-afternoon-13">1.364.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-15">1.364.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Homer.MenuSpeech</strong> says a menu item’s description
@@ -1348,7 +1531,7 @@ word. fixPages and fixEncoding now count href only when no letter, digit
 or hyphen comes before it. The published Squarespace, Zoom and Shopify
 pages check clean with the change.</li>
 </ul>
-<h2 id="december-2026-late-afternoon-2">1.353.0 – 1 December 2026, late
+<h2 id="december-2026-late-afternoon-3">1.353.0 – 1 December 2026, late
 afternoon</h2>
 <ul>
 <li><strong>The guides are tidied.</strong> An audit of all 336
@@ -1417,7 +1600,7 @@ property: name, expected types, meaning. From the 14 pages already
 gathered it built 13 articles, all gates clean; the regathering asked
 for on 1 December should bring all 31.</li>
 </ul>
-<h2 id="december-2026-afternoon-14">1.350.0 – 1 December 2026,
+<h2 id="december-2026-afternoon-16">1.350.0 – 1 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A resumed harvest keeps its page count.</strong> A harvester
@@ -1435,7 +1618,7 @@ buildGuide as FAILED. It now checks only guides whose harvest is still
 there. The broken internal links it found in about 50 older guides are
 real and remain a cleanup job of their own.</li>
 </ul>
-<h2 id="december-2026-noon-2">1.349.0 – 1 December 2026, noon</h2>
+<h2 id="december-2026-noon-3">1.349.0 – 1 December 2026, noon</h2>
 <ul>
 <li><strong>A harvest no longer goes quiet at the end.</strong> The Echo
 Show gathering saved about 840 of Amazon’s pages and then said nothing
@@ -1461,7 +1644,7 @@ other speakers, pages filed under another model’s support area, and
 Amazon’s hub pages, which only list links. Built from the gathered
 pages: 85 articles, all gates clean.</li>
 </ul>
-<h2 id="december-2026-late-morning-2">1.348.0 – 1 December 2026, late
+<h2 id="december-2026-late-morning-3">1.348.0 – 1 December 2026, late
 morning</h2>
 <ul>
 <li><strong>An Echo Show guide is asked for.</strong> makeHarvester has

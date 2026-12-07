@@ -6,6 +6,8 @@
 - defs, maps and views
 - Seeded vocabularies
 - Where the shipped databases differ (2 October 2026)
+- Naming DbDo's own tables (4 November 2026)
+- Indexes and full-text search (7 December 2026)
 
 ## A user table, as DbDo makes it
 
@@ -13,8 +15,8 @@ For a table `books` with fields `title` and `author`, look and prime on both:
 
     CREATE TABLE "books" (
       "book_id" INTEGER PRIMARY KEY AUTOINCREMENT,
-      added TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      edited TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      added TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      edited TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       "title" TEXTLINE,
       "author" TEXTLINE,
       notes TEXTMARKDOWN,
@@ -117,3 +119,40 @@ singular plus _id: defs and def_id, maps and map_id. The name is not an SQL keyw
 begin like a standard field name (added, edited, id, look, marked, notes, prime, tags, url),
 and where it can be, begins with a letter no common table uses, so a letter press in a list of
 tables lands on it at once.
+
+## Indexes and full-text search (7 December 2026)
+
+DbDo reads a table whole into a client-side cursor, so an index never speeds the
+grid; it serves a filter's WHERE, a saved query's ORDER BY, a join, and the
+triggers' lookups. The shipped set, kept by DbDo's open sweep and the build's
+checkTemplates --repair:
+
+- **Kept:** the unique prime index on every table; maps (tbl1, prime1) and
+  (tbl2, prime2); defs (tbl, fld, ordinal, val); every declared foreign key and
+  every _id link; and a domain index a saved query uses (RadioTrail's
+  stations_votes for Most-Voted, stations_geo for country order).
+- **Retired:** single-column indexes on marked, look, tags, url, added and
+  edited. tags is searched with LIKE '%word%', which no index serves; the others
+  are filtered rarely, a scan of 17,000 rows takes milliseconds, and each is
+  rewritten on every edit or mark. So is an index on a field holding a list
+  (RadioTrail's genre).
+- **Write the SQL so the index can serve it:** order by an INTEGER field as it
+  is; `ORDER BY CAST(votes AS INTEGER)` keeps SQLite from using the votes index.
+
+A full-text index is the kit's homerFts index, conformed by homerFts.conform:
+external content, unicode61 with accents folded, **no prefix index**, the three
+triggers with the update trigger firing only when an indexed field changes,
+**notes and tags always indexed**, and **the rank stored** (title or name 10,
+tags 2, others 1, unless the builder chose its own weights). A table should have
+one when homerFts.recommend says so: it has a long-text field of its own
+(TEXTMARKDOWN other than notes), or 500 records averaging 200 characters of
+their own text. checkDb warns when an index is not yet conformed or a table
+that should have one lacks it.
+
+The costs, weighed: an external-content index adds roughly a third of the
+text's size (RadioTrail: 9 MB on 26 MB of stations); every add, edit and
+delete of an indexed field also writes the index; a program whose SQLite lacks
+FTS5 cannot write to the table at all, since the triggers name the index; and a
+table rebuilt by a tool that drops triggers leaves the index out of step until
+it is rebuilt. Hence the rule, not a default for every table: a short list is
+found as quickly by Keywords, which also finds letters inside words.

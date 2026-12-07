@@ -1249,7 +1249,7 @@ sIn, sOut = sys.argv[1], sys.argv[2]
 # A DATABASE IN DBDO'S FORM (kit 1.91.0, the homer-db skill): a plural lower-case table named for the
 # file, <singular>_id, added and edited, the data fields, notes, tags, url, look, prime and marked in
 # that order, the edited and maps triggers, a unique prime index, and DbDo's defs and maps (no views table, retired 4 November 2026).
-lsTypes = ['BLOB', 'INTEGER', 'NUMERIC', 'REAL', 'TEXT', 'BLOBDOCX', 'BLOBEPUB', 'BLOBGIF', 'BLOBJPG', 'BLOBM4A', 'BLOBMP3', 'BLOBMP4', 'BLOBOGG', 'BLOBPDF', 'BLOBPNG', 'BLOBPPTX', 'BLOBWAV', 'BLOBWEBM', 'BLOBWEBP', 'BLOBXLSX', 'BLOBZIP', 'INTEGERBOOL', 'TEXTCSV', 'TEXTDATE', 'TEXTDBDO', 'TEXTEMAIL', 'TEXTHTML', 'TEXTICS', 'TEXTINIX', 'TEXTJSCRIPT', 'TEXTJSON', 'TEXTLINE', 'TEXTM3U', 'TEXTMARKDOWN', 'TEXTMEMO', 'TEXTPATH', 'TEXTPHONE', 'TEXTSQL', 'TEXTSRT', 'TEXTSVG', 'TEXTTIME', 'TEXTTSV', 'TEXTURL', 'TEXTVCAL', 'TEXTVCARD', 'TEXTVTT', 'TEXTXML']  # Homer.ColumnTypes, 5 November 2026
+lsTypes = ['BLOB', 'INTEGER', 'NUMERIC', 'REAL', 'TEXT', 'BLOBDOCX', 'BLOBEPUB', 'BLOBGIF', 'BLOBJPG', 'BLOBM4A', 'BLOBMP3', 'BLOBMP4', 'BLOBOGG', 'BLOBPDF', 'BLOBPNG', 'BLOBPPTX', 'BLOBWAV', 'BLOBWEBM', 'BLOBWEBP', 'BLOBXLSX', 'BLOBZIP', 'INTEGERBOOL', 'TEXTCSV', 'TEXTDATE', 'TEXTDATETIME', 'TEXTDBDO', 'TEXTEMAIL', 'TEXTHTML', 'TEXTICS', 'TEXTINIX', 'TEXTJSCRIPT', 'TEXTJSON', 'TEXTLINE', 'TEXTM3U', 'TEXTMARKDOWN', 'TEXTMEMO', 'TEXTPATH', 'TEXTPHONE', 'TEXTSQL', 'TEXTSRT', 'TEXTSVG', 'TEXTTIME', 'TEXTTSV', 'TEXTURL', 'TEXTVCAL', 'TEXTVCARD', 'TEXTVTT', 'TEXTXML']  # Homer.ColumnTypes, 5 November 2026
 lsKinds = ['affiliated_with', 'located_at', 'member_of', 'part_of', 'related_to']
 lsHousekeeping = ['added', 'edited', 'look', 'prime', 'marked']
 dIrregular = {'people': 'person', 'children': 'child', 'criteria': 'criterion', 'men': 'man', 'women': 'woman', 'data': 'data'}
@@ -1287,7 +1287,7 @@ def kind(lsValues):
     return 'TEXTLINE'
 def standardTable(oDb, sTable, lsData, dTypes, lsLook, bMaps):
     sId = singular(sTable) + '_id'
-    lsColumns = [q(sId) + ' INTEGER PRIMARY KEY AUTOINCREMENT', 'added TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP', 'edited TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP']
+    lsColumns = [q(sId) + ' INTEGER PRIMARY KEY AUTOINCREMENT', 'added TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP', 'edited TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP']
     lsColumns += [q(s) + ' ' + dTypes.get(s, 'TEXTLINE') for s in lsData]
     # notes, tags, url (24 November 2026): the standard order after the data fields. The prime leaves out id columns,
     # which differ for every record or between databases, when any other field is left.
@@ -1324,12 +1324,12 @@ if open(sIn, 'rb').read(16) != b'SQLite format 3\x00':
     dTypes = {s: kind([r[i] for r in llRows]) for i, s in enumerate(lsFields)}
     if os.path.exists(sOut): os.remove(sOut)
     oDb = sqlite3.connect(sOut)
-    oDb.execute('CREATE TABLE defs (def_id INTEGER PRIMARY KEY AUTOINCREMENT, added TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, edited TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, '
+    oDb.execute('CREATE TABLE defs (def_id INTEGER PRIMARY KEY AUTOINCREMENT, added TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, edited TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, '
         'tbl TEXTLINE, fld TEXTLINE, val TEXTLINE, ordinal INTEGER, descrip TEXTMEMO, pattern TEXTLINE, src TEXTLINE, notes TEXTMARKDOWN, tags TEXTMEMO, url TEXTURL, '
         ""look TEXT GENERATED ALWAYS AS (rtrim(iif(tbl IS NOT NULL AND length(tbl)>0, tbl || ' | ', '') || iif(fld IS NOT NULL AND length(fld)>0, fld || ' | ', '') || iif(val IS NOT NULL AND length(val)>0, val || ' | ', ''), ' | ')) STORED, ""
         ""prime TEXT GENERATED ALWAYS AS (coalesce(src,'') || '|' || coalesce(tbl,'') || '|' || coalesce(fld,'') || '|' || coalesce(val,'')) STORED, marked INTEGERBOOL NOT NULL DEFAULT 0)"")
     oDb.execute('CREATE UNIQUE INDEX idx_defs_prime ON defs (prime)')
-    oDb.execute('CREATE TABLE maps (map_id INTEGER PRIMARY KEY AUTOINCREMENT, added TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, edited TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, '
+    oDb.execute('CREATE TABLE maps (map_id INTEGER PRIMARY KEY AUTOINCREMENT, added TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, edited TEXTDATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, '
         'tbl1 TEXTLINE, prime1 TEXTLINE, kind TEXTLINE, tbl2 TEXTLINE, prime2 TEXTLINE, notes TEXTMARKDOWN, tags TEXTMEMO, '
         ""look TEXT GENERATED ALWAYS AS (coalesce(tbl1,'') || ' ' || coalesce(prime1,'') || ' | ' || coalesce(kind,'') || ' | ' || coalesce(tbl2,'') || ' ' || coalesce(prime2,'')) STORED, ""
         ""prime TEXT GENERATED ALWAYS AS (coalesce(tbl1,'') || '|' || coalesce(prime1,'') || '|' || coalesce(kind,'') || '|' || coalesce(tbl2,'') || '|' || coalesce(prime2,'')) STORED, marked INTEGERBOOL NOT NULL DEFAULT 0)"")
