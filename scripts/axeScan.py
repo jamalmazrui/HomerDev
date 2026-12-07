@@ -22,6 +22,9 @@ prints it; accepted findings are counted, but no longer reported as new.
 The console says little; the log, logs\\<App>-axeScan-<time>.log, holds every command, exit code and output."""
 
 import argparse, ctypes, datetime, glob, json, os, platform, re, shutil, subprocess, sys, time, traceback, urllib.request, zipfile
+# A TEST LAUNCH SAYS NOTHING ABOUT VERSIONS (kit 1.413.0): every Homer app now says "Latest version" or "F11 to elevate"
+# four seconds after it opens, which would land in a walk's recording. The apps this script starts inherit this.
+os.environ["HomerLaunchCheck"] = "0"
 
 sAxeReleases = "https://api.github.com/repos/microsoft/axe-windows/releases/latest"
 iWaitForWindow = 30

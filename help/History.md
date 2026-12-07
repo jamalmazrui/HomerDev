@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.413.0 -- 7 December 2026, morning
+
+- **The check at launch always answers.** At Jamal's revision, an app now says "F11 to elevate" when a newer release is on the web, and "Latest version" when it is the newest, four seconds after its window opens; offline, it still says nothing. Since every launch now speaks, the kit's test scripts -- recordWalk, uiCheck, the Axe scans and testMacro -- set HomerLaunchCheck=0 for the apps they start, so no version answer lands in a walk's recording.
+
 ## 1.412.0 -- 7 December 2026
 
 - **Shift+F5 runs what is at the cursor, in every Lbc text box.** As EdSharp's Run at Cursor always has, it takes the selection, or else the run of characters at the cursor between spaces, tidies it into a web address, an email address, a file or a folder, shows it in a box to confirm or change, and starts it. A new LbcRun class holds it, LbcForm runs it on Shift+F5 when a text box has focus, ahead of any app command, and EdSharp's Run at Cursor now calls it, so it is one piece of code everywhere.

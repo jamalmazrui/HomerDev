@@ -32,10 +32,10 @@
 // cut-off or altered download never runs. A release without a digest is
 // checked by size alone, as before nothing was checked at all.
 
-// A SILENT CHECK AT LAUNCH (kit 1.411.0, 6 December 2026, Jamal's request: "Make every Homer app silently check for
-// an update when launching, and if found, say 'Press F11 to elevate version.'"). configure starts it, so every app that
-// configures Elevate gets it with no code of its own. It runs on a background thread, says nothing when this version
-// is the newest or the web cannot be reached, and speaks only through the app's own window, once one is open and the
+// A CHECK AT LAUNCH (kit 1.411.0, 6 December 2026, Jamal's request: "Make every Homer app silently check for an update
+// when launching"; revised 7 December 2026, kit 1.413.0: "If present, say 'F11 to elevate'. If not, say 'Latest
+// version'."). configure starts it, so every app that configures Elevate gets it with no code of its own. It runs on a
+// background thread, says nothing when the web cannot be reached, and speaks only through the app's own window, once one is open and the
 // app has had four seconds to say its own opening words -- so a command-line run, which opens no window, stays silent.
 // An answer is kept for an hour in %LOCALAPPDATA%\HomerDev\elevate-<repo>.txt, so a build's many test launches do not
 // spend GitHub's sixty unsigned questions an hour. F11 itself always asks afresh.
@@ -100,7 +100,10 @@ namespace Homer
 
         const int iLaunchQuietMs = 4000;
         const int iLaunchWaitMs = 60000;
-        const string sLaunchSentence = "Press F11 to elevate version.";
+        // THE TWO ANSWERS (kit 1.413.0, 7 December 2026, Jamal's revision): "F11 to elevate" when a newer release is on
+        // the web, "Latest version" when this one is the newest. Offline, or refused, it still says nothing.
+        const string sLaunchNewer = "F11 to elevate";
+        const string sLaunchLatest = "Latest version";
         static readonly object oCheckLock = new object();
         static bool bLaunchStarted = false;
 
@@ -110,6 +113,9 @@ namespace Homer
         static void startLaunchCheck()
         {
             if (!launchCheck || bLaunchStarted) return;
+            // A test script's launch (recordWalk, uiCheck, the Axe scans) sets HomerLaunchCheck=0, so no version answer
+            // lands in what it records (kit 1.413.0).
+            if (Environment.GetEnvironmentVariable("HomerLaunchCheck") == "0") return;
             bLaunchStarted = true;
             int iStartTick = Environment.TickCount;
             try
@@ -166,7 +172,7 @@ namespace Homer
                     sLatest = sLatestFound;
                     keepLatest(sLatest);
                 }
-                if (!isNewer(sLatest, sThisVersion)) return;
+                bool bNewer = isNewer(sLatest, sThisVersion);
                 // Wait for the app's window, and for its own opening words to be said.
                 Form oForm = null;
                 while (unchecked(Environment.TickCount - iStartTick) < iLaunchWaitMs)
@@ -177,12 +183,13 @@ namespace Homer
                     System.Threading.Thread.Sleep(250);
                 }
                 if (oForm == null) return;   // no window: a command-line run stays silent
-                oForm.BeginInvoke((MethodInvoker)delegate() { speakLaunch(sLatest); });
+                string sSentence = bNewer ? sLaunchNewer : sLaunchLatest;
+                oForm.BeginInvoke((MethodInvoker)delegate() { speakLaunch(sSentence); });
             }
             catch { }
         }
 
-        static void speakLaunch(string sLatest)
+        static void speakLaunch(string sSentence)
         {
             // Through the kit's Say, found when it runs, so Elevate still compiles alone.
             try
@@ -196,7 +203,7 @@ namespace Homer
                     }
                 if (oSay == null) return;
                 System.Reflection.MethodInfo oMethod = oSay.GetMethod("sayForced", new Type[] { typeof(string) });
-                if (oMethod != null) oMethod.Invoke(null, new object[] { sLaunchSentence });
+                if (oMethod != null) oMethod.Invoke(null, new object[] { sSentence });
             }
             catch { }
         }

@@ -69,16 +69,19 @@ dlg.commandKey = k => {
 A Python program calls `elevate.offer(hOwner)` with its window's handle
 (`frame.GetHandle()` in wx, `form.Handle.ToInt64()` in WinForms, 0 for none).
 
-## The silent check at launch
+## The check at launch
 
-`configure` also starts a check in the background (kit 1.411.0). It says
-nothing when this version is the newest or the web cannot be reached. When a
-newer release is on the web, it says "Press F11 to elevate version." once the
-app's window is open and has had four seconds for its own opening words; a
-command-line run opens no window and stays silent. The answer is kept for an
-hour in `%LOCALAPPDATA%\HomerDev\elevate-<repo>.txt`, so a build's many test
-launches do not use up GitHub's sixty unsigned questions an hour; F11 always
-asks afresh. To skip it -- a program with no F11 -- set
+`configure` also starts a check in the background (kit 1.411.0, revised in
+1.413.0). Once the app's window is open and has had four seconds for its own
+opening words, it says "F11 to elevate" when a newer release is on the web, or
+"Latest version" when this one is the newest. It says nothing when the web
+cannot be reached, and a command-line run opens no window and stays silent.
+The answer is kept for an hour in `%LOCALAPPDATA%\HomerDev\elevate-<repo>.txt`,
+so a build's many test launches do not use up GitHub's sixty unsigned questions
+an hour; F11 always asks afresh. The kit's test scripts (recordWalk, uiCheck,
+the Axe scans, testMacro) set the environment variable `HomerLaunchCheck=0`,
+which turns the check off for the apps they start, so no version answer lands
+in a recording. To turn it off for a program with no F11, set
 `Elevate.launchCheck = false` before `configure` in C#, or pass
 `bLaunchCheck=False` to `elevate.configure` in Python.
 

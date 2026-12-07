@@ -81,8 +81,8 @@ def configure(sOwnerIn, sRepoIn, sVersionIn, bLaunchCheck=True):
 
     A SILENT CHECK AT LAUNCH (kit 1.411.0, as Elevate.cs): unless bLaunchCheck is False -- a program with no window and
     no F11 passes False -- a background thread asks GitHub (or takes an answer kept within the hour), and only when a
-    newer version is on the web says "Press F11 to elevate version.", four seconds after configure, so the program's own
-    opening words come first. Offline, or with this version the newest, it says nothing."""
+    newer version is on the web says "F11 to elevate", and otherwise "Latest version" (kit 1.413.0), four seconds after
+    configure, so the program's own opening words come first. Offline, it says nothing."""
     global sLatestFound, sOwner, sRepo, sSetupUrlFound, sThisVersion
     sOwner = (sOwnerIn or "").strip()
     sRepo = (sRepoIn or "").strip()
@@ -94,7 +94,8 @@ def configure(sOwnerIn, sRepoIn, sVersionIn, bLaunchCheck=True):
 
 
 iLaunchQuietSeconds = 4
-sLaunchSentence = "Press F11 to elevate version."
+sLaunchLatest = "Latest version"
+sLaunchNewer = "F11 to elevate"
 bLaunchStarted = False
 
 
@@ -127,6 +128,7 @@ def keepLatest(sLatest):
 def startLaunchCheck():
     global bLaunchStarted
     if bLaunchStarted: return
+    if os.environ.get("HomerLaunchCheck") == "0": return   # a test script's launch (kit 1.413.0)
     bLaunchStarted = True
     import threading
     import time
@@ -138,11 +140,11 @@ def startLaunchCheck():
             if not sLatest:
                 if check() not in (iCurrent, iNewer): return
                 sLatest = sLatestFound
-            if not isNewer(sLatest, sThisVersion): return
+            sSentence = sLaunchNewer if isNewer(sLatest, sThisVersion) else sLaunchLatest
             nLeft = iLaunchQuietSeconds - (time.time() - nStart)
             if nLeft > 0: time.sleep(nLeft)
             import say
-            say.sayForced(sLaunchSentence)
+            say.sayForced(sSentence)
         except Exception:
             pass
 

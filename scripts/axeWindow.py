@@ -27,6 +27,9 @@ a label before the control, its own caption, or the window's title already names
 The console says little; logs\\<App>-axeWindow-<time>.log holds every step."""
 
 import argparse, ctypes, datetime, glob, json, os, platform, subprocess, sys, threading, time, traceback
+# A TEST LAUNCH SAYS NOTHING ABOUT VERSIONS (kit 1.413.0): every Homer app now says "Latest version" or "F11 to elevate"
+# four seconds after it opens, which would land in a walk's recording. The apps this script starts inherit this.
+os.environ["HomerLaunchCheck"] = "0"
 
 iProgressSeconds = 10
 iScanLimit = 300   # five minutes at most, for any window (6 November 2026)
