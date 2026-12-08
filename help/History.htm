@@ -195,6 +195,20 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-afternoon">1.423.0 – 8 December 2026,
+afternoon</h2>
+<ul>
+<li><strong>CopyFile, not FileCopy.</strong> Inno Setup 6.5 renamed
+FileCopy, and every app’s build showed the compiler’s hint about it from
+HomerComponents.iss, where /default copies the setup file before
+starting it again.</li>
+<li><strong>DbDo’s Clear Field and Undo in SuiteCommands.inix.</strong>
+[DbDo clearField], Control+Backspace, sets the current field to its
+starting value with no question, as Control+Backspace erases a word in
+any text box. [DbDo undo], Control+Z, was Undo Delete; it now puts back
+whichever came last, a cleared field or a delete command’s records, as
+Undo does in EdSharp.</li>
+</ul>
 <h2 id="december-2026-late-morning">1.422.0 – 8 December 2026, late
 morning</h2>
 <ul>
@@ -293,7 +307,7 @@ HomerView, a layer on a browser, reaches the same command with the
 screen reader’s key added where the browser owns the plain one
 (NVDA+F12).</li>
 </ul>
-<h2 id="december-2026-afternoon">1.418.0 – 7 December 2026,
+<h2 id="december-2026-afternoon-1">1.418.0 – 7 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A newsletter review, written down so it can be
@@ -410,7 +424,7 @@ caused major friction for people using assistive technology. List boxes
 are the best-supported control there is, so every kit picker is made of
 them.</li>
 </ul>
-<h2 id="december-2026-afternoon-1">1.414.0 – 7 December 2026,
+<h2 id="december-2026-afternoon-2">1.414.0 – 7 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A date and time picker for every app.</strong>
@@ -459,7 +473,7 @@ and Previous Chunk, never used, are retired, and Alt+RightArrow and
 Alt+LeftArrow go forward and back through the windows visited, as in
 DbDo and FileDir. The suite’s command list records both changes.</li>
 </ul>
-<h2 id="december-2026-afternoon-2">1.411.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-3">1.411.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Every Homer app tells you when a newer version is
@@ -515,7 +529,7 @@ still holds; copies from earlier runs are deleted first. And if no copy
 can be started, the finish page finishes itself under /default, with
 every box as marked by default, as Enter would.</li>
 </ul>
-<h2 id="december-2026-afternoon-3">1.409.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-4">1.409.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>GuideConnect’s guide names its key card.</strong> Dolphin’s
@@ -766,7 +780,7 @@ box’s words, closes it and stops. Before, every later step went to the
 box, and its reports taught nothing. The report’s top says where and why
 the walk stopped.</li>
 </ul>
-<h2 id="december-2026-afternoon-4">1.393.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-5">1.393.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>kdpUpdate is retired.</strong> A run meant to be kdpReport
@@ -784,7 +798,7 @@ an upload receipt with no sources fingerprint records the sources and
 uploads nothing, as version 48 meant, stays in kdpSubmit (version 53),
 which release uses.</li>
 </ul>
-<h2 id="december-2026-afternoon-5">1.391.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-6">1.391.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>No window is opened when no code changed.</strong> Live
@@ -807,7 +821,7 @@ expected and what happened.</li>
 message box or error comes up, its words go into the report, so a test
 that stopped at one says why.</li>
 </ul>
-<h2 id="december-2026-afternoon-6">1.390.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-7">1.390.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The suite’s command list matches HomerView again.</strong>
@@ -815,7 +829,7 @@ HomerView’s History of Changes is on Control+Shift+F1, as in DbDo, not
 Shift+F1, and its Show Page Folder in FileDir is called Page Folder in
 FileDir, as its menu says.</li>
 </ul>
-<h2 id="december-2026-afternoon-7">1.389.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-8">1.389.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A live test can change things safely.</strong> A macro’s
@@ -826,7 +840,7 @@ step stands for the copy’s path, so a test can open a database, add a
 record and leave nothing changed that a person keeps or the app
 ships.</li>
 </ul>
-<h2 id="december-2026-afternoon-8">1.388.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-9">1.388.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Help guides for the blind apps that had none.</strong> A
@@ -921,7 +935,7 @@ area cannot be found is read from its title on.</li>
 <li>Both guides are gathered again, since their pages were cleared once
 the first guides were built.</li>
 </ul>
-<h2 id="december-2026-afternoon-9">1.381.0 – 4 December 2026,
+<h2 id="december-2026-afternoon-10">1.381.0 – 4 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Guides for GuideConnect, LibreOffice Base and Eurobraille’s
@@ -1190,7 +1204,7 @@ and the playlist. The installer is linked once it is known to be
 published: from suiteSetup’s record, or, on a computer without one, from
 the release itself.</li>
 </ul>
-<h2 id="december-2026-afternoon-10">1.371.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-11">1.371.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Each build tries something new.</strong> The new scriptsruns
@@ -1265,7 +1279,7 @@ already did. The first check after this update still counts them as new,
 since nothing has been kept yet; from the second on, only a finding that
 was not there before counts.</li>
 </ul>
-<h2 id="december-2026-afternoon-11">1.370.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-12">1.370.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>HomerSuite_setup.exe.</strong> One installer for DbDo,
@@ -1294,7 +1308,7 @@ once it is published.</li>
 <li>HomerDev_setup.exe no longer ships the work and results
 folders.</li>
 </ul>
-<h2 id="december-2026-afternoon-12">1.369.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-13">1.369.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Mail File in the suite catalog.</strong> EdSharp and FileDir
@@ -1302,7 +1316,7 @@ renamed Mail to Mail File, with their other one-word commands, by
 Homer’s rule of two words in a command’s name, so SuiteCatalog.inix
 names the shared command Mail File.</li>
 </ul>
-<h2 id="december-2026-afternoon-13">1.368.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-14">1.368.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The Homer Suite page’s subtitle begins “A Directory of
@@ -1310,7 +1324,7 @@ afternoon</h2>
 Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and
 HomerView”. The first build of MyPages with the page stopped on it.</li>
 </ul>
-<h2 id="december-2026-afternoon-14">1.367.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-15">1.367.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>FileDir’s Forward Jump and Forward Keywords in the suite
@@ -1342,7 +1356,7 @@ Keywords (Control+K), and keeps Jump and Keywords for FileDir until it
 is renamed to match. DbDo’s release had stopped at the suite commands
 check, which still expected Jump and Keywords from DbDo.</li>
 </ul>
-<h2 id="december-2026-afternoon-15">1.364.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-16">1.364.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Homer.MenuSpeech</strong> says a menu item’s description
@@ -1656,7 +1670,7 @@ property: name, expected types, meaning. From the 14 pages already
 gathered it built 13 articles, all gates clean; the regathering asked
 for on 1 December should bring all 31.</li>
 </ul>
-<h2 id="december-2026-afternoon-16">1.350.0 – 1 December 2026,
+<h2 id="december-2026-afternoon-17">1.350.0 – 1 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A resumed harvest keeps its page count.</strong> A harvester

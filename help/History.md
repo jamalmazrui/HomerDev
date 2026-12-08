@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.423.0 -- 8 December 2026, afternoon
+
+- **CopyFile, not FileCopy.** Inno Setup 6.5 renamed FileCopy, and every app's build showed the compiler's hint about it from HomerComponents.iss, where /default copies the setup file before starting it again.
+- **DbDo's Clear Field and Undo in SuiteCommands.inix.** [DbDo clearField], Control+Backspace, sets the current field to its starting value with no question, as Control+Backspace erases a word in any text box. [DbDo undo], Control+Z, was Undo Delete; it now puts back whichever came last, a cleared field or a delete command's records, as Undo does in EdSharp.
+
 ## 1.422.0 -- 8 December 2026, late morning
 
 - **One way to read source paths, in every launch app.** The new Sources class in Paths.cs, and the same functions in paths.py, read a Source paths box, a command line and a list file. 2htm, BatCon, extCheck, HomerScribe, urlCheck and urlFido each had a splitter of their own, and LaunchDialog.sourcePaths had another. The rules:

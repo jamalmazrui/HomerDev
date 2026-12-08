@@ -859,7 +859,8 @@ begin
     end;
   end;
   sCopy := ExpandConstant('{tmp}\..\HomerSetupDefault-' + sStamp + '-' + ExtractFileName(ExpandConstant('{srcexe}')));
-  if FileCopy(ExpandConstant('{srcexe}'), sCopy, False) then
+  (* CopyFile, FileCopy's name since Inno Setup 6.5, whose compiler hinted at the old name in every app's build (8 December 2026). *)
+  if CopyFile(ExpandConstant('{srcexe}'), sCopy, False) then
   begin
     if Exec(sCopy, sParams, ExtractFileDir(sCopy), SW_SHOW, ewNoWait, iCode) then
     begin

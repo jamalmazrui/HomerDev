@@ -681,6 +681,20 @@ change=was Control+Shift+O, 24 November 2026; goes to the window a table is alre
 reason=T for Table; it opens and never cycles (Jamal); Choose Table retired, and Control+Shift+O went to Open Template Database
 status=implemented
 
+[DbDo clearField]
+name=Clear Field
+keys=Control+Backspace
+change=new 8 December 2026
+reason=Jamal's key: the current field set to its starting value (its declared default, else 0 or empty when it may not be blank, else null), with no question, since Undo puts it back; Control+Backspace erases a word in any text box, so in the grid it erases a field; the id, added, edited, marked, look and prime are not cleared
+status=implemented
+
+[DbDo undo]
+name=Undo
+keys=Control+Z
+change=renamed 8 December 2026, was Undo Delete
+reason=puts back whichever came last, a cleared field or a delete command's records, as Undo does in EdSharp
+status=implemented
+
 [DbDo openView]
 name=Open View
 keys=Control+Shift+T
