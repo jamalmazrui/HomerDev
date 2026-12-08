@@ -7,6 +7,15 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.421.0 -- 8 December 2026
+
+- **Open View joins the suite's commands.** SuiteCommands.inix gains [DbDo openView], Control+Shift+T: a list of the database's views, read-only tables it computes, each opened in a window of its own. Open Table (Control+T) lists tables only. T stays the letter for a table, and Shift marks the read-only kind, as a view is a table you can read but not change.
+- **SQL views in the homer-db skill.** references/conventions.md gains a section on views: named view_ plus snake_case words saying what one row is and how rows are grouped, ordered inside, joined across tables through maps, described in defs, plain SQLite only, opened read-only, and tested by the build. The retired views table is marked retired there, so the two are not confused.
+
+## 1.420.0 -- 7 December 2026, evening
+
+- **recordWalk hears "1 of 4" in "104".** The JobTrail walk failed again at its seventh step: the reader said "Record 1 of 4", DbDo's log had it, and the recognizer wrote "record 104". A heard three-digit number with 0 in the middle now also counts as its first digit, "of" and its last.
+
 ## 1.419.0 -- 7 December 2026, late afternoon
 
 - **One build per cycle.** An app's accept.inix runs its build as a check, so push's gate built DbDo a second time with the same files: 8 minutes in the build step, 6 more inside push. build_release now runs `check --record-build` after its build passes, which records the fingerprint of every file git carries; the gate counts an accept check that runs the app's build.cmd as passed while that fingerprint still holds, and builds again when tidy or anything else changed a file, or with --fresh or --build. push run on its own still builds.

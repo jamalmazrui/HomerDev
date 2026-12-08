@@ -1036,6 +1036,11 @@ def hearMatch(sExpected, sHeard):
     3 and 4 lines of 10 on runs where JAWS said every line. A word now counts when a heard word is at least 75%
     alike, and order no longer matters within a step."""
     lWant, lGot = wordsOf(sExpected), wordsOf(sHeard)
+    # "X OF Y" HEARD AS ONE NUMBER (kit 1.419.0, 7 December 2026): the JobTrail walk's reader said "Record 1 of 4" and
+    # the recognizer wrote "record 104", as it writes "one oh four"; the step scored 25% though DbDo's log had the line.
+    # A heard three-digit number with 0 in the middle also counts as its first digit, "of" and its last.
+    for sGot in list(lGot):
+        if len(sGot) == 3 and sGot.isdigit() and sGot[1] == "0": lGot += [sGot[0], "of", sGot[2]]
     if not lWant: return 1.0
     iFound = 0
     for sWant in lWant:

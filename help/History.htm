@@ -195,6 +195,30 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026">1.421.0 – 8 December 2026</h2>
+<ul>
+<li><strong>Open View joins the suite’s commands.</strong>
+SuiteCommands.inix gains [DbDo openView], Control+Shift+T: a list of the
+database’s views, read-only tables it computes, each opened in a window
+of its own. Open Table (Control+T) lists tables only. T stays the letter
+for a table, and Shift marks the read-only kind, as a view is a table
+you can read but not change.</li>
+<li><strong>SQL views in the homer-db skill.</strong>
+references/conventions.md gains a section on views: named view_ plus
+snake_case words saying what one row is and how rows are grouped,
+ordered inside, joined across tables through maps, described in defs,
+plain SQLite only, opened read-only, and tested by the build. The
+retired views table is marked retired there, so the two are not
+confused.</li>
+</ul>
+<h2 id="december-2026-evening">1.420.0 – 7 December 2026, evening</h2>
+<ul>
+<li><strong>recordWalk hears “1 of 4” in “104”.</strong> The JobTrail
+walk failed again at its seventh step: the reader said “Record 1 of 4”,
+DbDo’s log had it, and the recognizer wrote “record 104”. A heard
+three-digit number with 0 in the middle now also counts as its first
+digit, “of” and its last.</li>
+</ul>
 <h2 id="december-2026-late-afternoon">1.419.0 – 7 December 2026, late
 afternoon</h2>
 <ul>
@@ -388,7 +412,7 @@ speaks, the kit’s test scripts – recordWalk, uiCheck, the Axe scans and
 testMacro – set HomerLaunchCheck=0 for the apps they start, so no
 version answer lands in a walk’s recording.</li>
 </ul>
-<h2 id="december-2026">1.412.0 – 7 December 2026</h2>
+<h2 id="december-2026-1">1.412.0 – 7 December 2026</h2>
 <ul>
 <li><strong>Shift+F5 runs what is at the cursor, in every Lbc text
 box.</strong> As EdSharp’s Run at Cursor always has, it takes the
@@ -513,7 +537,7 @@ has (partial=yes) when its site refuses two builds running and gives no
 new page, so the Emacs guide is built from its 481 pages and the build
 stops asking. A later asked= day tries again.</li>
 </ul>
-<h2 id="december-2026-1">1.405.0 – 6 December 2026</h2>
+<h2 id="december-2026-2">1.405.0 – 6 December 2026</h2>
 <ul>
 <li><strong>Three SQLite tools get help guides.</strong> The harvester
 has estates for Letos (formerly SQLiteStudio) and DB Browser for SQLite,
@@ -655,7 +679,7 @@ have pressed License again every build. When the window that comes
 forward bears the command’s name, or the command’s description says it
 opens a web page, exploreUi learns not to press it again.</li>
 </ul>
-<h2 id="december-2026-evening">1.396.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.396.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>HomerReport reads issues again.</strong> On this computer gh
 is a .cmd file. Windows’ command processor split
@@ -690,7 +714,7 @@ said “0 matches”, and Enter ran Field Statistics, which was selected. A
 try now needs a look when the menu cannot find the command, or when the
 app names another command as it runs.</li>
 </ul>
-<h2 id="december-2026-evening-1">1.394.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-2">1.394.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>Typed text is read back.</strong> After each Type step,
 recordWalk asks the focused edit box for its text. When a letter is
@@ -1109,7 +1133,7 @@ and Continue read it as a refusal and stopped. It is now read as advice,
 as the upload check already did, so a confirmed save goes on to the
 Pricing tab.</li>
 </ul>
-<h2 id="december-2026-evening-2">1.372.0 – 3 December 2026, evening</h2>
+<h2 id="december-2026-evening-3">1.372.0 – 3 December 2026, evening</h2>
 <ul>
 <li><strong>The Homer Suite has ten walks of its own.</strong>
 help_0_Overview.inix to SuiteTutorial_9_Conclusion.inix take the
@@ -1320,7 +1344,7 @@ letters, and says what JAWS says for an item with no letter.</li>
 Settings or Options, and for Alternate Menu, which show windows that
 name themselves, now that they carry no dots.</li>
 </ul>
-<h2 id="december-2026-2">1.363.0 – 3 December 2026</h2>
+<h2 id="december-2026-3">1.363.0 – 3 December 2026</h2>
 <ul>
 <li><strong>Search.literal</strong> turns a value into a Homer pattern
 that finds it as written: its first line, at most 200 characters, in
@@ -1332,7 +1356,7 @@ Keywords has no text yet.</li>
 section, so a dialog that offers the same buttons under another title,
 such as DbDo’s And Condition, finds its hints in one place.</li>
 </ul>
-<h2 id="december-2026-evening-3">1.362.0 – 2 December 2026, evening</h2>
+<h2 id="december-2026-evening-4">1.362.0 – 2 December 2026, evening</h2>
 <ul>
 <li><strong>The DbDo Library page says how to get a database, and gives
 one size.</strong> A new section, Getting a Database, gives the two
@@ -1365,7 +1389,7 @@ keeps it. Apps had used 5, 10, 15, 20 and 25 seconds.
 <li><strong>The research behind both</strong> is written up in Say.cs
 and in HomerDev.md, under Timing: double presses and progress.</li>
 </ul>
-<h2 id="december-2026-3">1.361.0 – 2 December 2026</h2>
+<h2 id="december-2026-4">1.361.0 – 2 December 2026</h2>
 <ul>
 <li><strong>The DbDo Library page.</strong> The new scriptsmakes a Homer
 directory page of a Homer app’s database library: every database with a
@@ -1428,7 +1452,7 @@ ordinal, descrip, pattern, src, as DbDo’s templates have it, with
 pattern watched by the edited trigger, rather than src first and no
 pattern.</li>
 </ul>
-<h2 id="december-2026-evening-4">1.358.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-5">1.358.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>Garbled text is refused as a document’s body.</strong>
 bestMarkdown.pick turned down nothing that converted, so DbDo’s
@@ -1520,7 +1544,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening-5">1.354.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-6">1.354.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
 href.</strong> The first tidy run mended 207 guides, and fixPages then
@@ -1685,7 +1709,7 @@ read.</li>
 escaped description, a page with none, and an MHTML page. Pages in
 notesmay now be .mht or .mhtml too.</li>
 </ul>
-<h2 id="december-2026-4">1.345.0 – 1 December 2026</h2>
+<h2 id="december-2026-5">1.345.0 – 1 December 2026</h2>
 <ul>
 <li><strong>The schema.org reader.</strong> StructuredData.cs finds a
 page’s JSON-LD blocks, reads them with a small JSON reader of its own

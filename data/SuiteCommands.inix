@@ -677,8 +677,15 @@ status=current
 [DbDo openTable]
 name=Open Table
 keys=Control+T
-change=was Control+Shift+O, 24 November 2026; lists views too, and goes to the window a table is already in
+change=was Control+Shift+O, 24 November 2026; goes to the window a table is already in; lists tables only since 8 December 2026, when views moved to Open View (Control+Shift+T)
 reason=T for Table; it opens and never cycles (Jamal); Choose Table retired, and Control+Shift+O went to Open Template Database
+status=implemented
+
+[DbDo openView]
+name=Open View
+keys=Control+Shift+T
+change=new 8 December 2026
+reason=Jamal: a view is a read-only table, so Shift varies Open Table's T; lists the database's views by name without the view_ prefix and opens one in a read-only window, or goes to its window
 status=implemented
 
 [DbDo openTableInNewWindow]

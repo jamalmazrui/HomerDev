@@ -8,6 +8,7 @@
 - Where the shipped databases differ (2 October 2026)
 - Naming DbDo's own tables (4 November 2026)
 - Indexes and full-text search (7 December 2026)
+- SQL views: names, reports and read-only windows (8 December 2026)
 
 ## A user table, as DbDo makes it
 
@@ -75,8 +76,8 @@ A foreign key, by contrast, may be declared in the usual way:
              notes, tags, look, prime, marked
              prime: tbl1|prime1|kind|tbl2|prime2
              plus indexes on (tbl1, prime1) and (tbl2, prime2)
-    views:   tbl TEXTLINE NOT NULL, fld TEXTLINE NOT NULL, val TEXTLINE,
-             PRIMARY KEY (tbl, fld) -- the one table without the standard fields
+    views:   RETIRED 4 November 2026 (a table of saved column settings, now in
+             the .inix); not to be confused with SQL views, below
 
 A map names records by their `prime`, never their id, so a link survives a
 merge, an export and a renumbering.
@@ -156,3 +157,34 @@ FTS5 cannot write to the table at all, since the triggers name the index; and a
 table rebuilt by a tool that drops triggers leaves the index out of step until
 it is rebuilt. Hence the rule, not a default for every table: a short list is
 found as quickly by Keywords, which also finds letters inside words.
+
+## SQL views: names, reports and read-only windows (8 December 2026)
+
+An SQL view is a read-only table the database computes when it is opened. Homer
+uses views as dashboards built into a database: counts, totals and rankings,
+usually across tables through maps.
+
+- **Name.** `view_` then snake_case words saying what one row is and how rows are
+  grouped: `view_wins_by_prize`, `view_article_counts_by_writer`,
+  `view_issues_by_size`. Common practice prefixes v_ or vw_ and then names the
+  result; Homer spells the prefix out so a view stands apart from a table at the
+  dot prompt. The UI hides the prefix and says underscores as spaces ("wins by
+  prize"); DbDoManager.displayName does it in DbDo.
+- **Order inside.** A view carries its own ORDER BY, largest first for a count,
+  with a name as the tie-breaker, since DbDo opens it as SELECT *.
+- **Across tables through maps.** Follow a map with
+  `JOIN maps m ON m.tbl1 = 'people' AND m.prime1 = p.prime AND m.kind = 'wrote'
+  AND m.tbl2 = 'songs' JOIN songs s ON s.prime = m.prime2`; count one kind of map
+  per record with a correlated subquery on maps.
+- **Described in defs.** A row with tbl = the view's name, fld and val empty, and
+  descrip one sentence on what the view shows; src names who wrote it.
+- **Plain SQLite only.** No function an extension supplies, so the database opens
+  in any reader (publishLibrary's audit refuses a view that will not prepare).
+- **Read-only window.** DbDo opens a view with Open View (Control+Shift+T,
+  [DbDo openView] in SuiteCommands.inix). Its window leaves on only reading,
+  moving, searching, filtering, ordering, statistics, export, copy and print.
+- **Tested in the build.** DbDo keeps each template's views in
+  scripts\templateViews.py; checkTemplates --repair creates or replaces a view
+  whose SELECT changed, tests it, and leaves out and logs one that fails or finds
+  no rows, so a broken view never ships. A copy of a template gains the
+  template's views at its next open, as it gains a new field.
