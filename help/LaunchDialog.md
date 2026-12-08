@@ -13,9 +13,10 @@ come in this order. A band with nothing in it is left out.
 
 1. **Source.** The "Source paths" box, then the "Browse local source" button.
    The box holds one or more files, folders, patterns or web addresses,
-   separated by spaces, with quotes around any that has a space. "Paths" is
-   the word even for web addresses, because a list file or playlist can be
-   given too.
+   separated by semicolons or new lines and typed as they are: a path with
+   spaces needs no quotes. "Paths" is the word even for web addresses,
+   because a list file or playlist can be given too. See **How sources are
+   read**, below.
 2. **Transformations.** Checkboxes that choose what is done to the sources,
    such as HomerScribe's "Transcribe audio" and "Describe video".
 3. **More choices.** Other controls that shape that work, such as BatCon's
@@ -98,7 +99,7 @@ Every launch dialog answers the two help keys of the Homer Suite, from any contr
 - **Shift+F1** says what the control with focus does, in one sentence. Pressed twice, it shows the answer in a window.
 - **Control+Slash** says where you are: what the dialog is for, then the job as it stands -- how many sources and the first one's name, which of the app's own choices are marked, the output directory, and whether Force replacements is marked. Pressed twice, it shows the answer in a window.
 
-The standard controls have standard tips, the same in every launch app: an app passes an empty tip for Source paths, Browse local source, Output directory, Choose output directory, Use configuration or View output directory, and gets the kit's sentence; an app with something particular to say passes its own. sourcePaths reads the Source paths box by the kit's convention -- separated by spaces, with quotes around a path that has one -- a folder as the files in it and below it, a wildcard as the files it matches, and a web address as it is.
+The standard controls have standard tips, the same in every launch app: an app passes an empty tip for Source paths, Browse local source, Output directory, Choose output directory, Use configuration or View output directory, and gets the kit's sentence; an app with something particular to say passes its own. sourcePaths reads the Source paths box by the kit's Sources rules, below: a folder as the files in it and below it, a wildcard as the files it matches, and a web address or a domain as a web address.
 
 ## The same words everywhere (kit 1.221.0)
 
@@ -304,3 +305,37 @@ subfolders checkbox, or the old Browse source and Choose output captions. It
 also fails an app that does not use `LaunchProgress`, or that still builds a
 progress label with the StatusBar role, which screen readers do not reliably
 speak.
+
+## How sources are read
+
+Every launch app reads its Source paths box, its command line and its list
+files the same way, through the kit's Sources class (Paths.cs, and paths.py
+for Python), since kit 1.422.0.
+
+- **Separators.** Semicolons and new lines separate sources. Spaces do not,
+  since a space is common in Windows paths and a semicolon almost never is;
+  Windows separates the folders of PATH the same way.
+- **No quotes.** Each source is typed as it is: C:\My Docs\a b.pdf is one
+  source. Quotes are still accepted and removed, so older saved boxes and
+  command lines read the same.
+- **Older lists still work.** A piece holding spaces that is not itself a
+  source is split on spaces when every word is a source on its own, such as
+  acb.org afb.org nfb.org wbu.ngo. Otherwise it is kept whole and reported as
+  one path that is not there.
+- **What a source is, by looking.** The file system decides first: an
+  existing folder, file or pattern (* or ? in the last part). Then the shape:
+  @ and a file is a list, one source a line, with blank lines and lines
+  starting with # or ; skipped; a scheme (https://, http://, file://, ftp://)
+  is a url; a domain such as acb.org or www.acb.org/news is a url too, read as
+  https://. Anything else is a path that is not there.
+- **A folder means its files,** as if \* followed. An app may narrow that to
+  the kinds it handles, such as urlFido's web pages.
+- **A domain is tried three ways.** https://acb.org, then https://www.acb.org,
+  then http://acb.org: the first that answers is used (reachableUrl). A url
+  typed whole is used as typed.
+- **A name like notes.txt is a file,** never the web site notes.txt: a last
+  part that is a common file extension is not read as a domain.
+- **A domain that moved is mended,** with a note: wbu.org, which the World
+  Blind Union no longer uses, becomes wbu.ngo.
+- **Written back** to the box, sources are joined with semicolons, without
+  quotes (join), as Browse local source writes them.

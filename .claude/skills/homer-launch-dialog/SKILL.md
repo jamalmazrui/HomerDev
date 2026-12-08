@@ -24,7 +24,7 @@ standard parts by hand; `help\LaunchDialog.md` explains each rule.
 
 ## The bands, in order (an empty band is left out)
 
-1. "&Source paths:" box, then "&Browse local source" button: `addSourceBand`.
+1. "&Source paths:" box, then "&Browse local source" button: `addSourceBand`. Read it with `sourcePaths()` or `Sources.items(text)` (Paths.cs; `paths.sourceItems` in Python): semicolons or new lines separate, no quotes needed, folders and patterns expanded, domains read as https:// urls. Never write an app's own splitter.
 2. The app's transformation checkboxes: `dialog.addBand()` and `addCheckBox`.
 3. The app's other controls shaping the work.
 4. "&Output directory:" box, then "&Choose output directory": `addOutputBand`.

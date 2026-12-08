@@ -5506,7 +5506,7 @@ public class LaunchDialog : IDisposable
     // directory do the same thing everywhere, so every app takes these; Source paths and Output directory say what
     // that app reads and writes, so an app may give its own; Browse local source's sentence is made from what it picks
     // and where it opens (browseTipFor). The switches' sentences are the same words for the command line.
-    public const string sourceTip = "The files or folders to work on, separated by spaces, with quotes around any that has a space; a folder means every file in it.";
+    public const string sourceTip = "The files, folders, patterns or web addresses to work on, separated by semicolons or new lines, typed as they are, no quotes needed; a folder means every file in it.";
     public const string outputTip = "The directory the results are written to; it is made if it does not exist.";
     public const string chooseTip = "Pick the output directory in a standard folder dialog.";
     public const string useConfigTip = "Load the saved settings at startup, and save them when you press OK.";
@@ -5527,38 +5527,20 @@ public class LaunchDialog : IDisposable
         return sWhat + " in a standard dialog; it opens where Source paths points, else in your " + sFolder + " folder.";
     }
 
-    // sourcePaths: the sources the Source paths box names, by the kit's convention (help\LaunchDialog.md): separated by
-    // spaces, with quotes around any that has a space -- as Browse local source writes them. A folder means the files in
-    // it and below it; a wildcard pattern, the files it matches; a web address stays as it is. At most 10,000.
+    // sourcePaths: the sources the Source paths box names, by the kit's Sources rules (Paths.cs, kit 1.422.0): separated
+    // by semicolons or new lines, verbatim, no quotes needed; an @list replaced by its lines. A folder means the files in
+    // it and below it; a wildcard pattern, the files it matches; a web address, or a domain such as acb.org, stays a web
+    // address. At most 10,000.
     public string[] sourcePaths()
     {
         List<string> lsOut = new List<string>();
-        string sText = sourceBox == null ? "" : sourceBox.Text;
-        foreach (System.Text.RegularExpressions.Match oMatch in System.Text.RegularExpressions.Regex.Matches(sText, "\"([^\"]+)\"|(\\S+)"))
+        foreach (string sSource in Sources.items(sourceBox == null ? "" : sourceBox.Text))
         {
-            string sPath = (oMatch.Groups[1].Success ? oMatch.Groups[1].Value : oMatch.Groups[2].Value).Trim().TrimEnd(';');
-            if (sPath.Length == 0) continue;
-            try
-            {
-                if (System.Text.RegularExpressions.Regex.IsMatch(sPath, "^[a-z]+://", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) lsOut.Add(sPath);
-                else if (Directory.Exists(sPath))
-                {
-                    foreach (string sFile in Directory.EnumerateFiles(sPath, "*", SearchOption.AllDirectories))
-                    {
-                        lsOut.Add(sFile);
-                        if (lsOut.Count >= 10000) return lsOut.ToArray();
-                    }
-                }
-                else if (sPath.IndexOfAny(new char[] { '*', '?' }) >= 0)
-                {
-                    string sDir = Path.GetDirectoryName(sPath);
-                    if (string.IsNullOrEmpty(sDir)) sDir = Directory.GetCurrentDirectory();
-                    lsOut.AddRange(Directory.GetFiles(sDir, Path.GetFileName(sPath)));
-                }
-                else lsOut.Add(sPath);
-            }
-            catch (Exception) { lsOut.Add(sPath); }
-            if (lsOut.Count >= 10000) break;
+            string sKind = Sources.kindOf(sSource);
+            if (sKind == Sources.Folder || sKind == Sources.Pattern) lsOut.AddRange(Sources.expandFiles(sSource, sKind == Sources.Folder));
+            else if (sKind == Sources.Url) lsOut.Add(Sources.normalizeUrl(sSource));
+            else lsOut.Add(sSource);
+            if (lsOut.Count >= 10000) { lsOut.RemoveRange(10000, lsOut.Count - 10000); break; }
         }
         return lsOut.ToArray();
     }
@@ -5714,7 +5696,7 @@ public class LaunchDialog : IDisposable
                 dlgFolder.Description = "Choose a folder of sources";
                 dlgFolder.ShowNewFolderButton = false;
                 dlgFolder.SelectedPath = sStart;
-                if (dlgFolder.ShowDialog(dialog.form) == DialogResult.OK) sPicked = quoted(dlgFolder.SelectedPath);
+                if (dlgFolder.ShowDialog(dialog.form) == DialogResult.OK) sPicked = dlgFolder.SelectedPath;
             }
         }
         else
@@ -5728,9 +5710,8 @@ public class LaunchDialog : IDisposable
                 dlgFile.InitialDirectory = sStart;
                 if (dlgFile.ShowDialog(dialog.form) == DialogResult.OK)
                 {
-                    List<string> lsPicked = new List<string>();
-                    foreach (string sOne in dlgFile.FileNames) lsPicked.Add(quoted(sOne));
-                    sPicked = string.Join(" ", lsPicked.ToArray());
+                    // Written by the Sources rules: semicolons between, no quotes (kit 1.422.0).
+                    sPicked = Sources.join(dlgFile.FileNames);
                 }
             }
         }
@@ -5817,13 +5798,9 @@ public class LaunchDialog : IDisposable
         try
         {
             string sText = (sFieldText ?? "").Trim();
-            string sFirst = sText;
-            if (sText.StartsWith("\""))
-            {
-                int iClose = sText.IndexOf('"', 1);
-                sFirst = iClose > 0 ? sText.Substring(1, iClose - 1) : sText.Trim('"');
-            }
-            else if (sText.IndexOf(' ') >= 0) sFirst = sText.Substring(0, sText.IndexOf(' '));
+            List<string> lsGiven = Sources.split(sText);   // the first source, by the kit's Sources rules
+            string sFirst = lsGiven.Count > 0 ? lsGiven[0] : "";
+            if (sFirst.StartsWith("@")) sFirst = sFirst.Substring(1);
             sFirst = Environment.ExpandEnvironmentVariables(sFirst);
             // A web address is not a folder to start in; a drive's colon is the second character, a scheme's comes later.
             if (sFirst != "" && sFirst.IndexOf(':') <= 1)

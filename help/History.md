@@ -7,6 +7,16 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.422.0 -- 8 December 2026, late morning
+
+- **One way to read source paths, in every launch app.** The new Sources class in Paths.cs, and the same functions in paths.py, read a Source paths box, a command line and a list file. 2htm, BatCon, extCheck, HomerScribe, urlCheck and urlFido each had a splitter of their own, and LaunchDialog.sourcePaths had another. The rules:
+  - Semicolons and new lines separate sources, and spaces do not, so a path is typed as it is, with no quotes. Quotes are still accepted, and an older list separated by spaces still reads when every word is a source.
+  - The file system decides what a source is: a folder (all its files, as if \* followed), a file, or a pattern. Then the shape decides: @ and a file is a list of sources, one a line; a scheme or a domain is a url.
+  - A domain such as acb.org is read as https://acb.org, and reachableUrl tries https://www. and then http:// when it does not answer.
+  - A name ending in a common file extension, such as notes.txt, is never taken for a web site.
+  - A domain that moved is mended with a note: wbu.org, saved by older versions of urlCheck and urlFido, becomes wbu.ngo, the World Blind Union's domain now.
+- **The launch dialog uses them.** sourcePaths reads the box by these rules, Browse local source writes its picks joined by semicolons without quotes, the start folder is the first source, and the standard Source paths tip says so. help\LaunchDialog.md has a new section, "How sources are read", and the homer-launch-dialog skill points to it.
+
 ## 1.421.0 -- 8 December 2026
 
 - **Open View joins the suite's commands.** SuiteCommands.inix gains [DbDo openView], Control+Shift+T: a list of the database's views, read-only tables it computes, each opened in a window of its own. Open Table (Control+T) lists tables only. T stays the letter for a table, and Shift marks the read-only kind, as a view is a table you can read but not change.
