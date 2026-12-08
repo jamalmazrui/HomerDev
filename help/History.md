@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.424.0 -- 8 December 2026, evening
+
+- **/default finishes in one run.** An installer started with /default no longer tries to start itself again silently. On the author's computer Windows refused that every time -- Exec, the shell and a copy in the temporary folder all met "Access is denied" -- and the fallback did the whole job each time: every page skipped, the components checked before the last page, the last page finished with every box as marked by default, and the program started. So the fallback is now the way: one run, one approval, one log, and no lines in it saying something failed. homerStartForDefaults keeps the old code behind a two-line rollback. FinishPage.md says so.
+- **The library's front page says what each database holds and does.** publishLibrary reads each database and adds a line under its entry: how many records in how many tables, whether it is searched by full text, and how many views, reports and saved searches and scripts it carries, with its statistics and graphics examples. The line comes from the database itself, so the page never disagrees with it.
+
 ## 1.423.0 -- 8 December 2026, afternoon
 
 - **CopyFile, not FileCopy.** Inno Setup 6.5 renamed FileCopy, and every app's build showed the compiler's hint about it from HomerComponents.iss, where /default copies the setup file before starting it again.

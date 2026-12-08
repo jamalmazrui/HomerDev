@@ -1,4 +1,4 @@
-﻿r"""publishLibrary.py version 7 -- measures, and publishes, the public databases a Homer app offers in its library.
+﻿r"""publishLibrary.py version 8 -- measures, and publishes, the public databases a Homer app offers in its library.
 
 WHY (29 November 2026). Jamal wants DbDo users to install, update and reinstall his public databases from GitHub
 releases, the way a Homer installer offers its components, with a registry file on GitHub as the catalog. The plan is
@@ -528,7 +528,63 @@ def registryBody(sText):
     return [s.strip() for s in (sText or "").splitlines() if s.strip() and not s.strip().startswith(";")]
 
 
-def readmeText(sApp, lEntries, dGlobals):
+def capabilities(sDb):
+    """WHAT A DATABASE HOLDS AND DOES, FOR THE FRONT PAGE (kit 1.424.0, 8 December 2026, Jamal: "Does DbDo library list
+    all the latest files, their counts, and output capabilities?"). Read from the database itself, so the page never
+    disagrees with it: its records and tables (DbDo's own defs, maps and files tables, SQLite's and the search indexes'
+    tables left out), whether it is searched by full text, and what it carries -- its views, its reports (the sections
+    of its carried report.inix), its saved searches and scripts (.sql, .dbdo and .js), and among the scripts its
+    statistics and graphics examples. Answers {} when the file cannot be read, and the page then gives only the rest."""
+    dCaps = {}
+    if not sDb or not os.path.isfile(sDb): return dCaps
+    try:
+        oDb = sqlite3.connect("file:%s?mode=ro" % sDb.replace("\\", "/"), uri=True)
+        try:
+            lRows = oDb.execute("SELECT type, name, coalesce(sql, '') FROM sqlite_master WHERE type IN ('table', 'view')").fetchall()
+            lsFts = [n for t, n, q in lRows if t == "table" and re.search(r"(?i)\bUSING\s+fts[345]", q)]
+            lsShadow = set(n for n in (r[1] for r in lRows) for f in lsFts if n != f and n.startswith(f + "_"))
+            lsTables = [n for t, n, q in lRows if t == "table" and not n.startswith("sqlite_") and n not in lsFts and n not in lsShadow
+                        and n.lower() not in ("defs", "maps", "files")]
+            dCaps["tables"] = len(lsTables)
+            dCaps["records"] = sum(oDb.execute('SELECT count(*) FROM "%s"' % n).fetchone()[0] for n in lsTables)
+            dCaps["search"] = bool(lsFts)
+            dCaps["views"] = len([n for t, n, q in lRows if t == "view" and n.lower().startswith("view_")])
+            lsFiles = []
+            if "files" in [r[1] for r in lRows if r[0] == "table"]:
+                lsFiles = oDb.execute("SELECT name, coalesce(content, '') FROM files").fetchall()
+            sReport = "".join(c for n, c in lsFiles if n.lower() == "report.inix")
+            dCaps["reports"] = len(re.findall(r"(?m)^\s*\[[^\]]+\]\s*$", sReport))
+            lsScripts = [n for n, c in lsFiles if n.lower().endswith((".sql", ".dbdo", ".js"))]
+            dCaps["statistics"] = len([n for n in lsScripts if n.lower().startswith("statistics-")])
+            dCaps["graphics"] = len([n for n in lsScripts if n.lower().startswith("graphics-")])
+            dCaps["scripts"] = len(lsScripts) - dCaps["statistics"] - dCaps["graphics"]
+        finally:
+            oDb.close()
+    except Exception as oError:
+        log("CAPABILITIES %s could not be read: %s" % (sDb, oError))
+        return {}
+    return dCaps
+
+
+def capabilitiesText(dCaps):
+    """The capabilities as the page says them: "12,345 records in 4 tables, searched by full text; 7 views, 2 reports,
+    5 saved searches and scripts, and statistics and graphics examples"."""
+    if not dCaps: return ""
+    sText = "%s in %s" % (countNoun(dCaps["records"], "record").replace(str(dCaps["records"]), "{:,}".format(dCaps["records"]), 1),
+                          countNoun(dCaps["tables"], "table"))
+    if dCaps["search"]: sText += ", searched by full text"
+    lsHas = []
+    if dCaps["views"]: lsHas.append(countNoun(dCaps["views"], "view"))
+    if dCaps["reports"]: lsHas.append(countNoun(dCaps["reports"], "report"))
+    if dCaps["scripts"]: lsHas.append(countNoun(dCaps["scripts"], "saved search or script", "saved searches and scripts"))
+    if dCaps["statistics"] and dCaps["graphics"]: lsHas.append("statistics and graphics examples")
+    elif dCaps["statistics"]: lsHas.append("a statistics example")
+    elif dCaps["graphics"]: lsHas.append("a graphics example")
+    if lsHas: sText += "; " + (", ".join(lsHas[:-1]) + (", and " if len(lsHas) > 2 else " and ") + lsHas[-1] if len(lsHas) > 1 else lsHas[0])
+    return sText
+
+
+def readmeText(sApp, lEntries, dGlobals, sRoot=""):
     """THE LIBRARY'S FRONT PAGE (30 November 2026, Jamal: "Are the existing extras mentioned, a hotkey away from the
     DbDoLibrary site?"). The repository's README lists every database in the registry, in three groups -- those the
     app's installer carries, the recommended ones, and the extras -- each with its sentence, its download's size, its
@@ -544,7 +600,10 @@ def readmeText(sApp, lEntries, dGlobals):
         if dEntry.get("source"):
             lsFacts.append("source: [%s](%s)" % (dEntry["source"], dEntry["sourceUrl"]) if dEntry.get("sourceUrl") else "source: %s" % dEntry["source"])
         sSummary = dEntry.get("summary", "").strip()
-        return "- **%s** -- %s (%s)" % (sName, sSummary or dEntry.get("title", sName), "; ".join(lsFacts))
+        sCaps = capabilitiesText(capabilities(os.path.join(sRoot, "templates", sName, sName + ".db"))) if sRoot else ""
+        sLine = "- **%s** -- %s (%s)" % (sName, sSummary or dEntry.get("title", sName), "; ".join(lsFacts))
+        # WHAT IT HOLDS AND DOES, on a line of its own under the item, so the facts above stay short (kit 1.424.0).
+        return sLine + ("\r\n  " + sCaps[:1].upper() + sCaps[1:] + "." if sCaps else "")
     lShip, lRecommended, lExtra = [], [], []
     for sName, lPairs in sorted(lEntries, key=lambda t: t[0].lower()):
         dEntry = dict(lPairs)
@@ -737,7 +796,7 @@ def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
         iCode, sOut, sErr = runGh(["api", "-X", "PUT", "repos/%s/contents/library.inix" % sRepo, "--input", sBody], True, sMode, 300)
         if iCode != 0: say("Library: the registry could not be committed: %s" % sErr.strip()); iFailed += 1
     # THE FRONT PAGE, from the same entries: committed only when it reads differently, so a repeat run commits nothing.
-    sReadme = readmeText(sApp, lEntries, dGlobals)
+    sReadme = readmeText(sApp, lEntries, dGlobals, sRoot)
     with io.open(os.path.join(sWork, "README.md"), "w", encoding="utf-8-sig", newline="") as fReadme: fReadme.write(sReadme)
     if not commitText(sRepo, sMode, sWork, "README.md", sReadme, "README.md: the databases of the library, from library.inix"): iFailed += 1
     say("Library: %s %s, %d kept, %d skipped, %d failed. Registry: %s" % (

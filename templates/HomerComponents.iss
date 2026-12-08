@@ -826,6 +826,16 @@ var
 begin
   Result := False;
   if not homerDefaults() or WizardSilent then exit;
+  (* THIS RUN FINISHES ITSELF, WITHOUT STARTING AGAIN (kit 1.424.0, 8 December 2026). Every attempt to start setup
+     again was refused on Jamal's computer -- Exec, the shell, and a copy in the temporary folder all met "Access is
+     denied" (DbDo's setup log of 8 December 2026, 13:02, with Windows' RedirectionGuard enforcing) -- and every time
+     the fallback did the whole job: the screens were skipped, the components were asked before the finish page, the
+     finish page finished itself with every box as marked by default, and the program started. So the fallback is now
+     the way: one process, no second elevation, no copy left in the temporary folder, and four lines fewer in every
+     log saying something failed. HomerSuite_setup.exe runs each app's setup with /silent already, which never
+     reached here. ROLLBACK: delete the two lines below, and the start-again code after them runs as before. *)
+  Log('/default: this run skips its screens and finishes itself, every default taken, as Enter on every screen');
+  exit;
   sParams := '';
   for i := 1 to ParamCount do
   begin

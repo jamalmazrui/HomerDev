@@ -405,15 +405,17 @@ else the Windows voice: Checking which components are installed, then
 Installing or Updating each one, and Downloading a model, which can take
 several minutes. A plain <code>/silent</code> run and
 <code>/verysilent</code> say nothing.</li>
-<li><strong>A progress window shows, then the Results box.</strong> Inno
+<li><strong>The progress page shows, then the Results box.</strong> Inno
 Setup decides whether to show screens before any of the installer’s code
-runs, so setup started with screens starts itself again silently with
-the same switches, and the first copy steps aside. The second copy is
-already approved as administrator, so Windows does not ask again.</li>
-<li><strong>A running copy of the program is closed</strong> for the
-update, as the install would otherwise stop on it.</li>
-<li><strong>The second copy keeps its own log,</strong> in %TEMP% as
-HomerSetupDefault-<date>.log; the first copy’s log names it.</li>
+runs, so the run skips every page it can, shows the progress page while
+it installs and checks the components, and finishes the last page by
+itself with every box as marked by default. It is one run, approved as
+administrator once, with one log. (Until kit 1.424.0 it tried to start
+itself again silently first; Windows refused that every time on the
+author’s computer, and this way did the whole job each time, so it is
+now the only way.)</li>
+<li><strong>A running copy of the program</strong> is named on Inno
+Setup’s own page, which asks to close it, as any install does.</li>
 <li><strong><code>/verysilent /default</code></strong> shows no progress
 window and no Results box, for a run nobody watches: the box goes to the
 setup log, and the program still starts. <code>homerResultsShown</code>

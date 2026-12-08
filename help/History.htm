@@ -195,6 +195,25 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-evening">1.424.0 – 8 December 2026, evening</h2>
+<ul>
+<li><strong>/default finishes in one run.</strong> An installer started
+with /default no longer tries to start itself again silently. On the
+author’s computer Windows refused that every time – Exec, the shell and
+a copy in the temporary folder all met “Access is denied” – and the
+fallback did the whole job each time: every page skipped, the components
+checked before the last page, the last page finished with every box as
+marked by default, and the program started. So the fallback is now the
+way: one run, one approval, one log, and no lines in it saying something
+failed. homerStartForDefaults keeps the old code behind a two-line
+rollback. FinishPage.md says so.</li>
+<li><strong>The library’s front page says what each database holds and
+does.</strong> publishLibrary reads each database and adds a line under
+its entry: how many records in how many tables, whether it is searched
+by full text, and how many views, reports and saved searches and scripts
+it carries, with its statistics and graphics examples. The line comes
+from the database itself, so the page never disagrees with it.</li>
+</ul>
 <h2 id="december-2026-afternoon">1.423.0 – 8 December 2026,
 afternoon</h2>
 <ul>
@@ -257,7 +276,7 @@ plain SQLite only, opened read-only, and tested by the build. The
 retired views table is marked retired there, so the two are not
 confused.</li>
 </ul>
-<h2 id="december-2026-evening">1.420.0 – 7 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.420.0 – 7 December 2026, evening</h2>
 <ul>
 <li><strong>recordWalk hears “1 of 4” in “104”.</strong> The JobTrail
 walk failed again at its seventh step: the reader said “Record 1 of 4”,
@@ -725,7 +744,7 @@ have pressed License again every build. When the window that comes
 forward bears the command’s name, or the command’s description says it
 opens a web page, exploreUi learns not to press it again.</li>
 </ul>
-<h2 id="december-2026-evening-1">1.396.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-2">1.396.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>HomerReport reads issues again.</strong> On this computer gh
 is a .cmd file. Windows’ command processor split
@@ -760,7 +779,7 @@ said “0 matches”, and Enter ran Field Statistics, which was selected. A
 try now needs a look when the menu cannot find the command, or when the
 app names another command as it runs.</li>
 </ul>
-<h2 id="december-2026-evening-2">1.394.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-3">1.394.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>Typed text is read back.</strong> After each Type step,
 recordWalk asks the focused edit box for its text. When a letter is
@@ -1179,7 +1198,7 @@ and Continue read it as a refusal and stopped. It is now read as advice,
 as the upload check already did, so a confirmed save goes on to the
 Pricing tab.</li>
 </ul>
-<h2 id="december-2026-evening-3">1.372.0 – 3 December 2026, evening</h2>
+<h2 id="december-2026-evening-4">1.372.0 – 3 December 2026, evening</h2>
 <ul>
 <li><strong>The Homer Suite has ten walks of its own.</strong>
 help_0_Overview.inix to SuiteTutorial_9_Conclusion.inix take the
@@ -1402,7 +1421,7 @@ Keywords has no text yet.</li>
 section, so a dialog that offers the same buttons under another title,
 such as DbDo’s And Condition, finds its hints in one place.</li>
 </ul>
-<h2 id="december-2026-evening-4">1.362.0 – 2 December 2026, evening</h2>
+<h2 id="december-2026-evening-5">1.362.0 – 2 December 2026, evening</h2>
 <ul>
 <li><strong>The DbDo Library page says how to get a database, and gives
 one size.</strong> A new section, Getting a Database, gives the two
@@ -1498,7 +1517,7 @@ ordinal, descrip, pattern, src, as DbDo’s templates have it, with
 pattern watched by the edited trigger, rather than src first and no
 pattern.</li>
 </ul>
-<h2 id="december-2026-evening-5">1.358.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-6">1.358.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>Garbled text is refused as a document’s body.</strong>
 bestMarkdown.pick turned down nothing that converted, so DbDo’s
@@ -1590,7 +1609,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening-6">1.354.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-7">1.354.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
 href.</strong> The first tidy run mended 207 guides, and fixPages then
