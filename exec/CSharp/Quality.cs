@@ -1,4 +1,4 @@
-﻿// Quality.cs -- part of the shared Homer toolkit (HomerDev), kit 1.92.0.
+﻿// Quality.cs -- part of the shared Homer toolkit (HomerDev), kit 1.426.0.
 //
 // EXTCHECK'S RULES IN THE KIT (the author's rule of 24 October 2026: every file a Homer app makes passes
 // extCheck's quality checks, and those checks live in HomerDev). This file starts with extCheck's whole
@@ -38,7 +38,7 @@ public static class MarkdownCheck {
     // The rows found, each: rule, source, category, location, context, message, remediation -- the
     // columns of an extCheck report.
     static List<string[]> lsRows = new List<string[]>();
-    static readonly string[] aVague = { "click here", "here", "link", "read more", "more", "this", "url", "learn more", "continue", "details", "info", "information", "go" };
+    static readonly string[] aVague = { "click here", "continue", "details", "download", "go", "here", "info", "information", "learn more", "link", "more", "more info", "open", "read more", "see more", "start", "submit", "that", "this", "url", "view" };
 
     static string trunc(string s) { return s.Length > 60 ? s.Substring(0, 60) + "..." : s; }
 
@@ -94,6 +94,9 @@ public static class MarkdownCheck {
         codeBlocks();
         rawHtml();
         lineIssues();
+        emoji();
+        introductions();
+        anchors();
     }
 
     static void parseYaml() {
@@ -416,6 +419,219 @@ public static class MarkdownCheck {
         }
     }
 
+    // ---------------------------------------------------------------------------------------------------------
+    // FROM COMMUNITY-ACCESS'S MARKDOWN SKILLS (kit 1.426.0). The accessibility-agents project's markdown-scanner
+    // and kb-markdown-accessibility skills check nine areas; the kit already had most of them from extCheck. These
+    // five are the ones it lacked. Each is a finding for a person; none changes a file. Anchors are worked out the
+    // way Pandoc makes them, not GitHub, because a Homer page is the .htm Pandoc builds from the .md.
+
+    // Whether a code point is an emoji a screen reader speaks by name: the pictographs, emoticons, transport,
+    // symbols and flags blocks, and the older miscellaneous symbols and dingbats. Skin tones are modifiers, not
+    // emoji of their own.
+    static bool isEmoji(int iCode) {
+        if (iCode >= 0x1F3FB && iCode <= 0x1F3FF) return false;
+        return (iCode >= 0x1F300 && iCode <= 0x1FAFF) || (iCode >= 0x2600 && iCode <= 0x27BF) || (iCode >= 0x1F1E6 && iCode <= 0x1F1FF);
+    }
+
+    // The longest run of emoji in a string, counting one for a sequence joined by a zero-width joiner and passing
+    // over spaces, variation selectors and skin tones between them.
+    static int emojiRun(string s) {
+        int iBest = 0, iRun = 0;
+        bool bJoined = false;
+        for (int i = 0; i < s.Length; i++) {
+            int iCode = s[i];
+            if (char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1])) {
+                iCode = char.ConvertToUtf32(s[i], s[i + 1]);
+                i++;
+            }
+            if (iCode == 0x200D) { bJoined = true; continue; }
+            if (iCode == 0xFE0F || iCode == 0xFE0E || (iCode >= 0x1F3FB && iCode <= 0x1F3FF) || iCode == ' ') continue;
+            if (isEmoji(iCode)) {
+                if (!bJoined) iRun++;
+                if (iRun > iBest) iBest = iRun;
+            } else {
+                iRun = 0;
+            }
+            bJoined = false;
+        }
+        return iBest;
+    }
+
+    // The first code point after a list marker, or -1 when the line is not a list item.
+    static int firstAfterMarker(string sLine) {
+        Match m = Regex.Match(sLine, @"^\s*(?:[-*+]|\d+[.)])\s+(.)");
+        if (!m.Success) return -1;
+        int i = m.Groups[1].Index;
+        if (char.IsHighSurrogate(sLine[i]) && i + 1 < sLine.Length) return char.ConvertToUtf32(sLine[i], sLine[i + 1]);
+        return sLine[i];
+    }
+
+    // EMOJI: a screen reader speaks each emoji's whole name, so one in a heading is heard on every move by headings,
+    // one used as a bullet before every item, and a run of them as a string of names.
+    static void emoji() {
+        bool bInFence = false;
+        for (int i = 0; i < aLines.Length; i++) {
+            int iLn = i + 1;
+            if (inYaml(iLn)) continue;
+            string sT = aLines[i].Trim();
+            if (reFence.IsMatch(sT)) { bInFence = !bInFence; continue; }
+            if (bInFence) continue;
+            string sProse = Regex.Replace(aLines[i], @"`[^`]*`", "");
+            if (Regex.IsMatch(sT, @"^#{1,6}\s") && emojiRun(sProse) > 0) {
+                add("EmojiInHeading", iLn, "HOMER", "Heading issues", trunc(sT),
+                    "The heading holds an emoji, whose whole name a screen reader speaks each time a reader moves to it.",
+                    "Take the emoji out of the heading; its words are enough.");
+                continue;
+            }
+            int iFirst = firstAfterMarker(aLines[i]);
+            if (iFirst > 0 && isEmoji(iFirst)) {
+                add("EmojiBullet", iLn, "HOMER", "List issues", trunc(sT),
+                    "A list item begins with an emoji, so its name is spoken before the item's words.",
+                    "Use a plain list marker and begin the item with its words.");
+                continue;
+            }
+            if (emojiRun(sProse) >= 2) {
+                add("EmojiSequence", iLn, "HOMER", "Emoji", trunc(sT),
+                    "Two or more emoji in a row are spoken as a string of names.",
+                    "Keep at most one emoji, or say in words what they mean.");
+            }
+        }
+    }
+
+    // The previous line that is not blank, a <details> or a <summary>, or -1.
+    static int previousProse(int i) {
+        for (int j = i - 1; j >= iYamlEndLine; j--) {
+            string sT = aLines[j].Trim();
+            if (sT == "" || sT.StartsWith("<details") || sT.StartsWith("<summary") || sT.StartsWith("</summary")) continue;
+            return j;
+        }
+        return -1;
+    }
+
+    // Whether a line can introduce what follows: a sentence, not a heading, a fence or a table row.
+    static bool introduces(int j) {
+        if (j < 0) return false;
+        string sT = aLines[j].Trim();
+        return !(sT.StartsWith("#") || reFence.IsMatch(sT) || sT.StartsWith("|") || sT == "---");
+    }
+
+    // DIAGRAMS AND TABLES WITH NOTHING TO INTRODUCE THEM. A Mermaid diagram is code to a screen reader unless words
+    // before it say what it shows; a table is easier to follow when a sentence before it, or a Pandoc caption
+    // after it, says what its rows are.
+    static void introductions() {
+        bool bInFence = false;
+        var reSep = new Regex(@"^\|?[\s\-:]+(\|[\s\-:]+)+\|?\s*$");
+        for (int i = 0; i < aLines.Length; i++) {
+            int iLn = i + 1;
+            if (inYaml(iLn)) continue;
+            string sT = aLines[i].Trim();
+            if (reFence.IsMatch(sT)) {
+                if (!bInFence && Regex.IsMatch(sT, @"^(`{3,}|~{3,})\s*\{?\s*\.?mermaid\b", RegexOptions.IgnoreCase) && !introduces(previousProse(i))) {
+                    add("DiagramWithoutDescription", iLn, "HOMER", "Missing alternative text", "mermaid",
+                        "A Mermaid diagram has no description before it, so a screen reader meets only its source code.",
+                        "Write a paragraph before the diagram saying what it shows, and keep the source in a <details> block.");
+                }
+                bInFence = !bInFence;
+                continue;
+            }
+            if (bInFence) continue;
+            if (!sT.StartsWith("|") || i + 1 >= aLines.Length || !reSep.IsMatch(aLines[i + 1].Trim())) continue;
+            if (i > 0 && aLines[i - 1].Trim().StartsWith("|")) continue;
+            int iEnd = i + 1;
+            while (iEnd + 1 < aLines.Length && aLines[iEnd + 1].Trim().StartsWith("|")) iEnd++;
+            int iAfter = iEnd + 1;
+            while (iAfter < aLines.Length && aLines[iAfter].Trim() == "") iAfter++;
+            bool bCaption = iAfter < aLines.Length && Regex.IsMatch(aLines[iAfter].Trim(), @"^(Table)?:\s+\S");
+            if (!bCaption && !introduces(previousProse(i))) {
+                add("TableWithoutIntroduction", iLn, "HOMER", "Table issues", trunc(sT),
+                    "A table starts with no sentence before it or caption after it saying what its rows are.",
+                    "Add a sentence before the table, or a Pandoc caption after it (Table: what the rows are).");
+            }
+            i = iEnd;
+        }
+    }
+
+    // The identifier Pandoc gives a heading (its auto_identifiers rule): formatting and link targets dropped,
+    // every character but letters, digits, _ - and . removed, spaces to hyphens, lower case, and everything before
+    // the first letter removed; "section" when nothing is left.
+    static string pandocId(string sHeading) {
+        Match mExplicit = Regex.Match(sHeading, @"\{#([^\s}]+)[^}]*\}\s*$");
+        if (mExplicit.Success) return mExplicit.Groups[1].Value;
+        string s = Regex.Replace(sHeading, @"\{[^}]*\}\s*$", "");
+        s = Regex.Replace(s, @"!?\[([^\]]*)\]\([^)]*\)", "$1");
+        s = Regex.Replace(s, @"<[^>]+>", "");
+        // Pandoc's own reading first: a backslash and letters is a raw TeX command, dropped; smart typography turns
+        // ---, -- and ... into dashes and an ellipsis, which the identifier then drops.
+        s = Regex.Replace(s, @"\\[A-Za-z]+", "").Replace("---", "").Replace("--", "").Replace("...", "");
+        s = s.Replace("`", "").Replace("*", "").Replace("\\", "");
+        s = Regex.Replace(s, @"(?<!\w)_+|_+(?!\w)", "");
+        var sb = new StringBuilder();
+        foreach (char c in s) {
+            if (char.IsLetterOrDigit(c) || c == '_' || c == '-' || c == '.') sb.Append(char.ToLowerInvariant(c));
+            else if (char.IsWhiteSpace(c)) sb.Append(' ');
+        }
+        string sId = Regex.Replace(sb.ToString().Trim(), @"\s+", "-");
+        int iFirst = 0;
+        while (iFirst < sId.Length && !char.IsLetter(sId[iFirst])) iFirst++;
+        sId = sId.Substring(iFirst);
+        return sId == "" ? "section" : sId;
+    }
+
+    // LINKS TO A PLACE IN THE PAGE THAT IS NOT THERE, and THE SAME WORDS FOR TWO PLACES. An anchor is checked against
+    // the identifiers Pandoc will give the headings, with -1, -2 for repeats, and against explicit {#id} and id=
+    // attributes; a link to a heading that was renamed goes nowhere in the built page. Link text used for two
+    // different addresses leaves a screen reader user, who often lists links out of context, unable to tell them apart.
+    static void anchors() {
+        var setIds = new HashSet<string>(StringComparer.Ordinal);
+        var dUsed = new Dictionary<string, int>(StringComparer.Ordinal);
+        var dTargets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var setReported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool bInFence = false;
+        for (int i = iYamlEndLine; i < aLines.Length; i++) {
+            string sT = aLines[i].Trim();
+            if (reFence.IsMatch(sT)) { bInFence = !bInFence; continue; }
+            if (bInFence) continue;
+            foreach (Match m in Regex.Matches(aLines[i], @"\{#([^\s}]+)|\bid=""([^""]+)""")) setIds.Add(m.Groups[1].Success && m.Groups[1].Value != "" ? m.Groups[1].Value : m.Groups[2].Value);
+            Match mHeading = Regex.Match(sT, @"^#{1,6}\s+(.+?)\s*#*\s*$");
+            if (!mHeading.Success) continue;
+            string sBase = pandocId(mHeading.Groups[1].Value);
+            string sId = sBase;
+            int iCount;
+            if (dUsed.TryGetValue(sBase, out iCount)) { sId = sBase + "-" + iCount; dUsed[sBase] = iCount + 1; }
+            else dUsed[sBase] = 1;
+            setIds.Add(sId);
+        }
+        bInFence = false;
+        for (int i = 0; i < aLines.Length; i++) {
+            int iLn = i + 1;
+            if (inYaml(iLn)) continue;
+            string sT = aLines[i].Trim();
+            if (reFence.IsMatch(sT)) { bInFence = !bInFence; continue; }
+            if (bInFence) continue;
+            string sLine = Regex.Replace(aLines[i], @"`[^`]*`", "");
+            foreach (Match m in Regex.Matches(sLine, @"(?<!!)\[([^\]]+)\]\(([^)\s]+)")) {
+                string sText = stripMd(m.Groups[1].Value).Trim();
+                string sTarget = m.Groups[2].Value;
+                if (sTarget.StartsWith("#") && sTarget.Length > 1 && !setIds.Contains(Uri.UnescapeDataString(sTarget.Substring(1)))) {
+                    add("BrokenAnchorLink", iLn, "HOMER", "Hyperlink", trunc(sText + " -> " + sTarget),
+                        "The link points to " + sTarget + ", but no heading or element in the document has that identifier.",
+                        "Point the link at the heading's identifier as Pandoc makes it, or give the heading an explicit {#identifier}.");
+                }
+                if (sText == "" || Regex.IsMatch(sText, @"^!\[")) continue;
+                string sBefore;
+                if (dTargets.TryGetValue(sText, out sBefore)) {
+                    if (!string.Equals(sBefore, sTarget, StringComparison.OrdinalIgnoreCase) && setReported.Add(sText)) {
+                        add("SameLinkTextDifferentTargets", iLn, "HOMER", "Hyperlink", trunc(sText),
+                            "The link text \"" + sText + "\" leads to two different places in this document.",
+                            "Give each link words that say where it goes.");
+                    }
+                } else {
+                    dTargets[sText] = sTarget;
+                }
+            }
+        }
+    }
+
     static void tables() {
         var reSep     = new Regex(@"^\|?[\s\-:]+(\|[\s\-:]+)+\|?\s*$");
         var reRow     = new Regex(@"^\|.+\|?\s*$");
@@ -712,7 +928,7 @@ public static class MarkdownCheck {
 // field beyond what the file holds.
 public static class OfficeCheck {
     static readonly string[] aBullets = { "\u2022", "\u25CF", "-", "*" };
-    static readonly string[] aVague = { "click here", "here", "link", "read more", "more", "this", "url", "learn more", "continue", "details", "info", "information", "go" };
+    static readonly string[] aVague = { "click here", "continue", "details", "download", "go", "here", "info", "information", "learn more", "link", "more", "more info", "open", "read more", "see more", "start", "submit", "that", "this", "url", "view" };
     const int iMaxParasBetweenHeadings = 20;
     const int iMaxConsecutiveEmptyRows = 5;
     const int iMaxSheetNameLength = 31;

@@ -66,6 +66,12 @@ help\Tutorial_NN_*.inix, which recordWalk also runs.
   report.
 - **Type** -- text typed letter by letter before the key.
 - **Wait** -- the longest to listen after the key, in seconds.
+- **Window** -- text the title of the window in front must hold after the step.
+- **Focus** -- text the focused control's name, kind, help or automation id must
+  hold after the step.
+
+uiCheck's uiTest.inix takes Focus= too (kit 1.426.0), checked after its Escape,
+so one step can open a dialog, close it, and confirm focus came back.
 
 ## Running recordWalk
 
@@ -101,6 +107,27 @@ The kit's scripts\axeScan.py runs Axe.Windows, the rule engine of Accessibility 
 - **By hand:** `axeScan --exe <program>` or `axeScan --pid <id>`.
 
 **A finding is a question, not an order.** Before changing anything, check what a screen reader user would meet. Never add an accessible name where the label just before a control in the focus order, its own caption (a check box, a button), or the window's title already names it: JAWS and NVDA say that name, and an accessible name with the same words is said twice -- an Lbc violation. Fix without asking only what is plainly a bug under Homer's rules, such as a name that repeats its control's kind, or a control the keyboard cannot reach; bring anything else to the person first. A finding reviewed and accepted goes in the app's a11yAccepted.txt, one per line, as the report prints it, and is no longer counted as new.
+
+## Focus, contrast and two readers
+
+Learned from the Community-Access accessibility-agents project's desktop
+skills (9 December 2026), which count these among the serious faults:
+
+- **Focus comes back.** When a dialog closes, focus returns to the control that
+  opened it; when an item is deleted, focus moves to its neighbor, never to the
+  window itself. Test it with a Focus= line after the closing key, for every
+  dialog a walk opens and every delete command.
+- **Focus stays in a dialog.** Tab from a dialog's last control goes to its
+  first, never to the window behind. A walk can press Tab past the last control
+  and check Focus=.
+- **System colors, not fixed ones.** A fixed back or fore color survives a
+  Windows contrast theme, so text can vanish for a low-vision user. The shared
+  check warns ("colors") when an app's own code sets one; Lbc uses the system's.
+- **Two screen readers.** JAWS and NVDA behave differently, so a walk is run
+  under both before a release, and each report says which reader it heard.
+- **Exact words from NVDA.** NVDA's Speech Viewer and its log at debug level
+  hold the exact words it spoke. Reading them is the planned way to have a walk's
+  Heard lines without speech recognition.
 
 ## What it has taught
 

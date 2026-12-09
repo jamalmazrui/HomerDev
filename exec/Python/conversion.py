@@ -23,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -2227,6 +2228,120 @@ def finishEpub(sPath, lsFindings):
     writePackage(sPath, lsOrder, dParts)
 
 
+# FROM COMMUNITY-ACCESS'S MARKDOWN SKILLS (1.426.0), as Quality.cs's emoji, introductions and anchors: emoji in a
+# heading, as a bullet or in a run; a Mermaid diagram or a table with nothing to introduce it; a link to an anchor
+# no heading has, worked out the way Pandoc makes identifiers; and the same link words for two places.
+def isEmoji(iCode):
+    if 0x1F3FB <= iCode <= 0x1F3FF: return False
+    return 0x1F300 <= iCode <= 0x1FAFF or 0x2600 <= iCode <= 0x27BF or 0x1F1E6 <= iCode <= 0x1F1FF
+
+
+def emojiRun(sText):
+    """The longest run of emoji, one for a sequence joined by a zero-width joiner, passing over spaces, variation
+    selectors and skin tones."""
+    iBest = iRun = 0; bJoined = False
+    for sChar in sText:
+        iCode = ord(sChar)
+        if iCode == 0x200D: bJoined = True; continue
+        if iCode in (0xFE0E, 0xFE0F, 0x20) or 0x1F3FB <= iCode <= 0x1F3FF: continue
+        if isEmoji(iCode):
+            if not bJoined: iRun += 1
+            iBest = max(iBest, iRun)
+        else: iRun = 0
+        bJoined = False
+    return iBest
+
+
+def pandocId(sHeading):
+    """The identifier Pandoc gives a heading, before it makes repeats unique."""
+    oExplicit = re.search(r"\{#([^\s}]+)[^}]*\}\s*$", sHeading)
+    if oExplicit: return oExplicit.group(1)
+    sText = re.sub(r"\{[^}]*\}\s*$", "", sHeading)
+    sText = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", sText)
+    # Pandoc's own reading first: a backslash and letters is a raw TeX command, dropped; smart typography turns
+    # ---, -- and ... into dashes and an ellipsis, which the identifier then drops.
+    sText = re.sub(r"\\[A-Za-z]+", "", sText).replace("---", "").replace("--", "").replace("...", "")
+    sText = re.sub(r"<[^>]+>", "", sText).replace("`", "").replace("*", "").replace("\\", "")
+    sText = re.sub(r"(?<!\w)_+|_+(?!\w)", "", sText)
+    sId = "".join(c.lower() if (c.isalnum() or c in "_-.") else (" " if c.isspace() else "") for c in sText)
+    sId = re.sub(r"\s+", "-", sId.strip())
+    sId = re.sub(r"^[^a-zA-ZÀ-￿]+", "", sId) if not sId[:1].isalpha() else sId
+    while sId and not sId[0].isalpha(): sId = sId[1:]
+    return sId or "section"
+
+
+def markdownExtras(sText, lsFindings):
+    lsLines = sText.split("\n")
+    iStart = 0
+    if lsLines and lsLines[0].strip() == "---":
+        for iAt in range(1, len(lsLines)):
+            if lsLines[iAt].strip() in ("---", "..."): iStart = iAt + 1; break
+    reFence = re.compile(r"^(`{3,}|~{3,})")
+    reSeparator = re.compile(r"^\|?[\s\-:]+(\|[\s\-:]+)+\|?\s*$")
+
+    def previousProse(iAt):
+        for iBack in range(iAt - 1, iStart - 1, -1):
+            sBack = lsLines[iBack].strip()
+            if not sBack or sBack.startswith(("<details", "<summary", "</summary")): continue
+            return iBack
+        return -1
+
+    def introduces(iAt):
+        if iAt < 0: return False
+        sBack = lsLines[iAt].strip()
+        return not (sBack.startswith(("#", "|")) or reFence.match(sBack) or sBack == "---")
+
+    setIds, dUsed, bFence = set(), {}, False
+    for sLine in lsLines[iStart:]:
+        sTrim = sLine.strip()
+        if reFence.match(sTrim): bFence = not bFence; continue
+        if bFence: continue
+        for oId in re.finditer(r'\{#([^\s}]+)|\bid="([^"]+)"', sLine): setIds.add(oId.group(1) or oId.group(2))
+        oHeading = re.match(r"^#{1,6}\s+(.+?)\s*#*\s*$", sTrim)
+        if not oHeading: continue
+        sBase = pandocId(oHeading.group(1))
+        if sBase in dUsed: setIds.add("%s-%d" % (sBase, dUsed[sBase])); dUsed[sBase] += 1
+        else: setIds.add(sBase); dUsed[sBase] = 1
+
+    dTargets, setReported, bFence, iAt = {}, set(), False, iStart
+    while iAt < len(lsLines):
+        sLine = lsLines[iAt]; sTrim = sLine.strip(); iLine = iAt + 1
+        if reFence.match(sTrim):
+            if not bFence and re.match(r"^(`{3,}|~{3,})\s*\{?\s*\.?mermaid\b", sTrim, re.I) and not introduces(previousProse(iAt)):
+                lsFindings.append("DiagramWithoutDescription: line %d, a Mermaid diagram has no description before it, so a screen reader meets only its source" % iLine)
+            bFence = not bFence; iAt += 1; continue
+        if bFence: iAt += 1; continue
+        sProse = re.sub(r"`[^`]*`", "", sLine)
+        oItem = re.match(r"^\s*(?:[-*+]|\d+[.)])\s+(.)", sLine)
+        if re.match(r"^#{1,6}\s", sTrim) and emojiRun(sProse):
+            lsFindings.append("EmojiInHeading: line %d, a heading holds an emoji, whose whole name is spoken at every move by headings" % iLine)
+        elif oItem and isEmoji(ord(oItem.group(1))):
+            lsFindings.append("EmojiBullet: line %d, a list item begins with an emoji, so its name is spoken before the item's words" % iLine)
+        elif emojiRun(sProse) >= 2:
+            lsFindings.append("EmojiSequence: line %d, two or more emoji in a row are spoken as a string of names" % iLine)
+        for oLink in re.finditer(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)", sProse):
+            sWords = re.sub(r"[*_`]", "", oLink.group(1)).strip(); sTarget = oLink.group(2)
+            if sTarget.startswith("#") and len(sTarget) > 1 and urllib.parse.unquote(sTarget[1:]) not in setIds:
+                lsFindings.append("BrokenAnchorLink: line %d, the link %r points to %s, which no heading has" % (iLine, sWords, sTarget))
+            if not sWords or sWords.startswith("!["): continue
+            sKey = sWords.lower()
+            if sKey in dTargets:
+                if dTargets[sKey].lower() != sTarget.lower() and sKey not in setReported:
+                    setReported.add(sKey)
+                    lsFindings.append("SameLinkTextDifferentTargets: line %d, the link words %r lead to two different places" % (iLine, sWords))
+            else: dTargets[sKey] = sTarget
+        if sTrim.startswith("|") and iAt + 1 < len(lsLines) and reSeparator.match(lsLines[iAt + 1].strip()) and not (iAt > 0 and lsLines[iAt - 1].strip().startswith("|")):
+            iEnd = iAt + 1
+            while iEnd + 1 < len(lsLines) and lsLines[iEnd + 1].strip().startswith("|"): iEnd += 1
+            iAfter = iEnd + 1
+            while iAfter < len(lsLines) and not lsLines[iAfter].strip(): iAfter += 1
+            bCaption = iAfter < len(lsLines) and re.match(r"^(Table)?:\s+\S", lsLines[iAfter].strip())
+            if not bCaption and not introduces(previousProse(iAt)):
+                lsFindings.append("TableWithoutIntroduction: line %d, a table has no sentence before it or caption after it saying what its rows are" % iLine)
+            iAt = iEnd + 1; continue
+        iAt += 1
+
+
 def finishMarkdown(sPath, lsFindings):
     sText = decodeText(open(sPath, "rb").read()).replace("\r\n", "\n")
     iLast = 0; bHeading = False
@@ -2238,6 +2353,7 @@ def finishMarkdown(sPath, lsFindings):
     iTop = len(re.findall(r"^#[ \t]+\S", re.sub(r"(?ms)^(```|~~~).*?^\1", "", sText), re.M))
     if iTop > 1: lsFindings.append("MultipleTopHeadings: the document has %d top-level headings; a document has one, its title" % iTop)
     if re.search(r"!\[\s*\]\(", sText): lsFindings.append("MissingAltText: a picture has no alternative text")
+    markdownExtras(sText, lsFindings)
     if not sText.startswith("---\n"):
         oFirst = re.search(r"^#[ \t]+(.+)$", sText, re.M)
         sTitle = oFirst.group(1).strip() if oFirst else documentTitle(sPath)

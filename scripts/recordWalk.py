@@ -774,6 +774,22 @@ def axeScan(sCli, iPid, sFolder, sScanId):
     return oAxe.axeScan(sCli, iPid, sFolder, sScanId)
 
 
+def readerNow():
+    """Which screen reader is running, as a sentence for the report (kit 1.426.0). JAWS and NVDA behave differently,
+    so a walk is run under both before a release (from Community-Access's desktop testing skill), and each report
+    must say which one it heard."""
+    dReaders = {"jfw.exe": "JAWS", "narrator.exe": "Narrator", "nvda.exe": "NVDA"}
+    try:
+        sTasks = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=20).stdout.lower()
+    except Exception as exceptionError:
+        logLine("tasklist failed: " + str(exceptionError))
+        return "The screen reader running could not be told."
+    lsFound = [sName for sExe, sName in sorted(dReaders.items(), key=lambda t: t[1]) if '"' + sExe + '"' in sTasks]
+    logLine("screen readers running: " + (", ".join(lsFound) or "none"))
+    if not lsFound: return "No screen reader was running, so nothing a reader says could be heard."
+    return "Screen reader running: " + " and ".join(lsFound) + "."
+
+
 def focusNow():
     """What UI Automation says has keyboard focus: name, kind, help text and automation id."""
     try:
@@ -1309,7 +1325,7 @@ def main():
     lsReport.extend(["# recordWalk: " + oArgs.app + ", " + os.path.basename(oArgs.walk), "",
                      "Recorded " + datetime.datetime.now().strftime("%d %B %Y at %H:%M") + ". Each step: the key pressed, what the walk expected, "
                      "what was heard, what UI Automation says has focus, and what " + oArgs.app + " itself said.", ""])
-    sIdentity = appIdentity(oArgs.app + ".exe")
+    sIdentity = appIdentity(oArgs.app + ".exe") + " " + readerNow()
     lsReport.extend([sIdentity, ""])
     logLine(sIdentity)
     sAxeCli, iAxeErrors = "", 0

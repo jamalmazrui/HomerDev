@@ -195,6 +195,76 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-afternoon">1.426.0 – 9 December 2026,
+afternoon</h2>
+<p>Learnings from the Community-Access accessibility-agents project’s
+Markdown and desktop skills, read beside homer-quality and
+homer-gui-test. Most of what they check, the kit already did through
+extCheck’s rules; these are what it lacked.</p>
+<ul>
+<li><strong>Five more Markdown checks,</strong> in Quality.cs (so
+extCheck gains them) and in the Python checker alike, each a finding for
+a person:
+<ul>
+<li>EmojiInHeading, EmojiBullet and EmojiSequence: a screen reader
+speaks an emoji’s whole name.</li>
+<li>DiagramWithoutDescription: a Mermaid diagram with no paragraph
+before it saying what it shows.</li>
+<li>TableWithoutIntroduction: a table with no sentence before it and no
+Pandoc caption after it.</li>
+<li>BrokenAnchorLink: a link to an anchor no heading has, worked out as
+Pandoc makes identifiers, since a Homer page is the .htm Pandoc builds.
+Pandoc keeps periods and GitHub drops them, so the two disagree on
+headings like “Steps 1.2”.</li>
+<li>SameLinkTextDifferentTargets: the same link words for two different
+places.</li>
+</ul></li>
+<li><strong>More vague link words:</strong> download, more info, open,
+see more, start, submit, that and view.</li>
+<li><strong>uiCheck takes Focus=,</strong> checked after Escape, so a
+test can open a dialog, close it and confirm focus came back. It reads
+focus through recordWalk’s own focusNow, so the two tools agree.</li>
+<li><strong>recordWalk’s report names the screen reader
+running,</strong> since JAWS and NVDA behave differently and a walk is
+run under both before a release.</li>
+<li><strong>A colors check in the shared check:</strong> a warning when
+an app’s own code sets a fixed back or fore color, which a Windows
+contrast theme cannot change.</li>
+<li><strong>The skills say so.</strong> homer-quality lists the new
+rules and what was considered and not adopted (em dashes rewritten,
+scores and grades, a per-project emoji mode, guessing at ASCII art),
+with reasons. homer-gui-test documents Window= and Focus= in walks and
+gains “Focus, contrast and two readers”.</li>
+</ul>
+<h2 id="december-2026">1.425.0 – 9 December 2026</h2>
+<ul>
+<li><strong>Help guides for the coding agents skills.sh names.</strong>
+getLlmsGuide (version 5) gains eleven products: Amp, Cline, Factory
+Droid, goose, Google Antigravity, Grok Build (Cursor until 30 November
+2026), Kilo Code, OpenAI Codex, OpenCode, Windsurf and Zed, plus Claude
+Code’s own documentation site (ClaudeCodeDocs) and GitHub Copilot. Trae
+is asked about first: its documentation address could not be verified,
+so a probe records what each address answers and builds nothing. Roo
+Code is left out, since its documentation now leads to a notice that the
+extension shut down on 15 May 2026.</li>
+<li><strong>More index shapes, as options rather than scripts.</strong>
+A product may now say that its index links pages by relative address,
+that its headings go five levels deep, where its index ends, which other
+host serves its Markdown, that the page’s own address is in a query
+value, that its Markdown is at the address as given, that the page
+itself is read when its Markdown copy does not answer, that its
+categories come from the heading under the section or from its path, and
+that a word is taken off the front of each section name. A page list
+served by an interface (GitHub’s) is a mode of its own. The docstring
+lists every option, and the app-help-guide skill says when to reach for
+them.</li>
+<li><strong>The manifest names each page by its own address</strong>, so
+a page whose Markdown came from somewhere else is still found by the
+address other pages link to.</li>
+<li><strong>A category that repeats its section’s name</strong>
+(“Getting started: Getting started”) now gives the section’s name
+once.</li>
+</ul>
 <h2 id="december-2026-evening">1.424.0 – 8 December 2026, evening</h2>
 <ul>
 <li><strong>/default finishes in one run.</strong> An installer started
@@ -214,7 +284,7 @@ by full text, and how many views, reports and saved searches and scripts
 it carries, with its statistics and graphics examples. The line comes
 from the database itself, so the page never disagrees with it.</li>
 </ul>
-<h2 id="december-2026-afternoon">1.423.0 – 8 December 2026,
+<h2 id="december-2026-afternoon-1">1.423.0 – 8 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>CopyFile, not FileCopy.</strong> Inno Setup 6.5 renamed
@@ -260,7 +330,7 @@ semicolons without quotes, the start folder is the first source, and the
 standard Source paths tip says so. help.md has a new section, “How
 sources are read”, and the homer-launch-dialog skill points to it.</li>
 </ul>
-<h2 id="december-2026">1.421.0 – 8 December 2026</h2>
+<h2 id="december-2026-1">1.421.0 – 8 December 2026</h2>
 <ul>
 <li><strong>Open View joins the suite’s commands.</strong>
 SuiteCommands.inix gains [DbDo openView], Control+Shift+T: a list of the
@@ -326,7 +396,7 @@ HomerView, a layer on a browser, reaches the same command with the
 screen reader’s key added where the browser owns the plain one
 (NVDA+F12).</li>
 </ul>
-<h2 id="december-2026-afternoon-1">1.418.0 – 7 December 2026,
+<h2 id="december-2026-afternoon-2">1.418.0 – 7 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A newsletter review, written down so it can be
@@ -443,7 +513,7 @@ caused major friction for people using assistive technology. List boxes
 are the best-supported control there is, so every kit picker is made of
 them.</li>
 </ul>
-<h2 id="december-2026-afternoon-2">1.414.0 – 7 December 2026,
+<h2 id="december-2026-afternoon-3">1.414.0 – 7 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A date and time picker for every app.</strong>
@@ -477,7 +547,7 @@ speaks, the kit’s test scripts – recordWalk, uiCheck, the Axe scans and
 testMacro – set HomerLaunchCheck=0 for the apps they start, so no
 version answer lands in a walk’s recording.</li>
 </ul>
-<h2 id="december-2026-1">1.412.0 – 7 December 2026</h2>
+<h2 id="december-2026-2">1.412.0 – 7 December 2026</h2>
 <ul>
 <li><strong>Shift+F5 runs what is at the cursor, in every Lbc text
 box.</strong> As EdSharp’s Run at Cursor always has, it takes the
@@ -492,7 +562,7 @@ and Previous Chunk, never used, are retired, and Alt+RightArrow and
 Alt+LeftArrow go forward and back through the windows visited, as in
 DbDo and FileDir. The suite’s command list records both changes.</li>
 </ul>
-<h2 id="december-2026-afternoon-3">1.411.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-4">1.411.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Every Homer app tells you when a newer version is
@@ -548,7 +618,7 @@ still holds; copies from earlier runs are deleted first. And if no copy
 can be started, the finish page finishes itself under /default, with
 every box as marked by default, as Enter would.</li>
 </ul>
-<h2 id="december-2026-afternoon-4">1.409.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-5">1.409.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>GuideConnect’s guide names its key card.</strong> Dolphin’s
@@ -602,7 +672,7 @@ has (partial=yes) when its site refuses two builds running and gives no
 new page, so the Emacs guide is built from its 481 pages and the build
 stops asking. A later asked= day tries again.</li>
 </ul>
-<h2 id="december-2026-2">1.405.0 – 6 December 2026</h2>
+<h2 id="december-2026-3">1.405.0 – 6 December 2026</h2>
 <ul>
 <li><strong>Three SQLite tools get help guides.</strong> The harvester
 has estates for Letos (formerly SQLiteStudio) and DB Browser for SQLite,
@@ -799,7 +869,7 @@ box’s words, closes it and stops. Before, every later step went to the
 box, and its reports taught nothing. The report’s top says where and why
 the walk stopped.</li>
 </ul>
-<h2 id="december-2026-afternoon-5">1.393.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-6">1.393.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>kdpUpdate is retired.</strong> A run meant to be kdpReport
@@ -817,7 +887,7 @@ an upload receipt with no sources fingerprint records the sources and
 uploads nothing, as version 48 meant, stays in kdpSubmit (version 53),
 which release uses.</li>
 </ul>
-<h2 id="december-2026-afternoon-6">1.391.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-7">1.391.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>No window is opened when no code changed.</strong> Live
@@ -840,7 +910,7 @@ expected and what happened.</li>
 message box or error comes up, its words go into the report, so a test
 that stopped at one says why.</li>
 </ul>
-<h2 id="december-2026-afternoon-7">1.390.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-8">1.390.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The suite’s command list matches HomerView again.</strong>
@@ -848,7 +918,7 @@ HomerView’s History of Changes is on Control+Shift+F1, as in DbDo, not
 Shift+F1, and its Show Page Folder in FileDir is called Page Folder in
 FileDir, as its menu says.</li>
 </ul>
-<h2 id="december-2026-afternoon-8">1.389.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-9">1.389.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A live test can change things safely.</strong> A macro’s
@@ -859,7 +929,7 @@ step stands for the copy’s path, so a test can open a database, add a
 record and leave nothing changed that a person keeps or the app
 ships.</li>
 </ul>
-<h2 id="december-2026-afternoon-9">1.388.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-10">1.388.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Help guides for the blind apps that had none.</strong> A
@@ -954,7 +1024,7 @@ area cannot be found is read from its title on.</li>
 <li>Both guides are gathered again, since their pages were cleared once
 the first guides were built.</li>
 </ul>
-<h2 id="december-2026-afternoon-10">1.381.0 – 4 December 2026,
+<h2 id="december-2026-afternoon-11">1.381.0 – 4 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Guides for GuideConnect, LibreOffice Base and Eurobraille’s
@@ -1223,7 +1293,7 @@ and the playlist. The installer is linked once it is known to be
 published: from suiteSetup’s record, or, on a computer without one, from
 the release itself.</li>
 </ul>
-<h2 id="december-2026-afternoon-11">1.371.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-12">1.371.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Each build tries something new.</strong> The new scriptsruns
@@ -1298,7 +1368,7 @@ already did. The first check after this update still counts them as new,
 since nothing has been kept yet; from the second on, only a finding that
 was not there before counts.</li>
 </ul>
-<h2 id="december-2026-afternoon-12">1.370.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-13">1.370.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>HomerSuite_setup.exe.</strong> One installer for DbDo,
@@ -1327,7 +1397,7 @@ once it is published.</li>
 <li>HomerDev_setup.exe no longer ships the work and results
 folders.</li>
 </ul>
-<h2 id="december-2026-afternoon-13">1.369.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-14">1.369.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Mail File in the suite catalog.</strong> EdSharp and FileDir
@@ -1335,7 +1405,7 @@ renamed Mail to Mail File, with their other one-word commands, by
 Homer’s rule of two words in a command’s name, so SuiteCatalog.inix
 names the shared command Mail File.</li>
 </ul>
-<h2 id="december-2026-afternoon-14">1.368.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-15">1.368.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The Homer Suite page’s subtitle begins “A Directory of
@@ -1343,7 +1413,7 @@ afternoon</h2>
 Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and
 HomerView”. The first build of MyPages with the page stopped on it.</li>
 </ul>
-<h2 id="december-2026-afternoon-15">1.367.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-16">1.367.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>FileDir’s Forward Jump and Forward Keywords in the suite
@@ -1375,7 +1445,7 @@ Keywords (Control+K), and keeps Jump and Keywords for FileDir until it
 is renamed to match. DbDo’s release had stopped at the suite commands
 check, which still expected Jump and Keywords from DbDo.</li>
 </ul>
-<h2 id="december-2026-afternoon-16">1.364.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-17">1.364.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Homer.MenuSpeech</strong> says a menu item’s description
@@ -1409,7 +1479,7 @@ letters, and says what JAWS says for an item with no letter.</li>
 Settings or Options, and for Alternate Menu, which show windows that
 name themselves, now that they carry no dots.</li>
 </ul>
-<h2 id="december-2026-3">1.363.0 – 3 December 2026</h2>
+<h2 id="december-2026-4">1.363.0 – 3 December 2026</h2>
 <ul>
 <li><strong>Search.literal</strong> turns a value into a Homer pattern
 that finds it as written: its first line, at most 200 characters, in
@@ -1454,7 +1524,7 @@ keeps it. Apps had used 5, 10, 15, 20 and 25 seconds.
 <li><strong>The research behind both</strong> is written up in Say.cs
 and in HomerDev.md, under Timing: double presses and progress.</li>
 </ul>
-<h2 id="december-2026-4">1.361.0 – 2 December 2026</h2>
+<h2 id="december-2026-5">1.361.0 – 2 December 2026</h2>
 <ul>
 <li><strong>The DbDo Library page.</strong> The new scriptsmakes a Homer
 directory page of a Homer app’s database library: every database with a
@@ -1689,7 +1759,7 @@ property: name, expected types, meaning. From the 14 pages already
 gathered it built 13 articles, all gates clean; the regathering asked
 for on 1 December should bring all 31.</li>
 </ul>
-<h2 id="december-2026-afternoon-17">1.350.0 – 1 December 2026,
+<h2 id="december-2026-afternoon-18">1.350.0 – 1 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A resumed harvest keeps its page count.</strong> A harvester
@@ -1774,7 +1844,7 @@ read.</li>
 escaped description, a page with none, and an MHTML page. Pages in
 notesmay now be .mht or .mhtml too.</li>
 </ul>
-<h2 id="december-2026-5">1.345.0 – 1 December 2026</h2>
+<h2 id="december-2026-6">1.345.0 – 1 December 2026</h2>
 <ul>
 <li><strong>The schema.org reader.</strong> StructuredData.cs finds a
 page’s JSON-LD blocks, reads them with a small JSON reader of its own

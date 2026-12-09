@@ -140,6 +140,18 @@ beside itself.
   a hash on every deploy, so use the stable /docs/llms-full.txt address.
   Hugging Face's Hub index puts all its pages under one heading, so its
   "prefix" mode groups each page by the first word of its name.
+- **Indexes come in many shapes; describe the shape, not a new script.** The
+  coding agents skills.sh names (9 December 2026) brought relative links
+  (goose's documentation map), five levels of headings (Claude Code), an index
+  followed by every page with Markdown on another host (Kilo), Markdown at the
+  address as given (Amp), Markdown copies that may not answer (Antigravity,
+  OpenCode: the page itself is read instead), and a page list served by an
+  interface (GitHub Copilot). Each is a product option in `getLlmsGuide.py`
+  version 5; its docstring lists them. Read a new index first and pick the
+  options; follow redirects to the index's real home (cursor.com's now leads to
+  docs.grok.com, as Cursor became Grok Build). When the address cannot be
+  verified, add the product in "probe" mode, which records what each address
+  answers and builds nothing, and write its gatherer from that (Trae).
 - **A robots.txt may refuse the machine copies and allow the pages.** Kiro
   disallows `/llms.txt` and `/docs/*.md` for every agent but allows its web
   pages, so `getLlmsGuide.py` reads the sitemap's pages instead (its "sitemap"

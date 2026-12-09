@@ -1328,6 +1328,28 @@ def checkReaderKeys():
     return finding("reader keys", "fail", "; ".join(lsBad))
 
 
+def checkColors():
+    """SYSTEM COLORS, NOT FIXED ONES (1.426.0, from Community-Access's desktop accessibility skills: "Never hardcode
+    colors"). A control given a fixed back or fore color keeps it when a low-vision user turns on a Windows contrast
+    theme, so text can vanish into its background. Lbc and the kit's classes use the system's colors; this warns when
+    an app's own code sets a fixed one. A warning, not a failure: a color may be deliberate, and a person decides."""
+    lsHits = []
+    reCs = re.compile(r"\b(?:Back|Fore)Color\s*=\s*(?:System\.Drawing\.)?Color\.(?!Empty\b|Transparent\b)\w+")
+    rePy = re.compile(r"\bSet(?:Background|Foreground)Colou?r\s*\(\s*(?:wx\.Colou?r\s*\(|wx\.(?:BLACK|WHITE|RED|GREEN|BLUE)\b|[\"'])")
+    for sPath in sourceFiles():
+        sText = readText(sPath)
+        if isLibrary(sPath, sText): continue
+        rePattern = reCs if sPath.lower().endswith(".cs") else rePy
+        for iLine, sLine in enumerate(sText.splitlines(), 1):
+            sCode = sLine.strip()
+            if sCode.startswith(("//", "#", "*")): continue
+            if rePattern.search(sCode): lsHits.append("%s line %d" % (os.path.relpath(sPath, sRoot), iLine))
+    for sHit in lsHits: logLine("COLORS: a fixed color at " + sHit)
+    if not lsHits: return finding("colors", "pass", "no fixed back or fore color in the app's own code, so contrast themes apply")
+    return finding("colors", "warn", "%s %s a fixed color, which a contrast theme cannot change; use SystemColors: %s"
+                   % (countNoun(len(lsHits), "line"), "sets" if len(lsHits) == 1 else "set", "; ".join(lsHits[:6])))
+
+
 def checkLbcMessages():
     """EVERY DIALOG ANSWERS SHIFT+F1 AND CONTROL+SLASH (1.258.0, 18 November 2026, the author's ruling: "Shift+F1 and
     Control+Slash should work in every dialog"). A Windows message box answers neither, and six launch apps showed
@@ -2812,6 +2834,7 @@ def main():
         checkSuite()
         checkConversions()
         checkLaunchWords()
+        checkColors()
         checkLbcMessages()
         checkReaderKeys()
         checkHelpKeysDocumented()

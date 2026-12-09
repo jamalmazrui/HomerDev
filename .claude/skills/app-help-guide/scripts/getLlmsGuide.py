@@ -1,4 +1,4 @@
-﻿r"""getLlmsGuide.py version 4
+﻿r"""getLlmsGuide.py version 5
 
 Gathers a product's help from the publisher's own llms.txt index and builds the guide in one run.
 
@@ -16,9 +16,34 @@ IT OBEYS ROBOTS.TXT. Before fetching from a host it reads that host's robots.txt
 rules for all agents. A refused address is logged and not fetched; if the index itself is refused, that product
 stops and says so.
 
-RUN IT with no arguments to gather and build every product, or name products: expo, hermes, huggingface, kiro. Switches, in any
-case: /gather (gather only), /build (build from what was gathered before), /fresh (fetch every page again rather
-than reuse the copy saved last time).
+RUN IT with no arguments to gather and build every product, or name products by the keys in lProducts below (amp,
+antigravity, claudecode, cline, codex, copilot, droid, expo, goose, grokbuild, hermes, huggingface, kilo, kiro,
+opencode, trae, windsurf, zed). Switches, in any case: /gather (gather only), /build (build from what was gathered
+before), /fresh (fetch every page again rather than reuse the copy saved last time).
+
+THE CODING AGENTS (version 5, 9 December 2026). Jamal asked for a guide to every coding agent the Agent Skills Directory
+(skills.sh) names. Their publishers lay out their indexes in more ways than the first four products did, so a product
+may now also say:
+- "bRelativeLinks": the index links its pages by relative address (goose), read against the index's own address.
+- "iHeadingDepth": how deep the index's headings go (Claude Code's reach five levels); the category is the section and
+  the deepest heading above the page. "lExcludeSubsections" leaves out pages under a heading at any of those depths.
+- "sStopAt": a line where the index ends and something else begins (Kilo's file is an index followed by every page).
+- "lHosts": further hosts the index's pages may be fetched from (Kilo serves its Markdown from another host).
+- "sKeyQuery" and "sCanonicalBase": the page's own address is in a query value (Kilo's ?path=), so the page is known by
+  that address, which links in other pages use, while the copy is fetched from the index's address.
+- "sMarkdownSuffix": what to add to a page's address for its Markdown copy; "" when the address already gives Markdown
+  (Amp's /docs/markdown/ pages). The default is ".md".
+- "bHtmlFallback": when the Markdown copy does not answer, or answers with a web page, the page itself is read instead,
+  as the sitemap mode reads Kiro's. Antigravity and OpenCode list pages whose Markdown copies I could not see answer.
+- "sCategoryMode": "subsections" (the heading under the section, for an index whose one section holds every page) and
+  "path" (the longest key of "dPrefixCategory" that the page's path, after "sPathPrefix", begins with).
+- "sSectionStrip": words to take off the front of every section name ("Grok Build — ").
+- "sMode": "pagelist" (GitHub's docs, which list their pages through an interface and give each one as Markdown through
+  another: "sPagePattern" picks the pages and "sFetchTemplate" makes each page's Markdown address) and "probe" (only
+  asks the addresses in "lProbeUrls" and records what each answered in probe.txt, for a publisher whose documentation
+  address I could not verify; it builds nothing, and the next delivery reads its log).
+Cursor is now Grok Build (SpaceXSI renamed it on 30 November 2026), so its guide is GrokBuild. Roo Code is not here: its
+documentation address now leads to a notice that the extension was shut down on 15 May 2026.
 
 CATEGORIES BY PAGE NAME (version 4, 29 November 2026). Hugging Face's Hub index lists all its 277 pages under one
 heading, "Docs", so its own sections would make one category of everything. Its page names carry the subject in their
@@ -44,7 +69,7 @@ sMiscellaneous = "Miscellaneous"
 sNewLine = "\r\n"
 sPlaceholder = "\u0001"
 sUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
-sVersion = "2"
+sVersion = "5"
 lPageFurniture = ["copy as markdown", "copy page", "edit on github", "edit this page", "next", "on this page", "previous",
                   "view as markdown", "was this page helpful?"]
 # A code fence, as CommonMark defines one: a run of three or more backticks with no backtick after it on the line (so
@@ -54,6 +79,152 @@ reFence = re.compile(r"^\s*(`{3,}(?=[^`]*$)|~{3,})")
 # Each product: where its index lives, how its sections become categories, and what is left out and why. A pattern
 # is matched against the page's path (lower case, without .md); a section is matched against the index's own heading.
 lProducts = [
+    # THE CODING AGENTS SKILLS.SH NAMES (version 5, 9 December 2026). Each index was read on 9 December 2026 to choose
+    # what is left out; a section or path not named here is kept, and the log names every page left out and why.
+    {
+        "sKey": "amp", "sName": "Amp", "sTitle": "Amp help", "sProduct": "Amp",
+        "sIndexUrl": "https://ampcode.com/llms.txt", "sMode": "pages", "sCategoryMode": "headings",
+        "sMarkdownSuffix": "", "bHtmlFallback": True,
+        "lExcludeSections": [("Enterprise", "administrator material for organisations"),
+                             ("Product", "product and news pages rather than help")],
+        "lExcludePatterns": [(r"^(?!/docs/markdown(/|$))", "product and news pages rather than help"),
+                             (r"(^|/)sdk(/|$)", "the Amp SDK, for calling Amp from programs"),
+                             (r"(^|/)egress-ips$", "administrator material for organisations")],
+        "sIntro": ("This guide holds the documentation Amp publishes for its coding agent, which works in the terminal, in "
+                   "editors and in cloud machines it calls Orbs, gathered on {date} from the Markdown copies Amp publishes of "
+                   "each page: {count} articles, in the publisher's own sections."),
+        "sCaution": ("By default Amp does not ask before it runs a tool, so read the permission settings before you point it at "
+                     "files you care about; its smart mode is billed by use."),
+        "sSiblings": "The Claude, OpenAI Codex and Grok Build guides in this collection cover three other coding agents.",
+    },
+    {
+        "sKey": "antigravity", "sName": "GoogleAntigravity", "sTitle": "Google Antigravity help", "sProduct": "Google Antigravity",
+        "sIndexUrl": "https://antigravity.google/llms.txt", "sMode": "pages", "sCategoryMode": "subsections", "bHtmlFallback": True,
+        "lExcludeSections": [("Core pages", "product and news pages rather than help"),
+                             ("Machine-readable APIs", "files written for programs rather than people"),
+                             ("Products", "product and news pages rather than help"),
+                             ("Use cases", "product and news pages rather than help")],
+        "lExcludeSubsections": [("Antigravity SDK", "the Antigravity SDK, for building agents in Python"),
+                                ("Changelog", "release notes, which are history rather than help"),
+                                ("Enterprise", "administrator material for organisations")],
+        "lExcludePatterns": [(r"^(?!/docs(/|$))", "product and news pages rather than help"),
+                             (r"^/docs/sdk(/|$)", "the Antigravity SDK, for building agents in Python"),
+                             (r"^/docs/build-plugins$", "pages about writing plugins for other people"),
+                             (r"^/docs/changelog(/|$)", "release notes, which are history rather than help"),
+                             (r"^/docs/enterprise(/|$)", "administrator material for organisations")],
+        "sIntro": ("This guide holds the documentation Google publishes for Antigravity, its coding agent for the desktop "
+                   "(Antigravity 2.0), the terminal (the Antigravity CLI) and other editors, gathered on {date} from the pages "
+                   "its llms.txt index lists: {count} articles, in the publisher's own sections. Google is moving Gemini CLI to "
+                   "the Antigravity CLI, so this guide covers that change too."),
+        "sCaution": "Antigravity's agents can run commands and browse for you, so read Permissions and Sandbox before giving one a large task.",
+        "sSiblings": "The Gemini guide in this collection covers the Gemini app, and the Visual Studio Code guide covers the editor Antigravity's IDE is built on.",
+    },
+    {
+        "sKey": "claudecode", "sName": "ClaudeCodeDocs", "sTitle": "Claude Code documentation", "sProduct": "Claude Code",
+        "sIndexUrl": "https://code.claude.com/docs/llms.txt", "sMode": "pages", "sCategoryMode": "headings", "iHeadingDepth": 5,
+        "lExcludeSections": [("Administration", "administrator material for organisations"),
+                             ("Agent SDK", "the Agent SDK, for building agents in code"),
+                             ("Indexes", "the same documentation translated into other languages")],
+        "lExcludeSubsections": [("Create plugins", "pages about writing plugins for other people"),
+                                ("Manage plugins for your organization", "administrator material for organisations"),
+                                ("Mods", "pages about writing plugins for other people"),
+                                ("Run a marketplace", "pages about writing plugins for other people")],
+        "lExcludePatterns": [(r"^/docs/(?!en(/|$))", "the same documentation translated into other languages"),
+                             (r"^/docs/en/agent-sdk(/|$)", "the Agent SDK, for building agents in code"),
+                             (r"^/docs/en/(changelog|whats-new)(/|$)", "release notes, which are history rather than help")],
+        "sIntro": ("This guide holds the documentation Anthropic publishes for Claude Code at code.claude.com, gathered on {date} "
+                   "from the Markdown copies Anthropic publishes of each page: {count} articles, in the publisher's own sections. "
+                   "The ClaudeCode guide in this collection holds the shorter help-centre articles about plans and limits."),
+        "sCaution": "Claude Code edits files and runs commands, so read the permissions and sandboxing articles before you change its defaults.",
+        "sSiblings": "The OpenAI Codex, Grok Build and Google Antigravity guides in this collection cover three other coding agents.",
+    },
+    {
+        "sKey": "cline", "sName": "Cline", "sTitle": "Cline help", "sProduct": "Cline",
+        "sIndexUrl": "https://docs.cline.bot/llms.txt", "sMode": "pages", "sCategoryMode": "path", "sPathPrefix": "/",
+        "sPrefixDefault": "Getting started",
+        "dPrefixCategory": {"best-practices": "Best practices", "cli": "The Cline CLI", "core-workflows": "Core workflows",
+                            "customization": "Customization", "features": "Features", "getting-started": "Getting started",
+                            "kanban": "Kanban", "mcp": "MCP servers", "provider-config": "Model providers",
+                            "running-models-locally": "Model providers", "tools-reference": "Features",
+                            "troubleshooting": "Troubleshooting", "usage": "Using Cline"},
+        "lExcludeSections": [],
+        "lExcludePatterns": [(r"^/(api|sdk)(/|$)", "the Cline API and SDK, for calling Cline from programs"),
+                             (r"^/contributing(/|$)", "pages about changing Cline itself"),
+                             (r"^/enterprise-solutions(/|$)", "administrator material for organisations")],
+        "sIntro": ("This guide holds the documentation Cline publishes for its coding agent in Visual Studio Code, JetBrains "
+                   "editors, the terminal and its desktop app, gathered on {date} from the Markdown copies Cline publishes of "
+                   "each page: {count} articles, grouped by the part of the documentation each page is in."),
+        "sCaution": "Cline asks before each action unless you turn on auto-approve; read that article before you do, and the billing articles before you buy credits.",
+        "sSiblings": "The Visual Studio Code guide in this collection covers the editor Cline most often runs in.",
+    },
+    {
+        "sKey": "codex", "sName": "OpenAICodex", "sTitle": "OpenAI Codex help", "sProduct": "OpenAI Codex",
+        "sIndexUrl": "https://learn.chatgpt.com/docs/llms.txt", "sMode": "pages", "sCategoryMode": "headings",
+        "lExcludeSections": [("Administration", "administrator material for organisations"),
+                             ("Amazon Bedrock", "administrator material for organisations"),
+                             ("App Server", "pages about building Codex into other programs"),
+                             ("Build Plugins", "pages about writing plugins for other people"),
+                             ("Codex Sdk", "the Codex SDK, for calling Codex from programs"),
+                             ("Developers", "pages about building Codex into other programs"),
+                             ("Documentation sets", "files written for programs rather than people"),
+                             ("Enterprise", "administrator material for organisations"),
+                             ("Mcp Server", "pages about building Codex into other programs"),
+                             ("Open Source", "pages about changing Codex itself"),
+                             ("Security Administration", "administrator material for organisations"),
+                             ("Whats New", "release notes, which are history rather than help")],
+        "lExcludePatterns": [(r"^/docs/enterprise(/|$)", "administrator material for organisations"),
+                             (r"\.(json|txt|xml)$", "files written for programs rather than people"),
+                             (r"^/videos$", "a list of videos")],
+        "sIntro": ("This guide holds the documentation OpenAI publishes for Codex, its coding agent for the terminal, editors, "
+                   "the Codex app and the cloud, gathered on {date} from the Markdown copies OpenAI publishes of each page: "
+                   "{count} articles, in the publisher's own sections."),
+        "sCaution": "Codex runs commands in a sandbox whose limits you set, so read Sandboxing and Permission modes before you widen them.",
+        "sSiblings": "The ChatGPT guide in this collection covers the ChatGPT app and plans, which Codex shares.",
+    },
+    {
+        "sKey": "copilot", "sName": "GitHubCopilot", "sTitle": "GitHub Copilot help", "sProduct": "GitHub Copilot",
+        "sIndexUrl": "https://docs.github.com/api/pagelist/en/free-pro-team@latest", "sMode": "pagelist",
+        "sPagePattern": r"^/en/copilot(/|$)", "sFetchTemplate": "https://docs.github.com/api/article/body?pathname={path}",
+        "sCategoryMode": "path", "sPathPrefix": "/en/copilot/", "sPrefixDefault": "Getting started",
+        "dPrefixCategory": {"concepts": "Concepts", "get-started": "Getting started", "how-tos": "How-to articles",
+                            "reference": "Reference", "responsible-use": "Responsible use", "tutorials": "Tutorials"},
+        "lExcludeSections": [],
+        "lExcludePatterns": [(r"(enterprise|organization|organisation|administer|admin|policies|policy|allowlist|metrics|audit-log"
+                              r"|seat|licens|azure|ghe-com|network-settings|content-exclusion|rolling-out|roll-out|spending|byok)",
+                              "administrator material for organisations"),
+                             (r"/(copilot-extensions|build-copilot-extensions|copilot-sdk|rest-api)(/|$)",
+                              "pages about building on Copilot in code")],
+        "sIntro": ("This guide holds the documentation GitHub publishes for GitHub Copilot on github.com, in the Copilot CLI and in "
+                   "editors, gathered on {date} from the Markdown GitHub gives of each page: {count} articles, grouped by the kind of "
+                   "page GitHub files each under."),
+        "sCaution": "Copilot plans include a monthly allowance of AI credits, so read the plans and billing articles before you turn on paid models.",
+        "sSiblings": ("The Visual Studio Code guide in this collection covers Copilot inside that editor at length, and the Copilot "
+                      "guide covers Microsoft Copilot, a different product."),
+    },
+    {
+        "sKey": "droid", "sName": "FactoryDroid", "sTitle": "Factory Droid help", "sProduct": "Factory Droid",
+        "sIndexUrl": "https://docs.factory.com/llms.txt", "sMode": "pages", "sCategoryMode": "path", "sPathPrefix": "/",
+        "sPrefixDefault": "Getting started",
+        "dPrefixCategory": {"agent-effectiveness": "Agent readiness", "agent-readiness": "Agent readiness",
+                            "automations": "Automations", "autonomy-and-safety": "Autonomy and safety",
+                            "delegations": "Delegations", "droid-cli": "The Droid CLI", "droid-computers": "Droid Computers",
+                            "droid-exec": "Droid Exec (headless)", "environments": "Environments", "factory-app": "The Factory app",
+                            "harness": "Customizing Droid", "missions": "Missions", "model-independence": "Models",
+                            "models": "Models", "opencompute": "Environments", "pricing": "Plans and pricing",
+                            "welcome": "Getting started", "workstreams": "Workstreams"},
+        "lExcludeSections": [("API Reference", "the Factory API, for calling Factory from programs"),
+                             ("Changelog", "release notes, which are history rather than help"),
+                             ("Developer resources", "files written for programs rather than people"),
+                             ("Factory App settings changes", "release notes, which are history rather than help")],
+        "lExcludePatterns": [(r"^/(api-reference|sdk)(/|$)", "the Factory API and SDK, for calling Factory from programs"),
+                             (r"^/(benchmarks|changelog|preview)(/|$)", "release notes, which are history rather than help"),
+                             (r"^/enterprise(/|$)", "administrator material for organisations")],
+        "sIntro": ("This guide holds the documentation Factory publishes for Droid, its coding agent for the terminal, the Factory "
+                   "app and cloud computers, gathered on {date} from the Markdown copies Factory publishes of each page: {count} "
+                   "articles, grouped by the part of the documentation each page is in."),
+        "sCaution": "Droid's autonomy level decides what it does without asking, so read Autonomy and safety before you raise it.",
+        "sSiblings": "The Claude, OpenAI Codex and Grok Build guides in this collection cover three other coding agents.",
+    },
     {
         "sKey": "expo", "sName": "Expo", "sTitle": "Expo help", "sProduct": "Expo",
         "sIndexUrl": "https://docs.expo.dev/llms.txt", "sMode": "pages", "sCategoryMode": "headings",
@@ -77,6 +248,48 @@ lProducts = [
         "sCaution": ("To make an app by directing an AI coding agent, start with the Build with AI tutorial; Expo's cloud builds "
                      "are billed by use beyond the free plan, so read the billing articles before running many builds."),
         "sSiblings": "The Android Studio and Visual Studio Code guides in this collection cover two tools Expo projects are often opened in.",
+    },
+    {
+        # goose's llms.txt lists only eleven pages; its documentation map lists every guide, by relative address.
+        "sKey": "goose", "sName": "Goose", "sTitle": "goose help", "sProduct": "goose",
+        "sIndexUrl": "https://goose-docs.ai/goose-docs-map.md", "sMode": "pages", "sCategoryMode": "path",
+        "bRelativeLinks": True, "sPathPrefix": "/docs/", "sPrefixDefault": "Guides",
+        "dPrefixCategory": {"getting-started": "Getting started", "guides": "Guides",
+                            "guides/context-engineering": "Context engineering", "guides/interactive-chat": "Interactive chat",
+                            "guides/managing-tools": "Managing tools", "guides/recipes": "Recipes",
+                            "guides/security": "Security", "guides/sessions": "Sessions"},
+        "lExcludeSections": [("oi-kit", "oi-kit, a kit for building goose into other programs")],
+        "lExcludePatterns": [(r"^/docs/oi-kit(/|$)", "oi-kit, a kit for building goose into other programs")],
+        "sIntro": ("This guide holds the documentation the goose project publishes for goose, an open-source agent for the "
+                   "desktop and the terminal, gathered on {date} from the Markdown copies listed in its documentation map: "
+                   "{count} articles, grouped by the part of the guides each page is in. goose began at Block and is now run "
+                   "by the Agentic AI Foundation at the Linux Foundation."),
+        "sCaution": "goose works with the model provider you choose and bills nothing itself; read Permissions before letting it act without asking.",
+        "sSiblings": "The Ollama guide in this collection covers running a model on your own computer, which goose can use.",
+    },
+    {
+        "sKey": "grokbuild", "sName": "GrokBuild", "sTitle": "Grok Build help", "sProduct": "Grok Build",
+        "sIndexUrl": "https://docs.grok.com/llms.txt", "sMode": "pages", "sCategoryMode": "headings",
+        "sSectionStrip": "Grok Build — ",
+        "lExcludeSections": [("Agent SDK", "the Agent SDK, for building agents in code"),
+                             ("API", "the SpaceXSI API, for programmers"), ("API Reference", "the SpaceXSI API, for programmers"),
+                             ("Cookbook", "the SpaceXSI API, for programmers"),
+                             ("Grok", "Grok and Grok Bot, which have guides of their own"),
+                             ("Grok Bot", "Grok and Grok Bot, which have guides of their own"),
+                             ("Grok Build — SDK and API", "the Agent SDK, for building agents in code"),
+                             ("Grok Build — Teams & Enterprise", "administrator material for organisations"),
+                             ("Machine-readable resources", "files written for programs rather than people"),
+                             ("Optional", "files written for programs rather than people")],
+        "lExcludePatterns": [(r"^/(cookbook|developers)(/|$)", "the SpaceXSI API, for programmers"),
+                             (r"^/(grok|grok-bot)(/|$)", "Grok and Grok Bot, which have guides of their own"),
+                             (r"\.(json|txt|xml)$", "files written for programs rather than people")],
+        "sIntro": ("This guide holds the documentation SpaceXSI publishes for Grok Build, the coding agent known as Cursor until "
+                   "30 November 2026, for its desktop app, its terminal app and cloud agents, gathered on {date} from the Markdown "
+                   "copies SpaceXSI publishes of each page: {count} articles, in the publisher's own sections. The X Subscription "
+                   "section is kept because it answers account and billing questions for Grok Build users, such as having more "
+                   "than one Cursor account."),
+        "sCaution": "Grok Build still uses models from several companies, billed by use beyond a plan's allowance, so read Models and pricing before you choose one.",
+        "sSiblings": "The Grok and Grok Bot guides in this collection cover SpaceXSI's assistant and its agent for everyday work.",
     },
     {
         "sKey": "hermes", "sName": "HermesAgent", "sTitle": "Hermes Agent help", "sProduct": "Hermes Agent",
@@ -145,6 +358,22 @@ lProducts = [
                       "the OpenAIRE guide covers the European service that gathers them."),
     },
     {
+        # Kilo's llms.txt is an index followed by the text of every page; the index ends at the first "## Source:" line,
+        # and each page's Markdown comes from Kilo's raw-markdown address on another host.
+        "sKey": "kilo", "sName": "KiloCode", "sTitle": "Kilo Code help", "sProduct": "Kilo Code",
+        "sIndexUrl": "https://kilo.ai/docs/llms.txt", "sMode": "pages", "sCategoryMode": "headings",
+        "sStopAt": r"^## Source:", "lHosts": ["kilocode-docs.vercel.app"], "sKeyQuery": "path",
+        "sCanonicalBase": "https://kilo.ai/docs",
+        "lExcludeSections": [("Contributing", "pages about changing Kilo Code itself"),
+                             ("Gateway", "the Kilo Gateway, a service programs call")],
+        "lExcludePatterns": [(r"^/docs/(contributing|gateway)(/|$)", "pages about changing Kilo Code itself or calling it from programs")],
+        "sIntro": ("This guide holds the documentation Kilo publishes for Kilo Code, its open-source coding agent for Visual Studio "
+                   "Code, JetBrains editors, the terminal and the web, gathered on {date} from the Markdown copies Kilo publishes of "
+                   "each page: {count} articles, in the publisher's own sections."),
+        "sCaution": "Kilo Code reaches hundreds of models with their own prices, so read the provider and billing articles before choosing one.",
+        "sSiblings": "The Cline guide in this collection covers the agent Kilo Code began from, and the Visual Studio Code guide covers the editor it runs in.",
+    },
+    {
         "sKey": "kiro", "sName": "Kiro", "sTitle": "Kiro help", "sProduct": "Kiro",
         "sIndexUrl": "https://kiro.dev/sitemap.xml", "sMode": "sitemap", "sCategoryMode": "tree", "sPagePattern": r"^/docs(/|$)",
         "dSectionRoots": {"IDE": "/docs", "CLI": "/docs/cli", "Web": "/docs/web", "Shared": "/docs"},
@@ -159,8 +388,62 @@ lProducts = [
                    "machine reading, but its robots.txt asks automated readers to leave those alone, so the ordinary pages listed in its "
                    "sitemap were read instead. The categories follow Kiro's page tree."),
         "sCaution": "Kiro meters its work in credits, and the billing articles explain what happens when a plan's credits run out.",
-        "sSiblings": ("The Claude, ChatGPT and Gemini guides in this collection cover Claude Code, Codex and Antigravity, and the "
-                      "Visual Studio Code guide covers the editor Kiro is built on."),
+        "sSiblings": ("The Claude Code, OpenAI Codex and Google Antigravity guides in this collection cover three other coding "
+                      "agents, and the Visual Studio Code guide covers the editor Kiro is built on."),
+    },
+    {
+        "sKey": "opencode", "sName": "OpenCode", "sTitle": "OpenCode help", "sProduct": "OpenCode",
+        "sIndexUrl": "https://opencode.ai/docs/llms.txt", "sMode": "pages", "sCategoryMode": "headings", "bHtmlFallback": True,
+        "lExcludeSections": [("Build", "pages about building on OpenCode in code: plugins, the client, the SDK and the server")],
+        "lExcludeSubsections": [("API", "the OpenCode Console API, for programs")],
+        "lExcludePatterns": [(r"^/docs/build(/|$)", "pages about building on OpenCode in code: plugins, the client, the SDK and the server"),
+                             (r"^/docs/console/api(/|$)", "the OpenCode Console API, for programs")],
+        "sIntro": ("This guide holds the documentation the OpenCode project publishes for OpenCode version 2, its open-source coding "
+                   "agent for the terminal, the desktop and phones, gathered on {date} from the pages its documentation index lists: "
+                   "{count} articles, in the publisher's own sections."),
+        "sCaution": "OpenCode version 2 is new and its project warns that things may change, so treat this guide as a snapshot.",
+        "sSiblings": "The Ollama guide in this collection covers running a model on your own computer, which OpenCode can use.",
+    },
+    {
+        # TRAE'S DOCUMENTATION WAS NOT VERIFIED (9 December 2026): its llms.txt is an empty page and docs.trae.ai did not
+        # answer a reader of robots.txt, though other publishers link to docs.trae.ai/ide/... pages. So Trae is probed
+        # first; the next delivery writes its gatherer from what probe.txt shows.
+        "sKey": "trae", "sName": "Trae", "sTitle": "Trae help", "sProduct": "Trae", "sMode": "probe",
+        "sIndexUrl": "https://docs.trae.ai/llms.txt",
+        "lProbeUrls": ["https://docs.trae.ai/ide/set-up-trae?_lang=en", "https://docs.trae.ai/llms.txt",
+                       "https://docs.trae.ai/sitemap.xml", "https://www.trae.ai/docs", "https://www.trae.ai/sitemap.xml"],
+        "lExcludeSections": [], "lExcludePatterns": [], "sCategoryMode": "headings", "sIntro": "", "sCaution": "", "sSiblings": "",
+    },
+    {
+        "sKey": "windsurf", "sName": "Windsurf", "sTitle": "Windsurf help", "sProduct": "Windsurf",
+        "sIndexUrl": "https://docs.windsurf.com/llms.txt", "sMode": "pages", "sCategoryMode": "path", "sPathPrefix": "/",
+        "sPrefixDefault": "The Windsurf editor",
+        "dPrefixCategory": {"autocomplete": "Autocomplete and Tab", "best-practices": "Best practices", "chat": "Cascade",
+                            "command": "Command", "context-awareness": "Context awareness",
+                            "plugins": "Plugins for other editors", "security": "Security and privacy",
+                            "tab": "Autocomplete and Tab", "troubleshooting": "Troubleshooting", "windsurf": "The Windsurf editor",
+                            "windsurf/cascade": "Cascade"},
+        "lExcludeSections": [("Optional", "blog posts, the support form and the community chat, which are not help pages")],
+        "lExcludePatterns": [(r"(^|/)(enterprise|sso|scim|rbac|analytics|audit-logs?)(-|/|$)", "administrator material for organisations")],
+        "sIntro": ("This guide holds the documentation Cognition publishes for Windsurf, its coding editor and its plugins for other "
+                   "editors, gathered on {date} from the Markdown copies Windsurf publishes of each page: {count} articles, grouped by "
+                   "the part of the documentation each page is in. Some of these pages now name docs.devin.ai as their home, so "
+                   "Windsurf may be moving under the Devin name."),
+        "sCaution": "Windsurf's Cascade agent can run commands; read its settings for auto-execution before you turn that on.",
+        "sSiblings": "The Visual Studio Code guide in this collection covers the editor Windsurf is built on.",
+    },
+    {
+        "sKey": "zed", "sName": "Zed", "sTitle": "Zed help", "sProduct": "Zed",
+        "sIndexUrl": "https://zed.dev/docs/llms.txt", "sMode": "pages", "sCategoryMode": "headings",
+        "lExcludeSections": [("Developing Zed", "pages about changing Zed itself"),
+                             ("Zed Business", "administrator material for organisations")],
+        "lExcludePatterns": [(r"^/docs/(nightly|preview)(/|$)", "the preview and nightly editions of these pages"),
+                             (r"^/docs/extensions/developing", "pages about writing extensions for other people")],
+        "sIntro": ("This guide holds the documentation Zed Industries publishes for Zed, its open-source code editor with built-in "
+                   "AI agents, gathered on {date} from the Markdown copies Zed publishes of each page: {count} articles, in the "
+                   "publisher's own sections."),
+        "sCaution": "Zed's agent features can use paid models, so read the AI and billing articles before you turn them on.",
+        "sSiblings": "The Visual Studio Code guide in this collection covers another editor with built-in AI agents.",
     },
 ]
 
@@ -285,29 +568,71 @@ def keyOfUrl(sUrl):
     return sPath.rstrip("/") or "/"
 
 
-def parseIndex(sText):
-    """The entries of an llms.txt: title, address, section and subsection, in the publisher's order."""
+def parseIndex(sText, dProduct=None):
+    """The entries of an llms.txt: title, address, section and subsection, in the publisher's order. A product may let
+    the index link by relative address, reach deeper headings, or stop where the index ends (version 5)."""
+    dProduct = dProduct or {}
+    iDepth = dProduct.get("iHeadingDepth", 3)
+    bRelative = dProduct.get("bRelativeLinks", False)
+    sBase = dProduct.get("sIndexUrl", "")
     if sText.count("\n") < 20:
         # Some indexes arrive with their line breaks flattened to spaces; restore one entry per line.
         sText = re.sub(r"\s+(#{2,3} )", r"\n\1", sText)
         sText = re.sub(r"\s+- \[", "\n- [", sText)
-    lEntries, sSection, sSubsection = [], "", ""
+    lEntries, sSection, lChain = [], "", []
+    sTarget = r"([^)\s]+)" if bRelative else r"(https?://[^)\s]+)"
     for sLine in sText.splitlines():
-        oHeading = re.match(r"^(#{2,3})\s+(.+?)\s*$", sLine)
-        if oHeading:
-            if len(oHeading.group(1)) == 2: sSection, sSubsection = oHeading.group(2), ""
-            else: sSubsection = oHeading.group(2)
+        if dProduct.get("sStopAt") and re.match(dProduct["sStopAt"], sLine): break
+        # A heading that is itself a link is an entry (goose's map gives each page as "### [Hooks](docs/...md)").
+        oEntry = re.match(r"^\s*(?:[-*]|#{2,6})\s+\[([^\]]+)\]\(" + sTarget + r"\)", sLine)
+        if not oEntry:
+            oHeading = re.match(r"^(#{2,%d})\s+(.+?)\s*$" % max(iDepth, 2), sLine)
+            if oHeading:
+                iLevel = len(oHeading.group(1))
+                if iLevel == 2: sSection, lChain = oHeading.group(2), []
+                else: lChain = lChain[:iLevel - 3] + [""] * max(0, iLevel - 3 - len(lChain)) + [oHeading.group(2)]
+                continue
             continue
-        oEntry = re.match(r"^\s*[-*]\s+\[([^\]]+)\]\((https?://[^)\s]+)\)", sLine)
-        if oEntry: lEntries.append({"sTitle": oEntry.group(1).replace("\\\"", "\"").strip(), "sUrl": oEntry.group(2),
-                                    "sSection": sSection, "sSubsection": sSubsection})
-    return lEntries
+        sUrl = oEntry.group(2)
+        if sUrl.startswith("#") or sUrl.startswith(("mailto:", "tel:")): continue
+        if bRelative: sUrl = urllib.parse.urljoin(sBase, sUrl)
+        if not re.match(r"^https?://", sUrl): continue
+        lHeads = [s for s in lChain if s]
+        lEntries.append({"sTitle": oEntry.group(1).replace("\\\"", "\"").strip(), "sUrl": sUrl, "sSection": sSection,
+                         "sSubsection": lHeads[-1] if lHeads else "", "lChain": lHeads})
+    return [canonicalEntry(dProduct, dEntry) for dEntry in lEntries]
 
 
-def exclusionReason(dProduct, sKey, sSection):
-    """Why a page is left out, or an empty string when it is kept."""
+def canonicalEntry(dProduct, dEntry):
+    """Gives an entry the address the page is known by, and keeps the address its Markdown is fetched from. Kilo's
+    index links each page as kilocode-docs.vercel.app/api/raw-markdown?path=%2Fcode-with-ai, which is the page
+    kilo.ai/docs/code-with-ai; links in other pages use the second, so the guide must know the page by it (version 5)."""
+    sQuery = dProduct.get("sKeyQuery", "")
+    if not sQuery: return dEntry
+    lValues = urllib.parse.parse_qs(urllib.parse.urlsplit(dEntry["sUrl"]).query).get(sQuery, [])
+    if not lValues: return dEntry
+    dEntry["sFetchUrl"] = dEntry["sUrl"]
+    dEntry["sUrl"] = dProduct["sCanonicalBase"].rstrip("/") + "/" + lValues[0].lstrip("/")
+    return dEntry
+
+
+def fetchAddress(dProduct, dEntry):
+    """Where an entry's Markdown copy is fetched: the address the index gave when it is not the page's own, the address
+    as it stands when it is Markdown already, or the page's address with the product's suffix (".md" by default)."""
+    if dEntry.get("sFetchUrl"): return dEntry["sFetchUrl"]
+    sUrl = dEntry["sUrl"]
+    sSuffix = dProduct.get("sMarkdownSuffix", ".md")
+    if not sSuffix or re.search(r"\.mdx?(\?|$)", sUrl): return sUrl
+    oParts = urllib.parse.urlsplit(sUrl)
+    return urllib.parse.urlunsplit((oParts.scheme, oParts.netloc, oParts.path.rstrip("/") + sSuffix, oParts.query, ""))
+
+
+def exclusionReason(dProduct, sKey, sSection, lChain=None):
+    """Why a page is left out, or an empty string when it is kept. A heading under the section may leave it out too."""
     for sName, sReason in dProduct["lExcludeSections"]:
         if sSection.strip().lower() == sName.lower(): return sReason
+    for sName, sReason in dProduct.get("lExcludeSubsections", []):
+        if any(sHead.strip().lower() == sName.lower() for sHead in (lChain or [])): return sReason
     for sPattern, sReason in dProduct["lExcludePatterns"]:
         if re.search(sPattern, sKey): return sReason
     return ""
@@ -323,14 +648,16 @@ def gatherPages(dProduct, sFolder, lEntries, dRobots, bFresh):
     """Fetches the Markdown copy of every kept page into the harvest folder. Returns the manifest rows."""
     lRows, dSeen = [], {}
     lKept = []
+    # The hosts a page may come from: the index's own, and any the product names (version 5).
+    setHosts = {urllib.parse.urlsplit(dProduct["sIndexUrl"]).netloc.lower()} | {s.lower() for s in dProduct.get("lHosts", [])}
     for dEntry in lEntries:
         sKey = keyOfUrl(dEntry["sUrl"])
         if sKey in dSeen: continue
         dSeen[sKey] = True
-        if urllib.parse.urlsplit(dEntry["sUrl"]).netloc != urllib.parse.urlsplit(dProduct["sIndexUrl"]).netloc:
+        if urllib.parse.urlsplit(dEntry["sUrl"]).netloc.lower() not in setHosts:
             logging.info("not fetched, another host: %s", dEntry["sUrl"])
             continue
-        sReason = exclusionReason(dProduct, sKey, dEntry["sSection"])
+        sReason = exclusionReason(dProduct, sKey, dEntry["sSection"], dEntry.get("lChain"))
         if sReason:
             logging.info("left out before fetching: %s (%s)", dEntry["sUrl"], sReason)
             lRows.append((dEntry["sUrl"], "", "left out: " + sReason))
@@ -338,32 +665,57 @@ def gatherPages(dProduct, sFolder, lEntries, dRobots, bFresh):
         lKept.append(dEntry)
     iTotal = len(lKept)
     say("%s: %d pages to gather, about one a second" % (dProduct["sProduct"], iTotal))
+    iFallbacks = 0
     for iIndex, dEntry in enumerate(lKept, 1):
         sKey = keyOfUrl(dEntry["sUrl"])
         bHtml = dProduct["sMode"] == "sitemap"
-        if bHtml: sUrl = dEntry["sUrl"]
-        else: sUrl = dEntry["sUrl"] if re.search(r"\.mdx?$", dEntry["sUrl"]) else dEntry["sUrl"].rstrip("/") + ".md"
+        sUrl = dEntry["sUrl"] if bHtml else fetchAddress(dProduct, dEntry)
+        # The manifest names each page by its own address (version 5), so the build finds it by the same key the index
+        # gives it, whichever address its copy came from.
+        sPage = dEntry["sUrl"]
         sPath = os.path.join(sFolder, fileNameFor(sKey)[:-3] + (".htm" if bHtml else ".md"))
+        sFallback = sPath[:-3] + ".htm"
         say("%s %d of %d: %s" % (dProduct["sProduct"], iIndex, iTotal, sKey))
         if not mayFetch(dRobots, sUrl):
             logging.warning("robots.txt refuses %s; not fetched", sUrl)
-            lRows.append((sUrl, "", "refused by robots.txt"))
+            lRows.append((sPage, "", "refused by robots.txt"))
             continue
-        if not bFresh and os.path.isfile(sPath) and os.path.getsize(sPath) > 0:
-            logging.info("kept from the last run: %s", sPath)
-            lRows.append((sUrl, os.path.basename(sPath), "saved earlier"))
-            continue
+        if not bFresh:
+            sEarlier = next((s for s in (sPath, sFallback) if os.path.isfile(s) and os.path.getsize(s) > 0), "")
+            if sEarlier:
+                logging.info("kept from the last run: %s", sEarlier)
+                lRows.append((sPage, os.path.basename(sEarlier), "saved earlier"))
+                continue
         iStatus, sText = fetchText(sUrl, "text/html" if bHtml else sAccept)
         time.sleep(nPauseSeconds)
-        if iStatus != 200 or not sText.strip():
-            lRows.append((sUrl, "", "status %d" % iStatus))
+        bWebPage = not bHtml and iStatus == 200 and bool(re.match(r"\s*(<!doctype|<html)", sText, re.I))
+        if (iStatus != 200 or not sText.strip() or bWebPage) and not bHtml and dProduct.get("bHtmlFallback"):
+            # THE PAGE ITSELF WHEN ITS MARKDOWN COPY FAILS (version 5): the web page is read the way the sitemap mode
+            # reads Kiro's, and the log says so, page by page and in a count at the end.
+            logging.info("%s answered %d%s; reading the page itself", sUrl, iStatus, " with a web page" if bWebPage else "")
+            # A web page from the Markdown address is that address's answer, often a "not found" page served as found;
+            # it is the page itself only when the two addresses are one.
+            if bWebPage and sUrl == dEntry["sUrl"]: iStatus2, sText2 = iStatus, sText
+            else:
+                iStatus2, sText2 = fetchText(dEntry["sUrl"], "text/html")
+                time.sleep(nPauseSeconds)
+            if iStatus2 == 200 and sText2.strip():
+                writeText(sFallback, sText2)
+                lRows.append((sPage, os.path.basename(sFallback), "saved, web page"))
+                iFallbacks += 1
+                continue
+            lRows.append((sPage, "", "status %d, and the page itself %d" % (iStatus, iStatus2)))
             continue
-        if not bHtml and re.match(r"\s*(<!doctype|<html)", sText, re.I):
+        if iStatus != 200 or not sText.strip():
+            lRows.append((sPage, "", "status %d" % iStatus))
+            continue
+        if bWebPage:
             logging.warning("%s answered with a web page rather than Markdown; not kept", sUrl)
-            lRows.append((sUrl, "", "web page, not Markdown"))
+            lRows.append((sPage, "", "web page, not Markdown"))
             continue
         writeText(sPath, sText)
-        lRows.append((sUrl, os.path.basename(sPath), "saved"))
+        lRows.append((sPage, os.path.basename(sPath), "saved"))
+    if iFallbacks: logging.info("%s: %d of %d pages were read as web pages, since their Markdown copies did not answer", dProduct["sProduct"], iFallbacks, iTotal)
     return lRows
 
 
@@ -376,19 +728,24 @@ def gatherProduct(dProduct, sHere, dRobots, bFresh):
     """Reads the index and saves what the product's mode calls for. Returns True when there is something to build."""
     sFolder = harvestFolder(sHere, dProduct)
     os.makedirs(sFolder, exist_ok=True)
-    say("%s: reading the %s" % (dProduct["sProduct"], "sitemap" if dProduct["sMode"] == "sitemap" else "index"))
+    say("%s: reading the %s" % (dProduct["sProduct"], {"sitemap": "sitemap", "pagelist": "page list", "probe": "addresses to probe"}.get(dProduct["sMode"], "index")))
     if dProduct["sMode"] == "sitemap": return gatherSitemap(dProduct, sFolder, dRobots, bFresh)
+    if dProduct["sMode"] == "probe": return probeProduct(dProduct, sFolder, dRobots)
     if not mayFetch(dRobots, dProduct["sIndexUrl"]):
         say("%s: robots.txt refuses the index, so nothing was gathered (see the log)" % dProduct["sProduct"])
         logging.error("%s: robots.txt refuses %s", dProduct["sProduct"], dProduct["sIndexUrl"])
         return False
-    iStatus, sIndex = fetchText(dProduct["sIndexUrl"])
-    if iStatus != 200 or not parseIndex(sIndex):
+    iStatus, sIndex = fetchText(dProduct["sIndexUrl"], "text/plain, application/json;q=0.9, */*;q=0.1" if dProduct["sMode"] == "pagelist" else sAccept)
+    lEntries = pageListEntries(dProduct, sIndex) if dProduct["sMode"] == "pagelist" else parseIndex(sIndex, dProduct)
+    if iStatus != 200 or not lEntries:
         say("%s: the index did not answer (status %d), so nothing was gathered" % (dProduct["sProduct"], iStatus))
-        logging.error("%s: index %s answered %d with %d entries", dProduct["sProduct"], dProduct["sIndexUrl"], iStatus, len(parseIndex(sIndex)))
+        logging.error("%s: index %s answered %d with %d entries", dProduct["sProduct"], dProduct["sIndexUrl"], iStatus, len(lEntries))
         return False
+    # The page list is kept as an index of its own, so the build reads it the way it reads any llms.txt.
+    if dProduct["sMode"] == "pagelist":
+        writeText(os.path.join(sFolder, "pagelist.txt"), sIndex)
+        sIndex = "\n".join("- [%s](%s)" % (d["sTitle"], d["sUrl"]) for d in lEntries) + "\n"
     writeText(os.path.join(sFolder, "llms.txt"), sIndex)
-    lEntries = parseIndex(sIndex)
     logging.info("%s: the index lists %d pages in %d sections", dProduct["sProduct"], len(lEntries), len({d["sSection"] for d in lEntries}))
     lRows = []
     if dProduct["sMode"] == "full":
@@ -415,6 +772,47 @@ def gatherProduct(dProduct, sHere, dRobots, bFresh):
     if iRefused: say("%s: robots.txt refused %d page%s (named in the log)" % (dProduct["sProduct"], iRefused, "" if iRefused == 1 else "s"))
     shutil.make_archive(sFolder, "zip", sFolder)
     return iSaved > 0
+
+
+def pageListEntries(dProduct, sText):
+    """For a publisher that lists its pages through an interface (GitHub's docs, version 5): every path in the answer
+    that the product's pattern picks, as entries whose Markdown comes from the product's fetch address. The answer may
+    be plain lines or JSON, so paths are found by their shape rather than by reading either."""
+    oIndex = urllib.parse.urlsplit(dProduct["sIndexUrl"])
+    lEntries, dSeen = [], {}
+    for sPath in re.findall(r"(/[A-Za-z0-9._~%/@-]+)", sText):
+        sPath = sPath.rstrip("/")
+        if not re.search(dProduct["sPagePattern"], sPath) or sPath in dSeen: continue
+        dSeen[sPath] = True
+        lEntries.append({"sTitle": sPath.rsplit("/", 1)[-1].replace("-", " ").capitalize(),
+                         "sUrl": oIndex.scheme + "://" + oIndex.netloc + sPath, "sSection": "", "sSubsection": "", "lChain": [],
+                         "sFetchUrl": dProduct["sFetchTemplate"].format(path=urllib.parse.quote(sPath, safe="/@"))})
+    logging.info("%s: the page list names %d pages the pattern picks", dProduct["sProduct"], len(lEntries))
+    return lEntries
+
+
+def probeProduct(dProduct, sFolder, dRobots):
+    """Asks each address a product names and records what it answered, for a publisher whose documentation address
+    could not be verified before the run (version 5). Nothing is built; probe.txt and the log say what each address gave:
+    status, size, kind, title and opening words, and whether robots.txt allows it."""
+    lLines = ["address\tstatus\tbytes\trobots\ttitle\topening"]
+    for sUrl in dProduct["lProbeUrls"]:
+        bAllowed = mayFetch(dRobots, sUrl)
+        iStatus, sText = fetchText(sUrl, "text/html, text/markdown;q=0.9, text/plain;q=0.8, */*;q=0.1") if bAllowed else (0, "")
+        time.sleep(nPauseSeconds)
+        oTitle = re.search(r"(?is)<title>(.*?)</title>", sText) or re.search(r"(?m)^# (.+)$", sText)
+        sTitle = re.sub(r"\s+", " ", html.unescape(oTitle.group(1))).strip() if oTitle else ""
+        sBody = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", sText)
+        sOpening = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", sBody))).strip()[:300]
+        lLines.append("\t".join([sUrl, str(iStatus), str(len(sText.encode("utf-8"))), "allowed" if bAllowed else "refused", sTitle, sOpening]))
+        logging.info("PROBE %s: status %d, %d characters, robots %s, title %r, opening %r", sUrl, iStatus, len(sText),
+                     "allowed" if bAllowed else "refused", sTitle, sOpening)
+        say("%s: %s answered %s, %d characters%s" % (dProduct["sProduct"], sUrl, iStatus if bAllowed else "nothing (robots.txt refuses it)",
+                                                     len(sText), ", titled " + sTitle if sTitle else ""))
+    writeText(os.path.join(sFolder, "probe.txt"), "\n".join(lLines) + "\n")
+    shutil.make_archive(sFolder, "zip", sFolder)
+    say("%s: probed only; probe.txt and the log say what each address gave, for the next step" % dProduct["sProduct"])
+    return True
 
 
 def gatherSitemap(dProduct, sFolder, dRobots, bFresh):
@@ -790,10 +1188,24 @@ def prefixCategory(dProduct, sKey):
     return dProduct.get("dPrefixCategory", {}).get(sFirst, dProduct.get("sPrefixDefault", sMiscellaneous))
 
 
+def pathCategory(dProduct, sKey):
+    """For a publisher whose index has one heading and whose page names do not carry the subject in a first word
+    (version 5): the category of the longest key in dPrefixCategory that the path, after sPathPrefix, begins with, so
+    windsurf/cascade can name a category apart from the rest of windsurf. A path no key fits goes to sPrefixDefault."""
+    sPrefix = dProduct.get("sPathPrefix", "/").rstrip("/")
+    sRest = (sKey[len(sPrefix):] if sKey.startswith(sPrefix) else sKey).strip("/")
+    sBest, sCategory = "", dProduct.get("sPrefixDefault", sMiscellaneous)
+    for sStart, sName in dProduct.get("dPrefixCategory", {}).items():
+        if (sRest == sStart or sRest.startswith(sStart + "/")) and len(sStart) > len(sBest): sBest, sCategory = sStart, sName
+    return sCategory
+
+
 def collectArticles(dProduct, sFolder, sPandoc):
     """Reads the harvest into (category, title, key, page address, text) and counts what was left out and why."""
     sIndexPath = os.path.join(sFolder, "llms.txt")
-    lEntries = parseIndex(readText(sIndexPath)) if os.path.isfile(sIndexPath) else []
+    # The page list's own llms.txt names pages by their addresses, already absolute and already the pages' own.
+    dIndexProduct = {} if dProduct["sMode"] == "pagelist" else dProduct
+    lEntries = parseIndex(readText(sIndexPath), dIndexProduct) if os.path.isfile(sIndexPath) else []
     dIndex = {}
     for dEntry in lEntries: dIndex.setdefault(keyOfUrl(dEntry["sUrl"]), dEntry)
     dTitles = {sKey: dEntry["sTitle"] for sKey, dEntry in dIndex.items()}
@@ -824,11 +1236,21 @@ def collectArticles(dProduct, sFolder, sPandoc):
         for sLine in readText(os.path.join(sFolder, "manifest.txt")).splitlines()[1:]:
             lParts = sLine.split("\t")
             if len(lParts) >= 2 and lParts[1]: dFiles[keyOfUrl(lParts[0])] = (lParts[0], lParts[1])
-        sHost = urllib.parse.urlsplit(dProduct["sIndexUrl"]).netloc
+        setHosts = {urllib.parse.urlsplit(dProduct["sIndexUrl"]).netloc.lower()} | {s.lower() for s in dProduct.get("lHosts", [])}
+        lWebPages = [sKey for sKey in dIndex if sKey in dFiles and dFiles[sKey][1].lower().endswith(".htm")]
+        if lWebPages: say("%s: Pandoc is reading %d web pages" % (dProduct["sProduct"], len(lWebPages)))
         for sKey, dEntry in dIndex.items():
-            if sKey in dFiles: lPages.append((sKey, dFiles[sKey][0], readText(os.path.join(sFolder, dFiles[sKey][1]))))
-            elif urllib.parse.urlsplit(dEntry["sUrl"]).netloc == sHost:
-                sReason = exclusionReason(dProduct, sKey, dEntry["sSection"])
+            if sKey in dFiles:
+                sText = readText(os.path.join(sFolder, dFiles[sKey][1]))
+                # A page read as a web page because its Markdown copy did not answer (version 5).
+                if dFiles[sKey][1].lower().endswith(".htm"):
+                    sText = htmlToMarkdown(sPandoc, sText, sKey)[1]
+                    if not sText.strip():
+                        logging.warning("no article text found in %s", dFiles[sKey][0])
+                        continue
+                lPages.append((sKey, dFiles[sKey][0], sText))
+            elif urllib.parse.urlsplit(dEntry["sUrl"]).netloc.lower() in setHosts:
+                sReason = exclusionReason(dProduct, sKey, dEntry["sSection"], dEntry.get("lChain"))
                 if sReason: dLeftOut[sReason] = dLeftOut.get(sReason, 0) + 1
                 else: logging.warning("listed in the index but not gathered: %s", dEntry["sUrl"])
     dTexts = {}
@@ -845,22 +1267,32 @@ def collectArticles(dProduct, sFolder, sPandoc):
         dTexts[sDigest] = sKey
         dEntry = dIndex.get(sKey)
         sSection = dEntry["sSection"] if dEntry else ""
-        sReason = exclusionReason(dProduct, sKey, sSection)
+        sReason = exclusionReason(dProduct, sKey, sSection, dEntry.get("lChain") if dEntry else None)
         if sReason:
             dLeftOut[sReason] = dLeftOut.get(sReason, 0) + 1
             logging.info("left out: %s (%s)", sKey, sReason)
             continue
-        if dEntry: sTitle = dEntry["sTitle"]
+        # A page list names pages by address only (version 5), so their titles are their own first headings.
+        if dEntry and dProduct["sMode"] != "pagelist": sTitle = dEntry["sTitle"]
         else:
-            oFirst = re.search(r"(?m)^# (.+)$", sText)
+            oFirst = re.search(r"(?m)^# (.+)$", sText) or re.search(r"(?m)^title:\s*[\"']?(.+?)[\"']?\s*$", sText)
             sTitle = oFirst.group(1).strip() if oFirst else sKey.rsplit("/", 1)[-1].replace("-", " ").capitalize()
+        if dProduct.get("sSectionStrip"): sSection = re.sub("^" + re.escape(dProduct["sSectionStrip"]), "", sSection)
         if dProduct["sCategoryMode"] == "tree":
             sCategory, sShort = treeCategory(dProduct, sKey, sSection, dTitles)
         elif dProduct["sCategoryMode"] == "prefix":
             sCategory = prefixCategory(dProduct, sKey)
             sShort = sCategory
+        elif dProduct["sCategoryMode"] == "path":
+            sCategory = pathCategory(dProduct, sKey)
+            sShort = sCategory
+        elif dProduct["sCategoryMode"] == "subsections" and dEntry:
+            sCategory = dEntry["sSubsection"] or sSection
+            sShort = sCategory
         elif dEntry:
-            sCategory = sSection + (": " + dEntry["sSubsection"] if dEntry["sSubsection"] else "")
+            # A heading that repeats its section's name ("Getting started" under "Getting started") adds nothing.
+            sSub = dEntry["sSubsection"] if dEntry["sSubsection"].strip().lower() != sSection.strip().lower() else ""
+            sCategory = sSection + (": " + sSub if sSub else "")
             sShort = sSection
         else:
             sFirstSegment = sKey[len(dProduct.get("sPathPrefix", "/")):].split("/")[0] if sKey.startswith(dProduct.get("sPathPrefix", "/")) else ""
@@ -1206,6 +1638,8 @@ def main():
             if bGather and not gatherProduct(dProduct, sHere, dRobots, bFresh):
                 iFailed += 1
                 continue
+            # A probe builds nothing (version 5): what it found is read before a guide is attempted.
+            if dProduct["sMode"] == "probe": continue
             if bBuild and not buildProduct(dProduct, sHere, oFixPages, sDate): iFailed += 1
         except Exception as oError:
             logging.exception("%s stopped with an error", dProduct["sProduct"])

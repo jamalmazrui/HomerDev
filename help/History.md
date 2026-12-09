@@ -7,6 +7,29 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.426.0 -- 9 December 2026, afternoon
+
+Learnings from the Community-Access accessibility-agents project's Markdown and desktop skills, read beside homer-quality and homer-gui-test. Most of what they check, the kit already did through extCheck's rules; these are what it lacked.
+
+- **Five more Markdown checks,** in Quality.cs (so extCheck gains them) and in the Python checker alike, each a finding for a person:
+  - EmojiInHeading, EmojiBullet and EmojiSequence: a screen reader speaks an emoji's whole name.
+  - DiagramWithoutDescription: a Mermaid diagram with no paragraph before it saying what it shows.
+  - TableWithoutIntroduction: a table with no sentence before it and no Pandoc caption after it.
+  - BrokenAnchorLink: a link to an anchor no heading has, worked out as Pandoc makes identifiers, since a Homer page is the .htm Pandoc builds. Pandoc keeps periods and GitHub drops them, so the two disagree on headings like "Steps 1.2".
+  - SameLinkTextDifferentTargets: the same link words for two different places.
+- **More vague link words:** download, more info, open, see more, start, submit, that and view.
+- **uiCheck takes Focus=,** checked after Escape, so a test can open a dialog, close it and confirm focus came back. It reads focus through recordWalk's own focusNow, so the two tools agree.
+- **recordWalk's report names the screen reader running,** since JAWS and NVDA behave differently and a walk is run under both before a release.
+- **A colors check in the shared check:** a warning when an app's own code sets a fixed back or fore color, which a Windows contrast theme cannot change.
+- **The skills say so.** homer-quality lists the new rules and what was considered and not adopted (em dashes rewritten, scores and grades, a per-project emoji mode, guessing at ASCII art), with reasons. homer-gui-test documents Window= and Focus= in walks and gains "Focus, contrast and two readers".
+
+## 1.425.0 -- 9 December 2026
+
+- **Help guides for the coding agents skills.sh names.** getLlmsGuide (version 5) gains eleven products: Amp, Cline, Factory Droid, goose, Google Antigravity, Grok Build (Cursor until 30 November 2026), Kilo Code, OpenAI Codex, OpenCode, Windsurf and Zed, plus Claude Code's own documentation site (ClaudeCodeDocs) and GitHub Copilot. Trae is asked about first: its documentation address could not be verified, so a probe records what each address answers and builds nothing. Roo Code is left out, since its documentation now leads to a notice that the extension shut down on 15 May 2026.
+- **More index shapes, as options rather than scripts.** A product may now say that its index links pages by relative address, that its headings go five levels deep, where its index ends, which other host serves its Markdown, that the page's own address is in a query value, that its Markdown is at the address as given, that the page itself is read when its Markdown copy does not answer, that its categories come from the heading under the section or from its path, and that a word is taken off the front of each section name. A page list served by an interface (GitHub's) is a mode of its own. The docstring lists every option, and the app-help-guide skill says when to reach for them.
+- **The manifest names each page by its own address**, so a page whose Markdown came from somewhere else is still found by the address other pages link to.
+- **A category that repeats its section's name** ("Getting started: Getting started") now gives the section's name once.
+
 ## 1.424.0 -- 8 December 2026, evening
 
 - **/default finishes in one run.** An installer started with /default no longer tries to start itself again silently. On the author's computer Windows refused that every time -- Exec, the shell and a copy in the temporary folder all met "Access is denied" -- and the fallback did the whole job each time: every page skipped, the components checked before the last page, the last page finished with every box as marked by default, and the program started. So the fallback is now the way: one run, one approval, one log, and no lines in it saying something failed. homerStartForDefaults keeps the old code behind a two-line rollback. FinishPage.md says so.

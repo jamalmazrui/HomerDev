@@ -50,7 +50,27 @@ environment and every finding.
   makes. Color used alone and Word's own help text for a form field need Office
   and stay in extCheck; run extCheck for those.
 - **Markdown:** all of extCheck's Markdown rules (MarkdownCheck in Quality.cs),
-  and one H1 per document.
+  and one H1 per document. Kit 1.426.0 adds five more, learned from the
+  Community-Access accessibility-agents project's Markdown skills, in Quality.cs
+  and in the Python checker alike:
+  - **EmojiInHeading, EmojiBullet, EmojiSequence:** a screen reader speaks an
+    emoji's whole name, so one in a heading is heard at every move by headings,
+    one used as a bullet before every item, and a run of them as a string of
+    names. A single emoji in a sentence is left alone.
+  - **DiagramWithoutDescription:** a Mermaid diagram with no paragraph before it
+    saying what it shows. The fix: the description first, then the source in a
+    `<details>` block.
+  - **TableWithoutIntroduction:** a table with no sentence before it and no
+    Pandoc caption (`Table: what the rows are`) after it.
+  - **BrokenAnchorLink:** a link to `#something` that no heading has. Anchors
+    are worked out the way **Pandoc** makes them, not GitHub: Pandoc keeps
+    periods and drops everything before the first letter, so "Steps 1.2:
+    Install" is `#steps-1.2-install` to Pandoc and `#steps-12-install` to
+    GitHub. A Homer page is the .htm Pandoc builds, so Pandoc's rule decides.
+  - **SameLinkTextDifferentTargets:** the same link words leading to two
+    places, which a screen reader user listing links cannot tell apart.
+  - **More vague link words:** "download", "more info", "open", "see more",
+    "start", "submit", "that" and "view" join "click here", "here" and the rest.
 - **Web pages:** the Homer page form -- one H1, main, lang and title -- and
   pictures without alt text.
 - **EPUB:** title and language, EPUB Accessibility 1.1 metadata that claims only
@@ -76,3 +96,21 @@ an Office file, run extCheck itself.
   row.
 - Report findings with the rule's name, as extCheck does, so a report reads the
   same from every tool.
+- An emoji is removed, not translated: the words around it should already say
+  what it meant.
+
+## Considered and not adopted
+
+From the Community-Access Markdown skills (9 December 2026), with the reason:
+
+- **Replacing em dashes with " - ".** A dash is punctuation a screen reader
+  handles by its own punctuation setting; rewriting it changes the author's
+  typography for no gain to the listener.
+- **Scores and letter grades.** The two groups, would fix and needs a person,
+  say what to do; a grade only ranks.
+- **An emoji mode chosen per project.** Homer documents take no emoji in
+  headings or bullets, so there is one rule and nothing to configure
+  (convention over configuration).
+- **Drawing ASCII art.** Spotting it by its punctuation finds too many tables
+  and code samples that are not pictures; the code-block and table rules
+  already cover most of it.
