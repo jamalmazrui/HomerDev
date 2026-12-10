@@ -195,6 +195,26 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-after-midnight">1.433.0 – 9 December 2026, after
+midnight</h2>
+<ul>
+<li><strong>kdpSubmit stops pressing Publish on a book KDP already took
+(version 54).</strong> Blind Vibe Coding’s update was uploaded and
+Publish pressed four times on 9 December. Each time KDP stayed on the
+Pricing tab, and the Bookshelf listed the title with no status label the
+script could read, so each run called the outcome unknown and the next
+build_release submitted the book again. At 19:35 KDP sent the setup page
+back to the Bookshelf, its way of locking a title under review, and that
+too was called unknown because no status could be read. A redirect to a
+Bookshelf that lists the title is now a review lock, so the book’s
+unanswered Publish is marked as taken and is not pressed again. When no
+status label is found, the page’s own text after the title is read for a
+status word and logged, so the Bookshelf reader can be fixed from the
+next run.</li>
+<li><strong>PodcastDirectories pushed the 32 corrected pages,</strong>
+LibriVoxAudiobooks.htm among them, through 1.432.0’s rule for a large
+file already published.</li>
+</ul>
 <h2 id="december-2026-midnight">1.432.0 – 9 December 2026, midnight</h2>
 <ul>
 <li><strong>A large file already published can change.</strong>

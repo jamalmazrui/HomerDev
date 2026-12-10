@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.433.0 -- 9 December 2026, after midnight
+
+- **kdpSubmit stops pressing Publish on a book KDP already took (version 54).** Blind Vibe Coding's update was uploaded and Publish pressed four times on 9 December. Each time KDP stayed on the Pricing tab, and the Bookshelf listed the title with no status label the script could read, so each run called the outcome unknown and the next build_release submitted the book again. At 19:35 KDP sent the setup page back to the Bookshelf, its way of locking a title under review, and that too was called unknown because no status could be read. A redirect to a Bookshelf that lists the title is now a review lock, so the book's unanswered Publish is marked as taken and is not pressed again. When no status label is found, the page's own text after the title is read for a status word and logged, so the Bookshelf reader can be fixed from the next run.
+- **PodcastDirectories pushed the 32 corrected pages,** LibriVoxAudiobooks.htm among them, through 1.432.0's rule for a large file already published.
+
 ## 1.432.0 -- 9 December 2026, midnight
 
 - **A large file already published can change.** PodcastDirectories' push stopped on its 13 MB LibriVoxAudiobooks.htm when the duration repair rewrote it: the 10 MB guard, meant for a fetched or recorded file swept in by mistake, took the change for a new file and refused the whole commit of 32 pages. A file git reports as changed (status M) is already in the repository, published on purpose once, so push now lets it through and logs it; a new large file still needs its exact path in RepoFiles.txt, and GitHub's 100 MB limit still stops either. The collection's next build copies the new push.cmd into its scripts folder.
