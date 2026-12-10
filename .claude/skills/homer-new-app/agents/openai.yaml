@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer New App"
+  short_description: "Start a new Homer app from the kit's templates"
+  default_prompt: "Start a new Homer app in Python with a single dialog."

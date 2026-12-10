@@ -1,0 +1,4 @@
+interface:
+  display_name: "App Help Guide"
+  short_description: "Gather a product's own help into one screen-reader guide"
+  default_prompt: "Make a help guide for the Signal app from its official help center."

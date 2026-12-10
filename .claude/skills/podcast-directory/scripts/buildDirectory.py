@@ -157,6 +157,12 @@ def build(cfg, rows):
     w("- [Appendix B: Episodes by Title](#appendix-b-episodes-by-title)")
     if g_guest: w("- [Appendix C: Episodes by Guest](#appendix-c-episodes-by-guest)")
     w()
+    def clockTime(s):
+        """A duration a feed gives in seconds ("1629") as a clock time ("27:09"); any other form as it came (1.429.0)."""
+        if not s.isdigit(): return s
+        h, rest = divmod(int(s), 3600)
+        return ("%d:%02d:%02d" % (h, rest // 60, rest % 60)) if h else ("%d:%02d" % (rest // 60, rest % 60))
+
     def emit(r):
         au = (r.get("audio_url") or "").strip() or (r.get("link") or "").strip()
         w("### [" + r["_title"] + "](" + au + ") {#" + r["_anchor"] + "}"); w()
@@ -165,7 +171,7 @@ def build(cfg, rows):
            and len(re.sub(r"^https?://[^/]+", "", lk).strip("/").split("/")) >= 2:
             w("[Episode page](" + lk + ")"); w()
         if r["_dt"]: w("**Date:** " + lMonths[r["_dt"].month - 1] + " " + str(r["_dt"].day) + ", " + str(r["_dt"].year)); w()
-        if (r.get("duration") or "").strip(): w("**Duration:** " + r["duration"].strip()); w()
+        if (r.get("duration") or "").strip(): w("**Duration:** " + clockTime(r["duration"].strip())); w()
         if (r.get("episode") or "").strip(): w("**Episode:** " + r["episode"].strip()); w()
         if g_guest and r["_guest"]: w("**Guest:** " + r["_guest"]); w()
         if (r.get("season") or "").strip(): w("**Season:** " + r["season"].strip()); w()

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Quality"
+  short_description: "Check a document for accessibility and say what to fix"
+  default_prompt: "Check this report for accessibility before I send it."

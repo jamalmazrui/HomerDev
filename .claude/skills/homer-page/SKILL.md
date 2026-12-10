@@ -1,22 +1,11 @@
 ---
 name: homer-page
-description: >-
-  Publishes a Homer project's document as a GitHub Page that meets WCAG 2.2 AA
-  and the Homer conventions, with the kit's post script: front matter, one h1,
-  heading ids that work in both Pandoc and GitHub's kramdown, an accessible
-  layout and stylesheet, a logo, a hero image with alt text, favicons, the
-  gh-pages branch for an app or the main branch for a page-only project, and a
-  check of GitHub's build. Use this skill whenever the user wants to post,
-  publish, host or update a GitHub Page, a github.io site or a web version of a
-  guide, directory or help document; asks to add an image, logo or favicon to
-  such a page; or asks whether a published page is accessible, even if they
-  only say "postPage", "post it" or "put it online". Use it too when writing
-  or changing the entries of a directory page (a lesson, presentation or
-  episode, its description, links, fields, length or statistics).
+description: "Publishes a Homer project's document as a GitHub Page that meets WCAG 2.2 AA and the Homer conventions, with the kit's post script: front matter, one h1, heading ids that work in both Pandoc and GitHub's kramdown, an accessible layout and stylesheet, a logo, a hero image with alt text, favicons, the gh-pages branch for an app or the main branch for a page-only project, and a check of GitHub's build. Use this skill whenever the user wants to post, publish, host or update a GitHub Page, a github.io site or a web version of a guide, directory or help document; asks to add an image, logo or favicon to such a page; or asks whether a published page is accessible, even if they only say “postPage”, “post it” or “put it online”. Use it too when writing or changing the entries of a directory page (a lesson, presentation or episode, its description, links, fields, length or statistics)."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Data and Directories
+  short-description: "Publish a document as an accessible GitHub Page"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

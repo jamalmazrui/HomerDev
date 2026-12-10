@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Page"
+  short_description: "Publish a document as an accessible GitHub Page"
+  default_prompt: "Publish my app's guide as a GitHub Page."

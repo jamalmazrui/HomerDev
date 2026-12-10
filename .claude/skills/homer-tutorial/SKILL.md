@@ -5,6 +5,7 @@ license: MIT
 metadata:
   author: Jamal Mazrui
   group: Documents, Books and Media
+  short-description: "Write spoken walkthroughs where a screen reader answers"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

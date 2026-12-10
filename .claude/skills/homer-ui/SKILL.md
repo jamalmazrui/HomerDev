@@ -1,17 +1,11 @@
 ---
 name: homer-ui
-description: >-
-  Designs and reviews the user interface of a Homer Tools app for screen reader
-  users: Lbc dialogs and their focus order, labels, accessible names and access
-  letters, menus and trigger letters, hotkeys and key names, function-key
-  families, speech through JAWS and NVDA, and the choice between a single
-  dialog, a command line and a multiple-document (MDI) app. Use when building
-  or changing a dialog, menu or key binding, choosing a hotkey, deciding what
-  the app should speak, or reviewing a Homer app's interface for accessibility.
+description: "Designs and reviews the user interface of a Homer Tools app for screen reader users: Lbc dialogs and their focus order, labels, accessible names and access letters, menus and trigger letters, hotkeys and key names, function-key families, speech through JAWS and NVDA, and the choice between a single dialog, a command line and a multiple-document (MDI) app. Use when building or changing a dialog, menu or key binding, choosing a hotkey, deciding what the app should speak, or reviewing a Homer app's interface for accessibility."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Building Apps
+  short-description: "Design dialogs, menus, keys and speech for screen readers"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

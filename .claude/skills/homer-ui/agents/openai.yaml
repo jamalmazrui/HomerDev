@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer UI"
+  short_description: "Design dialogs, menus, keys and speech for screen readers"
+  default_prompt: "Design the dialog for my app's settings."

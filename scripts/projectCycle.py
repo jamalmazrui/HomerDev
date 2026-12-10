@@ -357,6 +357,31 @@ def findPagesProject(sRoot, sKit):
     return ""
 
 
+def clockDurations(sRoot):
+    """DURATIONS AS CLOCK TIMES (1.429.0, 9 December 2026). Feeds that give an episode's length in seconds left
+    "Duration: 1629" on 32 pages, On Purpose and The Global Story among them, since buildDirectory wrote the number as
+    it came. buildDirectory now writes 27:09; this rewrites the pages already built, .md and .htm alike, and only a page
+    that holds such a number is written, so it does its work once and then finds nothing. Returns the pages changed."""
+    def clock(oMatch):
+        h, rest = divmod(int(oMatch.group(2)), 3600)
+        return oMatch.group(1) + (("%d:%02d:%02d" % (h, rest // 60, rest % 60)) if h else ("%d:%02d" % (rest // 60, rest % 60))) + oMatch.group(3)
+    iPages = 0
+    for sName in sorted(os.listdir(sRoot)):
+        sExt = os.path.splitext(sName)[1].lower()
+        if sExt not in (".md", ".htm"): continue
+        sPath = os.path.join(sRoot, sName)
+        binData = io.open(sPath, "rb").read()
+        sText = binData.decode("utf-8", "replace")
+        if sExt == ".md": sNew = re.sub(r"(?m)^(\*\*Duration:\*\* )(\d+)(\s*)$", clock, sText)
+        else: sNew = re.sub(r"(<strong>Duration:</strong> )(\d+)(</p>)", clock, sText)
+        if sNew != sText:
+            io.open(sPath, "wb").write(sNew.encode("utf-8"))
+            iPages += 1
+            log("DURATIONS as clock times: %s" % sName)
+    if iPages: say("Durations given in seconds now read as clock times on %d page%s." % (iPages, "" if iPages == 1 else "s"))
+    return iPages
+
+
 def retireMovedPages(sRoot, sKit):
     """ONE SOURCE PER PAGE IN A COLLECTION TOO (1.268.0). A page that grew up in a collection, such as DescribedTours in
     PodcastDirectories, may move to MyPages to become a GitHub Page of its own. Two copies would drift apart, and the
@@ -505,6 +530,7 @@ def build(sRoot, sRole, sKit):
         # the collection's own scripts\\addShows, before the pages are finished. A show Apple's search cannot match is
         # logged by addShows and does not stop the cycle; only its option or crash codes (2, 4) do.
         mergePendingShows(sRoot)
+        clockDurations(sRoot)
         lsNew = showsToAdd(sRoot)
         sAdd = os.path.join(sScripts, "addShows.py")
         if lsNew and os.path.isfile(sAdd):

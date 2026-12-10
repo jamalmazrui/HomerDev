@@ -1,22 +1,11 @@
 ---
 name: homer-books
-description: >-
-  Builds, audits and publishes Kindle books with the HomerDev kit's book tools,
-  in a Homer book publishing project: a catalog in configs\books.inix, each
-  book's sources in its own folder under books, EPUBs and audits in results,
-  and KDP's records in data. Covers the catalog's keys, the build settings, KDP's
-  tables of contents, EPUBCheck, Ace and Kindle Previewer checks, AI and
-  accessibility answers, sending updates with kdpUpdate, and kdpSubmit, which
-  fills missing metadata from KDP's own records before it decides what to
-  submit. Use this skill
-  whenever the user wants to build, check, convert, publish, update or submit a
-  book, ebook, EPUB or Kindle title; asks about KDP, a book's catalog entry,
-  its audit, its AI disclosure or its cover; or starts a new book project,
-  even if they do not name the kit's tools.
+description: "Builds, audits and publishes Kindle books with the HomerDev kit's book tools, in a Homer book publishing project: a catalog in the configs folder's books.inix, each book's sources in its own folder under books, EPUBs and audits in results, and KDP's records in data. Covers the catalog's keys, the build settings, KDP's tables of contents, EPUBCheck, Ace and Kindle Previewer checks, AI and accessibility answers, sending updates with kdpUpdate, and kdpSubmit, which fills missing metadata from KDP's own records before it decides what to submit. Use this skill whenever the user wants to build, check, convert, publish, update or submit a book, ebook, EPUB or Kindle title; asks about KDP, a book's catalog entry, its audit, its AI disclosure or its cover; or starts a new book project, even if they do not name the kit's tools."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Documents, Books and Media
+  short-description: "Build, check and publish Kindle books"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

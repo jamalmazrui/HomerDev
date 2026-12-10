@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Elevate"
+  short_description: "Add or fix a Homer app's update check"
+  default_prompt: "Add F11 update checking to my app."

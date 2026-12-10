@@ -1,19 +1,11 @@
 ---
 name: homer-quality
-description: >-
-  Checks a document for accessibility and quality the Homer way, and says what
-  to fix: Word, Excel, PowerPoint, Markdown, web pages, EPUB and PDF, by the
-  rules extCheck reports, the HomerDev kit's finishing checks (title, author,
-  language, headings, picture descriptions, table headers, workbook header
-  names, tagged PDF) and WCAG 2.2 AA. Use when the user asks whether a file is
-  accessible, wants a document, book, spreadsheet, slide deck or PDF checked or
-  audited, asks why a screen reader reads a file badly, or wants a file a Homer
-  app made verified before sending it. Not for an app's own documents (use
-  homer-docs) or a Kindle book's full audit (use homer-books).
+description: "Checks a document for accessibility and quality the Homer way, and says what to fix: Word, Excel, PowerPoint, Markdown, web pages, EPUB and PDF, by the rules extCheck reports, the HomerDev kit's finishing checks (title, author, language, headings, picture descriptions, table headers, workbook header names, tagged PDF) and WCAG 2.2 AA. Use when the user asks whether a file is accessible, wants a document, book, spreadsheet, slide deck or PDF checked or audited, asks why a screen reader reads a file badly, or wants a file a Homer app made verified before sending it. Not for an app's own documents (use homer-docs) or a Kindle book's full audit (use homer-books)."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Documents, Books and Media
+  short-description: "Check a document for accessibility and say what to fix"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

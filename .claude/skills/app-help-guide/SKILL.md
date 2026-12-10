@@ -1,18 +1,11 @@
 ---
 name: app-help-guide
-description: >-
-  Builds a screen-reader-friendly help guide (Markdown plus a matching .htm) for
-  a product, app, service or publication, from the publisher's OWN help pages:
-  probe the estate, write a fenced harvester, gather the pages, build the guide,
-  run the gates. Use this skill whenever the user asks to "do" a product for the
-  help guide collection, to gather or re-gather a company's documentation, to
-  judge whether a product has help worth gathering, to clean publisher furniture
-  out of an existing guide, or to decide whether an estate should be refused —
-  even if they only name an app and say "add this one."
+description: "Builds a screen-reader-friendly help guide (Markdown plus a matching .htm) for a product, app, service or publication, from the publisher's OWN help pages: probe the estate, write a fenced harvester, gather the pages, build the guide, run the gates. Use this skill whenever the user asks to “do” a product for the help guide collection, to gather or re-gather a company's documentation, to judge whether a product has help worth gathering, to clean publisher furniture out of an existing guide, or to decide whether an estate should be refused — even if they only name an app and say “add this one.”"
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Documents, Books and Media
+  short-description: "Gather a product's own help into one screen-reader guide"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

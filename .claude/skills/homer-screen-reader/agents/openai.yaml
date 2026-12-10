@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Screen Reader"
+  short_description: "Write or install JAWS scripts and NVDA add-ons"
+  default_prompt: "Add a JAWS script and an NVDA add-on that announce my app's status line."

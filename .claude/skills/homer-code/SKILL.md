@@ -1,17 +1,11 @@
 ---
 name: homer-code
-description: >-
-  Writes and reviews code for Homer Tools apps and the Homer Development Kit
-  in Camel Type, Jamal Mazrui's screen-reader-oriented style, in C#, Python,
-  JavaScript, VBScript or JAWS script, using the kit's shared C# classes and
-  Python modules rather than custom code. Use when writing, porting, fixing or
-  reviewing any Homer program, script or build helper, or when asked about
-  Camel Type, Hungarian prefixes, the kit's Log, Say, Lbc, Inix, Web, Paths or
-  KeyMap, or how Homer files are encoded.
+description: Writes and reviews code for Homer Tools apps and the Homer Development Kit in Camel Type, Jamal Mazrui's screen-reader-oriented style, in C#, Python, JavaScript, VBScript or JAWS script, using the kit's shared C# classes and Python modules rather than custom code. Use when writing, porting, fixing or reviewing any Homer program, script or build helper, or when asked about Camel Type, Hungarian prefixes, the kit's Log, Say, Lbc, Inix, Web, Paths or KeyMap, or how Homer files are encoded.
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Building Apps
+  short-description: "Write code in Camel Type with the kit's classes"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

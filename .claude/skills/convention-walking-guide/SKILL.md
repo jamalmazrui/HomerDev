@@ -5,6 +5,7 @@ license: MIT
 metadata:
   author: Jamal Mazrui
   group: Documents, Books and Media
+  short-description: "Research accessible convention routes for blind travelers"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

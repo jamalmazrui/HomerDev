@@ -1,21 +1,11 @@
 ---
 name: convention-database
-description: >-
-  Builds a DbDo database of a convention, conference or similar event -- any
-  organization's -- from its published agenda: every session with its date,
-  times and room, every speaker and sponsor, and the programs and products the
-  sessions feature, linked so a screen reader user can go from a session to
-  who presents it and where, or from a speaker to everything they present.
-  Ships an empty Convention.db with the schema and link kinds, and the scripts
-  that turn marked sessions into a calendar file, an accessible schedule page
-  and contact cards. Use this skill whenever the user wants to organize, plan,
-  navigate or share the agenda of a convention, conference, summit, expo,
-  workshop series or annual meeting, or asks for an accessible schedule,
-  personal itinerary or speaker directory of one.
+description: "Builds a DbDo database of a convention, conference or similar event -- any organization's -- from its published agenda: every session with its date, times and room, every speaker and sponsor, and the programs and products the sessions feature, linked so a screen reader user can go from a session to who presents it and where, or from a speaker to everything they present. Ships an empty Convention.db with the schema and link kinds, and the scripts that turn marked sessions into a calendar file, an accessible schedule page and contact cards. Use this skill whenever the user wants to organize, plan, navigate or share the agenda of a convention, conference, summit, expo, workshop series or annual meeting, or asks for an accessible schedule, personal itinerary or speaker directory of one."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Data and Directories
+  short-description: "Build a DbDo database from a convention agenda"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

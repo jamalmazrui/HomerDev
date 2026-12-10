@@ -1,21 +1,11 @@
 ---
 name: homer-library-source
-description: >-
-  Adds a new book library to bookFido -- Apple Books, Libby, Everand, Hoopla, a
-  public library's catalog -- or a new source to any Homer harvester, the way
-  bookFido's five were added: research where the library lives and how a Windows
-  program can reach it, prove each finding on a real sample, choose the kind of
-  source (a signed-in browser page, an exported or copied file, an API), then
-  build every touch point the existing libraries have, from the opening dialog's
-  check box to the documents, the spreadsheet sheet, the state snapshot, the
-  cross-library twins and DbDo's BookTrail. Use this skill whenever the user
-  asks to add a library, a reading service or a store to bookFido, to catalog
-  books from somewhere new, or to harvest a site or file into a catalog the way
-  bookFido does.
+description: "Adds a new book library to bookFido -- Apple Books, Libby, Everand, Hoopla, a public library's catalog -- or a new source to any Homer harvester, the way bookFido's five were added: research where the library lives and how a Windows program can reach it, prove each finding on a real sample, choose the kind of source (a signed-in browser page, an exported or copied file, an API), then build every touch point the existing libraries have, from the opening dialog's check box to the documents, the spreadsheet sheet, the state snapshot, the cross-library twins and DbDo's BookTrail. Use this skill whenever the user asks to add a library, a reading service or a store to bookFido, to catalog books from somewhere new, or to harvest a site or file into a catalog the way bookFido does."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Data and Directories
+  short-description: "Add a book library or a harvester source"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

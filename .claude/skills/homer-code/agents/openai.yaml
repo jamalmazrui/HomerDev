@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Code"
+  short_description: "Write code in Camel Type with the kit's classes"
+  default_prompt: "Write a function that lists the text files in a folder, in Camel Type."

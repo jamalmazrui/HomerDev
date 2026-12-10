@@ -1225,6 +1225,14 @@ def stripComponents(sText):
             bInTag = True
             continue
         if re.match(r"^\s*</?(div|section|span)\b[^>]*>\s*$", sLine, re.I): continue
+        # A line that opens with layout tags and has words after them (GitHub's code tabs:
+        # <div class="ghd-codetab" ...><div ... role="heading">TypeScript</div>) keeps only its words, as a bold label when
+        # the tag called them a heading, since its lone closing tag is dropped above (version 6, third try).
+        if re.match(r"^\s*<(div|section|span)\b[^>]*>", sLine, re.I):
+            bHeading = bool(re.search(r"role=[\"']heading[\"']", sLine, re.I))
+            sWords = re.sub(r"</?(div|section|span)\b[^>]*>", "", sLine, flags=re.I).strip()
+            if sWords: lOut.extend(["", "**" + sWords + "**" if bHeading else sWords, ""])
+            continue
         # A fenced block of three or more colons (version 6: Codex's pages open some with four, which Pandoc then read
         # as a div left open to the end of the guide).
         oAdmonition = re.match(r"^\s*:{3,}\s*\{?\.?(\w+)\}?\s*(.*)$", sLine)

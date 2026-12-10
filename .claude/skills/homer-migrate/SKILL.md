@@ -1,17 +1,11 @@
 ---
 name: homer-migrate
-description: >-
-  Brings an existing Windows app onto the Homer Development Kit, or audits a
-  Homer app that has drifted from it: the build script's kit contract, the
-  folder layout, the file lists, the installer, the acceptance checks, the
-  version, Elevate and the documents, one app at a time, delivering only the
-  files that change. Use when asked to migrate, convert, port or modernize an
-  app to HomerDev, to audit an app against the kit, or to find out why an app
-  that once built no longer builds after a kit change.
+description: "Brings an existing Windows app onto the Homer Development Kit, or audits a Homer app that has drifted from it: the build script's kit contract, the folder layout, the file lists, the installer, the acceptance checks, the version, Elevate and the documents, one app at a time, delivering only the files that change. Use when asked to migrate, convert, port or modernize an app to HomerDev, to audit an app against the kit, or to find out why an app that once built no longer builds after a kit change."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Building Apps
+  short-description: "Bring an existing app onto the Homer kit"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

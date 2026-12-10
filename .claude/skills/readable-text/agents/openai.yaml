@@ -1,0 +1,4 @@
+interface:
+  display_name: "Readable Text"
+  short_description: "Turn machine text into readable, faithful prose"
+  default_prompt: "Turn this raw transcript into readable paragraphs."

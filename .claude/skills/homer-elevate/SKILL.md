@@ -1,16 +1,11 @@
 ---
 name: homer-elevate
-description: >-
-  Adds or fixes the Elevate Version feature of a Homer Tools app: F11 checks
-  GitHub for a newer release and offers to fetch and run its installer, from
-  the Help menu of a multiple-document (MDI) app or from the Help box of a
-  single-dialog app, in C# or Python, through the kit's Elevate class. Use when
-  an app needs an update check, when F11 or "Elevate Version" misbehaves, or
-  when the Help box or Help menu should report the version.
+description: "Adds or fixes the Elevate Version feature of a Homer Tools app: F11 checks GitHub for a newer release and offers to fetch and run its installer, from the Help menu of a multiple-document (MDI) app or from the Help box of a single-dialog app, in C# or Python, through the kit's Elevate class. Use when an app needs an update check, when F11 or “Elevate Version” misbehaves, or when the Help box or Help menu should report the version."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Building Apps
+  short-description: "Add or fix a Homer app's update check"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

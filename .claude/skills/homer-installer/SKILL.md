@@ -1,17 +1,11 @@
 ---
 name: homer-installer
-description: >-
-  Writes and fixes the Inno Setup installer of a Homer Tools app: the kit's
-  template and shared HomerComponents.iss, machine-wide installation, which
-  optional components to offer, the finish page's checkbox wording, defaults,
-  grouping and order, the JAWS and NVDA boxes, the Results box, and component
-  logging. Use when creating or changing a _APP__setup.iss, when a finish-page
-  box is worded, marked or ordered wrongly, when a component is detected wrongly
-  or reinstalled needlessly, or when an install script misbehaves.
+description: "Writes and fixes the Inno Setup installer of a Homer Tools app: the kit's template and shared HomerComponents.iss, machine-wide installation, which optional components to offer, the finish page's checkbox wording, defaults, grouping and order, the JAWS and NVDA boxes, the Results box, and component logging. Use when creating or changing a _APP__setup.iss, when a finish-page box is worded, marked or ordered wrongly, when a component is detected wrongly or reinstalled needlessly, or when an install script misbehaves."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Building Apps
+  short-description: "Write or fix an Inno Setup installer"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

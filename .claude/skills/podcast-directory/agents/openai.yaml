@@ -1,0 +1,4 @@
+interface:
+  display_name: "Podcast Directory"
+  short_description: "Make a screen-reader-friendly podcast directory"
+  default_prompt: "Make a directory of every episode of my favorite podcast."

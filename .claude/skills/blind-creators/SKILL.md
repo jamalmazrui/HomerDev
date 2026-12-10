@@ -1,21 +1,11 @@
 ---
 name: blind-creators
-description: >-
-  Maintains Jamal Mazrui's directories of blind and low-vision creators and
-  their works: BlindAuthors, BlindDevelopers, BlindPresenters, the generated
-  BlindCreators, and the work lists BlindApps, BlindBooks and BlindSkills,
-  plus DbDo's BlindCreations.db built from them. Use this skill whenever the
-  user asks to evaluate, vet, add, update, verify, or remove a person or work
-  in any of these directories; to screen a newsletter issue (such as Top Tech
-  Tidbits) or a forwarded email for candidates; to check whether someone
-  qualifies as a blind author, developer, or presenter; to regenerate Blind
-  Creators or BlindCreations.db; to audit a directory file; or to bump and
-  package a new release -- even if they only name an app and ask "is this
-  person worth listing."
+description: "Maintains Jamal Mazrui's directories of blind and low-vision creators and their works: BlindAuthors, BlindDevelopers, BlindPresenters, the generated BlindCreators, and the work lists BlindApps, BlindBooks and BlindSkills, plus DbDo's BlindCreations.db built from them. Use this skill whenever the user asks to evaluate, vet, add, update, verify, or remove a person or work in any of these directories; to screen a newsletter issue (such as Top Tech Tidbits) or a forwarded email for candidates; to check whether someone qualifies as a blind author, developer, or presenter; to regenerate Blind Creators or BlindCreations.db; to audit a directory file; or to bump and package a new release -- even if they only name an app and ask “is this person worth listing.”"
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Data and Directories
+  short-description: "Vet and update the blind creator directories"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

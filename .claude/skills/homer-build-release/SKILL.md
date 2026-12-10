@@ -1,16 +1,11 @@
 ---
 name: homer-build-release
-description: >-
-  Runs and troubleshoots the build, tidy, push and release cycle of a
-  Homer Tools app or of the Homer Development Kit (HomerDev) itself, and reads
-  the logs those steps leave. Use when the user uploads Homer logs (often as
-  temp.zip) and says "continue", asks why a build, tidy, push, release or a check inside them
-  failed, asks whether an app is released or which version is latest, or asks
-  what to run next for an app in C:\_APP_ or C:\HomerDev.
+description: Runs and troubleshoots the build, tidy, push and release cycle of a Homer Tools app or of the Homer Development Kit (HomerDev) itself, and reads the logs those steps leave. Use when the user uploads Homer logs (often as temp.zip) and says “continue”, asks why a build, tidy, push, release or a check inside them failed, asks whether an app is released or which version is latest, or asks what to run next for an app in C:\_APP_ or C:\HomerDev.
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Building Apps
+  short-description: "Run and troubleshoot a Homer build and release"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

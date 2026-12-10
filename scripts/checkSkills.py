@@ -117,6 +117,25 @@ def checkSkill(sSkillsDir, sName, lProblems, lNotices):
     for sKey, sValue in dValues.items():
         if re.search(r"[<>]", sValue): problem(sKey + ": holds an angle bracket (" + re.search(r".{0,20}[<>].{0,20}", sValue).group(0) + "); the frontmatter may hold none")
     if len(dValues.get("compatibility", "")) > iCompatibilityChars: problem("compatibility: is over %d characters" % iCompatibilityChars)
+    # EVERY AGENT CAN READ IT (1.431.0, 9 December 2026). npx skills copies SKILL.md unchanged into the folders of more
+    # than 40 agents, each reading the front matter with its own parser, and some read a line at a time. So the
+    # description is one line, never a folded block (a line reader takes ">-" for the description), and holds no
+    # escape a simple reader would leave in (\" or \\). Grok Build shows metadata.short-description, and Codex and
+    # the ChatGPT desktop app show agents/openai.yaml's display name and short description.
+    oDescLine = re.search(r"(?m)^description:[ \t]*(.*)$", oFront.group(1))
+    if oDescLine and re.fullmatch(r"[>|][-+]?", oDescLine.group(1).strip()):
+        problem("description: is a folded or literal block; write it on one line, since some agents read the front matter a line at a time")
+    elif oDescLine and oDescLine.group(1).strip().startswith('"') and "\\" in oDescLine.group(1):
+        problem("description: holds a backslash escape inside double quotes; reword it, use curly quotes, or quote it with single quotes, so a simple reader sees the same words")
+    if not dValues.get("metadata.short-description") and not re.search(r"(?m)^[ \t]+short-description:[ \t]*\S", oFront.group(1)):
+        problem("metadata has no short-description: (one line under 65 characters, which Grok Build shows)")
+    sOpenAi = os.path.join(sDir, "agents", "openai.yaml")
+    if not os.path.isfile(sOpenAi): problem("no agents/openai.yaml (interface: display_name, short_description and default_prompt, which Codex and the ChatGPT app show)")
+    else:
+        sYaml = open(sOpenAi, encoding="utf-8").read()
+        if sYaml.startswith("\ufeff"): problem("agents/openai.yaml begins with a byte order mark, which a YAML reader may refuse")
+        for sField in ("display_name", "short_description"):
+            if not re.search(r"(?m)^[ \t]+" + sField + r":[ \t]*\S", sYaml): problem("agents/openai.yaml has no " + sField + ":")
     iWords = len(sBody.split())
     iLines = sBody.count("\n") + 1
     if iWords > iBodyWords: notice("SKILL.md's body is %d words, past the guide's advice of %d; move detail into references" % (iWords, iBodyWords))

@@ -1,19 +1,11 @@
 ---
 name: homer-new-app
-description: >-
-  Starts a new Homer Tools app with the Homer Development Kit: runs
-  newHomerApp for a C# or Python project, chooses the app's shape (a single
-  tool with a command line and a dialog, a multiple-document app, or an NVDA
-  add-on), fills in the starter files -- source, installer, lists, acceptance
-  checks and documents -- and takes it through its first build, repository and
-  release -- or, when the need is records rather than a program, makes it a
-  DbDo database like JobTrail. Use when asked to create, scaffold or begin a
-  new Homer app, tool or program, or to turn an idea into a working Homer
-  project.
+description: "Starts a new Homer Tools app with the Homer Development Kit: runs newHomerApp for a C# or Python project, chooses the app's shape (a single tool with a command line and a dialog, a multiple-document app, or an NVDA add-on), fills in the starter files -- source, installer, lists, acceptance checks and documents -- and takes it through its first build, repository and release -- or, when the need is records rather than a program, makes it a DbDo database like JobTrail. Use when asked to create, scaffold or begin a new Homer app, tool or program, or to turn an idea into a working Homer project."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Building Apps
+  short-description: "Start a new Homer app from the kit's templates"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

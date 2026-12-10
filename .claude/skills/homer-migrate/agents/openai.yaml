@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Migrate"
+  short_description: "Bring an existing app onto the Homer kit"
+  default_prompt: "Audit my app against the kit and bring it into line."

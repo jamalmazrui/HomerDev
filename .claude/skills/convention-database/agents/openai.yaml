@@ -1,0 +1,4 @@
+interface:
+  display_name: "Convention Database"
+  short_description: "Build a DbDo database from a convention agenda"
+  default_prompt: "Make a convention database from this agenda, and a calendar of the sessions I mark."

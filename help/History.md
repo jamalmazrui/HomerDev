@@ -7,6 +7,28 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.431.0 -- 9 December 2026, near midnight
+
+Every agent skills.sh names can take every Homer skill as it is.
+
+- **The standard, checked.** All 24 skills meet the Agent Skills specification that every one of those agents follows: a name of lower-case letters, digits and hyphens that matches its folder, a description of what the skill does and when to use it under 1,024 characters, a license, and metadata whose values are all text. `npx skills add JamalMazrui/HomerDev` finds them in .claude/skills and copies each SKILL.md unchanged into the folders of more than 40 agents, so one file must suit every agent's reader.
+- **One-line descriptions.** 21 descriptions were folded YAML blocks (`description: >-`), which a reader that takes the front matter a line at a time would read as ">-". Each is now one line, quoted only when it must be, and with no escape a simple reader would leave in: quoted phrases inside a description use curly quotes, and homer-books names "the configs folder's books.inix" rather than a backslashed path.
+- **A short description for each skill,** in `metadata.short-description`, which Grok Build shows beside the skill.
+- **agents/openai.yaml for each skill,** as convention-walking-guide already had: a display name, a short description and a default prompt (the "Try asking" line from the book's Appendix E), which Codex and the ChatGPT desktop app show.
+- **checkSkills keeps it so.** A folded description, a backslash escape in a quoted description, a missing short-description, or a missing or incomplete agents/openai.yaml is now a problem the build reports.
+- **HomerReport's rename note names the right folder.** The duplicate issue is gone (11, not 12), but the note said "HomerScribe's remote, jamalmazrui/HomerScribe, now leads to jamalmazrui/HomerScribe", naming whichever folder was read second. It now names the folder whose remote still has the old name, HomerDescribe.
+- **Line endings stay CRLF,** the Homer encoding. The two readers that matter most, the Agent Skills reference library and the skills.sh installer, both accept CRLF.
+
+## 1.430.0 -- 9 December 2026, late night
+
+- **TRAE's guide is in.** The arcosite mode's first real run gathered 86 TRAE articles from the page tree and passed every check.
+- **GitHub's code tabs no longer leave blocks open.** GitHub's pages open each code-language tab with `<div class="ghd-codetab" ...>` and words after it on one line, and close it on a line of its own. 1.428.0 dropped the lone closing tag and kept the opening line, so newer Pandoc warned of blocks left open to the end of the Copilot guide. Such a line now keeps only its words, as a bold label ("**TypeScript**") when the tag called them a heading. Rebuilt here from this run's pages: the Copilot, Codex, Kilo Code and TRAE guides build with no Pandoc warning.
+
+## 1.429.0 -- 9 December 2026, night
+
+- **Durations read as clock times.** Feeds that give an episode's length in seconds left "Duration: 1629" on 32 podcast directories, among them On Purpose and The Global Story: Super Intelligence. buildDirectory now writes 27:09 (or 1:37:22 past an hour), and PodcastDirectories' build_release rewrites the pages already built, .md and .htm alike, logging each page it changes. A page holding no such number is left alone, so the repair runs once.
+- **The Global Story's AI week is in.** The episode filter from 1.428.0 kept exactly the five Global Backstory episodes, 16 to 20 November, out of the daily feed.
+
 ## 1.428.0 -- 9 December 2026, late evening
 
 What the second tries taught, and a way to pick one series out of a bigger podcast feed.

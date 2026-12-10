@@ -1,0 +1,4 @@
+interface:
+  display_name: "Blind Creators"
+  short_description: "Vet and update the blind creator directories"
+  default_prompt: "Check whether this author qualifies for the Blind Authors directory, and add her if so."

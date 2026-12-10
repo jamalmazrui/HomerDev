@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Build Release"
+  short_description: "Run and troubleshoot a Homer build and release"
+  default_prompt: "Here are my build logs. Why did the release step fail?"

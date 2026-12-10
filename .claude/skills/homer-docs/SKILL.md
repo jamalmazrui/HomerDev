@@ -1,17 +1,11 @@
 ---
 name: homer-docs
-description: >-
-  Writes and reviews the documentation of a Homer Tools app or of the Homer
-  Development Kit: the standard document set (ReadMe, the app's guide,
-  Announce, Developer, History, Hotkeys, License), each Markdown file with its
-  Pandoc .htm, at a ninth-grade reading level, with the Homer heading, list,
-  link and key-naming conventions. Use when writing or revising any Homer
-  document, a History entry, a Hotkeys list, release notes or a ReadMe, or when
-  checking documents before a release.
+description: "Writes and reviews the documentation of a Homer Tools app or of the Homer Development Kit: the standard document set (ReadMe, the app's guide, Announce, Developer, History, Hotkeys, License), each Markdown file with its Pandoc .htm, at a ninth-grade reading level, with the Homer heading, list, link and key-naming conventions. Use when writing or revising any Homer document, a History entry, a Hotkeys list, release notes or a ReadMe, or when checking documents before a release."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Documents, Books and Media
+  short-description: "Write app documents at a ninth-grade reading level"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

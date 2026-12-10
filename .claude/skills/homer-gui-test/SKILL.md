@@ -1,21 +1,11 @@
 ---
 name: homer-gui-test
-description: >-
-  Drives a running Homer app through Windows UI Automation to test its
-  accessibility and to confirm its tutorials: uiCheck presses keys and reads the
-  accessibility tree back; recordWalk presses a walk's keys while JAWS or NVDA
-  runs, records and transcribes what the screen reader said, and sets it beside
-  what the walk expected, what has focus and what the app logged, with an
-  optional Axe.Windows scan after each step; whoOpens names the program behind a
-  stray "Select an app to open this file" prompt. Use when asked to test an app
-  with a screen reader, check that a dialog or key says what it should, confirm a
-  tutorial's Hear lines, find unnamed or unreachable controls, or record a
-  session for a tutorial. Not for checking a document file (use homer-quality) or
-  writing a tutorial script (use homer-tutorial, which these runs confirm).
+description: "Drives a running Homer app through Windows UI Automation to test its accessibility and to confirm its tutorials: uiCheck presses keys and reads the accessibility tree back; recordWalk presses a walk's keys while JAWS or NVDA runs, records and transcribes what the screen reader said, and sets it beside what the walk expected, what has focus and what the app logged, with an optional Axe.Windows scan after each step; whoOpens names the program behind a stray “Select an app to open this file” prompt. Use when asked to test an app with a screen reader, check that a dialog or key says what it should, confirm a tutorial's Hear lines, find unnamed or unreachable controls, or record a session for a tutorial. Not for checking a document file (use homer-quality) or writing a tutorial script (use homer-tutorial, which these runs confirm)."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Building Apps
+  short-description: "Test a running app the way a screen reader user meets it"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

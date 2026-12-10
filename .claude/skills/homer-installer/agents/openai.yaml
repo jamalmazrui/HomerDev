@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Installer"
+  short_description: "Write or fix an Inno Setup installer"
+  default_prompt: "The installer says Update when nothing has changed. Fix it."

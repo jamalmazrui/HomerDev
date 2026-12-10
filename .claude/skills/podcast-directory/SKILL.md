@@ -1,18 +1,11 @@
 ---
 name: podcast-directory
-description: >-
-  Builds a screen-reader-friendly, single-page directory (Markdown plus a matching
-  .htm) of a podcast from its public RSS feed: every episode listed with its date,
-  length, and summary, and a title link that plays the audio directly. Use this
-  skill whenever the user wants to catalog, index, archive, or make an accessible
-  directory or guide of a podcast or set of podcasts; harvest a show's episodes
-  into a file; turn a podcast feed or Apple Podcasts link into a browsable list;
-  or add a show to a PodcastDirectories-style collection, even if they do not say
-  the word "directory."
+description: "Builds a screen-reader-friendly, single-page directory (Markdown plus a matching .htm) of a podcast from its public RSS feed: every episode listed with its date, length, and summary, and a title link that plays the audio directly. Use this skill whenever the user wants to catalog, index, archive, or make an accessible directory or guide of a podcast or set of podcasts; harvest a show's episodes into a file; turn a podcast feed or Apple Podcasts link into a browsable list; or add a show to a PodcastDirectories-style collection, even if they do not say the word “directory.”"
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Data and Directories
+  short-description: "Make a screen-reader-friendly podcast directory"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

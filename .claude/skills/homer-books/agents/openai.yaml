@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Books"
+  short_description: "Build, check and publish Kindle books"
+  default_prompt: "Build my book and tell me what the accessibility checks found."

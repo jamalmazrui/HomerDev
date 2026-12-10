@@ -1,20 +1,11 @@
 ---
 name: homer-convert
-description: >-
-  Converts files between any two types the Homer way, through the HomerDev
-  kit's one shared Conversion (Conversion.cs and conversion.py): documents
-  (Word, PDF, EPUB, Markdown, .htm, text, RTF, OpenDocument), tables (Excel,
-  CSV, TSV, .inix, SQLite .db in DbDo's form), audio and video (mp3, mp4, mkv,
-  wav and more, transcripts and spoken documents), and records (contact cards
-  .vcf, calendars .ics, playlists .m3u .pls .xspf, feed lists .opml, subtitles
-  .srt .vtt). Every file made is finished for a screen reader. Use when asked
-  to convert, export or import a file, change a file's format, make the .htm of
-  a .md, add a conversion to an app or to the route table, or work out why a
-  conversion took the way it did.
+description: "Converts files between any two types the Homer way, through the HomerDev kit's one shared Conversion (Conversion.cs and conversion.py): documents (Word, PDF, EPUB, Markdown, .htm, text, RTF, OpenDocument), tables (Excel, CSV, TSV, .inix, SQLite .db in DbDo's form), audio and video (mp3, mp4, mkv, wav and more, transcripts and spoken documents), and records (contact cards .vcf, calendars .ics, playlists .m3u .pls .xspf, feed lists .opml, subtitles .srt .vtt). Every file made is finished for a screen reader. Use when asked to convert, export or import a file, change a file's format, make the .htm of a .md, add a conversion to an app or to the route table, or work out why a conversion took the way it did."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Documents, Books and Media
+  short-description: "Convert documents, tables and media between formats"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

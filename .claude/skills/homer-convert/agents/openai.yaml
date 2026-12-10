@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Convert"
+  short_description: "Convert documents, tables and media between formats"
+  default_prompt: "Convert this PowerPoint file into an accessible web page."

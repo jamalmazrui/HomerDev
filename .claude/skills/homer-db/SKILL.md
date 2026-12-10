@@ -1,21 +1,11 @@
 ---
 name: homer-db
-description: >-
-  Designs, creates, reviews and checks SQLite .db files the Homer way, as DbDo
-  opens them: plural lower-case table names, an integer key named for the singular, such as book_id, the
-  standard fields added, edited, notes, tags, url, look, prime and marked in
-  their fixed order, DbDo's field types (TEXTLINE, TEXTMEMO, TEXTMARKDOWN,
-  TEXTDATE, TEXTTIME, TEXTDATETIME), the defs, maps and views tables, pick lists, a database's own
-  folder with its .inix settings, reports and scripts, and a checkDb script
-  that reports where a database departs from all of this. Use this skill
-  whenever the user wants to design a database, add or change a table or
-  field, build a Trail template, write SQL or a script against a DbDo
-  database, import data into one, or asks why DbDo does not see or speak
-  something in a .db file -- even if they only say "a table for my books".
+description: "Designs, creates, reviews and checks SQLite .db files the Homer way, as DbDo opens them: plural lower-case table names, an integer key named for the singular, such as book_id, the standard fields added, edited, notes, tags, url, look, prime and marked in their fixed order, DbDo's field types (TEXTLINE, TEXTMEMO, TEXTMARKDOWN, TEXTDATE, TEXTTIME, TEXTDATETIME), the defs, maps and views tables, pick lists, a database's own folder with its .inix settings, reports and scripts, and a checkDb script that reports where a database departs from all of this. Use this skill whenever the user wants to design a database, add or change a table or field, build a Trail template, write SQL or a script against a DbDo database, import data into one, or asks why DbDo does not see or speak something in a .db file -- even if they only say “a table for my books”."
 license: MIT
 metadata:
   author: Jamal Mazrui
   group: Data and Directories
+  short-description: "Design or check a SQLite database for DbDo"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 

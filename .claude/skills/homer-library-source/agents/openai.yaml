@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Library Source"
+  short_description: "Add a book library or a harvester source"
+  default_prompt: "Add my public library's catalog to bookFido."

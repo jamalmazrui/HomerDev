@@ -195,6 +195,75 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-near-midnight">1.431.0 – 9 December 2026, near
+midnight</h2>
+<p>Every agent skills.sh names can take every Homer skill as it is.</p>
+<ul>
+<li><strong>The standard, checked.</strong> All 24 skills meet the Agent
+Skills specification that every one of those agents follows: a name of
+lower-case letters, digits and hyphens that matches its folder, a
+description of what the skill does and when to use it under 1,024
+characters, a license, and metadata whose values are all text.
+<code>npx skills add JamalMazrui/HomerDev</code> finds them in
+.claude/skills and copies each SKILL.md unchanged into the folders of
+more than 40 agents, so one file must suit every agent’s reader.</li>
+<li><strong>One-line descriptions.</strong> 21 descriptions were folded
+YAML blocks (<code>description: &gt;-</code>), which a reader that takes
+the front matter a line at a time would read as “&gt;-”. Each is now one
+line, quoted only when it must be, and with no escape a simple reader
+would leave in: quoted phrases inside a description use curly quotes,
+and homer-books names “the configs folder’s books.inix” rather than a
+backslashed path.</li>
+<li><strong>A short description for each skill,</strong> in
+<code>metadata.short-description</code>, which Grok Build shows beside
+the skill.</li>
+<li><strong>agents/openai.yaml for each skill,</strong> as
+convention-walking-guide already had: a display name, a short
+description and a default prompt (the “Try asking” line from the book’s
+Appendix E), which Codex and the ChatGPT desktop app show.</li>
+<li><strong>checkSkills keeps it so.</strong> A folded description, a
+backslash escape in a quoted description, a missing short-description,
+or a missing or incomplete agents/openai.yaml is now a problem the build
+reports.</li>
+<li><strong>HomerReport’s rename note names the right folder.</strong>
+The duplicate issue is gone (11, not 12), but the note said
+“HomerScribe’s remote, jamalmazrui/HomerScribe, now leads to
+jamalmazrui/HomerScribe”, naming whichever folder was read second. It
+now names the folder whose remote still has the old name,
+HomerDescribe.</li>
+<li><strong>Line endings stay CRLF,</strong> the Homer encoding. The two
+readers that matter most, the Agent Skills reference library and the
+skills.sh installer, both accept CRLF.</li>
+</ul>
+<h2 id="december-2026-late-night">1.430.0 – 9 December 2026, late
+night</h2>
+<ul>
+<li><strong>TRAE’s guide is in.</strong> The arcosite mode’s first real
+run gathered 86 TRAE articles from the page tree and passed every
+check.</li>
+<li><strong>GitHub’s code tabs no longer leave blocks open.</strong>
+GitHub’s pages open each code-language tab with
+<code>&lt;div class="ghd-codetab" ...&gt;</code> and words after it on
+one line, and close it on a line of its own. 1.428.0 dropped the lone
+closing tag and kept the opening line, so newer Pandoc warned of blocks
+left open to the end of the Copilot guide. Such a line now keeps only
+its words, as a bold label (“<strong>TypeScript</strong>”) when the tag
+called them a heading. Rebuilt here from this run’s pages: the Copilot,
+Codex, Kilo Code and TRAE guides build with no Pandoc warning.</li>
+</ul>
+<h2 id="december-2026-night">1.429.0 – 9 December 2026, night</h2>
+<ul>
+<li><strong>Durations read as clock times.</strong> Feeds that give an
+episode’s length in seconds left “Duration: 1629” on 32 podcast
+directories, among them On Purpose and The Global Story: Super
+Intelligence. buildDirectory now writes 27:09 (or 1:37:22 past an hour),
+and PodcastDirectories’ build_release rewrites the pages already built,
+.md and .htm alike, logging each page it changes. A page holding no such
+number is left alone, so the repair runs once.</li>
+<li><strong>The Global Story’s AI week is in.</strong> The episode
+filter from 1.428.0 kept exactly the five Global Backstory episodes, 16
+to 20 November, out of the daily feed.</li>
+</ul>
 <h2 id="december-2026-late-evening">1.428.0 – 9 December 2026, late
 evening</h2>
 <p>What the second tries taught, and a way to pick one series out of a
@@ -773,7 +842,7 @@ page’s history, and pages under 40 words, and cuts a very long page at
 its sections. DBeaver’s guide puts its Accessibility Guide and shortcuts
 first.</li>
 </ul>
-<h2 id="december-2026-late-night">1.404.0 – 5 December 2026, late
+<h2 id="december-2026-late-night-1">1.404.0 – 5 December 2026, late
 night</h2>
 <ul>
 <li><strong>exploreUi counts a menu as what a pick promised.</strong>
@@ -789,7 +858,7 @@ estate starts from the form sent for US and UK English, admits any PDF
 in Dolphin’s manuals folder, and its reader prefers the US English
 manual.</li>
 </ul>
-<h2 id="december-2026-late-night-1">1.403.0 – 5 December 2026, late
+<h2 id="december-2026-late-night-2">1.403.0 – 5 December 2026, late
 night</h2>
 <ul>
 <li><strong>/default works when Windows refuses the restart.</strong>
@@ -803,7 +872,7 @@ d, with or without /, - or –.</li>
 manuals page is support/manuals?pid=16. Without its pid it fell outside
 the GuideConnect fence, and the first run gathered no manual.</li>
 </ul>
-<h2 id="december-2026-night">1.402.0 – 5 December 2026, night</h2>
+<h2 id="december-2026-night-1">1.402.0 – 5 December 2026, night</h2>
 <ul>
 <li><strong>The player plays a YouTube search as its top match.</strong>
 An address such as
@@ -816,7 +885,7 @@ Beatles Yesterday, so the player plays the top match. YouTube Music’s
 search address works the same way. DbDo’s Beatles and MichaelJackson
 databases use it.</li>
 </ul>
-<h2 id="december-2026-night-1">1.401.0 – 5 December 2026, night</h2>
+<h2 id="december-2026-night-2">1.401.0 – 5 December 2026, night</h2>
 <ul>
 <li><strong>Lbc’s OK checks every pattern and shows one
 message.</strong> Pressing OK, or Control+Enter, now checks every
@@ -827,7 +896,7 @@ Before, only the first failure was spoken, and a spoken sentence can be
 cut off by the next one; a message box stays until it is closed. Every
 Homer app’s dialogs get this. DbDo needs 1.401.0.</li>
 </ul>
-<h2 id="december-2026-night-2">1.400.0 – 5 December 2026, night</h2>
+<h2 id="december-2026-night-3">1.400.0 – 5 December 2026, night</h2>
 <ul>
 <li><strong>GuideConnect’s guide gets the user manual.</strong> The
 knowledge base says almost nothing about GuideConnect’s address book,
@@ -842,7 +911,7 @@ GuideConnect now share pdfChapterArticles: each top-level chapter is a
 category and each section an article. A manual without usable headings
 is cut into parts of about 500 words.</li>
 </ul>
-<h2 id="december-2026-late-night-2">1.399.0 – 5 December 2026, late
+<h2 id="december-2026-late-night-3">1.399.0 – 5 December 2026, late
 night</h2>
 <ul>
 <li><strong>A walk stops when the Alternate Menu cannot find a
@@ -872,7 +941,7 @@ was made and what the Homer Suite can learn from each app.</li>
 <li><strong>Compare Database and Test Integrity are removed</strong>
 from the suite’s command list, at Jamal’s ruling.</li>
 </ul>
-<h2 id="december-2026-late-night-3">1.398.0 – 5 December 2026, late
+<h2 id="december-2026-late-night-4">1.398.0 – 5 December 2026, late
 night</h2>
 <ul>
 <li><strong>Type puts text in whole.</strong> Typing one letter at a
@@ -888,7 +957,7 @@ typing itself, such as an autocomplete list, writes Type keys. The keys
 now go with a quarter-second pause after the first, when an autocomplete
 list opens, and 0.08 seconds between the rest.</li>
 </ul>
-<h2 id="december-2026-night-3">1.397.0 – 5 December 2026, night</h2>
+<h2 id="december-2026-night-4">1.397.0 – 5 December 2026, night</h2>
 <ul>
 <li><strong>Each macro play gets its own scratch copy.</strong> The
 JobTrail walk opened its fresh copy of JobTrail.db, and DbDo said
@@ -1055,7 +1124,7 @@ wizards are Add (+) and Remove (−).</li>
 Relations window and the Relations dialog were both “Relations”. The
 second now has its first sentence after its title.</li>
 </ul>
-<h2 id="december-2026-night-4">1.386.0 – 4 December 2026, night</h2>
+<h2 id="december-2026-night-5">1.386.0 – 4 December 2026, night</h2>
 <ul>
 <li><strong>LibreOffice Base’s arrow buttons have names.</strong> The
 help’s wizard pages head each arrow button with the arrow alone, so the
@@ -1063,7 +1132,7 @@ guide said “v” and “^” as headings. buildGuide now names each one, with
 the arrow after it, such as Move down (v) and Move all fields
 (&gt;&gt;).</li>
 </ul>
-<h2 id="december-2026-late-night-4">1.385.0 – 4 December 2026, late
+<h2 id="december-2026-late-night-5">1.385.0 – 4 December 2026, late
 night</h2>
 <ul>
 <li><strong>homerFetch waits as long as a site asks.</strong> When a
@@ -1072,7 +1141,7 @@ that long, up to five minutes, before asking again, and logs the wait.
 Wikidata’s query service does this when it is asked too much, and asking
 sooner only lengthens its wait.</li>
 </ul>
-<h2 id="december-2026-night-5">1.384.0 – 4 December 2026, night</h2>
+<h2 id="december-2026-night-6">1.384.0 – 4 December 2026, night</h2>
 <ul>
 <li><strong>A table’s url field is TEXTURL.</strong> The standard url
 field that Import and the homer-db skill give a new table is declared
@@ -1251,7 +1320,7 @@ unchanged.</li>
 </ul></li>
 <li>help.md and the suite’s section of help.md say so.</li>
 </ul>
-<h2 id="december-2026-late-night-5">1.376.0 – 3 December 2026, late
+<h2 id="december-2026-late-night-6">1.376.0 – 3 December 2026, late
 night</h2>
 <ul>
 <li><strong>Shift+F10 opens the Homer Context Menu in DbDo, EdSharp and
@@ -1314,7 +1383,7 @@ minute is named, with how long it has run. The suite tutorials also say
 up front that a first run can take a quarter of an hour, and name each
 walk as it is spoken.</li>
 </ul>
-<h2 id="december-2026-late-night-6">1.374.0 – 3 December 2026, late
+<h2 id="december-2026-late-night-7">1.374.0 – 3 December 2026, late
 night</h2>
 <ul>
 <li><strong>Help guides for the programs Homer Suite is compared
@@ -1339,7 +1408,7 @@ a current Windows program. The braille notetakers and phones in the
 comparison run outside Windows, the web, the iPhone and Alexa, which
 this collection covers.</li>
 </ul>
-<h2 id="december-2026-night-6">1.373.0 – 3 December 2026, night</h2>
+<h2 id="december-2026-night-7">1.373.0 – 3 December 2026, night</h2>
 <ul>
 <li><strong>An uploaded book is not a published one.</strong> On 3
 December, kdpSubmit sent nine revised books. Seven were published. Blind
@@ -1625,7 +1694,7 @@ on GitHub, so a download always points at the current version, and the
 app’s own walks. MyPages’ post runs it before posting, as it runs
 skillsPage for Homer Skills.</li>
 </ul>
-<h2 id="december-2026-late-night-7">1.360.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-8">1.360.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>checkDb knows every column type the kit knows.</strong> Its
@@ -1635,7 +1704,7 @@ dates, now TEXTDATE, were “not one of DbDo’s field types”. It now adds
 every name and alias in the kit’s columnTypes, read from the kit it
 ships in.</li>
 </ul>
-<h2 id="december-2026-night-7">1.359.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-8">1.359.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>INTEGER names join TEXT and BLOB.</strong> The column-type
 vocabulary gains a third storage prefix. INTEGERBOOL is a yes or no,
@@ -1690,7 +1759,7 @@ without Pandoc, and the kit’s build runs it when either file changes.
 Each collection built by docCollection is rebuilt once, since the kit
 module changed.</li>
 </ul>
-<h2 id="december-2026-late-night-8">1.357.0 – 1 December 2026, late
+<h2 id="december-2026-late-night-9">1.357.0 – 1 December 2026, late
 night</h2>
 <ul>
 <li><strong>A defs row with no table is the whole database’s.</strong>
@@ -1702,7 +1771,7 @@ choices, kept with an empty table for any table, the same way. A row
 with tbl empty, NULL or * now counts as database-wide and is not checked
 against the tables.</li>
 </ul>
-<h2 id="december-2026-night-8">1.356.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-9">1.356.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>Say Percent says the number, then the percent.</strong>
 SuiteCommands.sayPercent, Shift+5 in DbDo and FileDir, follows Jamal’s

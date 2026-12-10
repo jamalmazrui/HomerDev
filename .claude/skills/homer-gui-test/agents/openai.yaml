@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer GUI Test"
+  short_description: "Test a running app the way a screen reader user meets it"
+  default_prompt: "Test my app's Find dialog with NVDA and tell me what was spoken."

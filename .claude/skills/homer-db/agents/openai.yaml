@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer DB"
+  short_description: "Design or check a SQLite database for DbDo"
+  default_prompt: "Design a database for my record collection that DbDo can open."

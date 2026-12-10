@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Tutorial"
+  short_description: "Write spoken walkthroughs where a screen reader answers"
+  default_prompt: "Write a walkthrough for my app's search command."

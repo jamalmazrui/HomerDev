@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Launch Dialog"
+  short_description: "Build the dialog of a Homer launch app"
+  default_prompt: "Make the dialog for a new app that converts a folder of files."

@@ -241,9 +241,13 @@ def gatherIssues(lFacts, sKit, oNow):
             # ONE COPY OF EACH ISSUE (1.427.0): a renamed repository answers for its old name too.
             setSeen = set(o["url"] for o in dIssueRun["issues"])
             lNew = [o for o in lIssues if o["url"] not in setSeen]
-            if len(lNew) < len(lIssues):
+            # The note names the folder whose remote still has the old name (1.431.0): it once named whichever folder
+            # happened to be read second, and so said "HomerScribe's remote, jamalmazrui/HomerScribe, now leads to
+            # jamalmazrui/HomerScribe".
+            lRenamed = sorted(set(o["repo"] for o in lIssues if o.get("askedAs", o["repo"]).lower() != o["repo"].lower()))
+            if lRenamed:
                 dIssueRun["notes"].append("%s's remote, %s, now leads to %s, so its issues are listed once, under the new name" % (
-                    os.path.basename(d["root"]), sRepo, lIssues[0]["repo"]))
+                    os.path.basename(d["root"]), sRepo, lRenamed[0]))
             d["issues"] = lNew
             dIssueRun["issues"] += lNew
         sPath = homerIssues.repliesPath(sKit)

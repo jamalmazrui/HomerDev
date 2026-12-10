@@ -1,0 +1,4 @@
+interface:
+  display_name: "Homer Docs"
+  short_description: "Write app documents at a ninth-grade reading level"
+  default_prompt: "Write the History entry for today's changes."

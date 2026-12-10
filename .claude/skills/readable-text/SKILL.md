@@ -5,6 +5,7 @@ license: MIT
 metadata:
   author: Jamal Mazrui
   group: Documents, Books and Media
+  short-description: "Turn machine text into readable, faithful prose"
   source: https://github.com/JamalMazrui/HomerDev
 ---
 
