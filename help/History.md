@@ -7,6 +7,30 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.439.0 -- 10 December 2026, night
+
+Two fixes from DbDo's build of the afternoon.
+
+- **Lone keys are tried together.** exploreUi had chosen the 8 key, whose only command is Shift+8, so the whole try was one command with nothing to judge it against. A key with only one command that may be pressed now joins a family called the lone keys, tried a few at a time like any other family.
+- **A live test says truly what changed.** runMacro said every file but the test itself was "gone" when deciding whether an older test should play. It took the test file's own fingerprint last, which left the wrong file list behind; it now takes it first.
+
+## 1.438.0 -- 10 December 2026, evening
+
+The first gathering of the guides asked for at noon.
+
+- **IntelliJ IDEA's section indexes worked:** 27 read, 1,276 pages gathered in 27 sections, 1.3 million words. One line stopped the build: the Code With Me page shows an invitation's shape as an address in brackets, cut short with dots, that links nowhere, and the gate counted it as a bare address. getLlmsGuide version 8 makes such an example inline code, as written. The pages are saved, so the next build only builds.
+- **TestRail** was read from its Zendesk listings in eight requests, as its 579 articles fit in six pages of the listing.
+- **SAP Concur is refused, with evidence,** in refusal-rules: the Help Portal and the Community refuse every crawler in robots.txt but named search engines and AI bots, the in-app help needs a company sign-in, and the rest is training or a missing page.
+- **Alpha Anywhere is gathering** through its search addresses, as makeHarvester version 11 allows; its harvesters now say version 11 in their logs. Its reader comes after the harvest is seen.
+
+## 1.437.0 -- 10 December 2026, late afternoon
+
+UI testing redone, at Jamal's request: a few tests a build, new features first, one family of keys at a time, scrutinized.
+
+- **Live tests: new features first, old tests now and then.** Every test in an app's `scripts\tests` played whenever its code changed, which is every build, so DbDo's JobTrail walk and Say basics took most of each tidy and taught nothing new. Now a test plays when it is itself new or changed; a feature test, with `New = yyyy-mm-dd` in its header, also plays after any code change for three weeks; and one older test a build plays as a guard, the one played longest ago, at most every three days. `notes\<App>-liveTests.inix` records each test's last play; the first tidy with this kit reads the old record from the fingerprint store, so it does not play everything at once.
+- **exploreUi tries one family of keys a build.** A family is the commands whose first key shares a base key (J for Control+J, Control+Shift+J and Shift+J; F1 for Shift+F1 and Control+F1), the navigation keys together, or the commands with no key. A family holding a command new to the key file goes first; otherwise one is chosen at random among those not yet tried in this round, so none comes back until every family has had its turn. Three members are tried by default (`HomerExplore`), and only from that family.
+- **The family is judged as a whole,** against the Homer key rules: a Shift+letter key says and never acts; a Say command speaks; keys that differ only by Shift answer alike; a member that goes silent or closes the app while the rest answer is named. Findings are said, logged, put in the ledger as needing a look (`finding=`), and listed first in the report.
+
 ## 1.436.0 -- 10 December 2026, afternoon
 
 - **Shift+F1 on an item of a pick list says one sentence about that item, in every Homer app.** Jamal asked that Shift+F1, with focus on an item of a list such as Open View's, give a one-sentence summary of that item, to help decide whether to open it. Lbc already looked up a hint for the selected item, but only DbDo's Open Table and Open View filled one in. Now a list's item is described by, in turn: the hints the list was given; a describer the list was given (`LbcHints.setItemDescriber`), asked only when Shift+F1 is pressed, so a hint that costs a query or a look at the disk costs nothing until wanted; the app's own describer for all its lists (`LbcHints.appItemDescriber`); and, with no code at all, the item itself when it is the path of a file or folder that exists, which says what the folder holds or the file's size, and when it changed. ListBox, CheckedListBox, ComboBox and ListView are all read.

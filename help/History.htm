@@ -195,6 +195,72 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-night">1.439.0 – 10 December 2026, night</h2>
+<p>Two fixes from DbDo’s build of the afternoon.</p>
+<ul>
+<li><strong>Lone keys are tried together.</strong> exploreUi had chosen
+the 8 key, whose only command is Shift+8, so the whole try was one
+command with nothing to judge it against. A key with only one command
+that may be pressed now joins a family called the lone keys, tried a few
+at a time like any other family.</li>
+<li><strong>A live test says truly what changed.</strong> runMacro said
+every file but the test itself was “gone” when deciding whether an older
+test should play. It took the test file’s own fingerprint last, which
+left the wrong file list behind; it now takes it first.</li>
+</ul>
+<h2 id="december-2026-evening">1.438.0 – 10 December 2026, evening</h2>
+<p>The first gathering of the guides asked for at noon.</p>
+<ul>
+<li><strong>IntelliJ IDEA’s section indexes worked:</strong> 27 read,
+1,276 pages gathered in 27 sections, 1.3 million words. One line stopped
+the build: the Code With Me page shows an invitation’s shape as an
+address in brackets, cut short with dots, that links nowhere, and the
+gate counted it as a bare address. getLlmsGuide version 8 makes such an
+example inline code, as written. The pages are saved, so the next build
+only builds.</li>
+<li><strong>TestRail</strong> was read from its Zendesk listings in
+eight requests, as its 579 articles fit in six pages of the
+listing.</li>
+<li><strong>SAP Concur is refused, with evidence,</strong> in
+refusal-rules: the Help Portal and the Community refuse every crawler in
+robots.txt but named search engines and AI bots, the in-app help needs a
+company sign-in, and the rest is training or a missing page.</li>
+<li><strong>Alpha Anywhere is gathering</strong> through its search
+addresses, as makeHarvester version 11 allows; its harvesters now say
+version 11 in their logs. Its reader comes after the harvest is
+seen.</li>
+</ul>
+<h2 id="december-2026-late-afternoon">1.437.0 – 10 December 2026, late
+afternoon</h2>
+<p>UI testing redone, at Jamal’s request: a few tests a build, new
+features first, one family of keys at a time, scrutinized.</p>
+<ul>
+<li><strong>Live tests: new features first, old tests now and
+then.</strong> Every test in an app’s <code>scripts\tests</code> played
+whenever its code changed, which is every build, so DbDo’s JobTrail walk
+and Say basics took most of each tidy and taught nothing new. Now a test
+plays when it is itself new or changed; a feature test, with
+<code>New = yyyy-mm-dd</code> in its header, also plays after any code
+change for three weeks; and one older test a build plays as a guard, the
+one played longest ago, at most every three days.
+<code>notes\&lt;App&gt;-liveTests.inix</code> records each test’s last
+play; the first tidy with this kit reads the old record from the
+fingerprint store, so it does not play everything at once.</li>
+<li><strong>exploreUi tries one family of keys a build.</strong> A
+family is the commands whose first key shares a base key (J for
+Control+J, Control+Shift+J and Shift+J; F1 for Shift+F1 and Control+F1),
+the navigation keys together, or the commands with no key. A family
+holding a command new to the key file goes first; otherwise one is
+chosen at random among those not yet tried in this round, so none comes
+back until every family has had its turn. Three members are tried by
+default (<code>HomerExplore</code>), and only from that family.</li>
+<li><strong>The family is judged as a whole,</strong> against the Homer
+key rules: a Shift+letter key says and never acts; a Say command speaks;
+keys that differ only by Shift answer alike; a member that goes silent
+or closes the app while the rest answer is named. Findings are said,
+logged, put in the ledger as needing a look (<code>finding=</code>), and
+listed first in the report.</li>
+</ul>
 <h2 id="december-2026-afternoon">1.436.0 – 10 December 2026,
 afternoon</h2>
 <ul>
@@ -366,7 +432,7 @@ its words, as a bold label (“<strong>TypeScript</strong>”) when the tag
 called them a heading. Rebuilt here from this run’s pages: the Copilot,
 Codex, Kilo Code and TRAE guides build with no Pandoc warning.</li>
 </ul>
-<h2 id="december-2026-night">1.429.0 – 9 December 2026, night</h2>
+<h2 id="december-2026-night-1">1.429.0 – 9 December 2026, night</h2>
 <ul>
 <li><strong>Durations read as clock times.</strong> Feeds that give an
 episode’s length in seconds left “Duration: 1629” on 32 podcast
@@ -416,7 +482,7 @@ logs each title it keeps, and writes nothing when none match. The Global
 Story’s AI week, which has no feed of its own, is the first show to use
 them.</li>
 </ul>
-<h2 id="december-2026-evening">1.427.0 – 9 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.427.0 – 9 December 2026, evening</h2>
 <p>What the first run of the coding-agent guides and the day’s
 HomerReport taught.</p>
 <ul>
@@ -538,7 +604,7 @@ address other pages link to.</li>
 (“Getting started: Getting started”) now gives the section’s name
 once.</li>
 </ul>
-<h2 id="december-2026-evening-1">1.424.0 – 8 December 2026, evening</h2>
+<h2 id="december-2026-evening-2">1.424.0 – 8 December 2026, evening</h2>
 <ul>
 <li><strong>/default finishes in one run.</strong> An installer started
 with /default no longer tries to start itself again silently. On the
@@ -619,7 +685,7 @@ plain SQLite only, opened read-only, and tested by the build. The
 retired views table is marked retired there, so the two are not
 confused.</li>
 </ul>
-<h2 id="december-2026-evening-2">1.420.0 – 7 December 2026, evening</h2>
+<h2 id="december-2026-evening-3">1.420.0 – 7 December 2026, evening</h2>
 <ul>
 <li><strong>recordWalk hears “1 of 4” in “104”.</strong> The JobTrail
 walk failed again at its seventh step: the reader said “Record 1 of 4”,
@@ -627,7 +693,7 @@ DbDo’s log had it, and the recognizer wrote “record 104”. A heard
 three-digit number with 0 in the middle now also counts as its first
 digit, “of” and its last.</li>
 </ul>
-<h2 id="december-2026-late-afternoon">1.419.0 – 7 December 2026, late
+<h2 id="december-2026-late-afternoon-1">1.419.0 – 7 December 2026, late
 afternoon</h2>
 <ul>
 <li><strong>One build per cycle.</strong> An app’s accept.inix runs its
@@ -987,7 +1053,7 @@ d, with or without /, - or –.</li>
 manuals page is support/manuals?pid=16. Without its pid it fell outside
 the GuideConnect fence, and the first run gathered no manual.</li>
 </ul>
-<h2 id="december-2026-night-1">1.402.0 – 5 December 2026, night</h2>
+<h2 id="december-2026-night-2">1.402.0 – 5 December 2026, night</h2>
 <ul>
 <li><strong>The player plays a YouTube search as its top match.</strong>
 An address such as
@@ -1000,7 +1066,7 @@ Beatles Yesterday, so the player plays the top match. YouTube Music’s
 search address works the same way. DbDo’s Beatles and MichaelJackson
 databases use it.</li>
 </ul>
-<h2 id="december-2026-night-2">1.401.0 – 5 December 2026, night</h2>
+<h2 id="december-2026-night-3">1.401.0 – 5 December 2026, night</h2>
 <ul>
 <li><strong>Lbc’s OK checks every pattern and shows one
 message.</strong> Pressing OK, or Control+Enter, now checks every
@@ -1011,7 +1077,7 @@ Before, only the first failure was spoken, and a spoken sentence can be
 cut off by the next one; a message box stays until it is closed. Every
 Homer app’s dialogs get this. DbDo needs 1.401.0.</li>
 </ul>
-<h2 id="december-2026-night-3">1.400.0 – 5 December 2026, night</h2>
+<h2 id="december-2026-night-4">1.400.0 – 5 December 2026, night</h2>
 <ul>
 <li><strong>GuideConnect’s guide gets the user manual.</strong> The
 knowledge base says almost nothing about GuideConnect’s address book,
@@ -1072,7 +1138,7 @@ typing itself, such as an autocomplete list, writes Type keys. The keys
 now go with a quarter-second pause after the first, when an autocomplete
 list opens, and 0.08 seconds between the rest.</li>
 </ul>
-<h2 id="december-2026-night-4">1.397.0 – 5 December 2026, night</h2>
+<h2 id="december-2026-night-5">1.397.0 – 5 December 2026, night</h2>
 <ul>
 <li><strong>Each macro play gets its own scratch copy.</strong> The
 JobTrail walk opened its fresh copy of JobTrail.db, and DbDo said
@@ -1087,7 +1153,7 @@ have pressed License again every build. When the window that comes
 forward bears the command’s name, or the command’s description says it
 opens a web page, exploreUi learns not to press it again.</li>
 </ul>
-<h2 id="december-2026-evening-3">1.396.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-4">1.396.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>HomerReport reads issues again.</strong> On this computer gh
 is a .cmd file. Windows’ command processor split
@@ -1104,7 +1170,7 @@ kit’s scanner files instead of the kit’s version. Every app’s window is
 scanned once more under the new fingerprint, then only when its own code
 changes.</li>
 </ul>
-<h2 id="december-2026-late-afternoon-1">1.395.0 – 5 December 2026, late
+<h2 id="december-2026-late-afternoon-2">1.395.0 – 5 December 2026, late
 afternoon</h2>
 <ul>
 <li><strong>Reference links in readmes become ordinary links.</strong>
@@ -1122,7 +1188,7 @@ said “0 matches”, and Enter ran Field Statistics, which was selected. A
 try now needs a look when the menu cannot find the command, or when the
 app names another command as it runs.</li>
 </ul>
-<h2 id="december-2026-evening-4">1.394.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-5">1.394.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>Typed text is read back.</strong> After each Type step,
 recordWalk asks the focused edit box for its text. When a letter is
@@ -1239,7 +1305,7 @@ wizards are Add (+) and Remove (−).</li>
 Relations window and the Relations dialog were both “Relations”. The
 second now has its first sentence after its title.</li>
 </ul>
-<h2 id="december-2026-night-5">1.386.0 – 4 December 2026, night</h2>
+<h2 id="december-2026-night-6">1.386.0 – 4 December 2026, night</h2>
 <ul>
 <li><strong>LibreOffice Base’s arrow buttons have names.</strong> The
 help’s wizard pages head each arrow button with the arrow alone, so the
@@ -1256,7 +1322,7 @@ that long, up to five minutes, before asking again, and logs the wait.
 Wikidata’s query service does this when it is asked too much, and asking
 sooner only lengthens its wait.</li>
 </ul>
-<h2 id="december-2026-night-6">1.384.0 – 4 December 2026, night</h2>
+<h2 id="december-2026-night-7">1.384.0 – 4 December 2026, night</h2>
 <ul>
 <li><strong>A table’s url field is TEXTURL.</strong> The standard url
 field that Import and the homer-db skill give a new table is declared
@@ -1265,7 +1331,7 @@ rather than TEXTLINE. Both have SQLite’s TEXT affinity, so nothing
 stored changes. DbDo’s Open url (Control+Shift+U) now offers every such
 field of a record, as Browse HTML does Markdown fields.</li>
 </ul>
-<h2 id="december-2026-late-afternoon-2">1.383.0 – 4 December 2026, late
+<h2 id="december-2026-late-afternoon-3">1.383.0 – 4 December 2026, late
 afternoon</h2>
 <ul>
 <li><strong>homerWiki asks again only when its answer has aged.</strong>
@@ -1523,7 +1589,7 @@ a current Windows program. The braille notetakers and phones in the
 comparison run outside Windows, the web, the iPhone and Alexa, which
 this collection covers.</li>
 </ul>
-<h2 id="december-2026-night-7">1.373.0 – 3 December 2026, night</h2>
+<h2 id="december-2026-night-8">1.373.0 – 3 December 2026, night</h2>
 <ul>
 <li><strong>An uploaded book is not a published one.</strong> On 3
 December, kdpSubmit sent nine revised books. Seven were published. Blind
@@ -1541,7 +1607,7 @@ and Continue read it as a refusal and stopped. It is now read as advice,
 as the upload check already did, so a confirmed save goes on to the
 Pricing tab.</li>
 </ul>
-<h2 id="december-2026-evening-5">1.372.0 – 3 December 2026, evening</h2>
+<h2 id="december-2026-evening-6">1.372.0 – 3 December 2026, evening</h2>
 <ul>
 <li><strong>The Homer Suite has ten walks of its own.</strong>
 help_0_Overview.inix to SuiteTutorial_9_Conclusion.inix take the
@@ -1764,7 +1830,7 @@ Keywords has no text yet.</li>
 section, so a dialog that offers the same buttons under another title,
 such as DbDo’s And Condition, finds its hints in one place.</li>
 </ul>
-<h2 id="december-2026-evening-6">1.362.0 – 2 December 2026, evening</h2>
+<h2 id="december-2026-evening-7">1.362.0 – 2 December 2026, evening</h2>
 <ul>
 <li><strong>The DbDo Library page says how to get a database, and gives
 one size.</strong> A new section, Getting a Database, gives the two
@@ -1819,7 +1885,7 @@ dates, now TEXTDATE, were “not one of DbDo’s field types”. It now adds
 every name and alias in the kit’s columnTypes, read from the kit it
 ships in.</li>
 </ul>
-<h2 id="december-2026-night-8">1.359.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-9">1.359.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>INTEGER names join TEXT and BLOB.</strong> The column-type
 vocabulary gains a third storage prefix. INTEGERBOOL is a yes or no,
@@ -1860,7 +1926,7 @@ ordinal, descrip, pattern, src, as DbDo’s templates have it, with
 pattern watched by the edited trigger, rather than src first and no
 pattern.</li>
 </ul>
-<h2 id="december-2026-evening-7">1.358.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-8">1.358.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>Garbled text is refused as a document’s body.</strong>
 bestMarkdown.pick turned down nothing that converted, so DbDo’s
@@ -1886,7 +1952,7 @@ choices, kept with an empty table for any table, the same way. A row
 with tbl empty, NULL or * now counts as database-wide and is not checked
 against the tables.</li>
 </ul>
-<h2 id="december-2026-night-9">1.356.0 – 1 December 2026, night</h2>
+<h2 id="december-2026-night-10">1.356.0 – 1 December 2026, night</h2>
 <ul>
 <li><strong>Say Percent says the number, then the percent.</strong>
 SuiteCommands.sayPercent, Shift+5 in DbDo and FileDir, follows Jamal’s
@@ -1952,7 +2018,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening-8">1.354.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-9">1.354.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
 href.</strong> The first tidy run mended 207 guides, and fixPages then
@@ -1963,7 +2029,7 @@ word. fixPages and fixEncoding now count href only when no letter, digit
 or hyphen comes before it. The published Squarespace, Zoom and Shopify
 pages check clean with the change.</li>
 </ul>
-<h2 id="december-2026-late-afternoon-3">1.353.0 – 1 December 2026, late
+<h2 id="december-2026-late-afternoon-4">1.353.0 – 1 December 2026, late
 afternoon</h2>
 <ul>
 <li><strong>The guides are tidied.</strong> An audit of all 336

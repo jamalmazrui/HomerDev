@@ -1,4 +1,22 @@
-﻿r"""exploreUi.py -- each build, try one or two of an app's commands not tried before, and keep what each did.
+﻿r"""exploreUi.py -- each build, try one family of an app's keys, and keep and scrutinize what each did.
+
+ONE FAMILY OF KEYS A BUILD (kit 1.437.0, 10 December 2026). Jamal: the UI testing "seems redundant with similar things
+being tried each run ... I want all apps to include a test of a family of keys, e.g., those with modifiers to the same
+letter or function key, or perhaps an arrow keypad family of keys. Each run, a family of keys/commands should be
+randomly chosen and tested, perhaps not redoing the same one if it happens to be picked again before others have been
+tested. Only do a few tests each run, but scrutinize their results. Priority should go to a new feature."
+  * A FAMILY is the commands whose keys share one base key -- J for Control+J, Control+Shift+J and Alt+J; F1 for F1,
+    Shift+F1 and Control+F1 -- and the arrow, Home, End, Page Up and Page Down keys make one family, navigation.
+    Commands with no key make a family of their own, reached through the Alternate Menu.
+  * THE ROTATION never repeats a family until every family with a command that may be pressed has had its turn: the
+    families done are kept in the ledger's @exploreUi section, and the round starts again when none is left.
+  * NEW FEATURES FIRST: a family holding a command the ledger has never seen -- new in the key file since the last
+    exploration -- is chosen ahead of the rotation; the app's feature tests in scripts\tests come first of all, in
+    runMacro.
+  * A FEW TRIES, SCRUTINIZED: HomerExplore members of the family (3 by default) are tried, and the family is then
+    judged as a whole, against the Homer rules for keys: a Shift+letter key says and never acts; a command named Say
+    speaks; two keys that differ only by Shift (a forward and a backward search) answer in the same way; and the members
+    of a family that answer unlike the rest are named. What fails goes in the report and the ledger as needing a look.
 
 WHY THIS EXISTS (3 December 2026)
 
@@ -46,7 +64,7 @@ USAGE
 
 import argparse, datetime, json, os, platform, random, re, subprocess, sys, time, traceback
 
-iDefaultCount = 2
+iDefaultCount = 3
 iRecheckLimit = 3
 iWalkTimeout = 600
 sLedgerName = "uiLedger"
@@ -203,7 +221,7 @@ def repairLedger(dLedger):
 
 
 lsFieldOrder = ["key", "skip", "by", "why", "tries", "first", "last", "version", "result", "said", "heard", "window",
-                  "focus", "escape", "closing", "changed", "look", "report", "note"]
+                  "focus", "escape", "closing", "changed", "look", "finding", "report", "note"]
 
 
 def writeLedger(sPath, sApp, dLedger, lCommands):
@@ -247,31 +265,106 @@ def tries(dEntry):
     except ValueError: return 0
 
 
-# A FAMILY EACH BUILD (5 December 2026, Jamal: "Perhaps randomly select a different family of commands and keys each
-# time"). A family is the commands that share the first word of their names -- the Say commands, the Go to commands,
-# the Forward and Reverse finds, the Copy commands -- since a family shares its key pattern and its kind of answer, and
-# one wrong member usually means the pattern is wrong. Each build picks one family at random, never the one picked
-# last, among those with a command worth trying, and tries its commands in the usual order: never tried, then needing
-# a second look, then tried longest ago. Over builds every family is heard, and a family is heard together, so a
-# member that answers unlike the others stands out.
-dFamilyWords = {"forward": "find", "reverse": "find", "next": "move", "previous": "move", "first": "move", "last": "move"}
+# A FAMILY EACH BUILD (5 December 2026; by key, kit 1.437.0). See the docstring: a family is the commands whose first
+# key shares a base key, the navigation keys make one family, and the commands with no key make another.
+lsNavigationKeys = ["up", "down", "left", "right", "uparrow", "downarrow", "leftarrow", "rightarrow", "home", "end",
+                    "pageup", "pagedown", "page up", "page down", "up arrow", "down arrow", "left arrow", "right arrow"]
+sNoKeyFamily = "no key"
+sLoneFamily = "lone keys"
+
+
+def baseKey(sKey):
+    """The key without its modifiers, in lower case: "j" for Control+Shift+J, "f1" for Shift+F1."""
+    sPlain = re.split(r"\s+or\s+|,", sKey or "")[0].strip()
+    if not sPlain: return ""
+    lsParts = [s.strip() for s in sPlain.split("+") if s.strip()]
+    if not lsParts: return "+" if sPlain.endswith("+") else ""
+    return lsParts[-1].lower()
 
 
 def familyOf(dCommand):
-    """The family of a command: the first word of its name, with a few pairs taken together (Forward and Reverse finds,
-    Next and Previous moves)."""
-    sFirst = (dCommand["name"].split() or [""])[0].lower()
-    return dFamilyWords.get(sFirst, sFirst)
+    """A command's family: its first key's base key, the navigation keys together, or "no key"."""
+    sBase = baseKey(dCommand.get("key", "") or dCommand.get("keys", ""))
+    if not sBase: return sNoKeyFamily
+    if sBase in lsNavigationKeys: return "navigation"
+    return sBase
 
 
-def chooseFamily(lCommands, dLedger, sSeed, sLastFamily):
-    """A family chosen at random among those with a command that can be pressed, not the one chosen last when there is
-    another. Answers the family, or "" when nothing can be pressed."""
+def familyMap(lCommands, dLedger):
+    """Each command's family, as familyOf gives it, except that a key with only one command that may be pressed joins
+    the lone keys. WHY (kit 1.439.0, from DbDo's build of 10 December 2026): the 8 key was chosen, and its one member,
+    Shift+8, was the whole of the build's try; a family of one has nothing to be judged against, and spends a build on
+    one command. The lone keys are tried together, a few a build, like any other family."""
     lSafe = [d for d in lCommands if dLedger.get(d["name"], {}).get("skip", "no") != "yes"]
-    lFamilies = sorted(set(familyOf(d) for d in lSafe))
-    if not lFamilies: return ""
-    lOthers = [s for s in lFamilies if s != sLastFamily] or lFamilies
-    return random.Random(sSeed).choice(lOthers)
+    dCount = {}
+    for d in lSafe: dCount[familyOf(d)] = dCount.get(familyOf(d), 0) + 1
+    dMap = {}
+    for d in lCommands:
+        sFamily = familyOf(d)
+        if sFamily not in ("navigation", sNoKeyFamily) and dCount.get(sFamily, 0) < 2: sFamily = sLoneFamily
+        dMap[d["name"]] = sFamily
+    return dMap
+
+
+def familyLabel(sFamily):
+    if sFamily in ("navigation", sNoKeyFamily, sLoneFamily): return sFamily
+    return "the %s key" % (sFamily.upper() if len(sFamily) <= 3 else sFamily.capitalize())
+
+
+def chooseFamily(lCommands, dLedger, sSeed, sLastFamily, lsDone=None, lsNew=None):
+    """(family, why): a family holding a new command first; otherwise one at random among the families with a command
+    that may be pressed and not yet done in this round, never the last one when another is left. lsDone is the round's
+    families done so far, and is emptied, in place, when every family has had its turn."""
+    lsDone = lsDone if lsDone is not None else []
+    lSafe = [d for d in lCommands if dLedger.get(d["name"], {}).get("skip", "no") != "yes"]
+    dMap = familyMap(lCommands, dLedger)
+    lFamilies = sorted(set(dMap[d["name"]] for d in lSafe))
+    if not lFamilies: return "", ""
+    for sNew in (lsNew or []):
+        for d in lSafe:
+            if d["name"] == sNew: return dMap[d["name"]], "it holds a new command, %s" % sNew
+    lLeft = [s for s in lFamilies if s not in lsDone]
+    if not lLeft:
+        del lsDone[:]
+        lLeft = list(lFamilies)
+    lOthers = [s for s in lLeft if s != sLastFamily] or lLeft
+    return random.Random(sSeed).choice(lOthers), "chosen at random among %s not yet tried this round" % countNoun(len(lLeft), "family", "families")
+
+
+def familyFindings(lTried, sApp):
+    """What the family's tries, judged together, say against the Homer rules for keys: a list of sentences, one per
+    finding. lTried is [(command, ledger entry)]."""
+    lsFound = []
+    setSpoke = set(["spoke", "reader only"])
+    setActs = set(["window", "question", "opened a menu"])
+    for dCommand, dEntry in lTried:
+        sKey = dCommand.get("key", "")
+        sResult = dEntry.get("result", "")
+        if re.match(r"(?i)^shift\+[a-z0-9]$", sKey) and sResult in setActs:
+            lsFound.append("%s (%s) %s, but a Shift+letter key says and never acts" % (dCommand["name"], sKey, "opened " + (dEntry.get("window", "") or "a window") if sResult == "window" else sResult))
+        if re.match(r"(?i)^say\b", dCommand["name"]) and sResult and sResult not in setSpoke:
+            lsFound.append("%s is a Say command, but its result was %s" % (dCommand["name"], sResult))
+    # Two keys that differ only by Shift: the same kind of answer.
+    dByKey = dict((d.get("key", "").lower(), (d, e)) for d, e in lTried if d.get("key"))
+    for sKey, (dCommand, dEntry) in dByKey.items():
+        lsParts = sKey.split("+")
+        if "shift" in lsParts: continue
+        sShifted = "+".join(sorted([s for s in lsParts[:-1]] + ["shift"], key=lambda s: ["alt", "control", "shift", "windows"].index(s) if s in ["alt", "control", "shift", "windows"] else 9) + [lsParts[-1]])
+        if sShifted in dByKey:
+            dOther, dOtherEntry = dByKey[sShifted]
+            if dEntry.get("result", "") and dOtherEntry.get("result", "") and dEntry["result"] != dOtherEntry["result"] \
+               and not (dEntry["result"] in setSpoke and dOtherEntry["result"] in setSpoke):
+                lsFound.append("%s (%s) %s, but %s (%s) %s; keys that differ only by Shift should answer alike" % (
+                    dCommand["name"], dCommand["key"], dEntry["result"], dOther["name"], dOther["key"], dOtherEntry["result"]))
+    # A member unlike the rest, when most answered alike.
+    lsResults = [e.get("result", "") for _, e in lTried if e.get("result", "")]
+    if len(lsResults) >= 3:
+        sCommon = max(set(lsResults), key=lsResults.count)
+        if lsResults.count(sCommon) >= len(lsResults) - 1 and lsResults.count(sCommon) >= 2:
+            for dCommand, dEntry in lTried:
+                if dEntry.get("result", "") and dEntry["result"] != sCommon and dEntry["result"] in ("silent", "closed", "left the app"):
+                    lsFound.append("%s was %s while the rest of its family %s" % (dCommand["name"], dEntry["result"], sCommon))
+    return lsFound
 
 
 def chooseCommands(lCommands, dLedger, iCount, sSeed):
@@ -535,6 +628,10 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
         sLedger = ledgerPath(sProject, sApp)
         dLedger = readLedger(sLedger)
         repairLedger(dLedger)
+        # A NEW FEATURE: a command the ledger has never seen, when the ledger knew the app before (a first exploration
+        # finds every command new, which says nothing).
+        lsNewCommands = [d["name"] for d in lCommands if d["name"] not in dLedger] if len(dLedger) > 1 else []
+        if lsNewCommands: logLine("new in the key file since the last exploration: " + ", ".join(lsNewCommands))
         refreshRules(dLedger, lCommands, sApp)
         dApp = dLedger.setdefault(sAppSection, {})
         dApp["format"] = str(iLedgerFormat)
@@ -567,14 +664,15 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
             with open(os.path.join(sProject, "version.txt"), encoding="utf-8-sig") as fIn: sVersion = fIn.read().strip()
         except OSError: pass
         sSeed = "%s %s %s" % (sApp, sVersion, datetime.datetime.now().isoformat(timespec="minutes"))
-        sFamily = chooseFamily(lCommands, dLedger, sSeed, dApp.get("lastfamily", ""))
-        lFamily = [d for d in lCommands if familyOf(d) == sFamily] if sFamily else lCommands
-        logLine("family this build: %s (%s); last build's: %s" % (sFamily or "none", countNoun(len(lFamily), "command"), dApp.get("lastfamily", "") or "none"))
+        lsRound = [s for s in dApp.get("familiesdone", "").split(",") if s]
+        sFamily, sFamilyWhy = chooseFamily(lCommands, dLedger, sSeed, dApp.get("lastfamily", ""), lsRound, lsNewCommands)
+        dFamilies = familyMap(lCommands, dLedger)
+        lFamily = [d for d in lCommands if dFamilies.get(d["name"]) == sFamily] if sFamily else []
+        logLine("family this build: %s, %s (%s); last build's: %s; done this round: %s" % (sFamily or "none", sFamilyWhy, countNoun(len(lFamily), "command"),
+                dApp.get("lastfamily", "") or "none", ", ".join(lsRound) or "none"))
+        # ONLY THE FAMILY (kit 1.437.0): a small family is tried whole and alone, so what is heard can be judged together;
+        # the rest of the app waits for its own family's turn.
         lChosen = chooseCommands(lFamily, dLedger, iCount, sSeed)
-        if len(lChosen) < iCount and sFamily:
-            # A small family fills the rest from the others, as before.
-            setTaken = set(d["name"] for d, _ in lChosen)
-            lChosen += [(d, s) for d, s in chooseCommands([d for d in lCommands if d["name"] not in setTaken], dLedger, iCount - len(lChosen), sSeed)]
         logLine("%s in the key file; chosen: %s" % (countNoun(len(lCommands), "command"), "; ".join("%s (%s)" % (d["name"], s) for d, s in lChosen) or "none"))
         if bList:
             sayLine(coverage(lCommands, dLedger, sApp))
@@ -635,7 +733,7 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
                            "said": dJudged.get("said", "")[:300], "heard": dJudged.get("heard", "")[:300], "window": dJudged.get("window", ""),
                            "focus": dJudged.get("focus", "")[:200], "escape": dJudged.get("escape", ""), "closing": dJudged.get("closing", ""),
                            "changed": "; ".join(lsChanged), "look": dJudged.get("look", "no"), "report": dJudged.get("report", ""),
-                           "expected": dJudged.get("expected", ""), "heardshare": dJudged.get("heardShare", ""), "family": familyOf(dCommand)})
+                           "expected": dJudged.get("expected", ""), "heardshare": dJudged.get("heardShare", ""), "family": dFamilies.get(dCommand["name"], familyOf(dCommand))})
             # A CHANGE FOR THE BETTER IS NOT A WORRY (3 December 2026): silent last time and spoke now is a fix, noted
             # in changed= and not flagged; a command that spoke before and now says something else, or no longer
             # speaks, is flagged for a person's ear.
@@ -653,9 +751,22 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
         # THE CODE THIS EXPLORATION HEARD, AND ITS FAMILY, so the next build knows whether anything is new and which
         # family not to repeat. Kept only when something was tried: an interrupted run leaves them as they were.
         if lsReport:
-            dApp.update({"codeprint": sCodePrint, "explored": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "lastfamily": sFamily})
+            if sFamily and sFamily not in lsRound: lsRound.append(sFamily)
+            dApp.update({"codeprint": sCodePrint, "explored": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "lastfamily": sFamily,
+                         "familiesdone": ",".join(lsRound)})
+            # THE FAMILY JUDGED TOGETHER (kit 1.437.0): each finding is said, logged, kept in the ledger and reported.
+            lsFindings = familyFindings([(d, e) for d, _, e in lsReport], sApp)
+            for sFinding in lsFindings:
+                logLine("FAMILY FINDING: " + sFinding)
+                sayLine("Finding: " + sFinding + ".")
+                for d, _, e in lsReport:
+                    if sFinding.startswith(d["name"] + " "):
+                        dLedger[d["name"]]["look"] = "yes"
+                        dLedger[d["name"]]["finding"] = sFinding
+            dApp["lastfindings"] = " | ".join(lsFindings) or "none"
+            if not lsFindings: sayLine("The %s family answered as the Homer rules for keys expect." % familyLabel(sFamily))
             writeLedger(sLedger, sApp, dLedger, lCommands)
-        sReport = writeReport(sProject, sApp, lsReport, lCommands, dLedger, sLedger)
+        sReport = writeReport(sProject, sApp, lsReport, lCommands, dLedger, sLedger, sFamily, sFamilyWhy, dApp.get("lastfindings", ""))
         sayLine("The explore report is %s; what was learned is kept in %s." % (os.path.basename(sReport), os.path.relpath(sLedger, sProject)))
     except Exception:
         logLine("exploreUi stopped on an error: " + traceback.format_exc())
@@ -709,12 +820,17 @@ def ledgerSummary(sProject):
             "text": "%d of %s tried, %d never pressed as unsafe, %d still to try; %s" % (iTried, countNoun(len(dLedger), "command"), iUnsafe, iLeft, sLook)}
 
 
-def writeReport(sProject, sApp, lTried, lCommands, dLedger, sLedger):
+def writeReport(sProject, sApp, lTried, lCommands, dLedger, sLedger, sFamily="", sFamilyWhy="", sFindings=""):
     sPath = os.path.join(sProject, "logs", "%s-exploreUi-%s.md" % (sApp, sStamp))
     lsLines = ["# Exploring %s's commands" % sApp, "",
                "Written %s by the kit's exploreUi. Each build tries commands not tried before, in a fresh copy of the build, and keeps what each did in %s, so the next build tries others." % (
                    datetime.datetime.now().strftime("%d %B %Y at %H:%M"), os.path.relpath(sLedger, sProject)), "",
-               "**" + coverage(lCommands, dLedger, sApp) + "**", "", "## Tried this build", ""]
+               "**" + coverage(lCommands, dLedger, sApp) + "**", "",
+               "## The family this build", "",
+               "- **Family:** %s" % (familyLabel(sFamily) if sFamily else "none"),
+               "- **Why:** %s" % (sFamilyWhy or "none"),
+               "- **Judged together:** %s" % ("; ".join(sFindings.split(" | ")) if sFindings and sFindings != "none" else "every member answered as the Homer rules for keys expect"), "",
+               "## Tried this build", ""]
     for dCommand, sWhy, dEntry in lTried:
         lsLines += ["### %s" % dCommand["name"], "",
                     "- **Key:** %s" % (dCommand["key"] or "none; run through the Alternate Menu"),

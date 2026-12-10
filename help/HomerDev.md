@@ -2411,13 +2411,23 @@ reply first, and Needs Attention counts them.
 
 ## Exploring an app's commands
 
-An app's live tests in `scripts\tests` press the same keys each time, and only after something changed. So each tidy
-also runs the kit's `scripts\exploreUi`, which tries one or two commands that have never been tried, and keeps what
-each one did. The next build reads that record and tries different ones.
+Each tidy tests a few things and listens closely, rather than many things the same way each time.
 
-- **How it chooses.** It reads the app's key file. Commands never tried come first, in an order that changes with
-  each build. When all have been tried, it goes back to the ones that need a second look, then to the one tried
-  longest ago, so a change in what a command says is noticed.
+- **New features first.** A live test in `scripts\tests` whose header says `New = yyyy-mm-dd` is a feature test: for
+  three weeks after that day it plays whenever the app's code changed. Any test plays when the test itself is new or
+  changed. Other tests are guards: one of them plays a build, the one played longest ago, at most every three days.
+  `notes\<App>-liveTests.inix` keeps when each test last played.
+- **One family of keys a build.** The kit's `scripts\exploreUi` then tries one family of the app's keys: the commands
+  that share a base key, such as Control+J, Control+Shift+J and Shift+J, or Shift+F1 and Control+F1; the arrow, Home,
+  End and Page keys together; the lone keys, each the only command on its key; or the commands with no key. A family with a command new to the key file goes first.
+  Otherwise the family is chosen at random among those not yet tried in this round, so no family comes again until
+  every family has had its turn.
+- **How it chooses within the family.** Commands never tried come first, then the ones that need a second look, then
+  the one tried longest ago, so a change in what a command says is noticed.
+- **The family judged together.** After the tries, the family is checked against the Homer key rules: a Shift+letter
+  key says and never acts; a Say command speaks; two keys that differ only by Shift answer in the same way; and a member
+  that went silent or closed the app while the rest answered is named. Each finding is said aloud, logged, marked as
+  needing a look in the ledger, and listed in the report.
 - **What it never presses.** Anything whose name or description says it deletes, moves, renames, pastes, saves,
   quits, mails, prints, installs, goes online, runs code, uses AI, plays media, changes files or their attributes,
   opens another program, or replaces the clipboard. In DbDo, anything that could change a record. A command that
@@ -2437,7 +2447,7 @@ each one did. The next build reads that record and tries different ones.
   cycles started together take turns. If a program that was already running comes to the front during a try, such as
   Edge, the try is not counted and the command waits for a later tidy; only a program the command itself started marks
   it never to press again. An app with no window of its own, such as HomerView, is noted once and not explored.
-- **Settings.** `HomerExplore=3` tries three commands a build; `HomerExplore=0` tries none. `HomerLive=0` leaves out
+- **Settings.** `HomerExplore=3`, the default, tries three commands of the family a build; `HomerExplore=0` tries none. `HomerLive=0` leaves out
   every live test, this one included. `exploreUi --list` says what would be tried next and presses nothing.
 
 ## The installer
