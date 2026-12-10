@@ -29,7 +29,7 @@ sStateFolder = os.path.join(sKit, "work", "HomerReport")
 iKeep = 20
 lsLeftOut = []
 # ISSUES (3 December 2026): what HomerReport learned from GitHub this run, for the Issues section.
-dIssueRun = {"issues": [], "problems": [], "drafted": 0, "file": "", "checked": False}
+dIssueRun = {"issues": [], "problems": [], "notes": [], "drafted": 0, "draftProblem": "", "file": "", "checked": False}
 iRecentDays = 7
 # QUIET PROJECTS (3 December 2026): one with no log, cycle or commit in this many days has its loose ends listed
 # apart, so Needs Attention is the work in hand. The first report put 20 of 42 projects there, most of them old.
@@ -238,11 +238,18 @@ def gatherIssues(lFacts, sKit, oNow):
             if sProblem:
                 dIssueRun["problems"].append("%s: %s" % (sRepo, sProblem))
                 continue
-            d["issues"] = lIssues
-            dIssueRun["issues"] += lIssues
+            # ONE COPY OF EACH ISSUE (1.427.0): a renamed repository answers for its old name too.
+            setSeen = set(o["url"] for o in dIssueRun["issues"])
+            lNew = [o for o in lIssues if o["url"] not in setSeen]
+            if len(lNew) < len(lIssues):
+                dIssueRun["notes"].append("%s's remote, %s, now leads to %s, so its issues are listed once, under the new name" % (
+                    os.path.basename(d["root"]), sRepo, lIssues[0]["repo"]))
+            d["issues"] = lNew
+            dIssueRun["issues"] += lNew
         sPath = homerIssues.repliesPath(sKit)
         dAll = homerIssues.mergeIssues(homerIssues.readReplies(sPath), dIssueRun["issues"])
         dIssueRun["drafted"] = homerIssues.draftMissing(dAll, dIssueRun["issues"], dRoots, oNow)
+        dIssueRun["draftProblem"] = homerIssues.sDraftProblem
         homerIssues.writeReplies(sPath, dAll)
         dIssueRun["file"], dIssueRun["replies"] = sPath, dAll
         logLine("issues: %d read, %d drafted, written to %s" % (len(dIssueRun["issues"]), dIssueRun["drafted"], sPath))
@@ -263,8 +270,17 @@ def issuesText(oNow):
     dAll = dIssueRun.get("replies", {})
     lsOut.append("%s open in the Homer projects, %s waiting for your reply; %s closed in the last 30 days." % (
         countNoun(len(lOpen), "issue"), countNoun(iWaiting, "issue") if iWaiting != 1 else "1 issue", countNoun(len(lClosed), "issue")))
-    lsOut += ["", "Each open issue has a draft reply in notes\\IssueReplies.inix. Read and edit a draft there, set approved=yes, "
+    # THE DRAFTS SENTENCE SAYS WHAT IS TRUE (1.427.0): it once promised a draft for each issue while 7 had none.
+    iNoDraft = len([o for o in lOpen if o["needsReply"] and not dAll.get("%s#%d" % (o["repo"].split("/")[1], o["number"]), {}).get("draft")])
+    lsOut += ["", "Draft replies are in notes\\IssueReplies.inix. Read and edit a draft there, set approved=yes, "
               "and set close=yes if the issue should be closed after it; then run scripts\\replyIssues, which posts only approved replies.", ""]
+    if iNoDraft:
+        sWhy = dIssueRun.get("draftProblem", "")
+        if sWhy.startswith("Claude Code is not signed in"):
+            sWhy += "; open a command prompt, run claude, and type /login once, and the next report drafts " + ("it" if iNoDraft == 1 else "them")
+        lsOut += ["%s waiting for your reply %s no draft yet%s." % (countNoun(iNoDraft, "issue"), "has" if iNoDraft == 1 else "have",
+                  ", because " + sWhy if sWhy else ""), ""]
+    if dIssueRun["notes"]: lsOut += ["Note: " + "; ".join(dIssueRun["notes"]) + ".", ""]
     if dIssueRun["problems"]: lsOut += ["Not read: " + "; ".join(dIssueRun["problems"]) + ".", ""]
     def line(o):
         dEntry = dAll.get("%s#%d" % (o["repo"].split("/")[1], o["number"]), {})

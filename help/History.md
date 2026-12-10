@@ -7,6 +7,32 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.428.0 -- 9 December 2026, late evening
+
+What the second tries taught, and a way to pick one series out of a bigger podcast feed.
+
+- **Kilo Code's guide is in.** It built from its own index file: 186 articles in 28 categories, all checks passed.
+- **Trae gets a guide.** The second probe showed that each Trae article's text is inside its own page, as data in Lark's "delta" form, and that every page carries the whole page tree. getLlmsGuide's new "arcosite" mode reads the tree as an index, fetches each article and turns its text into Markdown: headings, numbered and bulleted lists, bold, code, links, tables, tabs and columns, with each button name filled in where the page shows it. Tested on the two saved pages: the converted text matches the publisher's word counts, and a full build from them passed every check. The Policies section, mostly a 45,000-word list of open-source licences, is left out.
+- **Copilot's footnotes, properly this time.** 1.427.0 gave each article's notes labels of their own, but Pandoc's reading of each article then numbered them from 1 again. The labels are now given after Pandoc reads the article. Rebuilt here from this run's pages: no warning, and all 33 notes link.
+- **Codex's demo blocks no longer swallow the guide.** Codex's pages hold interactive demos as `<div>` tags opened over several lines and never closed in the Markdown copy, so newer Pandoc read each as a block to the end of the guide. Lines that are only layout tags are dropped and the words between them kept.
+- **A web page is not a robots file, with a byte-order mark too.** The check missed an answer that began with one.
+- **A series inside a bigger podcast feed.** The kit's podcast harvester now reads three optional keys in a show's section of data\addShows.inix: episodes= (a pattern matched against each episode's title and summary), from= and to= (dates). It keeps only the matching episodes, logs each title it keeps, and writes nothing when none match. The Global Story's AI week, which has no feed of its own, is the first show to use them.
+
+## 1.427.0 -- 9 December 2026, evening
+
+What the first run of the coding-agent guides and the day's HomerReport taught.
+
+- **Kilo Code's guide builds again.** All 186 pages failed on the first run: Kilo's index links each page to a Markdown address that now answers "not found". The same index file carries every page's full text after a "## Source:" line, so getLlmsGuide (version 6) takes the pages from there and fetches only what is missing. Tested on the index from this run: 186 articles in 28 categories, all gates passed, with no page fetched.
+- **Markdoc tags become plain Markdown.** Kilo writes tabs, notes and pictures as `{% tab %}`, `{% callout %}` and `{% image %}` tags. A tab's label and a note's kind and title become a bold line, a picture becomes a Markdown picture, and other tags are dropped, so no tag reaches the guide.
+- **Footnotes stay with their article.** Two GitHub Copilot pages each had a note [^9], so Pandoc warned of duplicate notes and sent both readers to one. Each article's note labels now start with its page's path.
+- **Fenced blocks of four colons are read.** Two Codex pages opened blocks with four colons, which Pandoc read as a block left open to the end of the guide.
+- **A web page is not a robots file.** docs.trae.ai answers every address, robots.txt included, with its 1.9 MB app page, which the log copied line by line into every guide's archive. Such an answer is now one log line.
+- **Trae's second probe keeps what it finds.** The first probe showed that Trae's 85 English articles are listed as data inside its app page, without their text. The second asks for two articles and keeps each answer whole as a .txt ("bProbeSave"), so the next step can see where an article carries its text.
+- **A program's window never just vanishes.** HomerScribe issue 1: a user pressed OK to transcribe an mp3 and the window closed without a word. Log.cs already wrote such a crash to the log; now a program with a window also says, in a Windows message box, that an error closed it and where its log is.
+- **HomerReport says why a draft is missing.** Every reply draft failed with "Not logged in", because Claude Code is not signed in on this computer, yet the report said each issue had a draft. homerIssues now stops at the first such answer, and the report says how many issues have no draft and why, with the one step that fixes it.
+- **A renamed repository's issues are listed once.** C:\HomerDescribe's remote still names HomerDescribe, which GitHub answers as HomerScribe, so one issue was listed twice and counted 12 for 11. Each issue now carries the repository its own address names, and the report keeps one copy and notes the rename.
+- **A picture in an issue is named, not spelled out.** A screenshot came out as "!image(https://...png)"; it now reads "(a picture)".
+
 ## 1.426.0 -- 9 December 2026, afternoon
 
 Learnings from the Community-Access accessibility-agents project's Markdown and desktop skills, read beside homer-quality and homer-gui-test. Most of what they check, the kit already did through extCheck's rules; these are what it lacked.

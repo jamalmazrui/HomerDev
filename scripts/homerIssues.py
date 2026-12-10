@@ -35,6 +35,7 @@ sFooter = "This reply was drafted with help from Claude, an AI assistant, and re
 lsOwnFields = ["approved", "close"]
 
 fnLog = None
+sDraftProblem = ""   # why the last run drafted nothing it should have, for HomerReport to say (1.427.0)
 
 
 def logLine(sText):
@@ -96,6 +97,9 @@ def fetchIssues(sRepo, oNow):
             if "pull_request" not in dRaw: dById[dRaw["number"]] = dRaw
     lIssues = []
     sOwner = sRepo.split("/")[0].lower()
+    # A RENAMED REPOSITORY (1.427.0, 9 December 2026). C:\HomerDescribe's remote is still jamalmazrui/HomerDescribe,
+    # which GitHub now answers as jamalmazrui/HomerScribe, so HomerReport listed one issue twice and counted 12 for 11.
+    # Each issue now carries the repository its own address names, and HomerReport keeps one copy of each address.
     for iNumber in sorted(dById):
         dRaw = dById[iNumber]
         lComments = []
@@ -103,8 +107,11 @@ def fetchIssues(sRepo, oNow):
             iCode, oJson, sText = gh(["api", "-X", "GET", "repos/%s/issues/%d/comments" % (sRepo, iNumber), "-f", "per_page=100"])
             if iCode == 0 and isinstance(oJson, list): lComments = oJson
         sLastBy = lComments[-1]["user"]["login"] if lComments else dRaw["user"]["login"]
+        oHome = re.match(r"https://github\.com/([^/]+/[^/]+)/issues/", dRaw.get("html_url", ""))
+        sHome = oHome.group(1) if oHome else sRepo
+        if sHome.lower() != sRepo.lower(): logLine("%s#%d is answered by %s, its new name" % (sRepo, iNumber, sHome))
         lIssues.append({
-            "repo": sRepo, "number": iNumber, "title": dRaw.get("title", ""), "url": dRaw.get("html_url", ""),
+            "repo": sHome, "askedAs": sRepo, "number": iNumber, "title": dRaw.get("title", ""), "url": dRaw.get("html_url", ""),
             "state": dRaw.get("state", ""), "by": dRaw["user"]["login"], "opened": dRaw.get("created_at", ""),
             "updated": dRaw.get("updated_at", ""), "closed": dRaw.get("closed_at") or "", "body": dRaw.get("body") or "",
             "comments": [{"by": c["user"]["login"], "at": c.get("created_at", ""), "body": c.get("body") or ""} for c in lComments],
@@ -116,6 +123,8 @@ def fetchIssues(sRepo, oNow):
 def summaryOf(sText, iChars=260):
     """The first words of an issue's text, without code blocks, tracebacks or markup, ending at a sentence."""
     sText = re.sub(r"(?s)```.*?```", " ", sText or "")
+    # A PICTURE IS NAMED, NOT SPELLED OUT (1.427.0): PDF2TXT issue 1's screenshot came out as "!image(https://...png)".
+    sText = re.sub(r"!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>", " (a picture) ", sText, flags=re.I)
     sText = "\n".join(s for s in sText.splitlines() if not re.match(r"\s*(File \"|Traceback|\^|    )", s))
     sText = re.sub(r"[#*_>`\[\]]", "", re.sub(r"\s+", " ", sText)).strip()
     if len(sText) <= iChars: return sText
@@ -255,6 +264,10 @@ def draftReply(dIssue, sRoot, sLatest):
     sText = (oDone.stdout or "").strip()
     if oDone.returncode != 0 or len(sText) < 40:
         logLine("  " + ((oDone.stderr or "") + sText)[:400])
+        # NOT SIGNED IN (1.427.0, 9 December 2026): every draft on this run failed with "Not logged in", one by one,
+        # and the report still said each issue had a draft waiting. It is now said once, and drafting stops.
+        if re.search(r"not logged in|please run /login", (oDone.stderr or "") + sText, re.I):
+            return "", "Claude Code is not signed in on this computer"
         return "", "Claude Code gave no draft (exit %d)" % oDone.returncode
     if sFooter not in sText: sText = sText.rstrip() + "\n\n" + sFooter
     return sText, "Claude Code, automatically; not yet reviewed"
@@ -272,6 +285,8 @@ def draftMissing(dAll, lIssues, dRoots, oNow, iLimit=None):
     if iLimit is None:
         try: iLimit = max(0, int(os.environ.get("HomerIssueDrafts", "") or iDefaultDrafts))
         except ValueError: iLimit = iDefaultDrafts
+    global sDraftProblem
+    sDraftProblem = ""
     iDone, dLatest = 0, {}
     for dIssue in lIssues:
         if iDone >= iLimit: break
@@ -282,7 +297,8 @@ def draftMissing(dAll, lIssues, dRoots, oNow, iLimit=None):
         sDraft, sDrafter = draftReply(dIssue, dRoots.get(dIssue["repo"], ""), dLatest[dIssue["repo"]])
         if not sDraft:
             dEntry["drafter"] = "none yet: " + sDrafter
-            if sDrafter.startswith("Claude Code was not found"): break
+            sDraftProblem = sDrafter
+            if sDrafter.startswith(("Claude Code was not found", "Claude Code is not signed in")): break
             continue
         dEntry.update({"draft": sDraft, "drafter": sDrafter, "drafted": oNow.strftime("%Y-%m-%dT%H:%M:%SZ"), "stale": "", "approved": "no"})
         iDone += 1

@@ -41,7 +41,11 @@ without typing a Python or PowerShell invocation.
 2. **Harvest to TSV.** `harvestShows.py` writes one `<Slug>_Episodes.tsv` per show
    with these columns: guid, date, title, link, duration, season, episode, type,
    audio_url, summary. It also saves the raw feed as `<Slug>_feed.xml` and writes
-   `harvestShows.log`.
+   `harvestShows.log`. A series inside a bigger feed (The Global Story's AI
+   week) is picked out by its section in a collection's `data\addShows.inix`:
+   `episodes=` (a pattern for titles and summaries), `from=` and `to=` (dates).
+   Only matching episodes are written, each kept title is logged, and a choice
+   that keeps none writes no file.
 3. **Build the directory.** `buildDirectory.py` reads one TSV and writes
    `<Slug>.md`, then `<Slug>.htm` via Pandoc, finished by the homer-convert
    skill's `toHomerEncoding`: the Homer encoding, and the title said once where

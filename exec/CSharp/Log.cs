@@ -67,6 +67,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using Microsoft.Win32;
@@ -84,6 +85,10 @@ public static class Log
     private static DateTime dtStarted = DateTime.Now;
     private static object oGate = new object();
     private static string sAppName = "";
+    private const int iMbIconError = 0x10, iMbSetForeground = 0x10000;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int MessageBoxW(IntPtr hWnd, string sText, string sCaption, int iType);
     private static string sFolder = "";
     private static string sPath = "";
     private static StreamWriter fLog = null;
@@ -151,6 +156,19 @@ public static class Log
                     {
                         level("ERROR", "the program is ending because of an error nothing caught" + (evArgs.IsTerminating ? "" : " (not ending)"));
                         exception(evArgs.ExceptionObject as Exception);
+                    }
+                    catch { }
+                    // A WINDOW NEVER JUST VANISHES (1.427.0, 9 December 2026). HomerScribe issue 1: a user pressed OK
+                    // to transcribe an mp3 on an external drive and the window closed with no word, so all he could
+                    // report was that it closed. A program with a window now says, before it ends, that an error
+                    // closed it and where its log is, in a plain Windows message box that every screen reader reads.
+                    // A console program has its console and gets no box.
+                    try
+                    {
+                        if (evArgs.IsTerminating && Environment.UserInteractive && Process.GetCurrentProcess().MainWindowHandle != IntPtr.Zero)
+                            MessageBoxW(IntPtr.Zero, sAppName + " hit an error it could not recover from, and must close. " +
+                                "What happened is written in its log, which you can attach to a report:\r\n\r\n" + sPath,
+                                sAppName + " must close", iMbIconError | iMbSetForeground);
                     }
                     catch { }
                 };

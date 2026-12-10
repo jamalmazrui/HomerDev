@@ -152,6 +152,18 @@ beside itself.
   docs.grok.com, as Cursor became Grok Build). When the address cannot be
   verified, add the product in "probe" mode, which records what each address
   answers and builds nothing, and write its gatherer from that (Trae).
+- **An index may carry the pages it links to.** Kilo's llms.txt links every
+  page to a Markdown address that began answering 404 on 9 December 2026, yet
+  holds each page's full text after a "## Source: /path" line. Version 6 reads
+  such pages from the index ("sEmbeddedMarker") and fetches only what is
+  missing; it also turns Markdoc tags (`{% tab %}`, `{% callout %}`,
+  `{% image %}`) into plain Markdown, gives each article's footnotes labels of
+  its own (GitHub's pages reused [^9]), and reads fenced blocks of any number
+  of colons (Codex). A site that answers every address with one app page, as
+  Trae's does, is probed with "bProbeSave", which keeps each answer whole as a
+  .txt for the next step to read. Trae's saved pages showed the article text
+  as data in the page itself (Arcosite's Lark "delta" form), so its guide uses
+  the "arcosite" mode, which reads the page tree and converts each article.
 - **A robots.txt may refuse the machine copies and allow the pages.** Kiro
   disallows `/llms.txt` and `/docs/*.md` for every agent but allows its web
   pages, so `getLlmsGuide.py` reads the sitemap's pages instead (its "sitemap"

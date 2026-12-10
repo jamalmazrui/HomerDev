@@ -195,6 +195,95 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-late-evening">1.428.0 – 9 December 2026, late
+evening</h2>
+<p>What the second tries taught, and a way to pick one series out of a
+bigger podcast feed.</p>
+<ul>
+<li><strong>Kilo Code’s guide is in.</strong> It built from its own
+index file: 186 articles in 28 categories, all checks passed.</li>
+<li><strong>Trae gets a guide.</strong> The second probe showed that
+each Trae article’s text is inside its own page, as data in Lark’s
+“delta” form, and that every page carries the whole page tree.
+getLlmsGuide’s new “arcosite” mode reads the tree as an index, fetches
+each article and turns its text into Markdown: headings, numbered and
+bulleted lists, bold, code, links, tables, tabs and columns, with each
+button name filled in where the page shows it. Tested on the two saved
+pages: the converted text matches the publisher’s word counts, and a
+full build from them passed every check. The Policies section, mostly a
+45,000-word list of open-source licences, is left out.</li>
+<li><strong>Copilot’s footnotes, properly this time.</strong> 1.427.0
+gave each article’s notes labels of their own, but Pandoc’s reading of
+each article then numbered them from 1 again. The labels are now given
+after Pandoc reads the article. Rebuilt here from this run’s pages: no
+warning, and all 33 notes link.</li>
+<li><strong>Codex’s demo blocks no longer swallow the guide.</strong>
+Codex’s pages hold interactive demos as <code>&lt;div&gt;</code> tags
+opened over several lines and never closed in the Markdown copy, so
+newer Pandoc read each as a block to the end of the guide. Lines that
+are only layout tags are dropped and the words between them kept.</li>
+<li><strong>A web page is not a robots file, with a byte-order mark
+too.</strong> The check missed an answer that began with one.</li>
+<li><strong>A series inside a bigger podcast feed.</strong> The kit’s
+podcast harvester now reads three optional keys in a show’s section of
+data.inix: episodes= (a pattern matched against each episode’s title and
+summary), from= and to= (dates). It keeps only the matching episodes,
+logs each title it keeps, and writes nothing when none match. The Global
+Story’s AI week, which has no feed of its own, is the first show to use
+them.</li>
+</ul>
+<h2 id="december-2026-evening">1.427.0 – 9 December 2026, evening</h2>
+<p>What the first run of the coding-agent guides and the day’s
+HomerReport taught.</p>
+<ul>
+<li><strong>Kilo Code’s guide builds again.</strong> All 186 pages
+failed on the first run: Kilo’s index links each page to a Markdown
+address that now answers “not found”. The same index file carries every
+page’s full text after a “## Source:” line, so getLlmsGuide (version 6)
+takes the pages from there and fetches only what is missing. Tested on
+the index from this run: 186 articles in 28 categories, all gates
+passed, with no page fetched.</li>
+<li><strong>Markdoc tags become plain Markdown.</strong> Kilo writes
+tabs, notes and pictures as <code>{% tab %}</code>,
+<code>{% callout %}</code> and <code>{% image %}</code> tags. A tab’s
+label and a note’s kind and title become a bold line, a picture becomes
+a Markdown picture, and other tags are dropped, so no tag reaches the
+guide.</li>
+<li><strong>Footnotes stay with their article.</strong> Two GitHub
+Copilot pages each had a note [^9], so Pandoc warned of duplicate notes
+and sent both readers to one. Each article’s note labels now start with
+its page’s path.</li>
+<li><strong>Fenced blocks of four colons are read.</strong> Two Codex
+pages opened blocks with four colons, which Pandoc read as a block left
+open to the end of the guide.</li>
+<li><strong>A web page is not a robots file.</strong> docs.trae.ai
+answers every address, robots.txt included, with its 1.9 MB app page,
+which the log copied line by line into every guide’s archive. Such an
+answer is now one log line.</li>
+<li><strong>Trae’s second probe keeps what it finds.</strong> The first
+probe showed that Trae’s 85 English articles are listed as data inside
+its app page, without their text. The second asks for two articles and
+keeps each answer whole as a .txt (“bProbeSave”), so the next step can
+see where an article carries its text.</li>
+<li><strong>A program’s window never just vanishes.</strong> HomerScribe
+issue 1: a user pressed OK to transcribe an mp3 and the window closed
+without a word. Log.cs already wrote such a crash to the log; now a
+program with a window also says, in a Windows message box, that an error
+closed it and where its log is.</li>
+<li><strong>HomerReport says why a draft is missing.</strong> Every
+reply draft failed with “Not logged in”, because Claude Code is not
+signed in on this computer, yet the report said each issue had a draft.
+homerIssues now stops at the first such answer, and the report says how
+many issues have no draft and why, with the one step that fixes it.</li>
+<li><strong>A renamed repository’s issues are listed once.</strong> C:’s
+remote still names HomerDescribe, which GitHub answers as HomerScribe,
+so one issue was listed twice and counted 12 for 11. Each issue now
+carries the repository its own address names, and the report keeps one
+copy and notes the rename.</li>
+<li><strong>A picture in an issue is named, not spelled out.</strong> A
+screenshot came out as “!image(https://…png)”; it now reads “(a
+picture)”.</li>
+</ul>
 <h2 id="december-2026-afternoon">1.426.0 – 9 December 2026,
 afternoon</h2>
 <p>Learnings from the Community-Access accessibility-agents project’s
@@ -265,7 +354,7 @@ address other pages link to.</li>
 (“Getting started: Getting started”) now gives the section’s name
 once.</li>
 </ul>
-<h2 id="december-2026-evening">1.424.0 – 8 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.424.0 – 8 December 2026, evening</h2>
 <ul>
 <li><strong>/default finishes in one run.</strong> An installer started
 with /default no longer tries to start itself again silently. On the
@@ -346,7 +435,7 @@ plain SQLite only, opened read-only, and tested by the build. The
 retired views table is marked retired there, so the two are not
 confused.</li>
 </ul>
-<h2 id="december-2026-evening-1">1.420.0 – 7 December 2026, evening</h2>
+<h2 id="december-2026-evening-2">1.420.0 – 7 December 2026, evening</h2>
 <ul>
 <li><strong>recordWalk hears “1 of 4” in “104”.</strong> The JobTrail
 walk failed again at its seventh step: the reader said “Record 1 of 4”,
@@ -814,7 +903,7 @@ have pressed License again every build. When the window that comes
 forward bears the command’s name, or the command’s description says it
 opens a web page, exploreUi learns not to press it again.</li>
 </ul>
-<h2 id="december-2026-evening-2">1.396.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-3">1.396.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>HomerReport reads issues again.</strong> On this computer gh
 is a .cmd file. Windows’ command processor split
@@ -849,7 +938,7 @@ said “0 matches”, and Enter ran Field Statistics, which was selected. A
 try now needs a look when the menu cannot find the command, or when the
 app names another command as it runs.</li>
 </ul>
-<h2 id="december-2026-evening-3">1.394.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-4">1.394.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>Typed text is read back.</strong> After each Type step,
 recordWalk asks the focused edit box for its text. When a letter is
@@ -1268,7 +1357,7 @@ and Continue read it as a refusal and stopped. It is now read as advice,
 as the upload check already did, so a confirmed save goes on to the
 Pricing tab.</li>
 </ul>
-<h2 id="december-2026-evening-4">1.372.0 – 3 December 2026, evening</h2>
+<h2 id="december-2026-evening-5">1.372.0 – 3 December 2026, evening</h2>
 <ul>
 <li><strong>The Homer Suite has ten walks of its own.</strong>
 help_0_Overview.inix to SuiteTutorial_9_Conclusion.inix take the
@@ -1491,7 +1580,7 @@ Keywords has no text yet.</li>
 section, so a dialog that offers the same buttons under another title,
 such as DbDo’s And Condition, finds its hints in one place.</li>
 </ul>
-<h2 id="december-2026-evening-5">1.362.0 – 2 December 2026, evening</h2>
+<h2 id="december-2026-evening-6">1.362.0 – 2 December 2026, evening</h2>
 <ul>
 <li><strong>The DbDo Library page says how to get a database, and gives
 one size.</strong> A new section, Getting a Database, gives the two
@@ -1587,7 +1676,7 @@ ordinal, descrip, pattern, src, as DbDo’s templates have it, with
 pattern watched by the edited trigger, rather than src first and no
 pattern.</li>
 </ul>
-<h2 id="december-2026-evening-6">1.358.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-7">1.358.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>Garbled text is refused as a document’s body.</strong>
 bestMarkdown.pick turned down nothing that converted, so DbDo’s
@@ -1679,7 +1768,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening-7">1.354.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-8">1.354.0 – 1 December 2026, evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
 href.</strong> The first tidy run mended 207 guides, and fixPages then

@@ -181,6 +181,56 @@ def cleanHtml(sRaw):
     return re.sub(r"\s+", " ", s).strip(" .;,-")
 
 
+def showSettings(sSlug):
+    """The show's own section of addShows.inix, when the episode files are written in a collection's data\\feeds
+    folder and data\\addShows.inix is beside it: {key: value}, keys in lower case, or {}."""
+    sInix = os.path.join(os.path.dirname(scriptDir()), "addShows.inix")
+    if not os.path.isfile(sInix): return {}
+    dKeys, bMine = {}, False
+    for sLine in open(sInix, encoding="utf-8-sig", errors="replace").read().splitlines():
+        sLine = sLine.strip()
+        if not sLine or sLine.startswith(";"): continue
+        oSection = re.match(r"^\[([^\]]+)\]$", sLine)
+        if oSection:
+            bMine = oSection.group(1).strip().lower() == sSlug.lower()
+            continue
+        if bMine and "=" in sLine:
+            sKey, sValue = sLine.split("=", 1)
+            dKeys[sKey.strip().lower()] = sValue.strip()
+    return dKeys
+
+
+def chosenEpisodes(sSlug, lRecords):
+    """A SERIES INSIDE A BIGGER FEED (9 December 2026). The Global Story's week of AI episodes, which Jamal calls
+    Super Intelligence, has no feed of its own: its five episodes sit among more than 700 daily news episodes in The
+    Global Story's feed. A show's section in addShows.inix may now choose its episodes, and every show gets this from
+    the kit, whatever the collection's own addShows does with the keys:
+        episodes = a regular expression, matched without regard to case against each episode's title and summary
+        from     = the first day kept, yyyy-mm-dd
+        to       = the last day kept, yyyy-mm-dd
+    A show without these keys keeps every episode. Each kept title is logged, and a choice that keeps none writes no
+    file, so addShows reports the show as not built rather than building an empty page."""
+    dKeys = showSettings(sSlug)
+    sPattern, sFrom, sTo = dKeys.get("episodes", ""), dKeys.get("from", ""), dKeys.get("to", "")
+    if not (sPattern or sFrom or sTo): return lRecords
+    try: oPattern = re.compile(sPattern, re.I) if sPattern else None
+    except re.error as oError:
+        logLine(sSlug + ": episodes= is not a valid pattern (" + str(oError) + "); no episode kept")
+        return []
+    lKept = []
+    for d in lRecords:
+        sDay = (d.get("date") or "")[:10]
+        if sFrom and (not sDay or sDay < sFrom): continue
+        if sTo and (not sDay or sDay > sTo): continue
+        if oPattern and not oPattern.search((d.get("title") or "") + " " + (d.get("summary") or "")): continue
+        lKept.append(d)
+    logLine(sSlug + ": chose " + sCount(len(lKept), "episode") + " of " + str(len(lRecords)) + " (episodes=" + (sPattern or "any")
+            + ", from=" + (sFrom or "the first") + ", to=" + (sTo or "the last") + ")")
+    for d in lKept: logLine(sSlug + ": kept " + (d.get("date") or "")[:10] + " " + (d.get("title") or ""))
+    if not lKept: logLine(sSlug + ": no episode matched, so no episode file was written")
+    return lKept
+
+
 def writeTsv(sSlug, lFields, lRecords, sKeyField):
     dSeen = {}; lUnique = []
     for d in lRecords:
@@ -188,6 +238,8 @@ def writeTsv(sSlug, lFields, lRecords, sKeyField):
         if k in dSeen: continue
         dSeen[k] = True; lUnique.append(d)
     lUnique.sort(key=lambda d: d.get("date", ""), reverse=True)
+    lUnique = chosenEpisodes(sSlug, lUnique)
+    if not lUnique: return 0
     sPath = os.path.join(scriptDir(), sSlug + "_Episodes.tsv")
     with open(sPath, "wb") as f:
         f.write(b"\xef\xbb\xbf")

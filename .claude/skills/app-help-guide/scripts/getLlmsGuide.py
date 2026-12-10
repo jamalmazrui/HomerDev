@@ -1,4 +1,4 @@
-﻿r"""getLlmsGuide.py version 5
+﻿r"""getLlmsGuide.py version 6
 
 Gathers a product's help from the publisher's own llms.txt index and builds the guide in one run.
 
@@ -28,6 +28,13 @@ may now also say:
 - "iHeadingDepth": how deep the index's headings go (Claude Code's reach five levels); the category is the section and
   the deepest heading above the page. "lExcludeSubsections" leaves out pages under a heading at any of those depths.
 - "sStopAt": a line where the index ends and something else begins (Kilo's file is an index followed by every page).
+- "sMode": "arcosite" (version 6): an Arcosite documentation site (TRAE's), whose app page carries the page tree and
+  each article's text as data; "sPageBase" is the address an article's path follows, "sLang" its language.
+- "bProbeSave" (version 6): a probe also keeps each answer whole, as probe-<n>.txt in the harvest folder.
+- "sEmbeddedMarker" (version 6, 9 December 2026): a pattern for the line that starts each page's full text inside the
+  index file itself, its group 1 the page's path. Kilo's llms.txt carries every page after "## Source: /path" lines,
+  while the raw-markdown addresses its index links to began answering 404 (all 186 pages failed on 9 December). A page
+  found there is saved from the index without a request; a page not found there is fetched as before.
 - "lHosts": further hosts the index's pages may be fetched from (Kilo serves its Markdown from another host).
 - "sKeyQuery" and "sCanonicalBase": the page's own address is in a query value (Kilo's ?path=), so the page is known by
   that address, which links in other pages use, while the copy is fetched from the index's address.
@@ -69,7 +76,7 @@ sMiscellaneous = "Miscellaneous"
 sNewLine = "\r\n"
 sPlaceholder = "\u0001"
 sUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
-sVersion = "5"
+sVersion = "6"
 lPageFurniture = ["copy as markdown", "copy page", "edit on github", "edit this page", "next", "on this page", "previous",
                   "view as markdown", "was this page helpful?"]
 # A code fence, as CommonMark defines one: a run of three or more backticks with no backtick after it on the line (so
@@ -363,13 +370,14 @@ lProducts = [
         "sKey": "kilo", "sName": "KiloCode", "sTitle": "Kilo Code help", "sProduct": "Kilo Code",
         "sIndexUrl": "https://kilo.ai/docs/llms.txt", "sMode": "pages", "sCategoryMode": "headings",
         "sStopAt": r"^## Source:", "lHosts": ["kilocode-docs.vercel.app"], "sKeyQuery": "path",
+        "sEmbeddedMarker": r"^## Source:[ \t]*(\S+)[ \t]*$",
         "sCanonicalBase": "https://kilo.ai/docs",
         "lExcludeSections": [("Contributing", "pages about changing Kilo Code itself"),
                              ("Gateway", "the Kilo Gateway, a service programs call")],
         "lExcludePatterns": [(r"^/docs/(contributing|gateway)(/|$)", "pages about changing Kilo Code itself or calling it from programs")],
         "sIntro": ("This guide holds the documentation Kilo publishes for Kilo Code, its open-source coding agent for Visual Studio "
-                   "Code, JetBrains editors, the terminal and the web, gathered on {date} from the Markdown copies Kilo publishes of "
-                   "each page: {count} articles, in the publisher's own sections."),
+                   "Code, JetBrains editors, the terminal and the web, gathered on {date} from the Markdown file Kilo publishes of "
+                   "its whole documentation: {count} articles, in the publisher's own sections."),
         "sCaution": "Kilo Code reaches hundreds of models with their own prices, so read the provider and billing articles before choosing one.",
         "sSiblings": "The Cline guide in this collection covers the agent Kilo Code began from, and the Visual Studio Code guide covers the editor it runs in.",
     },
@@ -408,11 +416,19 @@ lProducts = [
         # TRAE'S DOCUMENTATION WAS NOT VERIFIED (9 December 2026): its llms.txt is an empty page and docs.trae.ai did not
         # answer a reader of robots.txt, though other publishers link to docs.trae.ai/ide/... pages. So Trae is probed
         # first; the next delivery writes its gatherer from what probe.txt shows.
-        "sKey": "trae", "sName": "Trae", "sTitle": "Trae help", "sProduct": "Trae", "sMode": "probe",
-        "sIndexUrl": "https://docs.trae.ai/llms.txt",
-        "lProbeUrls": ["https://docs.trae.ai/ide/set-up-trae?_lang=en", "https://docs.trae.ai/llms.txt",
-                       "https://docs.trae.ai/sitemap.xml", "https://www.trae.ai/docs", "https://www.trae.ai/sitemap.xml"],
-        "lExcludeSections": [], "lExcludePatterns": [], "sCategoryMode": "headings", "sIntro": "", "sCaution": "", "sSiblings": "",
+        "sKey": "trae", "sName": "Trae", "sTitle": "Trae help", "sProduct": "TRAE",
+        # THE ARCOSITE MODE (version 6, third step). The second probe found each article's text inside its own app
+        # page, as data in window._ROUTER_DATA.loaderData.layout.docDetail, and the page tree in busStructure on every
+        # page; gatherArcosite reads both. The tree is the IDE documentation's, in English.
+        "sMode": "arcosite", "sIndexUrl": "https://docs.trae.ai/ide/what-is-trae?_lang=en", "sPageBase": "https://docs.trae.ai/ide",
+        "sLang": "en", "sLooseSection": "Updates and support", "sCategoryMode": "headings",
+        "lExcludeSections": [("Policies", "the legal notices and policies, including a 45,000-word list of open-source licences")],
+        "lExcludePatterns": [],
+        "sIntro": ("This guide holds the documentation ByteDance publishes for TRAE, its AI coding app for the desktop, "
+                   "web and mobile, gathered on {date} from the TRAE documentation site: {count} articles, in the "
+                   "publisher's own sections."),
+        "sCaution": "TRAE's plans limit how much you can use its models each month, so read Plans and billing before relying on it for long tasks.",
+        "sSiblings": "The Visual Studio Code guide in this collection covers the editor TRAE is built on, and its extensions work in TRAE.",
     },
     {
         "sKey": "windsurf", "sName": "Windsurf", "sTitle": "Windsurf help", "sProduct": "Windsurf",
@@ -520,7 +536,11 @@ def getRobots(dRobots, sUrl):
     if sHost in dRobots: return dRobots[sHost]
     iStatus, sText = fetchText(sHost + "/robots.txt")
     lRules = []
-    if iStatus == 200:
+    # A WEB PAGE IS NOT A ROBOTS FILE (version 6): docs.trae.ai answers every address, robots.txt included, with its
+    # 1.9 MB app page, which the log once copied line by line. Such an answer is noted in one line and holds no rules.
+    if iStatus == 200 and re.match(r"[\s\ufeff]*(<!doctype|<html)", sText, re.I):
+        logging.info("robots.txt %s: answered with a web page (%d characters), so there are no rules and nothing is refused", sHost, len(sText))
+    elif iStatus == 200:
         for sLine in sText.splitlines()[:80]:
             if sLine.strip(): logging.info("robots.txt %s: %s", sHost, sLine.strip())
         # Python's own robots parser ignores the * and $ wildcards that hosts now use ("Disallow: /docs/*.md"), so the
@@ -666,8 +686,16 @@ def gatherPages(dProduct, sFolder, lEntries, dRobots, bFresh):
     iTotal = len(lKept)
     say("%s: %d pages to gather, about one a second" % (dProduct["sProduct"], iTotal))
     iFallbacks = 0
+    dEmbedded = embeddedPages(dProduct, sFolder)
+    iEmbedded = 0
     for iIndex, dEntry in enumerate(lKept, 1):
         sKey = keyOfUrl(dEntry["sUrl"])
+        if sKey in dEmbedded:
+            sPath = os.path.join(sFolder, fileNameFor(sKey))
+            writeText(sPath, dEmbedded[sKey])
+            lRows.append((dEntry["sUrl"], os.path.basename(sPath), "saved, from the index file"))
+            iEmbedded += 1
+            continue
         bHtml = dProduct["sMode"] == "sitemap"
         sUrl = dEntry["sUrl"] if bHtml else fetchAddress(dProduct, dEntry)
         # The manifest names each page by its own address (version 5), so the build finds it by the same key the index
@@ -688,7 +716,7 @@ def gatherPages(dProduct, sFolder, lEntries, dRobots, bFresh):
                 continue
         iStatus, sText = fetchText(sUrl, "text/html" if bHtml else sAccept)
         time.sleep(nPauseSeconds)
-        bWebPage = not bHtml and iStatus == 200 and bool(re.match(r"\s*(<!doctype|<html)", sText, re.I))
+        bWebPage = not bHtml and iStatus == 200 and bool(re.match(r"[\s\ufeff]*(<!doctype|<html)", sText, re.I))
         if (iStatus != 200 or not sText.strip() or bWebPage) and not bHtml and dProduct.get("bHtmlFallback"):
             # THE PAGE ITSELF WHEN ITS MARKDOWN COPY FAILS (version 5): the web page is read the way the sitemap mode
             # reads Kiro's, and the log says so, page by page and in a count at the end.
@@ -715,8 +743,30 @@ def gatherPages(dProduct, sFolder, lEntries, dRobots, bFresh):
             continue
         writeText(sPath, sText)
         lRows.append((sPage, os.path.basename(sPath), "saved"))
+    if dEmbedded:
+        logging.info("%s: %d of %d pages taken from the index file itself, %d fetched", dProduct["sProduct"], iEmbedded, iTotal, iTotal - iEmbedded)
+        say("%s: %d of %d pages came from the index file itself" % (dProduct["sProduct"], iEmbedded, iTotal))
     if iFallbacks: logging.info("%s: %d of %d pages were read as web pages, since their Markdown copies did not answer", dProduct["sProduct"], iFallbacks, iTotal)
     return lRows
+
+
+def embeddedPages(dProduct, sFolder):
+    """The pages an index file carries in full (version 6), keyed as the index's entries are: {key: text}. Each page
+    runs from its marker line to the next; its own front matter and the rule lines between pages are dropped."""
+    sMarker = dProduct.get("sEmbeddedMarker", "")
+    sIndexPath = os.path.join(sFolder, "llms.txt")
+    if not sMarker or not os.path.isfile(sIndexPath): return {}
+    lParts = re.split("(?m)" + sMarker, readText(sIndexPath).replace("\r\n", "\n"))
+    sBase = dProduct.get("sCanonicalBase") or "{0.scheme}://{0.netloc}".format(urllib.parse.urlsplit(dProduct["sIndexUrl"]))
+    dPages = {}
+    for iIndex in range(1, len(lParts) - 1, 2):
+        sBody = lParts[iIndex + 1].strip("\n")
+        sBody = re.sub(r"\A---\n.*?\n---\n", "", sBody, count=1, flags=re.S)
+        sBody = re.sub(r"(\n\s*-{3,}\s*)+\Z", "", sBody).strip()
+        if len(sBody.split()) < 5: continue
+        dPages.setdefault(keyOfUrl(sBase.rstrip("/") + "/" + lParts[iIndex].strip().lstrip("/")), sBody + "\n")
+    logging.info("%s: the index file carries %d pages in full", dProduct["sProduct"], len(dPages))
+    return dPages
 
 
 def harvestFolder(sRoot, dProduct):
@@ -731,6 +781,7 @@ def gatherProduct(dProduct, sHere, dRobots, bFresh):
     say("%s: reading the %s" % (dProduct["sProduct"], {"sitemap": "sitemap", "pagelist": "page list", "probe": "addresses to probe"}.get(dProduct["sMode"], "index")))
     if dProduct["sMode"] == "sitemap": return gatherSitemap(dProduct, sFolder, dRobots, bFresh)
     if dProduct["sMode"] == "probe": return probeProduct(dProduct, sFolder, dRobots)
+    if dProduct["sMode"] == "arcosite": return gatherArcosite(dProduct, sFolder, dRobots, bFresh)
     if not mayFetch(dRobots, dProduct["sIndexUrl"]):
         say("%s: robots.txt refuses the index, so nothing was gathered (see the log)" % dProduct["sProduct"])
         logging.error("%s: robots.txt refuses %s", dProduct["sProduct"], dProduct["sIndexUrl"])
@@ -805,6 +856,12 @@ def probeProduct(dProduct, sFolder, dRobots):
         sBody = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", sText)
         sOpening = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", sBody))).strip()[:300]
         lLines.append("\t".join([sUrl, str(iStatus), str(len(sText.encode("utf-8"))), "allowed" if bAllowed else "refused", sTitle, sOpening]))
+        # THE ANSWER ITSELF IS KEPT (version 6) when the product asks, as probe-<n>.txt: a .txt, so the trimmed archive
+        # keeps its scripts, where an app page such as Trae's carries its content as data.
+        if dProduct.get("bProbeSave") and iStatus == 200 and sText:
+            sSaved = "probe-%d.txt" % (len(lLines) - 1)
+            writeText(os.path.join(sFolder, sSaved), sText)
+            logging.info("PROBE %s saved as %s", sUrl, sSaved)
         logging.info("PROBE %s: status %d, %d characters, robots %s, title %r, opening %r", sUrl, iStatus, len(sText),
                      "allowed" if bAllowed else "refused", sTitle, sOpening)
         say("%s: %s answered %s, %d characters%s" % (dProduct["sProduct"], sUrl, iStatus if bAllowed else "nothing (robots.txt refuses it)",
@@ -813,6 +870,203 @@ def probeProduct(dProduct, sFolder, dRobots):
     shutil.make_archive(sFolder, "zip", sFolder)
     say("%s: probed only; probe.txt and the log say what each address gave, for the next step" % dProduct["sProduct"])
     return True
+
+
+def arcositeData(sHtml):
+    """The data an Arcosite documentation page carries in window._ROUTER_DATA (version 6): {} when there is none."""
+    import json
+    iStart = sHtml.find("window._ROUTER_DATA = ")
+    if iStart < 0: return {}
+    iEnd = sHtml.find("</script>", iStart)
+    try: dData = json.loads(sHtml[iStart + len("window._ROUTER_DATA = "):iEnd].strip().rstrip(";"))
+    except ValueError: return {}
+    return (dData.get("loaderData") or {}).get("layout") or {}
+
+
+def arcositeTree(dLayout, sLang):
+    """The articles of the page tree, in the publisher's order: (path, title, section, subsection)."""
+    lOut = []
+    def walk(lNodes, lChain):
+        for dNode in lNodes:
+            if dNode.get("lang") != sLang or dNode.get("deleted"): continue
+            if dNode.get("is_dir"): walk(dNode.get("subs") or [], lChain + [dNode.get("title", "")])
+            else:
+                lOut.append((dNode.get("path", ""), dNode.get("title", ""), lChain[0] if lChain else "", lChain[-1] if len(lChain) > 1 else ""))
+                walk(dNode.get("subs") or [], lChain)
+    walk(dLayout.get("busStructure") or [], [])
+    return lOut
+
+
+def arcositeInline(dOp, sSite):
+    """One run of text with its inline marks as Markdown."""
+    import json
+    dAttr = dOp.get("attributes") or {}
+    sText = dOp.get("insert") if isinstance(dOp.get("insert"), str) else ""
+    # A user-interface label is a placeholder whose words are in its attributes ("Open Folder").
+    # It stands in a space of its own, so it is padded, and doubled spaces are closed up when the article is done.
+    if dAttr.get("letter"): sText = " " + (dAttr.get("target_text") or dAttr.get("origin_text") or sText).strip() + " "
+    if dAttr.get("image") or not sText.strip(): return sText if not dAttr.get("image") else ""
+    sLead, sCore, sTrail = re.match(r"^(\s*)(.*?)(\s*)$", sText, re.S).groups()
+    if dAttr.get("inlineCode"): sCore = "`" + sCore.replace("`", "'") + "`"
+    elif dAttr.get("bold"): sCore = "**" + sCore + "**"
+    if dAttr.get("hyperlink"):
+        try: sHref = json.loads(dAttr["hyperlink"]).get("href", "")
+        except ValueError: sHref = ""
+        if sHref: sCore = "[" + sCore + "](" + urllib.parse.urljoin(sSite, sHref) + ")"
+    return sLead + sCore + sTrail
+
+
+def arcositeZoneLines(dZones, sZone, sSite, iDepth=0):
+    """The Markdown lines of one zone of an Arcosite text: lines marked as headings, lists or paragraphs, with tables,
+    tabs and columns read from the zones they name."""
+    lLines, dBlock, lRun = [], {}, []
+    if iDepth > 6 or sZone not in dZones: return lLines
+    def flush():
+        sText = "".join(lRun).strip()
+        del lRun[:]
+        if not sText: return
+        sHeading, sList = dBlock.get("heading", ""), dBlock.get("list", "")
+        if re.match(r"^h[1-6]$", sHeading): lLines.extend(["", "#" * max(2, int(sHeading[1])) + " " + sText, ""])
+        elif sList.startswith("bullet"): lLines.append("    " * (int(re.sub(r"\D", "", sList) or 1) - 1) + "- " + sText)
+        elif sList.startswith("number"): lLines.append("    " * (int(re.sub(r"\D", "", sList) or 1) - 1) + "1. " + sText)
+        elif sList.startswith("indent"): lLines.extend(["", "    " * int(re.sub(r"\D", "", sList) or 1) + sText, ""])
+        else: lLines.extend(["", sText, ""])
+    for dOp in dZones[sZone].get("ops") or []:
+        dAttr = dOp.get("attributes") or {}
+        if dAttr.get("lmkr") or dAttr.get("heading") or dAttr.get("list"):
+            dBlock = dAttr
+            continue
+        if dAttr.get("aceTable"):
+            flush()
+            lLines.extend([""] + arcositeTable(dZones, dAttr["aceTable"], sSite, iDepth) + [""])
+            continue
+        if dAttr.get("tabsZoneId"):
+            flush()
+            for dTab in (dZones.get(dAttr["tabsZoneId"]) or {}).get("ops") or []:
+                dTabAttr = dTab.get("attributes") or {}
+                if dTabAttr.get("zoneId"):
+                    lLines.extend(["", "**" + dTabAttr.get("title", "") + "**", ""] + arcositeZoneLines(dZones, dTabAttr["zoneId"], sSite, iDepth + 1))
+            continue
+        if dAttr.get("multiColZoneId"):
+            flush()
+            for dCol in (dZones.get(dAttr["multiColZoneId"]) or {}).get("ops") or []:
+                if (dCol.get("attributes") or {}).get("zoneId"): lLines.extend(arcositeZoneLines(dZones, dCol["attributes"]["zoneId"], sSite, iDepth + 1))
+            continue
+        sPiece = arcositeInline(dOp, sSite)
+        lParts = sPiece.split("\n")
+        for iPart, sPart in enumerate(lParts):
+            lRun.append(sPart)
+            if iPart < len(lParts) - 1:
+                flush()
+                dBlock = {}
+    flush()
+    return lLines
+
+
+def arcositeTable(dZones, sZones, sSite, iDepth):
+    """A table from its row zone and column zone, each cell a zone of its own named "x<row>x<column>"."""
+    lNames = sZones.split()
+    if len(lNames) < 2: return []
+    lRows = [d["insert"]["id"] for d in (dZones.get(lNames[0]) or {}).get("ops") or [] if isinstance(d.get("insert"), dict)]
+    lCols = [d["insert"]["id"] for d in (dZones.get(lNames[1]) or {}).get("ops") or [] if isinstance(d.get("insert"), dict)]
+    lOut = []
+    for iRow, sRow in enumerate(lRows):
+        lCells = []
+        for sCol in lCols:
+            lCell = [s.strip() for s in arcositeZoneLines(dZones, "x" + sRow + "x" + sCol, sSite, iDepth + 1) if s.strip()]
+            lCells.append(" ".join(re.sub(r"^(#+|-|\d+\.)\s+", "", s) for s in lCell).replace("|", "\\|"))
+        lOut.append("| " + " | ".join(lCells) + " |")
+        if iRow == 0: lOut.append("|" + "|".join(" --- " for s in lCols) + "|")
+    return lOut
+
+
+def arcositeMarkdown(dDoc, sSite):
+    """An Arcosite article as Markdown: its title as the first heading, then each text block in page order."""
+    lTexts = []
+    def walk(oNode):
+        if isinstance(oNode, dict):
+            if oNode.get("id") == "ArcoText" and isinstance(((oNode.get("props") or {}).get("value") or {}).get("t"), dict):
+                lTexts.append(oNode["props"]["value"]["t"])
+                return
+            for oValue in oNode.values(): walk(oValue)
+        elif isinstance(oNode, list):
+            for oValue in oNode: walk(oValue)
+    walk(dDoc.get("content") or {})
+    lLines = ["# " + dDoc.get("title", "")]
+    for dZones in lTexts: lLines.extend(arcositeZoneLines(dZones, "0", sSite))
+    sText = "\n".join(lLines)
+    sText = re.sub(r"(?<=\S) {2,}", " ", sText)
+    sText = re.sub(r" +([.,;:!?)])", r"\1", sText)
+    sText = re.sub(r"\n{3,}", "\n\n", sText)
+    # A list item after a paragraph needs a blank line before it, or Pandoc reads it as part of the paragraph.
+    sText = re.sub(r"(?m)^([^\s\-#|].*)\n(\s*(?:- |1\. ))", r"\1\n\n\2", sText)
+    return sText.strip() + "\n"
+
+
+def gatherArcosite(dProduct, sFolder, dRobots, bFresh):
+    """TRAE'S APP PAGES (version 6). docs.trae.ai answers every address with one app page, whose data
+    (window._ROUTER_DATA) holds the whole page tree and, on an article's own page, that article's text in Lark's delta
+    form. The tree read from the first page gives an index like any llms.txt, written as llms.txt so the build reads it
+    as it reads the others; each article's page is fetched and its text turned into Markdown here."""
+    sSite = "{0.scheme}://{0.netloc}".format(urllib.parse.urlsplit(dProduct["sIndexUrl"]))
+    sLang = dProduct.get("sLang", "en")
+    iStatus, sHtml = fetchText(dProduct["sIndexUrl"], "text/html")
+    dLayout = arcositeData(sHtml) if iStatus == 200 else {}
+    lTree = arcositeTree(dLayout, sLang)
+    if not lTree:
+        say("%s: the first page held no page tree (status %d), so nothing was gathered" % (dProduct["sProduct"], iStatus))
+        logging.error("%s: %s answered %d with no busStructure", dProduct["sProduct"], dProduct["sIndexUrl"], iStatus)
+        return False
+    sBase = dProduct["sPageBase"].rstrip("/")
+    # Each section's own articles are listed before its subsections, since an index heading stays open until the
+    # next one: an article listed after "### Agent" would be filed under Agent.
+    lIndex, dSections = ["# " + dProduct["sProduct"], ""], {}
+    for sPath, sTitle, sSection, sSub in lTree:
+        sSection = sSection or dProduct.get("sLooseSection", "General")
+        dSections.setdefault(sSection, {}).setdefault(sSub, []).append("- [%s](%s/%s)" % (sTitle.replace("]", ")"), sBase, sPath))
+    for sSection, dSubs in dSections.items():
+        lIndex.extend(["", "## " + sSection, ""] + dSubs.get("", []))
+        for sSub, lItems in dSubs.items():
+            if sSub: lIndex.extend(["", "### " + sSub, ""] + lItems)
+    writeText(os.path.join(sFolder, "llms.txt"), "\n".join(lIndex) + "\n")
+    lEntries = parseIndex("\n".join(lIndex), dProduct)
+    logging.info("%s: the page tree lists %d articles in %d sections", dProduct["sProduct"], len(lEntries), len({d["sSection"] for d in lEntries}))
+    lRows, lKept = [], []
+    for dEntry in lEntries:
+        sReason = exclusionReason(dProduct, keyOfUrl(dEntry["sUrl"]), dEntry["sSection"], dEntry.get("lChain"))
+        if sReason:
+            logging.info("left out before fetching: %s (%s)", dEntry["sUrl"], sReason)
+            lRows.append((dEntry["sUrl"], "", "left out: " + sReason))
+        else: lKept.append(dEntry)
+    say("%s: %d pages to gather, about one every two seconds" % (dProduct["sProduct"], len(lKept)))
+    for iIndex, dEntry in enumerate(lKept, 1):
+        sKey = keyOfUrl(dEntry["sUrl"])
+        sPath = os.path.join(sFolder, fileNameFor(sKey))
+        say("%s %d of %d: %s" % (dProduct["sProduct"], iIndex, len(lKept), sKey))
+        if not bFresh and os.path.isfile(sPath) and os.path.getsize(sPath) > 0:
+            lRows.append((dEntry["sUrl"], os.path.basename(sPath), "saved earlier"))
+            continue
+        sUrl = dEntry["sUrl"] + "?_lang=" + sLang
+        if not mayFetch(dRobots, sUrl):
+            lRows.append((dEntry["sUrl"], "", "refused by robots.txt"))
+            continue
+        iStatus, sHtml = fetchText(sUrl, "text/html")
+        time.sleep(nPauseSeconds)
+        dDoc = arcositeData(sHtml).get("docDetail") or {} if iStatus == 200 else {}
+        if not dDoc.get("content"):
+            logging.warning("%s answered %d with no article text", sUrl, iStatus)
+            lRows.append((dEntry["sUrl"], "", "status %d, no article text" % iStatus))
+            continue
+        sMarkdown = arcositeMarkdown(dDoc, sSite)
+        logging.info("%s: %d words from %s", sKey, len(sMarkdown.split()), sUrl)
+        writeText(sPath, sMarkdown)
+        lRows.append((dEntry["sUrl"], os.path.basename(sPath), "saved"))
+    writeText(os.path.join(sFolder, "manifest.txt"), "address\tfile\toutcome\n" + "\n".join("\t".join(t) for t in lRows) + "\n")
+    iSaved = sum(1 for t in lRows if t[1])
+    logging.info("%s: %d files saved or kept, %d left out, %d failed", dProduct["sProduct"], iSaved,
+                 sum(1 for t in lRows if t[2].startswith("left out: ")), sum(1 for t in lRows if not t[1] and not t[2].startswith("left out: ")))
+    shutil.make_archive(sFolder, "zip", sFolder)
+    return iSaved > 0
 
 
 def gatherSitemap(dProduct, sFolder, dRobots, bFresh):
@@ -951,7 +1205,7 @@ def stripComponents(sText):
     sText = re.sub(r"(?is)<iframe.*?(/>|</iframe>)", "", sText)
     sText = re.sub(r"(?is)<summary>(.*?)</summary>", lambda oMatch: "\n**" + re.sub(r"<[^>]+>", "", oMatch.group(1)).strip() + "**\n", sText)
     sText = re.sub(r"(?im)^\s*</?details>\s*$", "", sText)
-    lOut, iFence = [], 0
+    lOut, iFence, bInTag = [], 0, False
     for sLine in sText.split("\n"):
         bFenceLine, iFence = fenceStep(sLine, iFence)
         if bFenceLine:
@@ -960,14 +1214,38 @@ def stripComponents(sText):
         if iFence:
             lOut.append(sLine)
             continue
-        oAdmonition = re.match(r"^\s*:::\s*(\w+)\s*(.*)$", sLine)
+        # LAYOUT TAGS ARE SCAFFOLDING (version 6, second try). Codex's pages carry interactive demos as <div> and
+        # <section> tags whose opening runs over several lines and whose closing tag the Markdown copy leaves out, so
+        # newer Pandoc read each as a block running to the end of the guide. A line that is only such a tag, or the
+        # lines of a tag opened over several lines, are dropped; the words between them are kept.
+        if bInTag:
+            if ">" in sLine: bInTag = False
+            continue
+        if re.match(r"^\s*<(div|section|span)\b[^>]*$", sLine, re.I):
+            bInTag = True
+            continue
+        if re.match(r"^\s*</?(div|section|span)\b[^>]*>\s*$", sLine, re.I): continue
+        # A fenced block of three or more colons (version 6: Codex's pages open some with four, which Pandoc then read
+        # as a div left open to the end of the guide).
+        oAdmonition = re.match(r"^\s*:{3,}\s*\{?\.?(\w+)\}?\s*(.*)$", sLine)
         if oAdmonition:
             sLabel = oAdmonition.group(1).capitalize()
             sCaption = oAdmonition.group(2).strip()
             lOut.append("**" + sLabel + (": " + sCaption if sCaption else "") + "**")
             lOut.append("")
             continue
-        if re.match(r"^\s*:::\s*$", sLine): continue
+        if re.match(r"^\s*:{3,}\s*$", sLine): continue
+        # MARKDOC TAGS (version 6): Kilo writes its tabs, callouts and pictures as {% tab label="VS Code" %} and the like.
+        # A line of nothing but tags is scaffolding, keeping a tab's label and a callout's kind and title as a bold line;
+        # a picture becomes a Markdown picture, which the guide's own rules then handle; any other tag is dropped.
+        if "{%" in sLine:
+            sLabel = markdocLabel(sLine)
+            if re.match(r"^\s*(\{%.*?%\}\s*)+$", sLine) and not re.search(r"\{%\s*image\b", sLine):
+                if sLabel: lOut.extend(["", "**" + sLabel + "**", ""])
+                continue
+            sLine = re.sub(r"\{%\s*image\b(.*?)/?%\}", markdocImage, sLine)
+            sLine = re.sub(r"\{%\s*linebreak\s*/%\}", " ", sLine)
+            sLine = re.sub(r"\{%.*?%\}", "", sLine)
         # An MDX import line is the page's own plumbing.
         if re.match(r"^import\s+.+\s+from\s+['\"].+['\"];?\s*$", sLine): continue
         # A line that is nothing but a component tag (an upper-case JSX name) is scaffolding; its words are on the lines
@@ -982,6 +1260,45 @@ def stripComponents(sText):
         if re.match(r"^#{1,6} ", sLine): sLine = re.sub(r"\s*\{#[^}]*\}\s*$", "", sLine)
         lOut.append(sLine)
     return "\n".join(lOut)
+
+
+def ownFootnotes(sText, sKey):
+    """Gives an article's footnotes labels of its own (version 6). Two GitHub pages that each have a note [^9] made
+    Pandoc warn "Duplicate note reference" and send both readers to one note. Each label gains a prefix made from the
+    page's path, outside code, so a reference and its note still meet."""
+    sPrefix = re.sub(r"[^a-z0-9]+", "-", sKey.lower()).strip("-") or "page"
+    lOut, iFence = [], 0
+    for sLine in sText.split("\n"):
+        bFenceLine, iFence = fenceStep(sLine, iFence)
+        if not bFenceLine and not iFence and "[^" in sLine:
+            sLine = re.sub(r"\[\^([^\]\s]+)\]", lambda oMatch: "[^" + sPrefix + "-" + oMatch.group(1) + "]", sLine)
+        lOut.append(sLine)
+    return "\n".join(lOut)
+
+
+def markdocAttribute(sTag, sName):
+    """One attribute of a Markdoc tag, with its escaped quotes undone, or an empty string."""
+    oValue = re.search(r"\b" + sName + r'="((?:[^"\\]|\\.)*)"', sTag)
+    return oValue.group(1).replace('\\"', '"') if oValue else ""
+
+
+def markdocLabel(sLine):
+    """The words a line of Markdoc block tags carries for a reader: a tab's label, or a callout's kind and title."""
+    oTab = re.search(r"\{%\s*tab\b(.*?)%\}", sLine)
+    if oTab: return markdocAttribute(oTab.group(1), "label")
+    oCallout = re.search(r"\{%\s*callout\b(.*?)%\}", sLine)
+    if oCallout:
+        sKind = markdocAttribute(oCallout.group(1), "type").lower()
+        sKind = {"info": "Note", "generic": "Note", "note": "Note", "tip": "Tip", "warning": "Warning", "danger": "Warning"}.get(sKind, sKind.capitalize() or "Note")
+        sTitle = markdocAttribute(oCallout.group(1), "title")
+        return sKind + (": " + sTitle if sTitle else "")
+    return ""
+
+
+def markdocImage(oMatch):
+    """A Markdoc picture as a Markdown one."""
+    sTag = oMatch.group(1)
+    return "![" + (markdocAttribute(sTag, "alt") or markdocAttribute(sTag, "caption")) + "](" + markdocAttribute(sTag, "src") + ")"
 
 
 def dropTitleHeading(sText, sTitle):
@@ -1399,6 +1716,8 @@ def buildGuideText(dProduct, lArticles, dLeftOut, sDate, sPandoc):
         for dArticle in dCategories[sCategory]:
             sBody = dropTitleHeading(stripComponents(dArticle["sText"].replace("\r\n", "\n")), dArticle["sBaseTitle"])
             sBody = normalizeMarkdown(sPandoc, sBody, dArticle["sKey"])
+            # After Pandoc, which numbers each article's notes from 1 again (version 6, second try).
+            sBody = ownFootnotes(sBody, dArticle["sKey"])
             sBody = rewriteLinks(sBody, dArticle["sPageUrl"], dAnchors, sHost)
             lBody = labelProse(renumberHeadings(balanceFences(sBody.split("\n"))))
             lClean = []
