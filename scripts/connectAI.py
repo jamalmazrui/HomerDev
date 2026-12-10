@@ -4,6 +4,8 @@
                            Antigravity, and Grok Build; and fill the shared .agents\\skills folder that many others read
     connectAI --remove     take back out everything connectAI put in
     connectAI --check      say what is connected, and change nothing
+    connectAI --screen-reader   also turn on Claude Code's screen reader mode and reduced motion, in the person's own
+                           settings; --remove takes back only what this put there
 
 WHY (1.67.0). An AI tool reads the kit's AGENTS.md and skills only when it is started in the kit's own folder. A blind
 vibe coder works in their own project, C:\\MyApp, where nothing points to the kit, and should not have to explain
@@ -28,11 +30,19 @@ THE SHARED FOLDER ALWAYS (26 November 2026). Jamal asked that the kit's skills b
 read %USERPROFILE%\\.agents\\skills, so it is filled whether or not any tool's own folder exists: an agent installed
 later finds the skills there with no second run.
 
+CLAUDE CODE'S SCREEN READER MODE (1.440.0, from blind developers on the BITS Development list and Anthropic's page
+"Use Claude Code with a screen reader", read 10 December 2026). Claude Code prints plain labeled lines, numbered menus
+and a bell when it needs you once "axScreenReader" is true in %USERPROFILE%\\.claude\\settings.json; a project's
+settings cannot turn it on, so it must be the person's own file. --screen-reader sets it, and "prefersReducedMotion",
+only where the file does not set them already, and notes what it added in .claude\\HomerDev-connectAI.json, so
+--remove takes out those keys and no other. It is asked for, never done unasked: the mode changes everything Claude
+Code prints, which a sighted helper at the same computer may not want.
+
 THE LOG goes to <kit>\\logs when the kit's folder can be written, else %LOCALAPPDATA%\\HomerDev\\logs (the installed
 kit in Program Files is read-only to a person), as HomerDev-connectAI-<stamp>.log.
 """
 
-import datetime, os, platform, shutil, stat, subprocess, sys
+import datetime, json, os, platform, shutil, stat, subprocess, sys
 
 sBegin = "<!-- HomerDev begin: written by the Homer Development Kit's connectAI; connectAI --remove takes it out -->"
 sEnd = "<!-- HomerDev end -->"
@@ -201,10 +211,51 @@ def removeLink(sLink):
     else: os.unlink(sLink)
 
 
+dScreenReaderSettings = {"axScreenReader": True, "prefersReducedMotion": True}
+
+
+def screenReaderSettings(sHome, bRemove, bCheck):
+    """Claude Code's screen reader keys in the person's own settings: set where absent (--screen-reader), reported
+    (--check), or taken back out where this script added them (--remove). Returns a sentence, or "" for nothing done."""
+    sClaude = inProfile(sHome, ".claude")
+    if not os.path.isdir(sClaude): return ""
+    sSettings, sNote = os.path.join(sClaude, "settings.json"), os.path.join(sClaude, "HomerDev-connectAI.json")
+    try:
+        dSettings = json.loads(open(sSettings, encoding="utf-8-sig").read()) if os.path.isfile(sSettings) else {}
+        dNote = json.loads(open(sNote, encoding="utf-8").read()) if os.path.isfile(sNote) else {}
+    except (OSError, ValueError) as oError:
+        logLine("Claude Code settings left alone: %s could not be read as JSON: %s" % (sSettings, oError))
+        return "Claude Code's settings file could not be read, so its screen reader mode was left as it was; the log says why."
+    if not isinstance(dSettings, dict): dSettings = {}
+    lsAdded = [s for s in dNote.get("addedSettings", []) if s in dScreenReaderSettings]
+    if bCheck:
+        return "Claude Code: screen reader mode is %s in %s." % ("on" if dSettings.get("axScreenReader") is True else "not set", sSettings)
+    if bRemove:
+        lsGone = [s for s in lsAdded if dSettings.get(s) == dScreenReaderSettings[s]]
+        if not lsGone and not lsAdded: return ""
+        for sKey in lsGone: del dSettings[sKey]
+    else:
+        lsGone = []
+        lsNew = [s for s in sorted(dScreenReaderSettings) if s not in dSettings]
+        for sKey in lsNew: dSettings[sKey] = dScreenReaderSettings[sKey]
+        lsAdded = sorted(set(lsAdded) | set(lsNew))
+        logLine("Claude Code settings: added %s; already set by the person: %s" % (", ".join(lsNew) or "nothing",
+                ", ".join("%s=%s" % (s, json.dumps(dSettings[s])) for s in sorted(dScreenReaderSettings) if s not in lsNew) or "nothing"))
+        if not lsNew: return "Claude Code's settings already decide its screen reader mode, so they were left as they were."
+    with open(sSettings, "w", encoding="utf-8", newline="\n") as oFile: oFile.write(json.dumps(dSettings, indent=2) + "\n")
+    if bRemove:
+        if os.path.isfile(sNote): os.remove(sNote)
+        logLine("Claude Code settings: took out %s" % (", ".join(lsGone) or "nothing, since the person had changed them"))
+        return "Took Claude Code's screen reader settings back out." if lsGone else ""
+    with open(sNote, "w", encoding="utf-8") as oFile: oFile.write(json.dumps({"addedSettings": lsAdded}, indent=2) + "\n")
+    return "Turned on Claude Code's screen reader mode and reduced motion in %s; start a new Claude Code session to hear it." % sSettings
+
+
 def main(lsArgs):
     global sLogPath
-    bRemove, bCheck = "--remove" in lsArgs, "--check" in lsArgs
-    lsUnknown = [s for s in lsArgs if s not in ("--remove", "--check")]
+    lsArgs = [s.lower() for s in lsArgs]
+    bRemove, bCheck, bScreenReader = "--remove" in lsArgs, "--check" in lsArgs, "--screen-reader" in lsArgs
+    lsUnknown = [s for s in lsArgs if s not in ("--remove", "--check", "--screen-reader")]
     sKit = kitFolder()
     sLogs = os.path.join(sKit, "logs")
     try:
@@ -217,7 +268,7 @@ def main(lsArgs):
     logLine("connectAI %s; Python %s on %s; kit %s; working folder %s; command line %s" % (
         os.path.abspath(__file__), platform.python_version(), platform.platform(), sKit, os.getcwd(), " ".join(sys.argv)))
     if lsUnknown:
-        say("Unknown option %s. The options are --remove and --check. Nothing was changed." % " ".join(lsUnknown)); return 2
+        say("Unknown option %s. The options are --screen-reader, --remove and --check. Nothing was changed." % " ".join(lsUnknown)); return 2
     sHome = os.path.expanduser("~")
     sSkills = os.path.join(sKit, ".claude", "skills")
     lsSkills = sorted(s for s in os.listdir(sSkills) if os.path.isfile(os.path.join(sSkills, s, "SKILL.md"))) if os.path.isdir(sSkills) else []
@@ -288,6 +339,9 @@ def main(lsArgs):
             elif not bRemove:
                 logLine("%s: %d skills linked in %s%s" % (sTool, iLinked, sFolder, ("; %d kept as they were" % iKept) if iKept else ""))
                 iChanged += 1 if iLinked else 0
+    if bScreenReader or bRemove or bCheck:
+        sSaid = screenReaderSettings(sHome, bRemove, bCheck)
+        if sSaid: say(sSaid)
     # ONE LINE FOR THE SETUP PROGRAM (1.72.0): HomerDev's setup connects the AI tools itself and says in its Results
     # box what it found, from this file; the dialog's Connect AI tools button is gone.
     def writeResult(sLine):

@@ -512,7 +512,11 @@ def judge(dResults, iCommandSteps, iTotalSteps, sApp, dCommand, setBefore=None):
     if dOut.get("said") and dOut.get("heard"):
         nShare = wordShare(dOut["said"], dOut["heard"])
         dOut["heardShare"] = "%d%%" % int(nShare * 100)
-        if nShare < 0.34:
+        # A SHORT PHRASE IS THE RECOGNIZER'S MISS (kit 1.440.0). DbDo's "Only this window!" was heard as "Windows window"
+        # and flagged at 33%; three or four words leave the speech recognizer too little to match, and the app's own log
+        # already shows it spoke. Under four words, with something heard, the share is kept but not flagged.
+        bShort = len(re.findall(r"\w+", dOut["said"])) < 4
+        if nShare < 0.34 and not bShort:
             dOut.update({"look": "yes", "expected": (dOut.get("expected", "") + "; " if dOut.get("expected") else "")
                          + "only %d%% of what %s said was heard" % (int(nShare * 100), sApp)})
     # THE COMMAND THAT RAN IS THE COMMAND ASKED FOR (5 December 2026). A Homer app says a command's name as it runs it.

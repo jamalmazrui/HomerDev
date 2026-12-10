@@ -457,6 +457,12 @@ folder. These are links, not copies, so they always match the kit.</li>
 <code>connectAI --remove</code> takes it all back out, leaving your
 files exactly as they were. Run it again after moving the kit. A tool
 you install later is connected the next time you run it.</p>
+<p><code>connectAI --screen-reader</code> also turns on Claude Code’s
+screen reader mode for you: plain labeled lines, numbered menus, and a
+bell when it needs you. It sets <code>axScreenReader</code>, and
+<code>prefersReducedMotion</code> for less motion, in your own Claude
+Code settings, but only where you have not set them already.
+<code>connectAI --remove</code> takes back out only what it added.</p>
 <h3 id="what-to-say-once-connected">What to say once connected</h3>
 <p>Mention Homer or HomerDev, and say what you want in plain words. The
 AI reads the kit’s instructions and picks the matching skill. For

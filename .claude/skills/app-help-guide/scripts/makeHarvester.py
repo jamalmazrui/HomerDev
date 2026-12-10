@@ -1,4 +1,8 @@
-﻿r"""makeHarvester.py version 11
+﻿r"""makeHarvester.py version 12
+
+VERSION 12 (10 December 2026). THE CAP BOUNDS THE ESTATE. maxPages now counts the pages already on disk as well as
+this run's, so a resumed run cannot gather another maxPages; Alpha Anywhere's cap drops to 3,200, just above the 3,050
+pages its first run saved before it was stopped, since its search address was leading into the programming reference.
 
 VERSION 11 (10 December 2026). ALPHA ANYWHERE'S ADDRESSES. Its documentation names pages with spaces in their paths
 (pages/HowTo/Installation/Install Alpha Anywhere.xml), which Python refuses to request, and links most guides through
@@ -518,10 +522,15 @@ def gatherEstate(sFolder, lManifest):
     setRetried = set()
     iAnswered = 0
     g_dRun["nLastSaid"] = time.time()
+    # THE CAP COUNTS THE PAGES ON DISK (version 12, 10 December 2026). maxPages had counted only this run's pages, so a
+    # resumed run could gather maxPages more: Alpha Anywhere's, stopped by hand at 3,050, would have gone on to 9,000.
+    # Pages already saved now count toward the cap, so it bounds the whole estate however many runs it takes.
+    iOnDisk = len([s for s in os.listdir(sFolder) if s.lower() != "manifest.txt"]) if os.path.isdir(sFolder) else 0
+    if iOnDisk: logging.info("%d pages already on disk count toward the cap of %d", iOnDisk, iMaxPages)
     while lQueue:
         heartbeat(iSaved, len(lQueue), sLast)
-        if iSaved >= iMaxPages:
-            logging.warning("SAFETY VALVE: stopped at %d pages with %d addresses still queued", iSaved, len(lQueue))
+        if iSaved + iOnDisk >= iMaxPages:
+            logging.warning("SAFETY VALVE: stopped at %d pages (%d this run) with %d addresses still queued", iSaved + iOnDisk, iSaved, len(lQueue))
             break
         sUrl = cleanAddress(lQueue.pop(0))
         if sUrl in lSeen: continue
@@ -749,7 +758,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 10) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 12) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -4075,7 +4084,10 @@ lEstates = [
         "sSystem": "Alpha Software's documentation site, pages kept as XML and drawn as HTML",
         "sFolder": "AlphaAnywhereHelp",
         "sZipName": "AlphaAnywhereHelp.zip",
-        "iMaxPages": 6000,
+        # 3,200 (10 December 2026): the first run, stopped by hand at 3,050 pages with 3,000 still queued, was reaching
+        # past the guides through the search address into the programming reference. Capped just above what it has,
+        # the next run gathers a little more, writes the manifest and the archive, and the reader keeps the guides.
+        "iMaxPages": 3200,
         "nDelay": 1.0,
         "sSeeds": ('"https://documentation.alphasoftware.com/documentation/pages/GettingStarted/index.html",\n'
                    '              "https://documentation.alphasoftware.com/documentation/pages/Guides/index.xml",\n'

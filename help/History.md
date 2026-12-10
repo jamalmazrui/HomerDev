@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.440.0 -- 10 December 2026, late night
+
+A quieter UI test, a bounded Alpha Anywhere gathering, and Claude Code's screen reader mode.
+
+- **connectAI --screen-reader** turns on Claude Code's screen reader mode and reduced motion in your own Claude Code settings, where you have not set them already, as blind developers on the BITS Development list recommended. connectAI --remove takes back out only what it added, and --check says whether the mode is on.
+- **A short phrase misheard is not a problem.** exploreUi flagged Previous Window because DbDo's "Only this window!" was heard as "Windows window". Under four words the speech recognizer has too little to match, so a low share is noted but no longer flagged.
+- **makeHarvester 12: the page cap counts pages already saved,** so a resumed gathering cannot fetch another full cap. Alpha Anywhere's cap is 3,200, just above the 3,050 pages saved before it was stopped, since its search address was leading into the programming reference.
+
 ## 1.439.0 -- 10 December 2026, night
 
 Two fixes from DbDo's build of the afternoon.

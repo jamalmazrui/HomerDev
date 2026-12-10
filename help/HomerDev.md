@@ -249,6 +249,12 @@ A skill folder of your own with the same name is never replaced.
 all back out, leaving your files exactly as they were. Run it again after
 moving the kit. A tool you install later is connected the next time you run it.
 
+`connectAI --screen-reader` also turns on Claude Code's screen reader mode for
+you: plain labeled lines, numbered menus, and a bell when it needs you. It sets
+`axScreenReader`, and `prefersReducedMotion` for less motion, in your own
+Claude Code settings, but only where you have not set them already.
+`connectAI --remove` takes back out only what it added.
+
 ### What to say once connected
 
 Mention Homer or HomerDev, and say what you want in plain words. The AI reads

@@ -6,6 +6,7 @@ rem
 rem     connectAI              connect every AI tool found
 rem     connectAI --check      say what is connected, and change nothing
 rem     connectAI --remove     take back out everything connectAI put in
+rem     connectAI --screen-reader   also turn on Claude Code's screen reader mode
 setlocal
 where python >nul 2>&1
 if errorlevel 1 (
