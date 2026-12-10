@@ -112,13 +112,21 @@ is its hotkey's letter when it has one.
   list (toggle the focused item). Shift+Space says the marked items. Alt+Space
   is Windows' window menu and is never bound; Alt+Shift+Space and
   Control+Shift+Space stay free.
-- **Function-key families**: F1 help (F1 guide, Shift+F1 history, Alt+F1
-  About, Control+F1 key describer); F2 edit or rename; F3 search and repeat; F4
+- **Function-key families**: F1 help (F1 guide, Shift+F1 what this does,
+  Control+Shift+F1 history, Alt+F1 About, Control+F1 key describer); F2 edit or rename; F3 search and repeat; F4
   pick, say or close windows; F5 refresh; F6 panel focus (Control+Tab and
   Control+Shift+Tab move among the app's windows, called "<App> windows");
   F7 spell check or review; F8 selection, copy all, say all; F9 readable view;
   F10 menus (Shift+F10 context, Alt+F10 alternate); F11 version and elevation;
   F12 open or close files, or AI.
+- **Shift+F1 on an item of a list says one sentence about that item**, to
+  help decide whether to choose it (kit 1.436.0): a view's or table's
+  description, a value's count, a folder's contents. Give a pick list a
+  describer (`LbcHints.setItemDescriber`, or the `fHint` argument of `pick`,
+  `listDialog` and `pickValue`); an app may describe every list's items in one
+  place with `LbcHints.appItemDescriber`, and its windows in Current Windows
+  with `Mdi.windowHint`. A path to a file or folder that exists is described
+  with no code at all.
 - **The grave accent key is speech**, where an app has speech commands: Alt
   and Alt+Shift for louder and softer, Control and Control+Shift for faster and
   slower, the screen reader key plus Grave for punctuation.

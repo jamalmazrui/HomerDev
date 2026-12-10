@@ -157,6 +157,14 @@ beside itself.
   .txt for the next step to read. Trae's saved pages showed the article text
   as data in the page itself (Arcosite's Lark "delta" form), so its guide uses
   the "arcosite" mode, which reads the page tree and converts each article.
+- **An index may list indexes.** JetBrains' llms.txt for IntelliJ IDEA (10
+  December 2026) names 28 pages and 27 section indexes ("Debug code (all
+  pages)"), each listing that section's pages. getLlmsGuide version 7 reads
+  each one ("sSubIndexPattern") and files its pages under the section's name.
+- **A crawl may need the search field and encoded spaces.** Alpha Anywhere's
+  documentation links most guides through its own search address and has
+  spaces in its paths. makeHarvester version 11 encodes every path and keeps
+  the query fields an estate names in "sKeepFields".
 - **A robots.txt may refuse the machine copies and allow the pages.** Kiro
   disallows `/llms.txt` and `/docs/*.md` for every agent but allows its web
   pages, so `getLlmsGuide.py` reads the sitemap's pages instead (its "sitemap"

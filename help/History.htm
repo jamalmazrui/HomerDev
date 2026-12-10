@@ -195,6 +195,88 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026-afternoon">1.436.0 – 10 December 2026,
+afternoon</h2>
+<ul>
+<li><strong>Shift+F1 on an item of a pick list says one sentence about
+that item, in every Homer app.</strong> Jamal asked that Shift+F1, with
+focus on an item of a list such as Open View’s, give a one-sentence
+summary of that item, to help decide whether to open it. Lbc already
+looked up a hint for the selected item, but only DbDo’s Open Table and
+Open View filled one in. Now a list’s item is described by, in turn: the
+hints the list was given; a describer the list was given
+(<code>LbcHints.setItemDescriber</code>), asked only when Shift+F1 is
+pressed, so a hint that costs a query or a look at the disk costs
+nothing until wanted; the app’s own describer for all its lists
+(<code>LbcHints.appItemDescriber</code>); and, with no code at all, the
+item itself when it is the path of a file or folder that exists, which
+says what the folder holds or the file’s size, and when it changed.
+ListBox, CheckedListBox, ComboBox and ListView are all read.</li>
+<li><strong>One sentence, not the list’s keys after it.</strong> An
+item’s hint is now the whole answer; the keys that work in a list are
+still said by Shift+F1 when the list has no item hint.</li>
+<li><strong>pick, listDialog and pickValue take a describer</strong>
+(<code>fHint</code>), so any app’s pick list can describe its items.
+Special Folder says where each folder is and what it holds. Current
+Windows (F4) describes each window through <code>Mdi.windowHint</code>
+when an app sets it, and otherwise from a file or folder its title
+names.</li>
+<li><strong>homer-ui</strong> now gives Shift+F1 as What This Does and
+Control+Shift+F1 as History, as the apps have had them since 7 November,
+and says how to give a list item hints.</li>
+</ul>
+<h2 id="december-2026-afternoon-1">1.435.0 – 10 December 2026,
+afternoon</h2>
+<p>More help guides asked for: Gusto, Linear and Cursor.</p>
+<ul>
+<li><strong>Linear.</strong> Its llms.txt has four sections, and every
+page on linear.app answers as Markdown. Documentation and Learn are
+gathered; the company’s Website pages and its Developers pages, which
+are programming interfaces, are left out.</li>
+<li><strong>Gusto.</strong> Its own help centre at support.gusto.com is
+gathered from its site map and its hubs. Hub pages link each article by
+number alone as well as by number and title, so only the titled form is
+inside the fence, and each article is saved once. Its reader is written
+once the first harvest is seen.</li>
+<li><strong>Cursor is Grok Build.</strong> SpaceXSI renamed Cursor on 30
+November 2026, and the GrokBuild guide, gathered on 9 December, says so
+in its first sentence, so nothing new is asked for.</li>
+</ul>
+<h2 id="december-2026-noon">1.434.0 – 10 December 2026, noon</h2>
+<p>Help guides asked for: JetBrains, Alpha Five, Mercury, TestRail and
+Concur.</p>
+<ul>
+<li><strong>IntelliJ IDEA, for JetBrains.</strong> IntelliJ IDEA is the
+base of JetBrains’ other IDEs, and its llms.txt lists section indexes
+rather than every page: 28 pages and 27 indexes, each holding a
+section’s pages. getLlmsGuide version 7 reads each section index
+(“sSubIndexPattern”), files its pages under the section’s name, and
+saves the expanded index as llms.txt, so the build reads it like any
+other. Release notes are left out.</li>
+<li><strong>Alpha Anywhere, for Alpha Five.</strong> Alpha Five became
+Alpha Anywhere. Its Getting Started, User’s Guide, How To and
+Troubleshooting pages are gathered; the Reference (the Xbasic and
+JavaScript programming interfaces) and the Release Notes are not. Its
+reader is written once the first harvest is seen.</li>
+<li><strong>makeHarvester version 11.</strong> Every path is
+percent-encoded as it is cleaned, since Alpha Anywhere’s addresses have
+spaces, which Python refuses to request; an address already encoded
+comes out the same. An estate may name query fields to keep
+(“sKeepFields”); Alpha Anywhere keeps “search”, because its guides list
+their children through the site’s search address.</li>
+<li><strong>TestRail.</strong> A Zendesk centre of 579 articles. The
+User Guide, Integrations and Test Automation are kept; the API Manual,
+the Server Guide and the Release Notes are left out, as its preamble
+says.</li>
+<li><strong>Mercury was already gathered,</strong> on 20 November, so it
+is not asked again.</li>
+<li><strong>SAP Concur, probed first.</strong> Its community’s
+robots.txt refuses every crawler but named search engines and AI bots,
+SAP’s Help Portal refused a fetch, and the help inside Concur needs a
+company sign-in. A getLlmsGuide probe records what six likely addresses
+give this computer, so the next step can gather from one or refuse with
+evidence.</li>
+</ul>
 <h2 id="december-2026-after-midnight">1.433.0 – 9 December 2026, after
 midnight</h2>
 <ul>
@@ -386,7 +468,7 @@ copy and notes the rename.</li>
 screenshot came out as “!image(https://…png)”; it now reads “(a
 picture)”.</li>
 </ul>
-<h2 id="december-2026-afternoon">1.426.0 – 9 December 2026,
+<h2 id="december-2026-afternoon-2">1.426.0 – 9 December 2026,
 afternoon</h2>
 <p>Learnings from the Community-Access accessibility-agents project’s
 Markdown and desktop skills, read beside homer-quality and
@@ -475,7 +557,7 @@ by full text, and how many views, reports and saved searches and scripts
 it carries, with its statistics and graphics examples. The line comes
 from the database itself, so the page never disagrees with it.</li>
 </ul>
-<h2 id="december-2026-afternoon-1">1.423.0 – 8 December 2026,
+<h2 id="december-2026-afternoon-3">1.423.0 – 8 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>CopyFile, not FileCopy.</strong> Inno Setup 6.5 renamed
@@ -587,7 +669,7 @@ HomerView, a layer on a browser, reaches the same command with the
 screen reader’s key added where the browser owns the plain one
 (NVDA+F12).</li>
 </ul>
-<h2 id="december-2026-afternoon-2">1.418.0 – 7 December 2026,
+<h2 id="december-2026-afternoon-4">1.418.0 – 7 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A newsletter review, written down so it can be
@@ -646,7 +728,7 @@ walk scored the line as missed though DbDo said it. recordWalk now reads
 won, too, free, for and fore as 1, 2, 3, 4 and 4, on both sides, so a
 walk whose own line has “for” still matches.</li>
 </ul>
-<h2 id="december-2026-noon">1.416.0 – 7 December 2026, noon</h2>
+<h2 id="december-2026-noon-1">1.416.0 – 7 December 2026, noon</h2>
 <ul>
 <li><strong>TEXTTIME is a time of day; TEXTDATETIME is a date and
 time.</strong> At Jamal’s request, after research: SQLite stores dates
@@ -704,7 +786,7 @@ caused major friction for people using assistive technology. List boxes
 are the best-supported control there is, so every kit picker is made of
 them.</li>
 </ul>
-<h2 id="december-2026-afternoon-3">1.414.0 – 7 December 2026,
+<h2 id="december-2026-afternoon-5">1.414.0 – 7 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A date and time picker for every app.</strong>
@@ -753,7 +835,7 @@ and Previous Chunk, never used, are retired, and Alt+RightArrow and
 Alt+LeftArrow go forward and back through the windows visited, as in
 DbDo and FileDir. The suite’s command list records both changes.</li>
 </ul>
-<h2 id="december-2026-afternoon-4">1.411.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-6">1.411.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Every Homer app tells you when a newer version is
@@ -809,7 +891,7 @@ still holds; copies from earlier runs are deleted first. And if no copy
 can be started, the finish page finishes itself under /default, with
 every box as marked by default, as Enter would.</li>
 </ul>
-<h2 id="december-2026-afternoon-5">1.409.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-7">1.409.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>GuideConnect’s guide names its key card.</strong> Dolphin’s
@@ -828,7 +910,7 @@ pilcrow that ends a heading in a guide already built.</li>
 <li><strong>harvestQueue says its own version.</strong> Its log said
 version 7 since version 8; it now says 11.</li>
 </ul>
-<h2 id="december-2026-noon-1">1.408.0 – 6 December 2026, noon</h2>
+<h2 id="december-2026-noon-2">1.408.0 – 6 December 2026, noon</h2>
 <ul>
 <li><strong>GuideConnect’s guide gets its Quick Reference
 Guide.</strong> With its form sent, Dolphin’s manuals page offers
@@ -1060,7 +1142,7 @@ box’s words, closes it and stops. Before, every later step went to the
 box, and its reports taught nothing. The report’s top says where and why
 the walk stopped.</li>
 </ul>
-<h2 id="december-2026-afternoon-6">1.393.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-8">1.393.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>kdpUpdate is retired.</strong> A run meant to be kdpReport
@@ -1078,7 +1160,7 @@ an upload receipt with no sources fingerprint records the sources and
 uploads nothing, as version 48 meant, stays in kdpSubmit (version 53),
 which release uses.</li>
 </ul>
-<h2 id="december-2026-afternoon-7">1.391.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-9">1.391.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>No window is opened when no code changed.</strong> Live
@@ -1101,7 +1183,7 @@ expected and what happened.</li>
 message box or error comes up, its words go into the report, so a test
 that stopped at one says why.</li>
 </ul>
-<h2 id="december-2026-afternoon-8">1.390.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-10">1.390.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The suite’s command list matches HomerView again.</strong>
@@ -1109,7 +1191,7 @@ HomerView’s History of Changes is on Control+Shift+F1, as in DbDo, not
 Shift+F1, and its Show Page Folder in FileDir is called Page Folder in
 FileDir, as its menu says.</li>
 </ul>
-<h2 id="december-2026-afternoon-9">1.389.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-11">1.389.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A live test can change things safely.</strong> A macro’s
@@ -1120,7 +1202,7 @@ step stands for the copy’s path, so a test can open a database, add a
 record and leave nothing changed that a person keeps or the app
 ships.</li>
 </ul>
-<h2 id="december-2026-afternoon-10">1.388.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-12">1.388.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Help guides for the blind apps that had none.</strong> A
@@ -1215,7 +1297,7 @@ area cannot be found is read from its title on.</li>
 <li>Both guides are gathered again, since their pages were cleared once
 the first guides were built.</li>
 </ul>
-<h2 id="december-2026-afternoon-11">1.381.0 – 4 December 2026,
+<h2 id="december-2026-afternoon-13">1.381.0 – 4 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Guides for GuideConnect, LibreOffice Base and Eurobraille’s
@@ -1484,7 +1566,7 @@ and the playlist. The installer is linked once it is known to be
 published: from suiteSetup’s record, or, on a computer without one, from
 the release itself.</li>
 </ul>
-<h2 id="december-2026-afternoon-12">1.371.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-14">1.371.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Each build tries something new.</strong> The new scriptsruns
@@ -1559,7 +1641,7 @@ already did. The first check after this update still counts them as new,
 since nothing has been kept yet; from the second on, only a finding that
 was not there before counts.</li>
 </ul>
-<h2 id="december-2026-afternoon-13">1.370.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-15">1.370.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>HomerSuite_setup.exe.</strong> One installer for DbDo,
@@ -1588,7 +1670,7 @@ once it is published.</li>
 <li>HomerDev_setup.exe no longer ships the work and results
 folders.</li>
 </ul>
-<h2 id="december-2026-afternoon-14">1.369.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-16">1.369.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Mail File in the suite catalog.</strong> EdSharp and FileDir
@@ -1596,7 +1678,7 @@ renamed Mail to Mail File, with their other one-word commands, by
 Homer’s rule of two words in a command’s name, so SuiteCatalog.inix
 names the shared command Mail File.</li>
 </ul>
-<h2 id="december-2026-afternoon-15">1.368.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-17">1.368.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The Homer Suite page’s subtitle begins “A Directory of
@@ -1604,7 +1686,7 @@ afternoon</h2>
 Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and
 HomerView”. The first build of MyPages with the page stopped on it.</li>
 </ul>
-<h2 id="december-2026-afternoon-16">1.367.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-18">1.367.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>FileDir’s Forward Jump and Forward Keywords in the suite
@@ -1614,7 +1696,7 @@ with where each starts as the app’s own word: DbDo’s at the current
 record, FileDir’s at the next item. The FileDir-only Jump and Keywords
 entries are gone.</li>
 </ul>
-<h2 id="december-2026-noon-2">1.366.0 – 3 December 2026, noon</h2>
+<h2 id="december-2026-noon-3">1.366.0 – 3 December 2026, noon</h2>
 <ul>
 <li><strong>The Homer Suite page.</strong> The new scriptswrites
 MyPages’ Homer Suite page: DbDo, EdSharp, FileDir and HomerView, a few
@@ -1636,7 +1718,7 @@ Keywords (Control+K), and keeps Jump and Keywords for FileDir until it
 is renamed to match. DbDo’s release had stopped at the suite commands
 check, which still expected Jump and Keywords from DbDo.</li>
 </ul>
-<h2 id="december-2026-afternoon-17">1.364.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-19">1.364.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Homer.MenuSpeech</strong> says a menu item’s description
@@ -1950,7 +2032,7 @@ property: name, expected types, meaning. From the 14 pages already
 gathered it built 13 articles, all gates clean; the regathering asked
 for on 1 December should bring all 31.</li>
 </ul>
-<h2 id="december-2026-afternoon-18">1.350.0 – 1 December 2026,
+<h2 id="december-2026-afternoon-20">1.350.0 – 1 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A resumed harvest keeps its page count.</strong> A harvester
@@ -1968,7 +2050,7 @@ buildGuide as FAILED. It now checks only guides whose harvest is still
 there. The broken internal links it found in about 50 older guides are
 real and remain a cleanup job of their own.</li>
 </ul>
-<h2 id="december-2026-noon-3">1.349.0 – 1 December 2026, noon</h2>
+<h2 id="december-2026-noon-4">1.349.0 – 1 December 2026, noon</h2>
 <ul>
 <li><strong>A harvest no longer goes quiet at the end.</strong> The Echo
 Show gathering saved about 840 of Amazon’s pages and then said nothing

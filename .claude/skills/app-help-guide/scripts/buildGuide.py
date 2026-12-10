@@ -1274,6 +1274,21 @@ def readZendeskSection(sFolder):
     return buildFromTree(sFolder, os.path.basename(sFolder.rstrip("\\/")), placeZendeskSection)
 
 
+# TESTRAIL (10 December 2026): a Zendesk centre in six categories. The User Guide, Integrations and Test Automation are
+# help for people who write and run tests; the API Manual is for programmers, the Server Guide for whoever installs and
+# runs TestRail Server, and the Release Notes are history, so those three are left out, as the preamble says.
+sTestRailLeftOut = r"(?i)^(api manual|server guide|release notes)$"
+
+
+def placeTestRail(sCategory, sTop, sSection, sTitle):
+    if re.search(sTestRailLeftOut, plainCategory(sCategory)): return ""
+    return placeZendeskSection(sCategory, sTop, sSection, sTitle)
+
+
+def readTestRail(sFolder):
+    return buildFromTree(sFolder, "TestRail", placeTestRail)
+
+
 # MICROSOFT 365 (15 November 2026): Excel, OneDrive, Outlook, PowerPoint, SharePoint and Word, each gathered from
 # support.microsoft.com's own site map with its accessibility articles. One reader serves all six.
 
@@ -6415,6 +6430,8 @@ def main():
          "This guide holds Mercury's own help, gathered from support.mercury.com in November 2026. Mercury is a financial technology company that offers business and personal banking through partner banks. The guide covers opening an account, sending and receiving money, cards, statements and documents, and Mercury's other business tools. Each heading names the category, Business or Personal, then the subject.\r\n\r\nLeft out on purpose: legal pages such as terms, privacy policies and disclosures, pages for law enforcement and developers, and Android-only articles, as this collection covers Windows, the web, iPhone and iPad, and Alexa."),
         ("Patreon", "PatreonHelp", readZendeskSection, "Patreon.md", "Patreon help",
          "This guide holds Patreon's own help, gathered from support.patreon.com in November 2026. Patreon is a site where creators earn from members who pay each month for their work. It covers joining and paying as a member, and setting up, earning and getting paid as a creator. Each heading names who it is for, then the subject. Ko-fi, a similar site, has a guide of its own in this collection.\r\n\r\nLeft out on purpose: legal pages such as terms and privacy policies, pages for law enforcement and developers, and Android-only articles, as this collection covers Windows, the web, iPhone and iPad, and Alexa. The categories are the publisher's own."),
+        ("TestRail", "TestRailHelp", readTestRail, "TestRail.md", "TestRail help",
+         "This guide holds TestRail's own help, gathered from support.testrail.com in December 2026. TestRail, made by Gurock under IDERA, is a web application for planning software tests, writing test cases, running them and reporting results. The guide covers its User Guide, its integrations with tools such as Jira, and its test automation command line, each heading naming the publisher's section.\r\n\r\nLeft out on purpose: the API Manual, which is for programmers; the Server Guide, for whoever installs and runs TestRail Server; the Release Notes, which are history; and legal pages."),
         ("Twitch", "TwitchHelp", readTwitch, "Twitch.md", "Twitch help",
          "This guide holds Twitch's own help, gathered from help.twitch.tv in November 2026. Twitch is a live streaming site, best known for games, music and talk shows. Its help is written mostly for people who stream: setting up a channel and a broadcast, chat and moderation, the Affiliate and Partner programs and how they pay, and keeping an account safe. Viewers will find the account, purchase and safety articles most useful.\r\n\r\nTwitch's help centre draws every page with script, so each page was drawn by Microsoft Edge before it was saved, and the gathering followed the links between articles. An article no other article links to may be missing. The categories are Twitch's own, from the trail printed above each article. Legal pages such as terms of service are not part of the help centre and are not here."),
         ("Wyzant", "WyzantHelp", readWyzant, "Wyzant.md", "Wyzant help",

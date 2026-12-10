@@ -1105,32 +1105,134 @@ public static class LbcHints
 
     // A HINT FOR EACH ITEM OF A LIST (3 November 2026): Shift+F1 on a list says the hint for the item selected,
     // such as a table's description in a list of tables, before anything said about the list itself.
+    //
+    // EVERY PICK LIST, EVERY HOMER APP (kit 1.436.0, 10 December 2026). Jamal: "enhance the Shift+F1 in all Homer apps
+    // so that, if keyboard focus is on an item in a listbox, like a pick list of values, the hint gives information about
+    // that specific item ... a single sentence summary of the current view item, helping the user decide whether to open
+    // it." The dictionary of 3 November reached only the lists DbDo filled by hand. Now a hint for the item with focus
+    // comes from, in turn:
+    //   1. the list's own hints, by the item's text (setItemHints), as before;
+    //   2. the list's describer (setItemDescriber), asked only when Shift+F1 is pressed, so a hint that costs a query or
+    //      a look at the disk is paid for only when wanted -- pick, listDialog and pickValue take one from any caller;
+    //   3. the app's describer (appItemDescriber), given the dialog's title, the list's name and the item, so an app can
+    //      describe the items of every list it shows from one place;
+    //   4. the item itself, when it is the path of a file or folder that exists: what it is, its size or how many items
+    //      it holds, and when it changed -- so a list of folders or files says something useful with no code at all.
+    // ListBox, CheckedListBox, ComboBox and ListView are all read. The hint is one sentence; the keys of the list are not
+    // added after it, since the question asked is about the item.
     private static readonly Dictionary<Control, Dictionary<string, string>> dItemHints = new Dictionary<Control, Dictionary<string, string>>();
+    private static readonly Dictionary<Control, Func<string, string>> dItemDescribers = new Dictionary<Control, Func<string, string>>();
+    public static Func<string, string, string, string> appItemDescriber;
     public static void setItemHints(Control ctl, Dictionary<string, string> dHints)
     {
         if (ctl == null) return;
         lock (dItemHints) { if (dHints == null || dHints.Count == 0) dItemHints.Remove(ctl); else dItemHints[ctl] = dHints; }
     }
-    private static string itemHint(Control ctl)
+    public static void setItemDescriber(Control ctl, Func<string, string> fDescribe)
     {
-        ListControl lc = ctl as ListControl;
-        if (lc == null) return "";
+        if (ctl == null) return;
+        lock (dItemDescribers) { if (fDescribe == null) dItemDescribers.Remove(ctl); else dItemDescribers[ctl] = fDescribe; }
+    }
+
+    // The text of the item with focus in a list of any kind, or "" when the control is not a list or nothing is chosen.
+    public static string focusedItem(Control ctl)
+    {
+        try
+        {
+            ListBox lb = ctl as ListBox;
+            if (lb != null) return lb.SelectedItem == null ? "" : (lb.GetItemText(lb.SelectedItem) ?? "");
+            ComboBox combo = ctl as ComboBox;
+            if (combo != null) return combo.Text ?? "";
+            ListView lv = ctl as ListView;
+            if (lv != null)
+            {
+                ListViewItem item = lv.FocusedItem;
+                if (item == null && lv.SelectedItems.Count > 0) item = lv.SelectedItems[0];
+                return item == null ? "" : (item.Text ?? "");
+            }
+        }
+        catch (Exception) { }
+        return "";
+    }
+
+    public static string itemHint(Control ctl)
+    {
+        if (!(ctl is ListControl) && !(ctl is ListView)) return "";
+        string sItem = focusedItem(ctl);
+        if (sItem.Length == 0) return "";
         Dictionary<string, string> dHints;
-        lock (dItemHints) { if (!dItemHints.TryGetValue(ctl, out dHints)) return ""; }
-        string sItem = "";
-        ListBox lb = ctl as ListBox;
-        ComboBox combo = ctl as ComboBox;
-        if (lb != null && lb.SelectedItem != null) sItem = lb.GetItemText(lb.SelectedItem);
-        else if (combo != null) sItem = combo.Text;
         string sHint;
-        return (sItem.Length > 0 && dHints.TryGetValue(sItem, out sHint)) ? sHint : "";
+        lock (dItemHints) { if (!dItemHints.TryGetValue(ctl, out dHints)) dHints = null; }
+        if (dHints != null && dHints.TryGetValue(sItem, out sHint) && !string.IsNullOrEmpty(sHint)) return sHint.Trim();
+        Func<string, string> fDescribe;
+        lock (dItemDescribers) { if (!dItemDescribers.TryGetValue(ctl, out fDescribe)) fDescribe = null; }
+        if (fDescribe != null)
+        {
+            try { sHint = (fDescribe(sItem) ?? "").Trim(); if (sHint.Length > 0) return sHint; }
+            catch (Exception exDescribe) { try { Homer.Log.info("Item hint: the list's describer failed for \"" + sItem + "\": " + exDescribe.Message); } catch { } }
+        }
+        if (appItemDescriber != null)
+        {
+            try
+            {
+                Form frm = ctl.FindForm();
+                string sName = "";
+                string[] aName;
+                lock (dNames) { if (dNames.TryGetValue(ctl, out aName)) sName = aName[0]; }
+                sHint = (appItemDescriber(frm == null ? "" : (frm.Text ?? ""), sName, sItem) ?? "").Trim();
+                if (sHint.Length > 0) return sHint;
+            }
+            catch (Exception exApp) { try { Homer.Log.info("Item hint: the app's describer failed for \"" + sItem + "\": " + exApp.Message); } catch { } }
+        }
+        return pathHint(sItem);
+    }
+
+    // pathHint: one sentence about a file or folder that exists, or "" for anything else. A folder says how many folders
+    // and files it holds; a file its size; both when they last changed. Nothing is said for a path that is not there.
+    public static string pathHint(string sItem)
+    {
+        try
+        {
+            string sPath = (sItem ?? "").Trim().Trim('"');
+            if (sPath.Length < 3 || sPath.IndexOfAny(System.IO.Path.GetInvalidPathChars()) >= 0) return "";
+            if (!(sPath.Length > 2 && sPath[1] == ':') && !sPath.StartsWith("\\\\")) return "";
+            if (System.IO.Directory.Exists(sPath))
+            {
+                System.IO.DirectoryInfo di = new System.IO.DirectoryInfo(sPath);
+                int iFolders = 0, iFiles = 0;
+                try { iFolders = di.GetDirectories().Length; iFiles = di.GetFiles().Length; } catch (Exception) { }
+                return "Folder with " + countNoun(iFolders, "folder", "folders") + " and " + countNoun(iFiles, "file", "files")
+                    + ", changed " + di.LastWriteTime.ToString("d MMMM yyyy") + ".";
+            }
+            if (System.IO.File.Exists(sPath))
+            {
+                System.IO.FileInfo fi = new System.IO.FileInfo(sPath);
+                return "File, " + sizeText(fi.Length) + ", changed " + fi.LastWriteTime.ToString("d MMMM yyyy") + ".";
+            }
+        }
+        catch (Exception) { }
+        return "";
+    }
+
+    private static string countNoun(int iCount, string sOne, string sMany)
+    {
+        return iCount.ToString("N0") + " " + (iCount == 1 ? sOne : sMany);
+    }
+
+    private static string sizeText(long iBytes)
+    {
+        if (iBytes < 1024) return countNoun((int) iBytes, "byte", "bytes");
+        if (iBytes < 1024L * 1024L) return (iBytes / 1024.0).ToString("0.#") + " KB";
+        if (iBytes < 1024L * 1024L * 1024L) return (iBytes / (1024.0 * 1024.0)).ToString("0.#") + " MB";
+        return (iBytes / (1024.0 * 1024.0 * 1024.0)).ToString("0.##") + " GB";
     }
 
     // Shift+F1: once, one sentence; twice, the whole description; three times, the keys.
     public static string hintFor(Control ctl, string sTip, int iLevel)
     {
+        // An item's hint is the whole answer (kit 1.436.0): one sentence about the item, not the list's keys after it.
         string sItem = itemHint(ctl);
-        if (sItem.Length > 0 && iLevel < 3) return iLevel == 2 && !string.IsNullOrEmpty(sTip) ? sItem + " " + sTip.Trim() : sItem;
+        if (sItem.Length > 0) return iLevel == 1 ? sItem : "";
         if (iLevel >= 3) return keysFor(ctl);
         if (iLevel == 2)
         {
@@ -7027,12 +7129,17 @@ public static string pickDateTime(string sTitle, int iDateParts, bool bTime, str
 // given and as long, holds what each value is shown and spoken as (Yes for 1, say); the value itself is returned.
 // sLabel names the list (DbDo passes the field's name). Returns null when cancelled or when there is nothing to pick.
 public static string pickValue(string sTitle, string sLabel, IList<string> lsValues, IList<string> lsShown, string sCurrent) {
+    return pickValue(sTitle, sLabel, lsValues, lsShown, sCurrent, null);
+}
+// With a describer (kit 1.436.0): fHint is given the item as shown and answers Shift+F1 on it with one sentence.
+public static string pickValue(string sTitle, string sLabel, IList<string> lsValues, IList<string> lsShown, string sCurrent, Func<string, string> fHint) {
     if (lsValues == null || lsValues.Count == 0) return null;
     List<string> lsNames = new List<string>((lsShown != null && lsShown.Count == lsValues.Count) ? lsShown : lsValues);
     int iAt = -1;
     for (int i = 0; i < lsValues.Count; i++) if (string.Equals(lsValues[i], sCurrent ?? "", StringComparison.OrdinalIgnoreCase)) { iAt = i; break; }
     using (LbcDialog dlg = new LbcDialog(string.IsNullOrEmpty(sTitle) ? "Pick Value" : sTitle, ownerForm())) {
         ListBox lb = dlg.addPickBox(fieldLabel(string.IsNullOrEmpty(sLabel) ? "Values" : sLabel), lsNames, iAt >= 0 ? lsNames[iAt] : lsNames[0], null);
+        if (fHint != null) LbcHints.setItemDescriber(lb, fHint);
         lb.SelectedIndex = Math.Max(0, iAt);
         dlg.primaryList = lb;
         if (!dlg.runOkCancel()) return null;
@@ -7086,7 +7193,9 @@ public static Func<IEnumerable<string>> fRecentFolders = null;
 // first, counted in the list as shown. Returns "" when cancelled.
 public static string pick(string sTitle, string[] aValue, bool bSort) { return pick(sTitle, aValue, null, bSort, 0); }
 public static string pick(string sTitle, string[] aValue, bool bSort, int iIndex) { return pick(sTitle, aValue, null, bSort, iIndex); }
-public static string pick(string sTitle, string[] aValue, string[] aDisplay, bool bSort, int iIndex) {
+public static string pick(string sTitle, string[] aValue, string[] aDisplay, bool bSort, int iIndex) { return pick(sTitle, aValue, aDisplay, bSort, iIndex, null); }
+// With a describer (kit 1.436.0): fHint is given the item as shown and answers Shift+F1 on it with one sentence.
+public static string pick(string sTitle, string[] aValue, string[] aDisplay, bool bSort, int iIndex, Func<string, string> fHint) {
 if (aValue == null || aValue.Length == 0) return "";
 string[] aShown = (aDisplay != null && aDisplay.Length == aValue.Length) ? aDisplay : aValue;
 List<int> lsOrder = new List<int>();
@@ -7104,6 +7213,7 @@ if (sLast.Length > 0) sSelected = sLast;
 }
 using (LbcDialog dlg = new LbcDialog(sTitle, ownerForm())) {
 ListBox lb = dlg.addPickBox("&Choices", lsNames, sSelected, "");
+if (fHint != null) LbcHints.setItemDescriber(lb, fHint);
 lb.SelectedIndex = Math.Max(0, lsNames.IndexOf(sSelected));
 dlg.primaryList = lb;
 if (!dlg.runOkCancel()) {
@@ -7755,6 +7865,10 @@ return listResults;
 // ---- list / check dialogs (delegate to Dialog helpers) ----
 
 public static string listDialog(string sTitle, string sLabel, string[] sValueList, bool bSorted, int iDefaultIndex) {
+return listDialog(sTitle, sLabel, sValueList, bSorted, iDefaultIndex, null);
+}
+// With a describer (kit 1.436.0): fHint is given an item and answers Shift+F1 on it with one sentence.
+public static string listDialog(string sTitle, string sLabel, string[] sValueList, bool bSorted, int iDefaultIndex, Func<string, string> fHint) {
 // Pick one item from a list. Built on the kit's LbcDialog, so the list gets
 // what every Homer list has: Control+J to jump by name, Control+K to search,
 // Control+F to filter, F3 to repeat, and F1 for help on the dialog.
@@ -7778,6 +7892,7 @@ using (Homer.LbcDialog dlg = new Homer.LbcDialog(sTitle, ownerForm())) {
 ListBox lb = string.IsNullOrEmpty(sLabel)
 ? dlg.addListBox(lsItems, sSelected, null)
 : dlg.addPickBox(fieldLabel(sLabel), lsItems, sSelected, null);
+if (fHint != null) Homer.LbcHints.setItemDescriber(lb, fHint);
 dlg.primaryList = lb;
 if (!dlg.runOkCancel()) return "";
 string sPicked = (lb.SelectedItem == null) ? "" : lb.SelectedItem.ToString();
@@ -7922,7 +8037,13 @@ string[] aPaths = lsPaths.ToArray();
 // Sorted by the dialog, which does it case insensitively.
 bool bSorted = true;
 // Its own title, so its remembered choice is not the window list's ("Pick" serves that too).
-string sName = listDialog("Special Folder", "", aNames, bSorted, 0);
+// Shift+F1 on a folder's name says where it is and what it holds (kit 1.436.0).
+string sName = listDialog("Special Folder", "", aNames, bSorted, 0, delegate(string sItem) {
+int iAt = Array.IndexOf(aNames, sItem);
+if (iAt < 0) return "";
+string sAbout = Homer.LbcHints.pathHint(aPaths[iAt]);
+return aPaths[iAt] + (sAbout.Length > 0 ? ", " + char.ToLowerInvariant(sAbout[0]) + sAbout.Substring(1) : ".");
+});
 if (sName.Length == 0) return "";
 int iName = Array.IndexOf(aNames, sName);
 if (iName < 0) return "";

@@ -1,4 +1,12 @@
-﻿r"""makeHarvester.py version 10
+﻿r"""makeHarvester.py version 11
+
+VERSION 11 (10 December 2026). ALPHA ANYWHERE'S ADDRESSES. Its documentation names pages with spaces in their paths
+(pages/HowTo/Installation/Install Alpha Anywhere.xml), which Python refuses to request, and links most guides through
+its own search address (documentation/index?search=guides desktop), whose search field the cleaner used to strip, leaving
+an address that leads nowhere. Two changes. EVERY PATH IS PERCENT-ENCODED as it is cleaned: a space becomes %20 and any
+other character an address may not carry is encoded, while one already encoded is left as it is, so addresses that
+worked before are unchanged. AN ESTATE MAY KEEP QUERY FIELDS: "sKeepFields" is a pattern of field names the cleaner
+keeps for that estate alone (Alpha Anywhere keeps "search"); every other estate keeps only the fields it kept before.
 
 VERSION 10 (6 December 2026). THE EMACS RUN LOOKED HUNG A THIRD TIME. gnu.org has not answered Jamal's computer since
 3 December. Each page cost some 80 seconds: Windows says at once that gnu.org's IPv6 address is on "an unreachable
@@ -148,6 +156,7 @@ nDelay = {nDelay}
 nTimeout = 30
 sFetchMode = "{sFetch}"
 sEdgePattern = r"{sEdgePattern}"
+sKeepFields = r"{sKeepFields}"
 sFolderName = "{sFolder}"
 sProduct = "{sProduct}"
 sSubjectPattern = r"{sSubjectPattern}"
@@ -423,7 +432,12 @@ def cleanAddress(sUrl):
         elif sField.lower() in ("product", "version", "language", "submitted") and any(
                 s.lower() == "submitted" for s, _ in urllib.parse.parse_qsl(oParts.query)): lKeep.append((sField, sValue))
         elif sField.lower() in ("co", "answer", "topic", "sjid"): lKeep.append((sField, sValue)) if sField.lower() == "co" else None
-    return urllib.parse.urlunsplit((oParts.scheme, oParts.netloc, oParts.path, urllib.parse.urlencode(lKeep), ""))
+        # FIELDS AN ESTATE KEEPS (version 11): Alpha Anywhere links its guides through its search address.
+        elif sKeepFields and re.fullmatch(sKeepFields, sField, re.I): lKeep.append((sField, sValue))
+    # EVERY PATH PERCENT-ENCODED (version 11): a space or other unsafe character becomes its %XX form; an address already
+    # encoded comes out the same, since it is decoded first.
+    sPath = urllib.parse.quote(urllib.parse.unquote(oParts.path), safe="/:@!$&'()*+,;=-._~")
+    return urllib.parse.urlunsplit((oParts.scheme, oParts.netloc, sPath, urllib.parse.urlencode(lKeep), ""))
 
 
 def makeFileName(sUrl):
@@ -4023,6 +4037,58 @@ lEstates = [
     # MERCURY (19 November 2026): business and personal banking; its centre at support.mercury.com is Zendesk, with
     # Business and Personal categories. Legal pages are gathered with the rest and left out when built.
     zendeskEstate("Mercury", "getMercuryHelp.py", "MercuryHelp", "support.mercury.com", 600),
+    # TESTRAIL (10 December 2026): test case management, by Gurock under IDERA. Its centre at support.testrail.com is
+    # Zendesk, probed first: its listing counts 579 articles in six categories (User Guide, Server Guide, Integrations,
+    # Test Automation, API Manual, Release Notes). The API Manual, Server Guide and Release Notes are left out when built.
+    zendeskEstate("TestRail", "getTestRailHelp.py", "TestRailHelp", "support.testrail.com", 800),
+    # GUSTO (10 December 2026): payroll, benefits and HR for small businesses. Its own help centre at support.gusto.com
+    # was probed first: a site map of hubs (/hub/Employers-and-admins/...) and articles (/article/<number>/<title>), an
+    # article page answering with its text. Hub pages link each article by its bare number as well, so only the titled
+    # form the site map gives is inside the fence, each article once. Its reader is written once the first harvest is
+    # seen; if the article text turns out to arrive by script, the block moves to Edge.
+    {
+        "sProduct": "Gusto",
+        "sScriptName": "getGustoHelp.py",
+        "sSystem": "Gusto's own help centre at support.gusto.com, read from its site map and its hubs",
+        "sFolder": "GustoHelp",
+        "sZipName": "GustoHelp.zip",
+        "iMaxPages": 3000,
+        "nDelay": 1.0,
+        "sSeeds": ('"https://support.gusto.com/sitemap.xml",\n'
+                   '              "https://support.gusto.com/hub/"'),
+        "sFencePattern": (r"^https://support\.gusto\.com/(sitemap\.xml|hub(/[A-Za-z0-9%._-]+)*/?"
+                          r"|article/\d+/[A-Za-z0-9%._-]+/?)$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(Gusto|<urlset)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "    for oMatch in re.finditer(r'<loc>\\s*([^<]+?)\\s*</loc>', sText, re.I): lFound.append(html.unescape(oMatch.group(1)).strip())",
+    },
+    # ALPHA ANYWHERE (10 December 2026, Jamal: "Alpha 5 (or whatever the database management software is now called)").
+    # Alpha Five became Alpha Anywhere; its documentation at documentation.alphasoftware.com was probed first. Its
+    # Getting Started, User's Guide, How To and Troubleshooting pages are gathered; the guide pages list their children,
+    # mostly through the site's own search address, which answers with a real list (version 11 keeps its search field and
+    # encodes the spaces in its paths). Left out by the fence: the Reference (the Xbasic and JavaScript programming
+    # interfaces, tens of thousands of pages) and the Release Notes. Its reader is written once the first harvest is seen.
+    {
+        "sProduct": "Alpha Anywhere",
+        "sScriptName": "getAlphaAnywhereHelp.py",
+        "sSystem": "Alpha Software's documentation site, pages kept as XML and drawn as HTML",
+        "sFolder": "AlphaAnywhereHelp",
+        "sZipName": "AlphaAnywhereHelp.zip",
+        "iMaxPages": 6000,
+        "nDelay": 1.0,
+        "sSeeds": ('"https://documentation.alphasoftware.com/documentation/pages/GettingStarted/index.html",\n'
+                   '              "https://documentation.alphasoftware.com/documentation/pages/Guides/index.xml",\n'
+                   '              "https://documentation.alphasoftware.com/documentation/pages/HowTo/index.xml",\n'
+                   '              "https://documentation.alphasoftware.com/documentation/pages/Troubleshooting/index.xml"'),
+        "sFencePattern": (r"^https://documentation\.alphasoftware\.com/documentation/(pages/(GettingStarted|Guides|HowTo|Troubleshooting)/"
+                          r"[^?#]*\.(xml|html?)|index\?search=[^&#]+)$"),
+        "sKeepFields": "search",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(Alpha Anywhere|Alpha Five|alphasoftware)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     # GOOGLE WORKSPACE (14 November 2026). Docs, Sheets, Slides, Vids and Drawings share one centre, the Docs
     # Editors help at support.google.com/docs, so one harvest serves a guide for each, split when built by the trail
     # above each article; Forms, gathered in September through a subject gate, can be rebuilt from it if fuller.
@@ -4646,6 +4712,7 @@ def writeScripts(sOutputFolder):
         dFields = dict(dEstate)
         dFields.setdefault("sFetch", "plain")
         dFields.setdefault("sEdgePattern", "")
+        dFields.setdefault("sKeepFields", "")
         dFields.setdefault("iBrowserWait", 30)
         # A STATUS LIST OF ONE IS STILL A LIST (17 November 2026, the second time): "(200)" is the number 200, not a
         # tuple, and Wyzant's second harvester stopped at its first page with "argument of type 'int' is not a container".

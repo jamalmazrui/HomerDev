@@ -1,4 +1,4 @@
-﻿r"""getLlmsGuide.py version 6
+﻿r"""getLlmsGuide.py version 7
 
 Gathers a product's help from the publisher's own llms.txt index and builds the guide in one run.
 
@@ -17,8 +17,8 @@ rules for all agents. A refused address is logged and not fetched; if the index 
 stops and says so.
 
 RUN IT with no arguments to gather and build every product, or name products by the keys in lProducts below (amp,
-antigravity, claudecode, cline, codex, copilot, droid, expo, goose, grokbuild, hermes, huggingface, kilo, kiro,
-opencode, trae, windsurf, zed). Switches, in any case: /gather (gather only), /build (build from what was gathered
+antigravity, claudecode, cline, codex, concur, copilot, droid, expo, goose, grokbuild, hermes, huggingface, intellij,
+kilo, kiro, linear, opencode, trae, windsurf, zed). Switches, in any case: /gather (gather only), /build (build from what was gathered
 before), /fresh (fetch every page again rather than reuse the copy saved last time).
 
 THE CODING AGENTS (version 5, 9 December 2026). Jamal asked for a guide to every coding agent the Agent Skills Directory
@@ -49,6 +49,12 @@ may now also say:
   another: "sPagePattern" picks the pages and "sFetchTemplate" makes each page's Markdown address) and "probe" (only
   asks the addresses in "lProbeUrls" and records what each answered in probe.txt, for a publisher whose documentation
   address I could not verify; it builds nothing, and the next delivery reads its log).
+- "sSubIndexPattern" (version 7, 10 December 2026): the index lists section indexes as well as pages. JetBrains' llms.txt
+  for IntelliJ IDEA names 28 pages and 27 section indexes (llms-<section>.txt, "Debug code (all pages)"), each listing that
+  section's pages. An entry whose address matches the pattern is read as an index, to three levels, and its pages are
+  filed under the section's own name (the entry's title without "(all pages)"); the section's front page goes under the
+  same name. The expanded index is saved as llms.txt, the publisher's own as llms-top.txt and each section's as
+  sub-<n>.txt, so the build reads it like any other.
 Cursor is now Grok Build (SpaceXSI renamed it on 30 November 2026), so its guide is GrokBuild. Roo Code is not here: its
 documentation address now leads to a notice that the extension was shut down on 15 May 2026.
 
@@ -76,7 +82,7 @@ sMiscellaneous = "Miscellaneous"
 sNewLine = "\r\n"
 sPlaceholder = "\u0001"
 sUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
-sVersion = "6"
+sVersion = "7"
 lPageFurniture = ["copy as markdown", "copy page", "edit on github", "edit this page", "next", "on this page", "previous",
                   "view as markdown", "was this page helpful?"]
 # A code fence, as CommonMark defines one: a run of three or more backticks with no backtick after it on the line (so
@@ -273,6 +279,56 @@ lProducts = [
                    "by the Agentic AI Foundation at the Linux Foundation."),
         "sCaution": "goose works with the model provider you choose and bills nothing itself; read Permissions before letting it act without asking.",
         "sSiblings": "The Ollama guide in this collection covers running a model on your own computer, which goose can use.",
+    },
+    # JETBRAINS (10 December 2026, Jamal: "Jet Brains"). JetBrains makes a dozen IDEs; IntelliJ IDEA is the one the others
+    # are built from, and since 2025.3 a single product for Java, Kotlin and the web, so its documentation is the guide.
+    # Its llms.txt lists section indexes (version 7, "sSubIndexPattern"); each page's Markdown is at its .html.md address.
+    {
+        "sKey": "intellij", "sName": "IntelliJIDEA", "sTitle": "IntelliJ IDEA help", "sProduct": "IntelliJ IDEA",
+        "sIndexUrl": "https://www.jetbrains.com/help/idea/llms.txt", "sMode": "pages", "sCategoryMode": "headings",
+        "sSubIndexPattern": r"/help/idea/llms-[^/]+\.txt$", "sMarkdownSuffix": "", "bHtmlFallback": True,
+        "lExcludeSections": [],
+        "lExcludePatterns": [(r"/new-in-this-release\.html$", "release notes, which are history rather than help"),
+                             (r"^(?!/help/idea/)", "pages of other JetBrains products, which have documentation of their own")],
+        "sIntro": ("This guide holds the documentation JetBrains publishes for IntelliJ IDEA, its integrated development "
+                   "environment and the base of its other IDEs (PyCharm, WebStorm, Rider and the rest share most of what is "
+                   "here), gathered on {date} from the Markdown copy of each page its llms.txt index lists: {count} articles, "
+                   "in the publisher's own sections. Its Accessibility page and its Shortcuts section are the places to start "
+                   "with a screen reader."),
+        "sCaution": "IntelliJ IDEA's AI features send code to JetBrains' service or another provider you choose; read AI before turning them on.",
+        "sSiblings": "The Visual Studio Code guide in this collection covers another editor, and the coding agent guides (Claude, OpenAI Codex, Grok Build) cover agents that work inside JetBrains IDEs.",
+    },
+    # LINEAR (10 December 2026): issue tracking and project planning. Its llms.txt has four sections, and every page on
+    # linear.app answers as Markdown with .md added. Documentation and Learn are help; Website is the company's own pages
+    # and Developers its programming interfaces, so both are left out.
+    {
+        "sKey": "linear", "sName": "Linear", "sTitle": "Linear help", "sProduct": "Linear",
+        "sIndexUrl": "https://linear.app/llms.txt", "sMode": "pages", "sCategoryMode": "headings", "bHtmlFallback": True,
+        "lExcludeSections": [("Website", "the company's own pages rather than help"),
+                             ("Developers", "Linear's programming interfaces, for programmers")],
+        "lExcludePatterns": [(r"^(?!/(docs|learn)(/|$))", "the company's own pages rather than help"),
+                             (r"^/developers(/|$)", "Linear's programming interfaces, for programmers")],
+        "sIntro": ("This guide holds the documentation Linear publishes for its issue tracker and project planning tool, "
+                   "gathered on {date} from the Markdown copy of each page its llms.txt index lists: {count} articles, in "
+                   "the publisher's own sections, Documentation and Learn."),
+        "sCaution": "Linear is driven by keyboard shortcuts; its Documentation lists them, and Control+K (Command+K on a Mac) opens its command menu.",
+        "sSiblings": "The Jira and Confluence guides in this collection cover Atlassian's tools for the same kind of work.",
+    },
+    # SAP CONCUR (10 December 2026, Jamal: "Concur (for receipts)"). A probe only: its community's robots.txt refuses
+    # every crawler but named search engines and AI bots, SAP's Help Portal refused a fetch, and the help inside Concur
+    # needs a company sign-in. The probe records what each likely address gives this computer, so the next step can
+    # write a gatherer or refuse with evidence.
+    {
+        "sKey": "concur", "sName": "Concur", "sTitle": "SAP Concur help", "sProduct": "SAP Concur",
+        "sIndexUrl": "https://help.sap.com/docs/concur-expense", "sMode": "probe", "bProbeSave": True,
+        "lProbeUrls": ["https://help.sap.com/docs/concur-expense",
+                       "https://help.sap.com/docs/concur-expense?locale=en-US",
+                       "https://help.sap.com/doc/f33c7832099044af81f8844f9415d676/2022_02/en-US/index.html",
+                       "https://www.concurtraining.com/toolkit/en/getting-started/end-user",
+                       "https://www.concur.com/resources/concur-expense-end-user-resources",
+                       "https://community.concur.com/t5/Support-and-FAQs/How-Do-I-Email-Receipts-to-SAP-Concur/ba-p/16749"],
+        "lExcludeSections": [], "lExcludePatterns": [],
+        "sIntro": "", "sCaution": "", "sSiblings": "",
     },
     {
         "sKey": "grokbuild", "sName": "GrokBuild", "sTitle": "Grok Build help", "sProduct": "Grok Build",
@@ -787,6 +843,7 @@ def gatherProduct(dProduct, sHere, dRobots, bFresh):
         logging.error("%s: robots.txt refuses %s", dProduct["sProduct"], dProduct["sIndexUrl"])
         return False
     iStatus, sIndex = fetchText(dProduct["sIndexUrl"], "text/plain, application/json;q=0.9, */*;q=0.1" if dProduct["sMode"] == "pagelist" else sAccept)
+    if iStatus == 200 and dProduct.get("sSubIndexPattern"): sIndex = expandSubIndexes(dProduct, sIndex, sFolder, dRobots)
     lEntries = pageListEntries(dProduct, sIndex) if dProduct["sMode"] == "pagelist" else parseIndex(sIndex, dProduct)
     if iStatus != 200 or not lEntries:
         say("%s: the index did not answer (status %d), so nothing was gathered" % (dProduct["sProduct"], iStatus))
@@ -823,6 +880,55 @@ def gatherProduct(dProduct, sHere, dRobots, bFresh):
     if iRefused: say("%s: robots.txt refused %d page%s (named in the log)" % (dProduct["sProduct"], iRefused, "" if iRefused == 1 else "s"))
     shutil.make_archive(sFolder, "zip", sFolder)
     return iSaved > 0
+
+
+def expandSubIndexes(dProduct, sIndex, sFolder, dRobots):
+    """An index that lists section indexes (version 7): every page under its section's own name, as an llms.txt of
+    "## Section" headings and "- [Title](address)" lines, in the publisher's order, each address once."""
+    reSub = re.compile(dProduct["sSubIndexPattern"], re.I)
+    dSections, lOrder, setSeen = {}, [], set()
+    iSub = [0]
+
+    def addPage(sSection, sTitle, sUrl):
+        if keyOfUrl(sUrl) in setSeen: return
+        setSeen.add(keyOfUrl(sUrl))
+        if sSection not in dSections:
+            dSections[sSection] = []
+            lOrder.append(sSection)
+        dSections[sSection].append((sTitle, sUrl))
+
+    def readSub(sSection, sUrl, iDepth):
+        if iDepth > 3 or sUrl in setSeen: return
+        setSeen.add(sUrl)
+        if not mayFetch(dRobots, sUrl):
+            logging.warning("%s: robots.txt refuses the section index %s", dProduct["sProduct"], sUrl)
+            return
+        iStatus, sText = fetchText(sUrl)
+        time.sleep(nPauseSeconds)
+        iSub[0] += 1
+        if iStatus != 200 or not sText.strip():
+            logging.warning("%s: the section index %s answered %d; its pages are missing", dProduct["sProduct"], sUrl, iStatus)
+            return
+        writeText(os.path.join(sFolder, "sub-%d.txt" % iSub[0]), sText)
+        lFound = parseIndex(sText, dict(dProduct, sStopAt=""))
+        logging.info("%s: section index %s (%s) lists %d entries", dProduct["sProduct"], sUrl, sSection, len(lFound))
+        for dEntry in lFound:
+            if re.search(r"/llms\.txt$", dEntry["sUrl"]): continue
+            if reSub.search(dEntry["sUrl"]): readSub(sSection, dEntry["sUrl"], iDepth + 1)
+            else: addPage(sSection, dEntry["sTitle"], dEntry["sUrl"])
+
+    writeText(os.path.join(sFolder, "llms-top.txt"), sIndex)
+    lTop = parseIndex(sIndex, dProduct)
+    say("%s: reading %d section indexes" % (dProduct["sProduct"], sum(1 for d in lTop if reSub.search(d["sUrl"]))))
+    for dEntry in lTop:
+        sSection = re.sub(r"\s*\(all pages\)\s*$", "", dEntry["sTitle"], flags=re.I).strip()
+        if reSub.search(dEntry["sUrl"]): readSub(sSection, dEntry["sUrl"], 1)
+        else: addPage(sSection, dEntry["sTitle"], dEntry["sUrl"])
+    lLines = ["# " + dProduct["sProduct"] + " documentation, every section's pages", ""]
+    for sSection in lOrder:
+        lLines += ["## " + sSection, ""] + ["- [%s](%s)" % (sTitle.replace("]", ")"), sUrl) for sTitle, sUrl in dSections[sSection]] + [""]
+    logging.info("%s: %d section indexes read; %d pages in %d sections", dProduct["sProduct"], iSub[0], sum(len(v) for v in dSections.values()), len(lOrder))
+    return "\n".join(lLines) + "\n"
 
 
 def pageListEntries(dProduct, sText):

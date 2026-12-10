@@ -86,6 +86,12 @@ public static class MdiWindows {
         return KeyMap.answer("Windows Open", lsParts.ToArray());
     }
 
+    // windowHint (kit 1.436.0, 10 December 2026): Shift+F1 on a window in Current Windows says one sentence about it, so
+    // the person can tell which to go to. An app sets this to describe its own windows -- EdSharp a document's size, FileDir
+    // a folder's contents -- and when it does not, a window whose title names a file or folder that exists is described
+    // from the disk.
+    public static Func<Form, string> windowHint;
+
     // pick: F4. A list of the open windows; Enter goes to the one chosen.
     public static bool pick(Form frmFrame) {
         Form[] afrmChildren = frmFrame.MdiChildren;
@@ -95,6 +101,16 @@ public static class MdiWindows {
             ListBox lb = dlg.addPickBox("&Window:", lsTitles,
                 frmFrame.ActiveMdiChild == null ? "" : frmFrame.ActiveMdiChild.Text,
                 "Type the start of a title, then press Enter to go to that window.");
+            LbcHints.setItemDescriber(lb, delegate(string sItem) {
+                int iAt = lsTitles.IndexOf(sItem);
+                if (iAt < 0 || iAt >= afrmChildren.Length || afrmChildren[iAt].IsDisposed) return "";
+                if (windowHint != null) {
+                    string sOwn = windowHint(afrmChildren[iAt]) ?? "";
+                    if (sOwn.Trim().Length > 0) return sOwn.Trim();
+                }
+                System.Text.RegularExpressions.Match oPath = System.Text.RegularExpressions.Regex.Match(sItem, @"([A-Za-z]:\\[^<>""|?*]*|\\\\[^<>""|?*]+)");
+                return oPath.Success ? LbcHints.pathHint(oPath.Groups[1].Value.Trim().TrimEnd('-').Trim()) : "";
+            });
             if (!dlg.runOkCancel()) return true;
             int iPick = lb.SelectedIndex;
             if (iPick >= 0 && iPick < afrmChildren.Length && !afrmChildren[iPick].IsDisposed) afrmChildren[iPick].Activate();

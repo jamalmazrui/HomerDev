@@ -7,6 +7,32 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.436.0 -- 10 December 2026, afternoon
+
+- **Shift+F1 on an item of a pick list says one sentence about that item, in every Homer app.** Jamal asked that Shift+F1, with focus on an item of a list such as Open View's, give a one-sentence summary of that item, to help decide whether to open it. Lbc already looked up a hint for the selected item, but only DbDo's Open Table and Open View filled one in. Now a list's item is described by, in turn: the hints the list was given; a describer the list was given (`LbcHints.setItemDescriber`), asked only when Shift+F1 is pressed, so a hint that costs a query or a look at the disk costs nothing until wanted; the app's own describer for all its lists (`LbcHints.appItemDescriber`); and, with no code at all, the item itself when it is the path of a file or folder that exists, which says what the folder holds or the file's size, and when it changed. ListBox, CheckedListBox, ComboBox and ListView are all read.
+- **One sentence, not the list's keys after it.** An item's hint is now the whole answer; the keys that work in a list are still said by Shift+F1 when the list has no item hint.
+- **pick, listDialog and pickValue take a describer** (`fHint`), so any app's pick list can describe its items. Special Folder says where each folder is and what it holds. Current Windows (F4) describes each window through `Mdi.windowHint` when an app sets it, and otherwise from a file or folder its title names.
+- **homer-ui** now gives Shift+F1 as What This Does and Control+Shift+F1 as History, as the apps have had them since 7 November, and says how to give a list item hints.
+
+## 1.435.0 -- 10 December 2026, afternoon
+
+More help guides asked for: Gusto, Linear and Cursor.
+
+- **Linear.** Its llms.txt has four sections, and every page on linear.app answers as Markdown. Documentation and Learn are gathered; the company's Website pages and its Developers pages, which are programming interfaces, are left out.
+- **Gusto.** Its own help centre at support.gusto.com is gathered from its site map and its hubs. Hub pages link each article by number alone as well as by number and title, so only the titled form is inside the fence, and each article is saved once. Its reader is written once the first harvest is seen.
+- **Cursor is Grok Build.** SpaceXSI renamed Cursor on 30 November 2026, and the GrokBuild guide, gathered on 9 December, says so in its first sentence, so nothing new is asked for.
+
+## 1.434.0 -- 10 December 2026, noon
+
+Help guides asked for: JetBrains, Alpha Five, Mercury, TestRail and Concur.
+
+- **IntelliJ IDEA, for JetBrains.** IntelliJ IDEA is the base of JetBrains' other IDEs, and its llms.txt lists section indexes rather than every page: 28 pages and 27 indexes, each holding a section's pages. getLlmsGuide version 7 reads each section index ("sSubIndexPattern"), files its pages under the section's name, and saves the expanded index as llms.txt, so the build reads it like any other. Release notes are left out.
+- **Alpha Anywhere, for Alpha Five.** Alpha Five became Alpha Anywhere. Its Getting Started, User's Guide, How To and Troubleshooting pages are gathered; the Reference (the Xbasic and JavaScript programming interfaces) and the Release Notes are not. Its reader is written once the first harvest is seen.
+- **makeHarvester version 11.** Every path is percent-encoded as it is cleaned, since Alpha Anywhere's addresses have spaces, which Python refuses to request; an address already encoded comes out the same. An estate may name query fields to keep ("sKeepFields"); Alpha Anywhere keeps "search", because its guides list their children through the site's search address.
+- **TestRail.** A Zendesk centre of 579 articles. The User Guide, Integrations and Test Automation are kept; the API Manual, the Server Guide and the Release Notes are left out, as its preamble says.
+- **Mercury was already gathered,** on 20 November, so it is not asked again.
+- **SAP Concur, probed first.** Its community's robots.txt refuses every crawler but named search engines and AI bots, SAP's Help Portal refused a fetch, and the help inside Concur needs a company sign-in. A getLlmsGuide probe records what six likely addresses give this computer, so the next step can gather from one or refuse with evidence.
+
 ## 1.433.0 -- 9 December 2026, after midnight
 
 - **kdpSubmit stops pressing Publish on a book KDP already took (version 54).** Blind Vibe Coding's update was uploaded and Publish pressed four times on 9 December. Each time KDP stayed on the Pricing tab, and the Bookshelf listed the title with no status label the script could read, so each run called the outcome unknown and the next build_release submitted the book again. At 19:35 KDP sent the setup page back to the Bookshelf, its way of locking a title under review, and that too was called unknown because no status could be read. A redirect to a Bookshelf that lists the title is now a review lock, so the book's unanswered Publish is marked as taken and is not pressed again. When no status label is found, the page's own text after the title is read for a status word and logged, so the Bookshelf reader can be fixed from the next run.
