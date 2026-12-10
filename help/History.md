@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.432.0 -- 9 December 2026, midnight
+
+- **A large file already published can change.** PodcastDirectories' push stopped on its 13 MB LibriVoxAudiobooks.htm when the duration repair rewrote it: the 10 MB guard, meant for a fetched or recorded file swept in by mistake, took the change for a new file and refused the whole commit of 32 pages. A file git reports as changed (status M) is already in the repository, published on purpose once, so push now lets it through and logs it; a new large file still needs its exact path in RepoFiles.txt, and GitHub's 100 MB limit still stops either. The collection's next build copies the new push.cmd into its scripts folder.
+
 ## 1.431.0 -- 9 December 2026, near midnight
 
 Every agent skills.sh names can take every Homer skill as it is.
