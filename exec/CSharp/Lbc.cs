@@ -1193,6 +1193,8 @@ public static class LbcHints
     {
         try
         {
+            string sDrive = driveHint(sItem);
+            if (sDrive.Length > 0) return sDrive;
             string sPath = (sItem ?? "").Trim().Trim('"');
             if (sPath.Length < 3 || sPath.IndexOfAny(System.IO.Path.GetInvalidPathChars()) >= 0) return "";
             if (!(sPath.Length > 2 && sPath[1] == ':') && !sPath.StartsWith("\\\\")) return "";
@@ -1212,6 +1214,74 @@ public static class LbcHints
         }
         catch (Exception) { }
         return "";
+    }
+
+    // driveHint (kit 1.441.0): a drive named by its letter, alone, with a colon or a backslash, or followed by a tab and more
+    // (FileDir's drive list says "C<tab>Fixed<tab>Windows"): its kind, label, free space, size and file system, or "".
+    public static string driveHint(string sItem)
+    {
+        try
+        {
+            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(sItem ?? "", @"^\s*([A-Za-z])(:\\?|:)?(\t.*)?\s*$");
+            if (!m.Success) return "";
+            System.IO.DriveInfo di = null;
+            foreach (System.IO.DriveInfo oDrive in System.IO.DriveInfo.GetDrives())
+                if (oDrive.Name.StartsWith(m.Groups[1].Value, StringComparison.OrdinalIgnoreCase)) { di = oDrive; break; }
+            if (di == null) return "";   // a letter that is no drive here: some other list's item
+            string sKind = di.DriveType == System.IO.DriveType.Fixed ? "Fixed drive" : di.DriveType == System.IO.DriveType.Removable ? "Removable drive"
+                : di.DriveType == System.IO.DriveType.Network ? "Network drive" : di.DriveType == System.IO.DriveType.CDRom ? "Disc drive"
+                : di.DriveType == System.IO.DriveType.Ram ? "Memory drive" : "Drive";
+            if (!di.IsReady) return sKind + ", not ready.";
+            string sLabel = (di.VolumeLabel ?? "").Trim();
+            return sKind + (sLabel.Length > 0 ? " " + sLabel : "") + ", " + sizeText(di.AvailableFreeSpace) + " free of " + sizeText(di.TotalSize)
+                + ", " + di.DriveFormat + ".";
+        }
+        catch (Exception) { return ""; }
+    }
+
+    // verbHint (kit 1.441.0, moved from FileDir so EdSharp's Context Menu says the same): what an action on a file's
+    // context menu does, for the verbs Windows commonly offers, and a plain sentence for any other.
+    public static string verbHint(string sVerb)
+    {
+        string sPlain = (sVerb ?? "").Replace("&", "").Replace("...", "").Trim();
+        switch (sPlain.ToLowerInvariant())
+        {
+            case "open": return "Opens the file with the program Windows uses for its type.";
+            case "edit": return "Opens the file for editing, in the program Windows uses to edit its type.";
+            case "print": return "Prints the file on your default printer.";
+            case "printto": return "Prints the file on a printer you choose.";
+            case "runas": return "Runs the program as administrator, after Windows asks you to allow it.";
+            case "runasuser": return "Runs the program as another user, after asking for that user's name and password.";
+            case "openwith": case "open with": return "Opens the file with a program you choose from a list.";
+            case "openas": return "Opens the file as another type.";
+            case "play": return "Plays the file in the program Windows uses for its type.";
+            case "preview": return "Shows the file in a viewer without opening it for editing.";
+            case "properties": return "Opens Windows' Properties dialog for the file.";
+            case "find": return "Searches in the folder.";
+            case "explore": return "Opens the folder in File Explorer.";
+        }
+        return sPlain.Length == 0 ? "" : "Runs the " + sPlain + " action that Windows offers for this file's type.";
+    }
+
+    // sendToHint (kit 1.441.0): an item of the Send To menu, which FileDir and EdSharp both offer.
+    public static string sendToHint(string sItem)
+    {
+        return string.IsNullOrEmpty(sItem) ? "" : "Sends the file to " + sItem + ", a shortcut in your Send To folder.";
+    }
+
+    // valuesHint (kit 1.441.0): a describer for a list that shows names but stands for paths, such as recent files shown by
+    // file name: the item shown is found among the names, and its path is described. A name shown twice is described by
+    // its first path.
+    public static Func<string, string> valuesHint(IList<string> lsShown, IList<string> lsValues)
+    {
+        Dictionary<string, string> dValues = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (lsShown != null && lsValues != null)
+            for (int i = 0; i < Math.Min(lsShown.Count, lsValues.Count); i++)
+                if (lsShown[i] != null && !dValues.ContainsKey(lsShown[i])) dValues[lsShown[i]] = lsValues[i] ?? "";
+        return delegate(string sItem) {
+            string sValue;
+            return dValues.TryGetValue(sItem ?? "", out sValue) ? pathHint(sValue) : "";
+        };
     }
 
     private static string countNoun(int iCount, string sOne, string sMany)
@@ -7211,6 +7281,10 @@ if (iIndex <= 0) {
 string sLast = LbcDialog.lastChoiceIn(sChoiceKey, lsNames);
 if (sLast.Length > 0) sSelected = sLast;
 }
+// NAMES THAT STAND FOR PATHS (kit 1.441.0): a list shown by one name and answered with another -- EdSharp's Recent
+// Files, Favorites and Go to Folder, shown by file name and answered with the path -- is described by its path when the
+// caller gives no describer of its own, so Shift+F1 on a recent file says its size and when it changed.
+if (fHint == null && aShown != aValue) fHint = LbcHints.valuesHint(aShown, aValue);
 using (LbcDialog dlg = new LbcDialog(sTitle, ownerForm())) {
 ListBox lb = dlg.addPickBox("&Choices", lsNames, sSelected, "");
 if (fHint != null) LbcHints.setItemDescriber(lb, fHint);

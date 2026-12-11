@@ -125,8 +125,14 @@ is its hotkey's letter when it has one.
   describer (`LbcHints.setItemDescriber`, or the `fHint` argument of `pick`,
   `listDialog` and `pickValue`); an app may describe every list's items in one
   place with `LbcHints.appItemDescriber`, and its windows in Current Windows
-  with `Mdi.windowHint`. A path to a file or folder that exists is described
-  with no code at all.
+  with `Mdi.windowHint`. A path to a file or folder that exists, and a drive
+  letter, is described with no code at all, and so is a `pick` list whose names
+  stand for paths. Use the kit's describers before writing one:
+  `LbcHints.valuesHint` (names standing for paths), `LbcHints.verbHint` (a
+  file's context-menu actions), `LbcHints.sendToHint` and
+  `Conversion.targetHint` (what a format makes). Every app with pick lists
+  carries a live test, `scripts\tests\itemHints.inix`, that presses Shift+F1
+  in one of them.
 - **The grave accent key is speech**, where an app has speech commands: Alt
   and Alt+Shift for louder and softer, Control and Control+Shift for faster and
   slower, the screen reader key plus Grave for punctuation.

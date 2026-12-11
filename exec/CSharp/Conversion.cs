@@ -931,6 +931,43 @@ if (Array.IndexOf(aGenericFirstWords, sFirst) >= 0) sName = char.ToLowerInvarian
 return sExt + " (" + sName + ")";
 } // targetLabel method
 
+// targetHint (kit 1.441.0): one sentence for Shift+F1 on a target in a list of what a file can become, such as FileDir's
+// Convert Files and BatCon's Target format: what is made, and the tools the kit tries, in order. sLabel is a label from
+// targetLabel ("docx (Word document)") or a bare extension; sSource is a source file or its type.
+public static string targetHint(string sSource, string sLabel) {
+string sExt = (sLabel ?? "").Trim();
+int iParen = sExt.IndexOf(" (");
+string sName = iParen > 0 ? sExt.Substring(iParen + 2).TrimEnd(')') : "";
+if (iParen > 0) sExt = sExt.Substring(0, iParen);
+sExt = sExt.TrimStart('.').ToLowerInvariant();
+if (sExt.Length == 0 || sExt.IndexOf(' ') >= 0) return "";
+List<string> lsWays = waysFor(routeName(typeOf(sSource ?? ""), sExt));
+if (sName.ToLowerInvariant().StartsWith(sExt)) sName = "";   // "DOCX file" says no more than the extension
+string sArticle = sName.Length > 0 && "aeiouAEIOU".IndexOf(sName[0]) >= 0 ? "an " : "a ";
+string sMade = "Makes " + (sName.Length > 0 ? sArticle + sName + ", " : "") + "a ." + sExt + " file, from each file";
+if (lsWays.Count == 0) return sMade + ".";
+List<string> lsShown = new List<string>();
+foreach (string sWay in lsWays) lsShown.Add(wayName(sWay));
+return sMade + ", with " + lsShown[0] + (lsShown.Count > 1 ? ", or if that fails " + string.Join(" or ", lsShown.GetRange(1, lsShown.Count - 1).ToArray()) : "") + ".";
+} // targetHint method
+
+// wayName: a conversion tool as people write its name.
+private static string wayName(string sWay) {
+switch ((sWay ?? "").ToLowerInvariant()) {
+case "pandoc": return "Pandoc";
+case "libreoffice": return "LibreOffice";
+case "ffmpeg": return "FFmpeg";
+case "word": return "Microsoft Word";
+case "excel": return "Microsoft Excel";
+case "powerpoint": return "Microsoft PowerPoint";
+case "calibre": return "Calibre";
+case "imagemagick": case "magick": return "ImageMagick";
+case "tesseract": return "Tesseract";
+case "pdftotext": return "pdftotext";
+default: return sWay;
+}
+} // wayName method
+
 public static string[] allTargets(out string[] aLabels) {
 List<string[]> lsAll = new List<string[]>();
 HashSet<string> hsSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

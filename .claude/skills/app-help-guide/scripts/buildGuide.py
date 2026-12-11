@@ -257,7 +257,38 @@ def toMarkdown(sMarkup, iBaseLevel, sBaseUrl=""):
     oParser = markdownParser(iBaseLevel, sBaseUrl)
     oParser.feed(sMarkup)
     oParser.flush()
-    return [sLine[len(sCodeMark):] if sLine.startswith(sCodeMark) else sLine for sLine in labelAddresses(dropLitter(oParser.lLines))]
+    return [sLine[len(sCodeMark):] if sLine.startswith(sCodeMark) else sLine for sLine in labelAddresses(dropLitter(fenceCodeAfterLists(oParser.lLines)))]
+
+
+def fenceCodeAfterLists(lLines):
+    """A top-level code block that follows a list is fenced rather than indented.
+
+    WHY (10 December 2026, TestRail's gate). TestRail's GitHub Actions example came right after a bulleted list. Its
+    four-space indent, after the blank line, only continued the list's last item, so Markdown read the workflow as the
+    item's prose and the gate found "TESTRAIL_HOST: https://yourcompany.testrail.io" as a bare address. The block keeps
+    its lines exactly, without the indent, between fences longer than any run of backticks inside it, so no example
+    can close the fence early; the fence starts at the margin, which ends the list."""
+    lOut, i = [], 0
+    bAfterList = False
+    while i < len(lLines):
+        sLine = lLines[i]
+        if sLine.startswith(sCodeMark + "    ") and not sLine.startswith(sCodeMark + "        ") and bAfterList:
+            lBlock = []
+            while i < len(lLines) and lLines[i].startswith(sCodeMark):
+                lBlock.append(lLines[i][len(sCodeMark):]); i += 1
+            while lBlock and not lBlock[-1].strip(): lBlock.pop()
+            iRun = max([len(s) for sCode in lBlock for s in re.findall(r"`+", sCode)] or [0])
+            sFence = "`" * max(3, iRun + 1)
+            lOut.append(sCodeMark + sFence)
+            lOut.extend(sCodeMark + (sCode[4:] if sCode.startswith("    ") else sCode.lstrip()) for sCode in lBlock)
+            lOut.append(sCodeMark + sFence)
+            bAfterList = False
+            continue
+        if sLine.strip() and not sLine.startswith(sCodeMark):
+            if re.match(r"\s*([-*+]|\d+[.)])\s", sLine): bAfterList = True
+            elif not sLine.startswith(" "): bAfterList = False
+        lOut.append(sLine); i += 1
+    return lOut
 
 
 def dropLitter(lLines):
@@ -1287,6 +1318,91 @@ def placeTestRail(sCategory, sTop, sSection, sTitle):
 
 def readTestRail(sFolder):
     return buildFromTree(sFolder, "TestRail", placeTestRail)
+
+
+# ALPHA ANYWHERE (10 December 2026). Alpha Software's documentation site, the successor to Alpha Five's. The harvest
+# followed the site's own search addresses, which answer with a real page whose canonical link says where it lives, so
+# one page can arrive under two addresses. Kept, once each by its canonical address: the User's Guide, How To,
+# Troubleshooting and Getting Started. Left out: the programming reference (Xbasic, the client and server interfaces and
+# Action Javascript, 512 pages reached through search), the server pages, the obsolete pages, and pages with no
+# canonical address. The category is the first two steps of the trail above each page, the publisher's own.
+lAlphaKeptSections = {"Guides": "", "HowTo": "How to", "Troubleshooting": "Troubleshooting", "GettingStarted": "Getting started"}
+
+
+def readAlphaAnywhere(sFolder):
+    lArticles, setSeen, dLeftOut = [], set(), {}
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oCanonical = re.search(r'rel="canonical" href="([^"]+)"', sMarkup)
+        sCanonical = oCanonical.group(1) if oCanonical else ""
+        oSection = re.match(r"https://documentation\.alphasoftware\.com/documentation/pages/([^/]+)/", sCanonical)
+        sSection = oSection.group(1) if oSection else "(no canonical address)"
+        if sSection not in lAlphaKeptSections:
+            dLeftOut[sSection] = dLeftOut.get(sSection, 0) + 1
+            continue
+        if sCanonical in setSeen:
+            dLeftOut["a second address for a page already kept"] = dLeftOut.get("a second address for a page already kept", 0) + 1
+            continue
+        sDoc = findBalanced(sMarkup, r'<div id="doc"', "div")
+        oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sDoc)
+        sTitle = stripTags(oTitle.group(1)) if oTitle else ""
+        if not sTitle: continue
+        sBody = sDoc[oTitle.end():]
+        sBody = re.sub(r'(?is)<div id="(announcement|report-issue)".*?</div>', "", sBody)
+        lBody = toMarkdown(sBody, 0, sCanonical)
+        if len(" ".join(lBody).split()) < 20: continue
+        oTrail = re.search(r'(?s)id="bread-crumbs".*?id="page-nav', sMarkup)
+        lsTrail = [stripTags(s) for s in re.findall(r"(?s)>([^<>]+)</a>", oTrail.group(0))] if oTrail else []
+        lsTrail = [s for s in lsTrail if s and s.lower() not in ("parent", "documentation")]
+        sLead = lAlphaKeptSections[sSection]
+        sTopic = lsTrail[1] if len(lsTrail) > 1 else ""
+        # The trail sometimes shows a folder's own name: "Application_Server", "GettingStartedTutorials".
+        sTopic = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", sTopic.replace("_", " ")).strip()
+        if sLead and sTopic.lower().startswith(sLead.lower()): sTopic = sTopic[len(sLead):].strip().capitalize()
+        sCategory = (sLead + ": " + sTopic if sLead and sTopic else sLead or sTopic or "User's Guide").rstrip(".")
+        setSeen.add(sCanonical)
+        lArticles.append((sCategory, sTitle, lBody))
+    logging.info("Alpha Anywhere: %d articles kept; %d left out: %s", len(lArticles), sum(dLeftOut.values()),
+                 "; ".join("%s %d" % (s, dLeftOut[s]) for s in sorted(dLeftOut)))
+    return lArticles
+
+
+# GUSTO (10 December 2026). Gusto's help centre draws its hub pages with script, so the saved hubs are empty and give
+# no trail; each article page carries its title and body in the markup. The category is chosen from the title's words,
+# the first match winning, so the narrower topics come first; the audience the publisher names in parentheses, such as
+# "(for admins)", stays in the title. A section the page folds away ("expand-collapse") keeps its label as a heading.
+lGustoTopics = [
+    (r"(?i)(integrat|\bsync\b|app directory|connect .* with gusto|powered by)", "Apps and integrations"),
+    (r"(?i)(401\(k\)|\bira\b|retirement|plan sponsor|adp test|8955|rollover|vesting)", "Retirement plans"),
+    (r"(?i)(insurance|benefit|\bfsa\b|\bhsa\b|health|dental|vision|cobra|commuter|broker|enrol|\beoi\b|prescription|medical)", "Benefits and insurance"),
+    (r"(?i)(accountant|partner|\bfirm\b|gusto pro)", "Accountants and partners"),
+    (r"(?i)(contractor|1099)", "Contractors"),
+    (r"(?i)(\btax|w-2|w-4|\bform\b|forms|filing|\bsui\b|registration|unemployment|compliance)", "Taxes, forms and compliance"),
+    (r"(?i)(time off|\bpto\b|sick|hours|time track|attendance|schedul|holiday|leave)", "Time and attendance"),
+    (r"(?i)(payroll|\bpay\b|paycheck|paid|deduction|garnish|reimburse|off-cycle|direct deposit|wage|salary|bonus|advance)", "Payroll and getting paid"),
+    (r"(?i)(hire|hiring|onboard|offer letter|terminat|dismiss|performance|review|org chart|employee|manager|people)", "People, hiring and performance"),
+    (r"(?i)(account|plan\b|sign in|password|admin|company|bank|billing|invoice|subscription)", "Your company account"),
+]
+
+
+def readGusto(sFolder):
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if "_article_" not in sName or not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup)
+        sTitle = stripTags(oTitle.group(1)) if oTitle else ""
+        if not sTitle: continue
+        oCanonical = re.search(r'rel="canonical" href="([^"]+)"', sMarkup)
+        sBody = sMarkup[oTitle.end():].split("</body>")[0]
+        sBody = re.sub(r'(?is)<div class="expand-collapse"[^>]*>\s*<a[^>]*>.*?<span>(.*?)</span>\s*</a>', r"<h4>\1</h4><div>", sBody)
+        sBody = re.sub(r'(?is)<div class="embed-responsive[^"]*">.*?</div>', "", sBody)
+        lBody = toMarkdown(sBody, 0, oCanonical.group(1) if oCanonical else "")
+        if len(" ".join(lBody).split()) < 25: continue
+        sCategory = next((sTopic for sPattern, sTopic in lGustoTopics if re.search(sPattern, sTitle)), "Other topics")
+        lArticles.append((sCategory, sTitle, lBody))
+    return lArticles
 
 
 # MICROSOFT 365 (15 November 2026): Excel, OneDrive, Outlook, PowerPoint, SharePoint and Word, each gathered from
@@ -6430,6 +6546,10 @@ def main():
          "This guide holds Mercury's own help, gathered from support.mercury.com in November 2026. Mercury is a financial technology company that offers business and personal banking through partner banks. The guide covers opening an account, sending and receiving money, cards, statements and documents, and Mercury's other business tools. Each heading names the category, Business or Personal, then the subject.\r\n\r\nLeft out on purpose: legal pages such as terms, privacy policies and disclosures, pages for law enforcement and developers, and Android-only articles, as this collection covers Windows, the web, iPhone and iPad, and Alexa."),
         ("Patreon", "PatreonHelp", readZendeskSection, "Patreon.md", "Patreon help",
          "This guide holds Patreon's own help, gathered from support.patreon.com in November 2026. Patreon is a site where creators earn from members who pay each month for their work. It covers joining and paying as a member, and setting up, earning and getting paid as a creator. Each heading names who it is for, then the subject. Ko-fi, a similar site, has a guide of its own in this collection.\r\n\r\nLeft out on purpose: legal pages such as terms and privacy policies, pages for law enforcement and developers, and Android-only articles, as this collection covers Windows, the web, iPhone and iPad, and Alexa. The categories are the publisher's own."),
+        ("Alpha Anywhere", "AlphaAnywhereHelp", readAlphaAnywhere, "AlphaAnywhere.md", "Alpha Anywhere help",
+         "This guide holds Alpha Software's own documentation for Alpha Anywhere, gathered from documentation.alphasoftware.com in December 2026. Alpha Anywhere, the successor to the Alpha Five database program, builds database applications for the web, phones and the Windows desktop. The guide holds its User's Guide, its How To articles, its Troubleshooting and FAQ pages and its Getting Started tutorials, each heading naming the publisher's own section.\r\n\r\nLeft out on purpose: the programming reference for Xbasic, the client and server programming interfaces and Action Javascript, which is for programmers and runs to tens of thousands of pages; the server administration pages; and pages the publisher marks obsolete."),
+        ("Gusto", "GustoHelp", readGusto, "Gusto.md", "Gusto help",
+         "This guide holds Gusto's own help, gathered from support.gusto.com in December 2026. Gusto is an online service for small businesses that runs payroll and handles benefits, taxes and hiring, used by owners and administrators, by employees and contractors who are paid through it, and by accountants. Many titles name who the article is for, such as admins or employees.\r\n\r\nGusto's help centre draws its topic pages with script, so they could not give each article its place; the categories here are chosen from the words of each title, such as payroll, benefits, taxes and integrations, and an article that fits none is under Other topics."),
         ("TestRail", "TestRailHelp", readTestRail, "TestRail.md", "TestRail help",
          "This guide holds TestRail's own help, gathered from support.testrail.com in December 2026. TestRail, made by Gurock under IDERA, is a web application for planning software tests, writing test cases, running them and reporting results. The guide covers its User Guide, its integrations with tools such as Jira, and its test automation command line, each heading naming the publisher's section.\r\n\r\nLeft out on purpose: the API Manual, which is for programmers; the Server Guide, for whoever installs and runs TestRail Server; the Release Notes, which are history; and legal pages."),
         ("Twitch", "TwitchHelp", readTwitch, "Twitch.md", "Twitch help",

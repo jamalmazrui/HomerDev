@@ -7,6 +7,15 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.441.0 -- 10 December 2026
+
+Shift+F1 on more list items in every Homer app, and three guides.
+
+- **A list that shows names but stands for paths is described by its paths.** When a pick list shows file names and answers with whole paths, as EdSharp's Recent Files, List Favorites and Go to Folder do, Shift+F1 on an item now says the file's size or the folder's contents and when it changed, with no code in the app.
+- **A drive is described by its letter.** Shift+F1 on a drive in a list, whether "C", "C:\" or FileDir's "C, Fixed, Windows", says its kind, label, free space, size and file system. A letter that is no drive here says nothing, so another list's single letters are left alone.
+- **New describers for every app:** LbcHints.verbHint says what an action on a file's Windows context menu does, such as Run as administrator; LbcHints.sendToHint says where a Send To choice sends the file; LbcHints.valuesHint describes any list of names standing for paths; and Conversion.targetHint says what a target format makes and the tools tried in order. FileDir and EdSharp use them in their own lists.
+- **Three guides for AppHelpGuides.** Alpha Anywhere's reader keeps its User's Guide, How To, Troubleshooting and Getting Started, once each by the page's own address, and leaves out the programming reference: 2,175 articles. Gusto's reader keeps 754 articles, placed by the words of their titles, since Gusto's topic pages are drawn by script. TestRail passes its gate: a code block right after a list is now fenced, since an indented one only continued the list's last item, which also shows such examples correctly in every guide.
+
 ## 1.440.0 -- 10 December 2026, late night
 
 A quieter UI test, a bounded Alpha Anywhere gathering, and Claude Code's screen reader mode.

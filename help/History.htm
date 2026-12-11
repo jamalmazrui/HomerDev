@@ -195,6 +195,35 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
+<h2 id="december-2026">1.441.0 – 10 December 2026</h2>
+<p>Shift+F1 on more list items in every Homer app, and three guides.</p>
+<ul>
+<li><strong>A list that shows names but stands for paths is described by
+its paths.</strong> When a pick list shows file names and answers with
+whole paths, as EdSharp’s Recent Files, List Favorites and Go to Folder
+do, Shift+F1 on an item now says the file’s size or the folder’s
+contents and when it changed, with no code in the app.</li>
+<li><strong>A drive is described by its letter.</strong> Shift+F1 on a
+drive in a list, whether “C”, “C:" or FileDir’s”C, Fixed, Windows”, says
+its kind, label, free space, size and file system. A letter that is no
+drive here says nothing, so another list’s single letters are left
+alone.</li>
+<li><strong>New describers for every app:</strong> LbcHints.verbHint
+says what an action on a file’s Windows context menu does, such as Run
+as administrator; LbcHints.sendToHint says where a Send To choice sends
+the file; LbcHints.valuesHint describes any list of names standing for
+paths; and Conversion.targetHint says what a target format makes and the
+tools tried in order. FileDir and EdSharp use them in their own
+lists.</li>
+<li><strong>Three guides for AppHelpGuides.</strong> Alpha Anywhere’s
+reader keeps its User’s Guide, How To, Troubleshooting and Getting
+Started, once each by the page’s own address, and leaves out the
+programming reference: 2,175 articles. Gusto’s reader keeps 754
+articles, placed by the words of their titles, since Gusto’s topic pages
+are drawn by script. TestRail passes its gate: a code block right after
+a list is now fenced, since an indented one only continued the list’s
+last item, which also shows such examples correctly in every guide.</li>
+</ul>
 <h2 id="december-2026-late-night">1.440.0 – 10 December 2026, late
 night</h2>
 <p>A quieter UI test, a bounded Alpha Anywhere gathering, and Claude
@@ -595,7 +624,7 @@ scores and grades, a per-project emoji mode, guessing at ASCII art),
 with reasons. homer-gui-test documents Window= and Focus= in walks and
 gains “Focus, contrast and two readers”.</li>
 </ul>
-<h2 id="december-2026">1.425.0 – 9 December 2026</h2>
+<h2 id="december-2026-1">1.425.0 – 9 December 2026</h2>
 <ul>
 <li><strong>Help guides for the coding agents skills.sh names.</strong>
 getLlmsGuide (version 5) gains eleven products: Amp, Cline, Factory
@@ -689,7 +718,7 @@ semicolons without quotes, the start folder is the first source, and the
 standard Source paths tip says so. help.md has a new section, “How
 sources are read”, and the homer-launch-dialog skill points to it.</li>
 </ul>
-<h2 id="december-2026-1">1.421.0 – 8 December 2026</h2>
+<h2 id="december-2026-2">1.421.0 – 8 December 2026</h2>
 <ul>
 <li><strong>Open View joins the suite’s commands.</strong>
 SuiteCommands.inix gains [DbDo openView], Control+Shift+T: a list of the
@@ -906,7 +935,7 @@ speaks, the kit’s test scripts – recordWalk, uiCheck, the Axe scans and
 testMacro – set HomerLaunchCheck=0 for the apps they start, so no
 version answer lands in a walk’s recording.</li>
 </ul>
-<h2 id="december-2026-2">1.412.0 – 7 December 2026</h2>
+<h2 id="december-2026-3">1.412.0 – 7 December 2026</h2>
 <ul>
 <li><strong>Shift+F5 runs what is at the cursor, in every Lbc text
 box.</strong> As EdSharp’s Run at Cursor always has, it takes the
@@ -1031,7 +1060,7 @@ has (partial=yes) when its site refuses two builds running and gives no
 new page, so the Emacs guide is built from its 481 pages and the build
 stops asking. A later asked= day tries again.</li>
 </ul>
-<h2 id="december-2026-3">1.405.0 – 6 December 2026</h2>
+<h2 id="december-2026-4">1.405.0 – 6 December 2026</h2>
 <ul>
 <li><strong>Three SQLite tools get help guides.</strong> The harvester
 has estates for Letos (formerly SQLiteStudio) and DB Browser for SQLite,
@@ -1838,7 +1867,7 @@ letters, and says what JAWS says for an item with no letter.</li>
 Settings or Options, and for Alternate Menu, which show windows that
 name themselves, now that they carry no dots.</li>
 </ul>
-<h2 id="december-2026-4">1.363.0 – 3 December 2026</h2>
+<h2 id="december-2026-5">1.363.0 – 3 December 2026</h2>
 <ul>
 <li><strong>Search.literal</strong> turns a value into a Homer pattern
 that finds it as written: its first line, at most 200 characters, in
@@ -1883,7 +1912,7 @@ keeps it. Apps had used 5, 10, 15, 20 and 25 seconds.
 <li><strong>The research behind both</strong> is written up in Say.cs
 and in HomerDev.md, under Timing: double presses and progress.</li>
 </ul>
-<h2 id="december-2026-5">1.361.0 – 2 December 2026</h2>
+<h2 id="december-2026-6">1.361.0 – 2 December 2026</h2>
 <ul>
 <li><strong>The DbDo Library page.</strong> The new scriptsmakes a Homer
 directory page of a Homer app’s database library: every database with a
@@ -2203,7 +2232,7 @@ read.</li>
 escaped description, a page with none, and an MHTML page. Pages in
 notesmay now be .mht or .mhtml too.</li>
 </ul>
-<h2 id="december-2026-6">1.345.0 – 1 December 2026</h2>
+<h2 id="december-2026-7">1.345.0 – 1 December 2026</h2>
 <ul>
 <li><strong>The schema.org reader.</strong> StructuredData.cs finds a
 page’s JSON-LD blocks, reads them with a small JSON reader of its own
