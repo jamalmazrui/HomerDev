@@ -38,7 +38,7 @@ lsExpected = [
     "exec/CSharp/Log.cs", "exec/CSharp/Mdi.cs", "exec/CSharp/Media.cs", "exec/CSharp/MediaPlayer.cs", "exec/CSharp/Mpv.cs", "exec/CSharp/Paths.cs",
     "exec/CSharp/Say.cs", "exec/CSharp/Util.cs", "exec/CSharp/Web.cs",
     "exec/CSharp/ConversionPdf.cs", "exec/CSharp/PdfReader.cs",
-    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "scripts/homerWiki.py", "scripts/testWiki.py", "scripts/testBestMarkdown.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
+    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/ReportTemplate.cs", "scripts/getNuGet.cmd", "scripts/getNuGet.ps1", "scripts/testReportTemplate.cmd", "scripts/testReportTemplate.cs", "scripts/testReportTemplate.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "scripts/homerWiki.py", "scripts/testWiki.py", "scripts/testBestMarkdown.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
     "exec/Python/inix.py", "exec/Python/kdpEpub.py", "scripts/buildBooks.cmd", "scripts/buildBooks.py", "scripts/kdpBooks.cmd", "scripts/kdpBooks.py", "scripts/kdpSubmit.cmd", "scripts/kdpSubmit.py", "templates/books/Book_KDP.inix", "templates/books/books.inix", "templates/books/buildBooks.inix", "templates/books/epub.css", "templates/books/tocEpub.lua", ".claude/skills/homer-books/SKILL.md", "exec/Python/lbc.py", "exec/Python/lbcnet.py", "exec/Python/log.py", "exec/Python/media.py",
     "exec/Python/mdi.py", "exec/Python/elevate.py", "exec/Python/paths.py", "exec/Python/say.py", "exec/Python/util.py", "exec/Python/web.py",
     "templates/build_APP_.cmd", "templates/build_APP_Py.cmd",
@@ -2459,6 +2459,28 @@ def main():
             sayLine("The library client could not be tested: %s" % oError)
             iSamplesFailed += 1
             lsFailedParts.append("the library client test, which could not run")
+        # THE REPORT LANGUAGE IS PROVED HERE (1.450.0, 11 December 2026, Jamal: a report language "that integrates
+        # Markdown and Handlebars", never whitespace-dependent): scripts\\testReportTemplate fetches Handlebars.Net, pinned,
+        # through scripts\\getNuGet as an app's build does, compiles exec\\CSharp\\ReportTemplate.cs with the Roslyn csc,
+        # and checks front matter, standalone tags, plurals, totals, groups, scripts, dollar signs and indentation. Its
+        # own log is logs\\HomerDev-testReportTemplate-<time>.log. Tested again when the module, the fetch or the test changed.
+        sPrint = oCache.fingerprint(["exec/CSharp/ReportTemplate.cs", "scripts/getNuGet.ps1", "scripts/testReportTemplate.cs", "scripts/testReportTemplate.py"], [sys.version.split()[0]])
+        try:
+            if oCache.isCurrent("report language test", sPrint, []):
+                unchangedLine("The report language", "is unchanged since it last passed; not tested again.")
+            else:
+                oDone = subprocess.run([sys.executable, os.path.join(sScriptDir, "scripts", "testReportTemplate.py")], capture_output=True, text=True, timeout=900)
+                for sLine in (oDone.stdout or "").strip().splitlines(): sayLine(sLine)
+                for sLine in (oDone.stderr or "").strip().splitlines(): logLine("testReportTemplate stderr: " + sLine)
+                logLine("testReportTemplate exit %d" % oDone.returncode)
+                if oDone.returncode == 0: oCache.record("report language test", sPrint, [])
+                else:
+                    iSamplesFailed += 1
+                    lsFailedParts.append("the report language test")
+        except Exception as oError:
+            sayLine("The report language could not be tested: %s" % oError)
+            iSamplesFailed += 1
+            lsFailedParts.append("the report language test, which could not run")
         # THE SCHEMA.ORG READER IS PROVED HERE (1.345.0, cycle 1 of JobTrail's posting reader): scripts\\testStructuredData
         # compiles exec\\CSharp\\StructuredData.cs at C# 5 with sample job pages in the shapes job sites use, and logs the
         # fields of any page saved in notes\\pages. Its own log is logs\\HomerDev-testStructuredData-<time>.log. Tested again

@@ -70,6 +70,9 @@ set "cscTarget=winexe"
 rem The kit classes the program uses, alphabetical. Lbc needs Elevate (its
 rem Help box offers the update), Log, Paths, Say and Util; Log needs Paths and
 rem Say; Mdi needs KeyMap. Each is compiled from the kit's exec\CSharp.
+rem ReportTemplate (reports as Markdown with Handlebars tags) also needs Handlebars.dll:
+rem fetch it before compiling with the kit's scripts\getNuGet -Id Handlebars.Net -Version 2.1.4
+rem -Dll Handlebars.dll, pass /reference:exec\Handlebars.dll, and ship exec\Handlebars.dll, as DbDo does.
 set "homerModules=Elevate Inix KeyName Lbc Log Paths Say Util Web"
 rem The app's own sources beside _APP_.cs, if any, space separated.
 set "appSources="

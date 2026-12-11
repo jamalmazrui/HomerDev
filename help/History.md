@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.450.0 -- 11 December 2026
+
+- **A report language: Markdown with Handlebars tags.** A new shared class, ReportTemplate.cs, renders a report written as one Markdown file: front matter naming its table, filter, sort and group, then Handlebars tags, with the helpers plural, sum, avg, min, max and js. A tag alone on its line leaves no line, blank lines are tidied, and nothing is HTML-escaped, so whitespace is never syntax. DbDo's Run Report is its first user.
+- **getNuGet fetches a pinned package.** scripts\getNuGet downloads one NuGet package at a pinned version, unpacks it once under work\packages, and copies its .NET Framework assembly into exec, so no app writes its own download code. Run before getPdfPig, the assembly gets its binding redirect too.
+- **The report language is proved in every kit build.** scripts\testReportTemplate fetches Handlebars.Net 2.1.4 through getNuGet, compiles ReportTemplate.cs with the Roslyn csc, and runs fifteen checks: front matter, standalone tags, plurals, totals, groups, scripts, dollar signs, indentation and escaping.
+- **Developer.md's rule for a module needing a package** now follows Homer DRY: a module any app could use stays in the kit, its package pinned and fetched by the app's build, and proved by a test of its own.
+
 ## 1.449.0 -- 11 December 2026
 
 - **Thirteen Quill guides.** Reading the second gathering page by page showed two more apps: Quill GitHub, the GitHub Workbench as an app of its own, and QuillPress, the WordPress Workbench as one. Each now has a guide holding its full manual -- the GitHub guide's chapters and the workbench reference, or the WordPress and forms guide -- which had sat in QUILL's guide, so QUILL falls to about 373,000 words. The Scan and Weather product pages now go to their own guides. Left out as well: the maintainers' and code-of-conduct pages, the dictation benchmark and evidence, a live-test log, the accessibility testing and progress notes, and the 0.x release notes. No page is claimed by two guides.

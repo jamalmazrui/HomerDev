@@ -507,7 +507,7 @@ one-sentence way always works, and running <code>connectAI</code> again
 picks up any new place a tool looks.</p>
 <h2 id="what-is-in-the-kit">What is in the kit</h2>
 <h3 id="csharp">CSharp</h3>
-<p>Eighteen modules, all in the <code>Homer</code> namespace. Add
+<p>Nineteen modules, all in the <code>Homer</code> namespace. Add
 <code>using Homer;</code> and compile the ones you use straight from the
 kit’s <code>exec\CSharp</code>; the build template already does.</p>
 <ul>
@@ -545,6 +545,12 @@ Ollama, on this computer.</li>
 <li><strong>Paths.cs</strong> – the Homer folders: the installed ones,
 and the per-user ones under
 <code>%LOCALAPPDATA%\&lt;App&gt;</code>.</li>
+<li><strong>ReportTemplate.cs</strong> – a report as one Markdown file
+with Handlebars tags: front matter (table, filter, sort, group), loops
+and conditions that leave no stray lines, and the helpers plural, sum,
+avg, min, max and js. Needs Handlebars.dll, fetched pinned by scripts,
+and the Roslyn csc. DbDo’s Run Report uses it; its language is in DbDo’s
+Developer.md.</li>
 <li><strong>Say.cs</strong> – direct speech to whichever screen reader
 is running.</li>
 <li><strong>StructuredData.cs</strong> – the schema.org data a web page

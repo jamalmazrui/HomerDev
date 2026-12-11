@@ -297,7 +297,7 @@ looks.
 
 ### CSharp
 
-Eighteen modules, all in the `Homer` namespace. Add `using Homer;` and compile
+Nineteen modules, all in the `Homer` namespace. Add `using Homer;` and compile
 the ones you use straight from the kit's `exec\CSharp`; the build template
 already does.
 
@@ -326,6 +326,10 @@ already does.
 - **Ollama.cs** -- asking the local AI model, through Ollama, on this computer.
 - **Paths.cs** -- the Homer folders: the installed ones, and the per-user ones
   under `%LOCALAPPDATA%\<App>`.
+- **ReportTemplate.cs** -- a report as one Markdown file with Handlebars tags: front matter
+  (table, filter, sort, group), loops and conditions that leave no stray lines, and the helpers
+  plural, sum, avg, min, max and js. Needs Handlebars.dll, fetched pinned by scripts\getNuGet,
+  and the Roslyn csc. DbDo's Run Report uses it; its language is in DbDo's Developer.md.
 - **Say.cs** -- direct speech to whichever screen reader is running.
 - **StructuredData.cs** -- the schema.org data a web page carries for machines: its JSON-LD
   blocks, their objects, the objects of one type, and JobPosting read into plain fields

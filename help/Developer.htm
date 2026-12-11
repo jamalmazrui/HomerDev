@@ -384,11 +384,13 @@ not go up needs one line in the second.</p>
 <ol type="1">
 <li>Write it in Camel Type, in <code>namespace Homer</code>, with a
 header comment saying what it is for and what it depends on.</li>
-<li>Depend on as little as possible. The existing modules depend on the
-.NET base class library, WinForms, and each other, and nothing else. A
-module that would need a package belongs to the app that needs it, or to
-the conversion engine, whose packages are fetched when they are
-used.</li>
+<li>Depend on as little as possible. Most modules depend on the .NET
+base class library, WinForms, and each other, and nothing else. A module
+any app could use still belongs in the kit even when it needs a package
+(Homer DRY): pin the package, fetch it in the app’s build with
+<code>scripts\getNuGet</code> (<code>scripts\getPdfPig</code> for
+PdfPig’s tree), and prove the module in the kit’s build with a test of
+its own, as ReportTemplate.cs and testReportTemplate do.</li>
 <li>Add it to <code>lsExpected</code> in <code>build.py</code>.</li>
 <li>Add a commented line for it in
 <code>Templates\build_APP_.cmd</code>, so a new app can switch it on by

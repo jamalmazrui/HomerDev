@@ -159,10 +159,12 @@ first; a large file that must not go up needs one line in the second.
 
 1. Write it in Camel Type, in `namespace Homer`, with a header comment saying
    what it is for and what it depends on.
-2. Depend on as little as possible. The existing modules depend on the .NET
-   base class library, WinForms, and each other, and nothing else. A module
-   that would need a package belongs to the app that needs it, or to the
-   conversion engine, whose packages are fetched when they are used.
+2. Depend on as little as possible. Most modules depend on the .NET base
+   class library, WinForms, and each other, and nothing else. A module any app
+   could use still belongs in the kit even when it needs a package (Homer DRY):
+   pin the package, fetch it in the app's build with `scripts\getNuGet`
+   (`scripts\getPdfPig` for PdfPig's tree), and prove the module in the kit's
+   build with a test of its own, as ReportTemplate.cs and testReportTemplate do.
 3. Add it to `lsExpected` in `build.py`.
 4. Add a commented line for it in `Templates\build_APP_.cmd`, so a new app can
    switch it on by uncommenting.
