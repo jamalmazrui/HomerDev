@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.448.0 -- 10 December 2026, night
+
+- **Eleven Quill guides, not six.** The gathering of quillforall.org showed five more apps with guides of their own -- QUILL Cast, QUILL Transcribe, QUILL Studio, the QUILL Media Player and Quill Inkwell -- so buildGuide now makes a guide of each. QUILL Lite's chapters, named lite-guide, now go to QUILL Lite rather than QUILL. Every guide leaves out the archived beta release notes, the appendix listing every emoji, the design notes for developers, the code of conduct and the QUILL Cast audio course's episode transcripts, an audio show rather than help; QUILL's guide falls from 1.16 million words to about 590,000. The GitHub and WordPress workbench guides stay in QUILL as its own features.
+- **A setting is not a bare address.** TestRail's guide failed the bare-address gate on "TESTRAIL_HOST: https://yourcompany.testrail.io", an environment setting from the publisher's example. A line that only gives an upper-case setting an address is now read past like code.
+- **The blind creators ledger** adds the five new Quill apps, now in Blind Apps.
+
 ## 1.447.0 -- 10 December 2026, late evening
 
 - **A help guide for every Quill app.** Community Access publishes a user guide, lessons, a keyboard reference and release notes for each of its apps on quillforall.org. The Quill harvester now starts from every one of those pages, up to 600, and leaves out the EPUB copies, the downloads, the product requirements and the project's own pages. buildGuide makes six guides from the one gathering -- QUILL, QUILL Lite, Quill Radio, Quill Weather, QUILL Scan and Quill Converter -- each taking its own pages by name, with QUILL taking the rest, and each preamble naming its siblings. September's guide had held QUILL and Quill Radio together.
