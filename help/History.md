@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.447.0 -- 10 December 2026, late evening
+
+- **A help guide for every Quill app.** Community Access publishes a user guide, lessons, a keyboard reference and release notes for each of its apps on quillforall.org. The Quill harvester now starts from every one of those pages, up to 600, and leaves out the EPUB copies, the downloads, the product requirements and the project's own pages. buildGuide makes six guides from the one gathering -- QUILL, QUILL Lite, Quill Radio, Quill Weather, QUILL Scan and Quill Converter -- each taking its own pages by name, with QUILL taking the rest, and each preamble naming its siblings. September's guide had held QUILL and Quill Radio together.
+
+## 1.446.0 -- 10 December 2026, late evening
+
+- **The blind creators ledger adds Quill Scan,** Jeff Bishop's free Windows scanning and reading app from BITS and Community Access, announced on 9 December.
+
 ## 1.445.0 -- 10 December 2026, night
 
 - **The blind creators ledger records the Top Tech Tidbits issue of 10 December.** Sina Bahram is included as a developer with Anova Oven Bridge, and Quin Gillespie's MacDirStat is added; Scott Marshall, Marco Salsiccia's Trimatillo, Guest House, Tag Everything, Blind Harp Pro, Ryvo and WordBopper are pending, each with what would settle it. Two aliases are added so later screens match Marco Salsiccia and Sina Bahram.

@@ -3357,18 +3357,42 @@ lEstates = [
     {
         "sProduct": "Quill",
         "sScriptName": "getQuillHelp.py",
-        "sSystem": "one publisher, the reader and the radio service",
+        "sSystem": "one publisher, Community Access, and its whole family of apps",
         "sFolder": "QuillHelp",
         "sLogName": "getQuillHelp.log",
         "sZipName": "QuillHelp.zip",
-        "iMaxPages": 300,
+        # THE WHOLE QUILL FAMILY (10 December 2026, Jamal: "ensure there are app help guides for all Quill apps").
+        # September's gathering made one guide of QUILL and Quill Radio. Community Access now publishes a user guide,
+        # tutorials, a keyboard reference and release notes for each of its apps under quillforall.org/docs -- QUILL,
+        # QUILL Lite, Quill Radio, Quill Weather, QUILL Scan and Quill Converter -- so each app's pages are seeds and
+        # buildGuide makes a guide of each. The EPUB copies of the same guides, the downloads, the product
+        # requirements and the project's own pages (contributing, governance) are fenced out.
+        "iMaxPages": 600,
         "nDelay": 1.5,
         "sSeeds": ('"https://quillforall.org/",\n'
+                   '              "https://quillforall.org/docs.html",\n'
+                   '              "https://quillforall.org/faq.html",\n'
+                   '              "https://quillforall.org/tutorials/index.html",\n'
+                   '              "https://quillforall.org/docs/userguide.html",\n'
+                   '              "https://quillforall.org/quilllite.html",\n'
+                   '              "https://quillforall.org/docs/quilllite-userguide.html",\n'
+                   '              "https://quillforall.org/docs/quilllite-tutorials.html",\n'
+                   '              "https://quillforall.org/docs/quilllite-ai-guide.html",\n'
                    '              "https://quillforall.org/radio.html",\n'
-                   '              "https://quillforall.org/help.html"'),
-        "sFencePattern": r"^https://(www\.)?quillforall\.org/",
+                   '              "https://quillforall.org/docs/radio-userguide.html",\n'
+                   '              "https://quillforall.org/docs/radio-tutorials.html",\n'
+                   '              "https://quillforall.org/weather/",\n'
+                   '              "https://quillforall.org/docs/weather-userguide.html",\n'
+                   '              "https://quillforall.org/docs/weather-tutorials.html",\n'
+                   '              "https://quillforall.org/scan/",\n'
+                   '              "https://quillforall.org/docs/quillscan-userguide.html",\n'
+                   '              "https://quillforall.org/docs/quillscan-keyboard-reference.html",\n'
+                   '              "https://quillforall.org/converter.html",\n'
+                   '              "https://quillforall.org/docs/converter-userguide.html",\n'
+                   '              "https://quillforall.org/docs/converter-keyboard-reference.html"'),
+        "sFencePattern": r"^https://(www\.)?quillforall\.org/(?!.*\.(epub|zip|exe|msi|mp3|m4a|pdf)(\?|#|$))(?!.*(-prd\.html|contributing|governance))",
         "sSubjectPattern": "",
-        "sReadyPattern": r"(quill|read|radio|book)",
+        "sReadyPattern": r"(quill|read|radio|weather|scan|convert)",
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },

@@ -4005,6 +4005,47 @@ def readSitePages(sFolder, sProduct, lGroups, sDefault, sSkip=""):
     return lArticles
 
 
+# THE QUILL FAMILY, A GUIDE EACH (10 December 2026, Jamal: "ensure there are app help guides for all Quill apps").
+# One gathering of quillforall.org holds the help of six apps from one publisher, Community Access. Each app's pages
+# are named for it -- docs/radio-userguide.html, docs/quillscan-keyboard-reference.html, weather/ -- so each guide
+# takes its own pages by name and leaves the others to their guides; QUILL itself, the writing studio, takes every
+# page no other app claims, with the questions page and the tutorials. Each app stands alone, so each is a volume of
+# its own, and every preamble names its siblings. September's guide held QUILL and Quill Radio together; Quill Radio
+# now has its own.
+dQuillPages = {
+    "lite": r"(?i)(quilllite|lite-github-guide)",
+    "radio": r"(?i)(quillforall\.org_radio\.html|_docs_radio-)",
+    "weather": r"(?i)(quillforall\.org_weather_|_docs_weather-)",
+    "scan": r"(?i)(quillforall\.org_scan_|quillscan)",
+    "converter": r"(?i)converter",
+}
+lQuillGroups = [
+    (r"(?i)(tutorial|lesson|step-by-step|podcast)", "Tutorials and lessons"),
+    (r"(?i)(keyboard|shortcut)", "Keyboard reference"),
+    (r"(?i)(ai-guide|responsible-ai|dictation|transcribe)", "AI help and dictation"),
+    (r"(?i)(release|changelog|announcement|what.s new)", "Release notes and changes"),
+    (r"(?i)(faq|privacy|security|compare)", "Questions, privacy and security"),
+    (r"(?i)(userguide|user guide|guide)", "User guide"),
+]
+
+def readQuillApp(sFolder, sKey, sProduct):
+    """One Quill app's pages from the family's gathering: its own by name, or, for QUILL itself, every page no other
+    app claims."""
+    if sKey == "quill":
+        sSkip = "|".join(dQuillPages.values())
+    else:
+        sSkip = r"^(?!.*" + dQuillPages[sKey].replace("(?i)", "") + ")"
+    return readSitePages(sFolder, sProduct, [(r, g) for r, g in lQuillGroups], "Overview",
+                         r"(?i)(" + sSkip.replace("(?i)", "") + r")|(-prd|contributing|governance|github-guide)")
+
+def readQuill(sFolder): return readQuillApp(sFolder, "quill", "QUILL")
+def readQuillLite(sFolder): return readQuillApp(sFolder, "lite", "QUILL Lite")
+def readQuillRadio(sFolder): return readQuillApp(sFolder, "radio", "Quill Radio")
+def readQuillWeather(sFolder): return readQuillApp(sFolder, "weather", "Quill Weather")
+def readQuillScan(sFolder): return readQuillApp(sFolder, "scan", "QUILL Scan")
+def readQuillConverter(sFolder): return readQuillApp(sFolder, "converter", "Quill Converter")
+
+
 def readLetos(sFolder):
     """Letos, formerly SQLiteStudio: its GitHub wiki, without the pages on building, translating and contributing."""
     return readSitePages(sFolder, "Letos", [
@@ -6631,6 +6672,19 @@ def main():
          "This guide holds Anthropic's own help for Claude Code, gathered from support.claude.com in November 2026. Claude Code is Anthropic's coding agent, used from a terminal, the web, the desktop app or a phone. The guide covers setting it up with a paid plan, its usage limits, and Anthropic's launch guides. Anthropic's full technical reference for Claude Code lives in its developer documentation, which this guide does not hold.\r\n\r\nAnthropic writes one help centre for every way of using Claude, so this collection splits it into six guides: ClaudeWeb.md for Claude on the web and in Chrome, with plans, connectors and safety; ClaudeDesktop.md for the Windows app; ClaudeIos.md for the iPhone and iPad app; ClaudeCowork.md for Cowork; ClaudeCode.md for Claude Code; and ClaudeDuet.md for Duet. Each article is in one guide only. Articles written only for a Mac or for Android are left out, since this collection covers Windows, the web and the iPhone and iPad. Also left out are pages for an organization's administrators, and Anthropic's collections on its programming interface and Console, Amazon Bedrock, identity management, and privacy and legal terms. The categories are Anthropic's own, taken from the trail of collections printed above each article."),
         ("Claude Duet", "ClaudeHelp", readClaudeDuet, "ClaudeDuet.md", "Claude help: Duet",
          "This guide holds Anthropic's own help for Claude Duet, gathered from support.claude.com in November 2026. It covers getting started with Duet and paying through Link by Stripe or Shop Pay. It is short because the source is short.\r\n\r\nAnthropic writes one help centre for every way of using Claude, so this collection splits it into six guides: ClaudeWeb.md for Claude on the web and in Chrome, with plans, connectors and safety; ClaudeDesktop.md for the Windows app; ClaudeIos.md for the iPhone and iPad app; ClaudeCowork.md for Cowork; ClaudeCode.md for Claude Code; and ClaudeDuet.md for Duet. Each article is in one guide only. Articles written only for a Mac or for Android are left out, since this collection covers Windows, the web and the iPhone and iPad. Also left out are pages for an organization's administrators, and Anthropic's collections on its programming interface and Console, Amazon Bedrock, identity management, and privacy and legal terms. The categories are Anthropic's own, taken from the trail of collections printed above each article."),
+        # THE QUILL FAMILY (10 December 2026): six apps from one gathering of quillforall.org, a guide each.
+        ("QUILL", "QuillHelp", readQuill, "Quill.md", "QUILL help",
+         "This guide holds Community Access's own help for QUILL, its free, screen-reader-first writing and document studio for Windows and macOS, gathered from quillforall.org in December 2026: the user guide, the hands-on tutorials, the questions page and the release notes. Its sibling guides are QUILL, QUILL Lite, Quill Radio, Quill Weather, QUILL Scan and Quill Converter, each from the same publisher."),
+        ("QUILL Lite", "QuillHelp", readQuillLite, "QuillLite.md", "QUILL Lite help",
+         "This guide holds Community Access's own help for QUILL Lite, its small talking text editor for Windows with optional AI help and dictation, gathered from quillforall.org in December 2026: the user guide, the lessons, the AI guide and the release notes. Its sibling guides are QUILL, QUILL Lite, Quill Radio, Quill Weather, QUILL Scan and Quill Converter, each from the same publisher."),
+        ("Quill Radio", "QuillHelp", readQuillRadio, "QuillRadio.md", "Quill Radio help",
+         "This guide holds Community Access's own help for Quill Radio, its internet radio player for Windows and the successor to the ACB Radio Tuner, gathered from quillforall.org in December 2026: the user guide, the tutorials and the release notes. Its sibling guides are QUILL, QUILL Lite, Quill Radio, Quill Weather, QUILL Scan and Quill Converter, each from the same publisher."),
+        ("Quill Weather", "QuillHelp", readQuillWeather, "QuillWeather.md", "Quill Weather help",
+         "This guide holds Community Access's own help for Quill Weather, its weather app for Windows that reads conditions and forecasts and watches saved places for alerts, gathered from quillforall.org in December 2026: the user guide, the lessons and the release notes. Its sibling guides are QUILL, QUILL Lite, Quill Radio, Quill Weather, QUILL Scan and Quill Converter, each from the same publisher."),
+        ("QUILL Scan", "QuillHelp", readQuillScan, "QuillScan.md", "QUILL Scan help",
+         "This guide holds Community Access's own help for QUILL Scan, its free Windows app for scanning pages and reading them with a screen reader, gathered from quillforall.org in December 2026: the user guide, the keyboard reference and the release notes. Its sibling guides are QUILL, QUILL Lite, Quill Radio, Quill Weather, QUILL Scan and Quill Converter, each from the same publisher."),
+        ("Quill Converter", "QuillHelp", readQuillConverter, "QuillConverter.md", "Quill Converter help",
+         "This guide holds Community Access's own help for Quill Converter, its Windows app that changes sound and video files from one format to another, gathered from quillforall.org in December 2026: the user guide, the keyboard reference and the release notes. Its sibling guides are QUILL, QUILL Lite, Quill Radio, Quill Weather, QUILL Scan and Quill Converter, each from the same publisher."),
         # PAYMENTS (24 November 2026)
         ("Stripe", "StripeHelp", readStripe, "Stripe.md", "Stripe help",
          "This guide holds Stripe's own support articles, gathered from support.stripe.com on 20 November 2026. Stripe is a service businesses use to take payments online and in person, send invoices, run subscriptions and get paid out to their bank. The articles are written for the people who run a Stripe account: payments, refunds and disputes, payouts, billing and invoices, taxes and tax forms, verifying a business, Connect for platforms and marketplaces, Terminal card readers, and keeping an account secure. The categories are Stripe's own topics.\r\n\r\nLeft out on purpose: articles for programmers, that is the API and Webhooks topics, the move off Stripe's older Sources API, and any article whose title names an API; legal notices and policy statements; and articles for Android alone, as this collection covers Windows, the web, iPhone and iPad, and Alexa. Stripe's developer documentation is a separate site and is not here. Link, Stripe's checkout for shoppers, has a guide of its own, Link.md."),

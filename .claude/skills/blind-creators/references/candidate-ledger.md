@@ -54,3 +54,4 @@ Each line: `- date | person | work | verdict | reason or what is missing`. The v
 - 2026-12-10 | mookiebearapps | Blind Harp Pro | pending | itch.io page; no named developer or statement of blindness
 - 2026-12-10 | bananafinger | Ryvo | pending | Google Play listing; no named developer or statement of blindness
 - 2026-12-10 | unnamed | WordBopper | pending | Top Tech Tidbits game directory says "made by blind developers"; need the names and their own statements
+- 2026-12-10 | Jeff Bishop | Quill Scan | include | listed developer; announced by him on bits-members 9 December 2026 as a gift from BITS and Community Access; quillforall.org/scan opened, version 1.0.1 for Windows, free
