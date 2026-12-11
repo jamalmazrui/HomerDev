@@ -56,3 +56,4 @@ Each line: `- date | person | work | verdict | reason or what is missing`. The v
 - 2026-12-10 | unnamed | WordBopper | pending | Top Tech Tidbits game directory says "made by blind developers"; need the names and their own statements
 - 2026-12-10 | Jeff Bishop | Quill Scan | include | listed developer; announced by him on bits-members 9 December 2026 as a gift from BITS and Community Access; quillforall.org/scan opened, version 1.0.1 for Windows, free
 - 2026-12-10 | Jeff Bishop | Quill Cast, Quill Inkwell, Quill Media Player, Quill Studio, Quill Transcribe | include | listed developer's QUILL family (Community Access); each user guide opened in the quillforall.org gathering of 10 December 2026; Cast's guide is written by a blind developer in the first person
+- 2026-12-11 | Jeff Bishop | Quill GitHub, QuillPress | include | listed developer's QUILL family; user guides opened in the quillforall.org gathering of 10 December 2026

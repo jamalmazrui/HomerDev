@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.449.0 -- 11 December 2026
+
+- **Thirteen Quill guides.** Reading the second gathering page by page showed two more apps: Quill GitHub, the GitHub Workbench as an app of its own, and QuillPress, the WordPress Workbench as one. Each now has a guide holding its full manual -- the GitHub guide's chapters and the workbench reference, or the WordPress and forms guide -- which had sat in QUILL's guide, so QUILL falls to about 373,000 words. The Scan and Weather product pages now go to their own guides. Left out as well: the maintainers' and code-of-conduct pages, the dictation benchmark and evidence, a live-test log, the accessibility testing and progress notes, and the 0.x release notes. No page is claimed by two guides.
+- **A book's chapters are its user guide.** Numbered chapters of the QUILL, GitHub and WordPress guides fell to Overview, or to Questions when a title said security; they now file under User guide.
+- **The blind creators ledger** adds Quill GitHub and QuillPress, now in Blind Apps.
+
 ## 1.448.0 -- 10 December 2026, night
 
 - **Eleven Quill guides, not six.** The gathering of quillforall.org showed five more apps with guides of their own -- QUILL Cast, QUILL Transcribe, QUILL Studio, the QUILL Media Player and Quill Inkwell -- so buildGuide now makes a guide of each. QUILL Lite's chapters, named lite-guide, now go to QUILL Lite rather than QUILL. Every guide leaves out the archived beta release notes, the appendix listing every emoji, the design notes for developers, the code of conduct and the QUILL Cast audio course's episode transcripts, an audio show rather than help; QUILL's guide falls from 1.16 million words to about 590,000. The GitHub and WordPress workbench guides stay in QUILL as its own features.
