@@ -20,11 +20,11 @@ Hear=scripts\checkSkills
 
 Say=Enter runs it.
 Key=Enter
-Hear=17 skills checked, 0 problems.
+Hear=24 skills checked, 0 problems.
 
 [step]
 
-Say=Seventeen skills, none broken. A skill whose description held an angle bracket would be refused when uploaded, and this check names it first.
+Say=Twenty-four skills, none broken. A skill whose description held an angle bracket would be refused when uploaded, and this check names it first.
 Key=
 Hear=
 
@@ -36,9 +36,21 @@ Hear=
 
 [step]
 
-Say=What it did: Claude Code, Codex and Gemini each read a personal instructions file in every project. It added a short note to each, saying where the kit is and to read its AGENTS file first, and it linked the kit's skills into each assistant's own skills folder. Your own instructions in those files are left alone.
+Say=What it did: Claude Code, Codex, Copilot and Gemini each read a personal instructions file in every project. It added a short note to each, saying where the kit is and to read its AGENTS file first, and it linked the kit's skills into each assistant's own skills folder. Your own instructions in those files are left alone.
 Key=
 Hear=
+
+[step]
+
+Say=If you use Claude Code with a screen reader, run connectAI dash dash screen reader once. It turns on Claude Code's own screen reader mode: plain labeled lines, menus answered by number, and a bell when it needs you.
+Key=scripts\connectAI --screen-reader
+Hear=scripts\connectAI --screen-reader
+
+[step]
+
+Say=Enter runs it.
+Key=Enter
+Hear=Turned on Claude Code's screen reader mode and reduced motion in your Claude Code settings; start a new Claude Code session to hear it.
 
 [step]
 
@@ -51,6 +63,12 @@ Hear=Using HomerDev, add a Prefix box to this dialog, the Homer way.
 Say=The assistant reads the kit's instructions, then the skill for dialogs, and uses the kit's Lbc class rather than inventing its own. Without connecting, one sentence at the start of a session does the same.
 Key=
 Hear=Read the AGENTS file of the Homer Development Kit, in the folder the HomerDev environment variable names, and follow it.
+
+[step]
+
+Say=Prompts that already work are waiting too. BlindVibeCoding, in DbDo's library, holds prompts to paste, project files such as an AGENTS file, and workflows; its workflow for a Windows program with this kit names the prompt and the skills for each step.
+Key=
+Hear=A Windows program with the Homer kit. Step 2: send Start a Windows App with the Homer Kit, which uses homer-new-app.
 
 [step]
 

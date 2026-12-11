@@ -7,6 +7,30 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.445.0 -- 10 December 2026, night
+
+- **The blind creators ledger records the Top Tech Tidbits issue of 10 December.** Sina Bahram is included as a developer with Anova Oven Bridge, and Quin Gillespie's MacDirStat is added; Scott Marshall, Marco Salsiccia's Trimatillo, Guest House, Tag Everything, Blind Harp Pro, Ryvo and WordBopper are pending, each with what would settle it. Two aliases are added so later screens match Marco Salsiccia and Sina Bahram.
+
+## 1.444.0 -- 10 December 2026, night
+
+- **The bare-address gate names the line it failed on.** AppHelpGuides published TestRail, Gusto, Linear, Alpha Anywhere and IntelliJ IDEA, 376 guides in all, but buildGuide said only that one line of TestRail's guide carried a bare address. It now logs the first five such lines, as getLlmsGuide does, so the next build shows which one to mend.
+
+## 1.443.0 -- 10 December 2026, night
+
+Every help key shown in the walks.
+
+- **checkTutorial names a help key no walk presses.** Each Homer app binds the suite's help commands -- the guide, the quick start, the history of changes, About, What This Does, Where Am I, the Key Describer, the Alternate Menu, the Context Menu and Play Tutorials -- and a walk that only names a key teaches less than one that presses it. The check reads the app's own keys from its configs and gives a notice, never a problem, for each one no walk presses. DbDo, EdSharp and FileDir now press all of them, walk 9 doing so with the Key Describer on so that each key says what it does and opens nothing.
+
+## 1.442.0 -- 10 December 2026, evening
+
+Two pushes unblocked, a fuller DbDo Library page, and the AI walk brought up to date.
+
+- **Shift+F1's description is the suite's again.** FileDir and EdSharp could not push because their What This Does command, now also describing the item you are on in a list, no longer matched the suite catalog. The catalog in data\SuiteCatalog.inix now reads "Say what the control with focus does, or what the item you are on in a list is", so all four apps agree.
+- **A guide page built from its Markdown can be pushed.** The Alpha Anywhere and IntelliJ IDEA guides passed 10 MB as .htm pages, and push refused them as large files. push now lets an .htm through when the .md of the same name sits beside it, since the build wrote it from that source; GitHub's 100 MB limit still stops any file above it.
+- **The DbDo Library page says what each database holds.** libraryPage gives every database a Holds line, such as "346 records in 6 tables, searched by full text; 7 views, 3 reports, 6 saved searches and scripts", from the same reader that writes the library's ReadMe, and By the Numbers totals the views, reports and saved searches.
+- **Walk 8, Build with an AI Assistant,** now counts 24 Homer Skills, names Claude Code, Codex, Copilot and Gemini, turns on Claude Code's screen reader mode with connectAI --screen-reader, and opens the BlindVibeCoding database in DbDo to find a ready prompt before starting an app. connectAI now says "your Claude Code settings" rather than reading out the settings file's path, which goes to its log.
+- **Three files restored** that an earlier delivery missed: the app help guide skill's refusal rules, getLlmsGuide 8, which shows a bracketed address that links nowhere as code, and Log.cs with its constants named in Camel Type.
+
 ## 1.441.0 -- 10 December 2026
 
 Shift+F1 on more list items in every Homer app, and three guides.

@@ -5037,7 +5037,12 @@ def runGates(sProduct, sPath, sText, bQuiet=False):
         elif iIndent == 0: iList = -1
         sProse = "".join(sLine.split("`")[0::2])
         if re.search(r"(?<![\(\[])\bhttps?://[A-Za-z0-9-]+\.[A-Za-z]{2,}", sProse) and not re.search(r"\]\(https?://", sProse): lBare.append(sProse)
-    if lBare: lFailures.append("%d lines carry a bare address" % len(lBare))
+    if lBare:
+        lFailures.append("%d lines carry a bare address" % len(lBare))
+        # THE LINE ITSELF (kit 1.444.0, 10 December 2026): TestRail's guide failed this gate on one line, and the log
+        # gave only the count, so the line could not be found without the guide's Markdown. The first five are logged,
+        # as getLlmsGuide already does.
+        for sLine in lBare[:5]: logging.info("bare address: %s", sLine.strip()[:200])
     lAnchors = {makeAnchor(s) for s in re.findall(r"^### (.+)$", sBare, re.M)}
     # ONLY the contents list is checked. The builder writes internal links there
     # and nowhere else, and a publisher writing about Markdown puts example

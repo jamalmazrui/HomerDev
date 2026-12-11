@@ -722,7 +722,7 @@ description=Download files linked from {what}
 [command What This Does]
 apps=DbDo, EdSharp, FileDir
 key=Shift+F1
-description=Say what the control with focus does
+description=Say what the control with focus does, or what the item you are on in a list is
 
 [command Where Am I]
 apps=DbDo, EdSharp, FileDir

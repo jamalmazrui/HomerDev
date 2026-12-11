@@ -1,4 +1,4 @@
-﻿r"""getLlmsGuide.py version 7
+﻿r"""getLlmsGuide.py version 8
 
 Gathers a product's help from the publisher's own llms.txt index and builds the guide in one run.
 
@@ -82,7 +82,7 @@ sMiscellaneous = "Miscellaneous"
 sNewLine = "\r\n"
 sPlaceholder = "\u0001"
 sUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
-sVersion = "7"
+sVersion = "8"
 lPageFurniture = ["copy as markdown", "copy page", "edit on github", "edit this page", "next", "on this page", "previous",
                   "view as markdown", "was this page helpful?"]
 # A code fence, as CommonMark defines one: a run of three or more backticks with no backtick after it on the line (so
@@ -1536,6 +1536,11 @@ def labelProse(lLines):
         if iFence:
             lOut.append(sLine)
             continue
+        # AN ADDRESS IN BRACKETS THAT LINKS NOWHERE (version 8, 10 December 2026). IntelliJ IDEA's Code With Me page
+        # shows the shape of an invitation as "[https://code-with-me.jetbrains.com/remoteDev...]", an example cut
+        # short, not a link: no address follows it, so it was neither labelled nor linked, and the guide's gate
+        # failed on a bare address. Such an example is code to read, so it becomes inline code, as written.
+        sLine = re.sub(r"\[(https?://[^\]\s]+?)((?:\\\s)*)\\?\](?![\(\[])", lambda oMatch: "`" + oMatch.group(1) + "`", sLine)
         lParts = sLine.split("`")
         for iPart in range(0, len(lParts), 2):
             sPart = re.sub(r"(?<!\\)\$", r"\\$", lParts[iPart])

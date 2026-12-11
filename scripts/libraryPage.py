@@ -250,7 +250,8 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
               "own records, such as a job search, books you read and internet radio stations to play." % (sPage, iDbs, sAppName), "",
               "Each database is one file that carries everything it needs: its tables, its saved searches and reports, and the "
               "notices its sources ask for. Every heading below is a direct download of that file, zipped. Under it comes a "
-              "sentence on what it holds, then its facts in alphabetical order. %d of them come with %s itself; the rest are "
+              "sentence on what it holds, then its facts in alphabetical order, among them what it holds and does: its "
+              "records and tables, and the views, reports and saved searches it carries. %d of them come with %s itself; the rest are "
               "a download away." % (len(lShipped), sAppName), ""]
     if sIntro.strip(): lsOut += [sIntro.strip(), ""]
     lsOut += ["After the databases come %s's spoken tutorials, %s that teach the program by walking through the databases, then "
@@ -279,6 +280,11 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
         lsOut.append("- Together they are a %s download that unzips to %s; the largest, [%s](#%s), unzips to %s." % (
             sizeText(sum(d["size"] for d in lDbs)), sizeText(sum(d["dbSize"] for d in lDbs)), dLargest["title"], anchorOf(dLargest), sizeText(dLargest["dbSize"])))
     if iFullText: lsOut.append("- %s searched by whole words with full-text search." % (countNoun(iFullText, "database") + (" is" if iFullText == 1 else " are")))
+    lCaps = [d["caps"] for d in lDbs if d.get("caps")]
+    if lCaps:
+        lsOut.append("- Together they carry %s, %s and %s, each one a key or a menu away in %s." % (
+            countNoun(sum(c.get("views", 0) for c in lCaps), "view"), countNoun(sum(c.get("reports", 0) for c in lCaps), "report"),
+            countNoun(sum(c.get("scripts", 0) for c in lCaps), "saved search or script", "saved searches and scripts"), sAppName))
     if lWalks: lsOut.append("- %d spoken %s %s %d minutes in all." % (len(lWalks), "tutorial" if len(lWalks) == 1 else "tutorials", "runs" if len(lWalks) == 1 else "run", iMinutes))
     lsOut.append("")
     # Getting the app
@@ -306,6 +312,7 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
         ls = ["### [%s](%s) {#%s}" % (d["title"], d["url"], anchorOf(d)), "", d.get("summary", "").strip() or d["title"], ""]
         dFields = {}
         if d.get("ship", "").lower() == "yes": dFields["Comes with %s" % sAppName] = "yes"
+        if d.get("holds"): dFields["Holds"] = d["holds"][:1].upper() + d["holds"][1:] + "."
         if d.get("license"): dFields["License"] = linked(d["license"], d.get("licenseUrl", ""))
         # One size, the database's own (2 December 2026: no Download field, as Jamal asked; the heading is the download).
         if d["dbSize"]: dFields["Size"] = "%s unzipped" % sizeText(d["dbSize"])
@@ -403,6 +410,16 @@ def main(lsArgs):
         say("%s Library page: the library's list could not be read, so the page was left as it is." % sAppName)
         return 1
     lWalks = walks(sApp, sAppName)
+    # WHAT EACH HOLDS AND DOES (kit 1.442.0, 10 December 2026, Jamal: "Consider how DbDoLibrary should be updated as a
+    # page"). The library's front page on GitHub has said it since kit 1.424.0; this page now says the same, from the
+    # same code in publishLibrary, read from the database the app's build made, so the two pages never disagree.
+    try:
+        import publishLibrary
+        for d in lDbs:
+            d["caps"] = publishLibrary.capabilities(os.path.join(sApp, "templates", d["name"], d["name"] + ".db"))
+            d["holds"] = publishLibrary.capabilitiesText(d["caps"])
+    except Exception as oError:
+        logLine("what each database holds was not read: %s" % oError)
     for d in lDbs: logLine("DB %s: %s, %s, version %s" % (d["name"], d.get("kind", ""), sizeText(d["size"]), d.get("version", "")))
     sText = pageText(sAppName, lDbs, lWalks, dSettings)
     iWritten = writeIfChanged(os.path.join(sOut, sPage + ".md"), b"\xef\xbb\xbf" + sText.replace("\n", "\r\n").encode("utf-8"))

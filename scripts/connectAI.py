@@ -248,7 +248,9 @@ def screenReaderSettings(sHome, bRemove, bCheck):
         logLine("Claude Code settings: took out %s" % (", ".join(lsGone) or "nothing, since the person had changed them"))
         return "Took Claude Code's screen reader settings back out." if lsGone else ""
     with open(sNote, "w", encoding="utf-8") as oFile: oFile.write(json.dumps({"addedSettings": lsAdded}, indent=2) + "\n")
-    return "Turned on Claude Code's screen reader mode and reduced motion in %s; start a new Claude Code session to hear it." % sSettings
+    # The path goes to the log, not the console (1.442.0): a full path read aloud is long, and walk 8 hears this line.
+    logLine("Claude Code settings written: " + sSettings)
+    return "Turned on Claude Code's screen reader mode and reduced motion in your Claude Code settings; start a new Claude Code session to hear it."
 
 
 def main(lsArgs):

@@ -18,6 +18,8 @@ Handles, nicknames and account names that a newsletter may use instead of a list
 - @SteveSawczyn = Steve Sawczyn
 - tayarndt = Taylor Arndt
 - @Timtam = Toni Barth
+- @Marconius = Marco Salsiccia
+- sinabahram = Sina Bahram
 
 ## Verdicts
 
@@ -43,3 +45,12 @@ Each line: `- date | person | work | verdict | reason or what is missing`. The v
 - 2026-12-07 | Karl Belanger | UEFI-Access | pending | no statement of blindness found
 - 2026-12-07 | Caroline Toews | games page | pending | no statement of blindness found
 - 2026-12-07 | Kaveinthran | TimeZone add-on | pending | no statement of blindness found
+- 2026-12-10 | Sina Bahram | Anova Oven Bridge | include | blind computer scientist (NC State news, White House Champion of Change 2012); GitHub repository opened, his own commit 5 December 2026; also a frequent speaker, presenter test not yet applied
+- 2026-12-10 | Quin Gillespie | MacDirStat | include | listed developer; github.com/trypsynth/MacDirStat opened, updated November 2026
+- 2026-12-10 | Marco Salsiccia | Trimatillo | pending | listed developer; only a Mastodon post (not fetchable); need the App Store or product page for Trimatillo or its Mac sister Trimato
+- 2026-12-10 | Scott Marshall | If He Walked Into My Life (RISK!) | pending | blind since age four, stated on his risk-show.com storyteller page; one solo story, 8 December 2026, plus a 2021 ACB Media interview where he was the guest; the presenter test needs at least three presentations of his own and a series, body of work or standing
+- 2026-12-10 | Full Circle AT | Guest House | pending | a fork of Allison Meloy's listed AVM by Full Circle AT; need a named lead and that person's statement of blindness
+- 2026-12-10 | Tag Everything team | Tag Everything | pending | "built with people who are blind"; need a named creator and a statement of blindness
+- 2026-12-10 | mookiebearapps | Blind Harp Pro | pending | itch.io page; no named developer or statement of blindness
+- 2026-12-10 | bananafinger | Ryvo | pending | Google Play listing; no named developer or statement of blindness
+- 2026-12-10 | unnamed | WordBopper | pending | Top Tech Tidbits game directory says "made by blind developers"; need the names and their own statements

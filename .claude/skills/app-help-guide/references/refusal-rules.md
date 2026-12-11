@@ -19,6 +19,13 @@ true about the product.
    later asked= day if it is seen to load in a browser.
 3. **Behind a sign-in.** Vanguard's help; Angi's staff desk, which redirects to
    a single-sign-on page.
+   SAP Concur (10 December 2026, probed from Jamal's computer): the help
+   inside Concur needs a company sign-in; SAP's Help Portal
+   (help.sap.com/docs and help.sap.com/doc) and the SAP Concur Community both
+   refuse every crawler in robots.txt but named search engines and AI bots;
+   concur.com's end-user resources page answered 404; and the training
+   toolkit leads to SAP Learning's course catalog, which is training, not help.
+   Refused until SAP opens its Help Portal to other crawlers.
 4. **The request itself refused.** Every address answers 400. The page exists
    and the host is awake; what is being judged is the connection. Meta, on
    nine addresses across four hosts. Edge is no way round it when the wall

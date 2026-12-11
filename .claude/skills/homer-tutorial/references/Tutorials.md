@@ -1695,11 +1695,11 @@ Enter runs it.
 
 Screen reader:
 
-- 17 skills checked, 0 problems.
+- 24 skills checked, 0 problems.
 
 ### Step 4
 
-Seventeen skills, none broken. A skill whose description held an angle bracket would be refused when uploaded, and this check names it first.
+Twenty-four skills, none broken. A skill whose description held an angle bracket would be refused when uploaded, and this check names it first.
 
 ### Step 5
 
@@ -1707,9 +1707,25 @@ Next, the assistant has to find the kit. You work in your own project's folder, 
 
 ### Step 6
 
-What it did: Claude Code, Codex and Gemini each read a personal instructions file in every project. It added a short note to each, saying where the kit is and to read its AGENTS file first, and it linked the kit's skills into each assistant's own skills folder. Your own instructions in those files are left alone.
+What it did: Claude Code, Codex, Copilot and Gemini each read a personal instructions file in every project. It added a short note to each, saying where the kit is and to read its AGENTS file first, and it linked the kit's skills into each assistant's own skills folder. Your own instructions in those files are left alone.
 
-### Step 7
+### Step 7: scripts\connectAI --screen-reader
+
+If you use Claude Code with a screen reader, run connectAI dash dash screen reader once. It turns on Claude Code's own screen reader mode: plain labeled lines, menus answered by number, and a bell when it needs you.
+
+Screen reader:
+
+- scripts\connectAI --screen-reader
+
+### Step 8: Enter
+
+Enter runs it.
+
+Screen reader:
+
+- Turned on Claude Code's screen reader mode and reduced motion in your Claude Code settings; start a new Claude Code session to hear it.
+
+### Step 9
 
 From now on, mention Homer or HomerDev in any project, and say what you want in plain words. I start my assistant in the app's folder and type one line.
 
@@ -1717,7 +1733,7 @@ Screen reader:
 
 - Using HomerDev, add a Prefix box to this dialog, the Homer way.
 
-### Step 8
+### Step 10
 
 The assistant reads the kit's instructions, then the skill for dialogs, and uses the kit's Lbc class rather than inventing its own. Without connecting, one sentence at the start of a session does the same.
 
@@ -1725,7 +1741,15 @@ Screen reader:
 
 - Read the AGENTS file of the Homer Development Kit, in the folder the HomerDev environment variable names, and follow it.
 
-### Step 9: Control+O
+### Step 11
+
+Prompts that already work are waiting too. BlindVibeCoding, in DbDo's library, holds prompts to paste, project files such as an AGENTS file, and workflows; its workflow for a Windows program with this kit names the prompt and the skills for each step.
+
+Screen reader:
+
+- A Windows program with the Homer kit. Step 2: send Start a Windows App with the Homer Kit, which uses homer-new-app.
+
+### Step 12: Control+O
 
 Then the method the kit is shaped around. Specify before you generate: write accept dot inix first, a few named checks of what done means, so the assistant works to your idea of done, not its own. I open it in EdSharp.
 
@@ -1736,7 +1760,7 @@ Screen reader:
 
 Confirm the wording with a live run: buildTutorials -live.
 
-### Step 10: build
+### Step 13: build
 
 Each check is a name and a command, and check runs them all. Now one change, then one build: the assistant has written the Prefix box, I put its file in place, and type build.
 
@@ -1744,7 +1768,7 @@ Screen reader:
 
 - build
 
-### Step 11: Enter
+### Step 14: Enter
 
 Enter.
 
@@ -1754,7 +1778,7 @@ Screen reader:
 
 Confirm the wording with a live run: buildTutorials -live.
 
-### Step 12: check
+### Step 15: check
 
 The installer is built. Then check, which refuses what release would refuse, and writes the evidence.
 
@@ -1762,7 +1786,7 @@ Screen reader:
 
 - check
 
-### Step 13: Enter
+### Step 16: Enter
 
 Enter.
 
@@ -1770,7 +1794,7 @@ Screen reader:
 
 - 13 checks passed, 0 checks failed, 2 checks not checked.
 
-### Step 14: Enter
+### Step 17: Enter
 
 The two not checked are the build and the smoke run, which come with dash dash build. A planned misstep: the assistant gave two controls captions that start with the same letter. I run check again.
 
@@ -1780,7 +1804,7 @@ Screen reader:
 
 Confirm the wording with a live run: buildTutorials -live.
 
-### Step 15: Enter
+### Step 18: Enter
 
 The check names the caption and the clash; the fix is a caption, not a key table. The assistant renames the box Text Before Each Name, so it takes T from the first letter of a word; I rebuild, and check passes again.
 
@@ -1788,7 +1812,7 @@ Screen reader:
 
 - 13 checks passed, 0 checks failed, 2 checks not checked.
 
-### Step 16: Control+F1
+### Step 19: Control+F1
 
 Last, verify without sight: the log says what happened, and your ears do the rest. In the running program, Control plus F1 turns on the Key Describer, so the new box's key says what it does.
 
@@ -1796,7 +1820,7 @@ Screen reader:
 
 - Key Describer On
 
-### Step 17: Alt+T
+### Step 20: Alt+T
 
 Alt plus T, T for Text, the first letter of the new caption.
 
@@ -1806,7 +1830,7 @@ Screen reader:
 
 Confirm the wording with a live run: buildTutorials -live.
 
-### Step 18: Control+F1
+### Step 21: Control+F1
 
 Control plus F1 again, and the keys act once more.
 
@@ -1814,11 +1838,11 @@ Screen reader:
 
 - No Key Describer
 
-### Step 19
+### Step 22
 
 What this walk taught. I name the step; the reader gives the command.
 
-### Step 20
+### Step 23
 
 Say what done means, first.
 
@@ -1826,7 +1850,7 @@ Screen reader:
 
 - accept dot inix
 
-### Step 21
+### Step 24
 
 Prove it before release.
 
@@ -1834,7 +1858,7 @@ Screen reader:
 
 - check
 
-### Step 22
+### Step 25
 
 Make sure the instructions an assistant reads are sound.
 
