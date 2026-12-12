@@ -1745,6 +1745,86 @@ public static class MenuSpeech
             try { aSelected(); } catch (Exception oError) { try { Homer.Log.exception(oError); } catch { } }
         };
     }
+
+    // SHIFT+F1 IN A MENU (kit 1.451.0, 11 December 2026). Jamal: "make sure that Shift+F1 works in the Shift+F10 context
+    // menu and in the main menu system, giving the full description of the item with focus. However, please do not
+    // monkeypatch the Windows API to do this -- only if this is a supported context for trapping Shift+F1." It is: while
+    // a Windows Forms menu is open, its keys go to the open ToolStrip (the menu bar, or the drop-down showing), which
+    // raises its ordinary KeyDown event for a key that menus do not use themselves, and Shift+F1 is one. So watchHelp
+    // handles the public KeyDown event of a menu bar or context menu and of every drop-down under it, as each opens; no
+    // hook, no subclassing, nothing below Windows Forms' own API. The item said is the one Selected in that strip.
+    //
+    // THE FULL DESCRIPTION, NOT THE SHORT ONE. Arrowing onto an item already says its one-line summary after a pause
+    // (focused, above); Shift+F1 says everything known: the summary, then the longer description, as the Alternate Menu
+    // shows them. An app supplies its own words through fDescribeItem (DbDo's summaryFor and descriptionFor, EdSharp's
+    // and FileDir's key summaries; MdiFrame's, the kit's KeyMap command for the item); without one, the item's
+    // description or tooltip answers, and never silence: an item with no words says its own name and "has no description".
+    public static Func<System.Windows.Forms.ToolStripItem, string> fDescribeItem;
+    private static System.Collections.Generic.List<System.Windows.Forms.ToolStrip> lWatched = new System.Collections.Generic.List<System.Windows.Forms.ToolStrip>();
+
+    public static void watchHelp(System.Windows.Forms.ToolStrip oStrip)
+    {
+        if (oStrip == null || lWatched.Contains(oStrip)) return;
+        lWatched.Add(oStrip);
+        oStrip.KeyDown += onMenuKeyDown;
+        oStrip.Disposed += delegate(object oSender, EventArgs evArgs) { lWatched.Remove(oStrip); };
+        oStrip.ItemAdded += delegate(object oSender, System.Windows.Forms.ToolStripItemEventArgs evArgs) { watchDropDown(evArgs.Item); };
+        foreach (System.Windows.Forms.ToolStripItem oItem in oStrip.Items) watchDropDown(oItem);
+    }
+
+    private static void watchDropDown(System.Windows.Forms.ToolStripItem oItem)
+    {
+        System.Windows.Forms.ToolStripDropDownItem oDrop = oItem as System.Windows.Forms.ToolStripDropDownItem;
+        if (oDrop == null) return;
+        // Watched when it opens, so a menu filled or rebuilt later is covered too; one already filled, at once.
+        oDrop.DropDownOpening += delegate(object oSender, EventArgs evArgs) { watchHelp(oDrop.DropDown); };
+        if (oDrop.HasDropDownItems) watchHelp(oDrop.DropDown);
+    }
+
+    private static void onMenuKeyDown(object oSender, System.Windows.Forms.KeyEventArgs evArgs)
+    {
+        if (evArgs.KeyData != (System.Windows.Forms.Keys.Shift | System.Windows.Forms.Keys.F1)) return;
+        evArgs.Handled = true;
+        evArgs.SuppressKeyPress = true;
+        cancel();
+        System.Windows.Forms.ToolStrip oStrip = oSender as System.Windows.Forms.ToolStrip;
+        System.Windows.Forms.ToolStripItem oSelected = null;
+        if (oStrip != null) foreach (System.Windows.Forms.ToolStripItem oItem in oStrip.Items) if (oItem.Selected) { oSelected = oItem; break; }
+        string sText = describeItem(oSelected);
+        try { Homer.Log.info("Menu Shift+F1: " + itemName(oSelected) + " -- " + sText); } catch { }
+        Say.sayForced(sText);
+    }
+
+    // describeItem: everything known about a menu item, as Shift+F1 says it.
+    public static string describeItem(System.Windows.Forms.ToolStripItem oItem)
+    {
+        if (oItem == null) return "No menu item has focus.";
+        string sText = "";
+        if (fDescribeItem != null) { try { sText = (fDescribeItem(oItem) ?? "").Trim(); } catch (Exception oError) { try { Homer.Log.exception(oError); } catch { } } }
+        if (sText.Length == 0) sText = joinSentences(oItem.AccessibleDescription, oItem.ToolTipText);
+        System.Windows.Forms.ToolStripDropDownItem oDrop = oItem as System.Windows.Forms.ToolStripDropDownItem;
+        if (sText.Length == 0 && oDrop != null && oDrop.HasDropDownItems)
+            sText = itemName(oItem) + " opens a submenu of " + oDrop.DropDownItems.Count + (oDrop.DropDownItems.Count == 1 ? " item." : " items.");
+        return sText.Length > 0 ? sText : itemName(oItem) + " has no description.";
+    }
+
+    // joinSentences: a summary and a longer description as one answer, each ending in a full stop, the second left
+    // out when it only repeats the first.
+    public static string joinSentences(string sFirst, string sSecond)
+    {
+        string sOne = (sFirst ?? "").Trim(), sTwo = (sSecond ?? "").Trim();
+        if (sTwo.Length > 0 && string.Equals(sTwo.TrimEnd('.'), sOne.TrimEnd('.'), StringComparison.OrdinalIgnoreCase)) sTwo = "";
+        if (sOne.Length > 0 && !sOne.EndsWith(".") && !sOne.EndsWith("?") && !sOne.EndsWith("!")) sOne += ".";
+        return (sOne + (sOne.Length > 0 && sTwo.Length > 0 ? " " : "") + sTwo).Trim();
+    }
+
+    private static string itemName(System.Windows.Forms.ToolStripItem oItem)
+    {
+        if (oItem == null) return "";
+        string sName = (oItem.Text ?? "").Replace("&&", "\u0001").Replace("&", "").Replace("\u0001", "&").Trim();
+        if (sName.EndsWith("...")) sName = sName.Substring(0, sName.Length - 3).TrimEnd();
+        return sName;
+    }
 }
 
 } // namespace Homer

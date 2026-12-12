@@ -668,8 +668,23 @@ public static class SuiteCommands {
             oAt.BeginInvoke((MethodInvoker) delegate { try { cms.Dispose(); } catch { } });
         };
         Point ptAt = new Point(Math.Min(16, Math.Max(0, oAt.Width / 2)), Math.Min(16, Math.Max(0, oAt.Height / 2)));
+        // Shift+F1 on an item says its full description (kit 1.451.0), as in the menu bar.
+        MenuSpeech.watchHelp(cms);
         cms.Show(oAt, ptAt);
         if (cms.Items.Count > 0) cms.Items[0].Select();
+    }
+
+    // describeByCommand: a menu item's summary and description from its KeyMap command, found by the item or, for an
+    // item the Context Menu made, by its name. "" when no command is known, so MenuSpeech falls back to the item's own
+    // description.
+    public static string describeByCommand(ToolStripItem oItem) {
+        if (oItem == null) return "";
+        foreach (KeyMap.Command oCommand in KeyMap.dCommands.Values)
+            if (object.ReferenceEquals(oCommand.oItem, oItem)) return MenuSpeech.joinSentences(oCommand.sSummary, oCommand.sDescription);
+        string sName = (oItem.Text ?? "").Replace("&&", "\u0001").Replace("&", "").Replace("\u0001", "&").Trim();
+        if (sName.EndsWith("...")) sName = sName.Substring(0, sName.Length - 3).TrimEnd();
+        KeyMap.Command oNamed = KeyMap.commandById(KeyMap.toId(sName));
+        return oNamed == null ? "" : MenuSpeech.joinSentences(oNamed.sSummary, oNamed.sDescription);
     }
 
     private static ToolStripMenuItem contextItem(ContextNode oNode, Control oAt, Action<AlternateEntry> aRun) {
@@ -1234,6 +1249,11 @@ public class MdiFrame : LbcForm {
         menuBar.Dock = DockStyle.Top;
         this.MainMenuStrip = menuBar;
         this.Controls.Add(menuBar);
+        // SHIFT+F1 ON A MENU ITEM (kit 1.451.0, 11 December 2026): the full description of the item with focus, through
+        // the menu's own KeyDown (MenuSpeech.watchHelp). A frame built on MdiFrame describes an item by its KeyMap
+        // command, summary then description, unless the app has given words of its own.
+        if (MenuSpeech.fDescribeItem == null) MenuSpeech.fDescribeItem = SuiteCommands.describeByCommand;
+        MenuSpeech.watchHelp(menuBar);
 
         Say.attach(this);
         // Command echo by the suite's rule, KeyMap.shouldEcho (kit 1.74.0).

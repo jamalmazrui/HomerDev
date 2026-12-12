@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.451.0 -- 11 December 2026
+
+- **Shift+F1 on a menu item.** MenuSpeech.watchHelp watches a menu bar or context menu, and every drop-down under it as it opens, through the ToolStrip's own KeyDown event: while a menu is open Windows Forms sends its keys to the open strip, and Shift+F1, which menus do not use, arrives there as an ordinary key. No hook or patch of the Windows API. Shift+F1 says the selected item's full description, from the app's MenuSpeech.fDescribeItem, else the item's own description, and never nothing. MdiFrame watches its menu bar and describes an item by its KeyMap command; the Context Menu (Shift+F10) watches itself, so every app that uses it gets Shift+F1 there with no change. DbDo, EdSharp and FileDir watch their own menu bars.
+
 ## 1.450.0 -- 11 December 2026
 
 - **A report language: Markdown with Handlebars tags.** A new shared class, ReportTemplate.cs, renders a report written as one Markdown file: front matter naming its table, filter, sort and group, then Handlebars tags, with the helpers plural, sum, avg, min, max and js. A tag alone on its line leaves no line, blank lines are tidied, and nothing is HTML-escaped, so whitespace is never syntax. DbDo's Run Report is its first user.
