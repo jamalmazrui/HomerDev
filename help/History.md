@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.454.0 -- 12 December 2026
+
+- **Recent lists say the full path on Shift+F1.** A list that shows file or folder names but stands for paths, such as EdSharp's Recent Files and FileDir's recent shortcuts, now says the whole path first when you press Shift+F1, then the size or contents and the date it changed. Each app gets this when it is next built.
+- **DbDo's record keys in the suite catalog.** Inspect Record is Control+I in DbDo, beside Control+E Edit Record, so DbDo inverts the marked records on Alt+Shift+I, an exception the catalog now records. FileDir keeps Control+I for Invert Marked. Record Properties is new on Alt+Enter, and Table Properties moves to Alt+Shift+Enter.
+
 ## 1.453.0 -- 12 December 2026
 
 - **A Markdown file becomes a full workbook.** Converting Markdown to .xlsx wrote only the first table, every value as text, on one sheet. Now each table is its own worksheet, named by the heading above it. A plain number, such as 1200 or 4.50, is a number Excel can add up; one with a leading zero, such as a zip code, stays text. A cell starting with = is a formula, but only when the file's front matter says `formulas: yes`, so a table taken from someone else's PDF or web page cannot slip a formula into a workbook. The C# and Python versions are compared part by part at every kit build.

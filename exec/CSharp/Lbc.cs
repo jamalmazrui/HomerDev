@@ -1272,6 +1272,9 @@ public static class LbcHints
     // valuesHint (kit 1.441.0): a describer for a list that shows names but stands for paths, such as recent files shown by
     // file name: the item shown is found among the names, and its path is described. A name shown twice is described by
     // its first path.
+    // THE WHOLE PATH FIRST (kit 1.454.0, 12 December 2026, Jamal: "for the recent-files/folders commands of Homer Suite,
+    // just list the base name (root.ext) but enable Shift+F1 to say the full path"). The list says only the name, so
+    // Shift+F1 says where it is before what it is: "C:\Docs\Report.md. File, 12 KB, changed 3 December 2026."
     public static Func<string, string> valuesHint(IList<string> lsShown, IList<string> lsValues)
     {
         Dictionary<string, string> dValues = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -1280,7 +1283,9 @@ public static class LbcHints
                 if (lsShown[i] != null && !dValues.ContainsKey(lsShown[i])) dValues[lsShown[i]] = lsValues[i] ?? "";
         return delegate(string sItem) {
             string sValue;
-            return dValues.TryGetValue(sItem ?? "", out sValue) ? pathHint(sValue) : "";
+            if (!dValues.TryGetValue(sItem ?? "", out sValue) || string.IsNullOrEmpty(sValue)) return "";
+            string sAbout = pathHint(sValue);
+            return sValue.TrimEnd('.') + "." + (sAbout.Length > 0 ? " " + sAbout : "");
         };
     }
 

@@ -503,21 +503,21 @@ status=current
 name=Import Data
 keys=Control+Shift+I
 change=was Alt+I, 17 November 2026; renamed Open Other Format on Control+Shift+O for a few hours on 24 November 2026, then restored
-reason=the suite's import and export pair, Control+Shift+I and Control+Shift+X (Jamal); since 25 November 2026 Import brings one table of a file into the open database, as a new table or merged into the current table with Source values or Target values final, and Open Database opens a file as a database; Alt+I is Inspect Record
+reason=the suite's import and export pair, Control+Shift+I and Control+Shift+X (Jamal); since 25 November 2026 Import brings one table of a file into the open database, as a new table or merged into the current table with Source values or Target values final, and Open Database opens a file as a database; Control+I is Inspect Record
 status=implemented
 
 [DbDo inspectRecord]
 name=Inspect Record
-keys=Alt+I
-change=was Control+I, 17 November 2026
-reason=Control+I is Invert Marked in the suite
+keys=Control+I
+change=was Control+I until 17 November 2026, then Alt+I; Control+I again on 12 December 2026, now a read-only form
+reason=beside Control+E Edit Record, the two record forms on bare Control keys (Jamal, 12 December 2026)
 status=implemented
 
 [DbDo invertMarked]
 name=Invert Marked
-keys=Control+I
-change=was Alt+Shift+I, 17 November 2026
-reason=one key in DbDo and FileDir
+keys=Alt+Shift+I
+change=was Alt+Shift+I until 17 November 2026, then Control+I; Alt+Shift+I again on 12 December 2026
+reason=Control+I is Inspect Record in DbDo; FileDir, with no record form, keeps Control+I (SuiteCatalog's [keys DbDo])
 status=implemented
 
 [DbDo invokeScript]
@@ -827,6 +827,13 @@ status=current
 name=Recent Files
 keys=Alt+R
 status=current
+
+[DbDo recordProperties]
+name=Record Properties
+keys=Alt+Enter
+change=new, 12 December 2026
+reason=every field of the current record in a read-only form, as Alt+Enter shows an item's properties in Windows (Jamal)
+status=implemented
 
 [DbDo refreshView]
 name=Refresh View
@@ -1368,8 +1375,10 @@ reason=in Generate from Grid, Frequency report, Shown columns
 
 [DbDo tableProperties]
 name=Table Properties
-keys=Alt+Enter
-status=current
+keys=Alt+Shift+Enter
+change=was Alt+Enter, 12 December 2026
+reason=Alt+Enter is Record Properties; Shift widens it to the table
+status=implemented
 
 [DbDo tableSummary]
 name=Table Summary

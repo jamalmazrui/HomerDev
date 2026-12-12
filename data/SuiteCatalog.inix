@@ -52,6 +52,7 @@ paste_what=text
 
 [keys FileDir]
 ; Invert Marked's exception ended on 17 November 2026: DbDo moved Inspect Record to Alt+I, so both apps invert on Control+I.
+; It is DbDo's exception again since 12 December 2026: see [keys DbDo].
 
 [handled DbDo]
 ; As for EdSharp and FileDir (1.240.0): real, and handled outside the router, by DbDo's grid keyboard model of 31
@@ -131,6 +132,9 @@ Parent Folder=FileDir's key code, by the Recycle setting
 ; Alt+Shift+K the marked ones among them. List Bookmarks keeps Alt+Shift+B, the only way to go to a bookmark. DbDo's
 ; Jump Again and Keywords Again are retired (F3 repeats either), so those two commands are FileDir's alone.
 List Bookmarks=Alt+Shift+B
+; INSPECT RECORD ON CONTROL+I (12 December 2026, Jamal): beside Control+E Edit Record, the two record forms on bare
+; Control keys, so DbDo inverts the marked records on Alt+Shift+I. FileDir, which has no record form, keeps Control+I.
+Invert Marked=Alt+Shift+I
 
 [keys HomerView]
 ; F11 is Microsoft Edge's full screen
