@@ -10,6 +10,7 @@ Each version is a level-2 heading, newest first, so your screen reader's heading
 ## 1.456.0 -- 12 December 2026
 
 - **Control+F2 picks a setting's value in Edit Settings.** `LbcAsk.settingsDialog` takes a `SettingPicker` for each field, and a field that has one answers Control+F2, F4 and Alt+DownArrow with a pick list, as DbDo's record form does; its focus tip says "Control+F2 picks a value." Typing still works. `choicePicker` lists fixed values, each shown as "value (meaning)"; `yesNoPicker` writes Yes or No the way the field already does; `filePicker` opens the Windows Open dialog. EdSharp and FileDir use them.
+- **recordWalk --video films a tutorial performed live,** for sighted viewers: the app's window recorded while the real screen reader speaks, the host's lines in real time, and captions naming each key and what was said, as `<walk>-live.mp4` with an .srt beside it for YouTube. HomerDev.md explains it under Spoken tutorials.
 - **Control+F2 opens a pick box** made with `addComboBox`, beside F4 and Alt+DownArrow, so DbDo's Settings dialog picks with the same key.
 
 ## 1.455.0 -- 12 December 2026

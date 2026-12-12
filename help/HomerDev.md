@@ -2036,6 +2036,16 @@ would they press?** Titles that fail it:
 - "Adding a record" for New, on N
 - "Searching" for Find and Jump, on F and J
 
+### A tutorial filmed for sighted viewers
+
+A blind listener needs only the sound. A sighted friend, partner, assistant or technologist wants to watch the screen reader at work, so the kit can film a walk too. From the app's folder, with JAWS or NVDA running and the app installed:
+
+    recordWalk 2 --video
+
+This performs Tutorial 2 live. It presses each step's keys in the real app while the app's window is filmed, and records what the real screen reader says. The host's lines are spoken in a Windows voice, and the walk waits while each is said, so the picture holds still under the narration. The result is `<walk>-live.mp4` in `results\recordWalk-<stamp>`, with `<walk>-live.srt` beside it. Each caption names the key in brackets, such as [Alt+Shift+E], and then what was said: the screen reader's words as the speech recognizer wrote them down after the run, or the walk's Hear lines when no recognizer is loaded. The mp4 carries the captions as a track a player can turn on, and the .srt is ready to upload to YouTube.
+
+Keep hands off the keyboard, and keep other windows and notifications away from the app's window while it films. Only the area of the app's window is recorded, without the mouse pointer. ffmpeg, a shared Homer component, does the filming.
+
 ## Logging
 
 Every Homer program writes a log, and so does every Homer installer. This is not
