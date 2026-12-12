@@ -1305,7 +1305,7 @@ public static class InixTable
     }
 
 
-    // ---- Embedded inix tables in Markdown (any Markdown file: .md, .markdown or the older .mdx).
+    // ---- Embedded inix tables in Markdown (any Markdown file, .md or .markdown).
     // A fenced code block whose info string is "inix" holds records in
     // the tabular inix form; expansion replaces the block with a real
     // Markdown table, which Pandoc then renders as a real table in
@@ -1321,7 +1321,7 @@ public static class InixTable
     // fences passes through untouched, so a file with no inix blocks
     // expands to itself. ----
 
-    // FENCE-AWARE (kit 1.452.0, 11 December 2026, from the mdx reports Claude and ChatGPT wrote for Jamal). The scanner
+    // FENCE-AWARE (kit 1.452.0, 11 December 2026, from the extended-Markdown reports Claude and ChatGPT wrote for Jamal). The scanner
     // read line by line and took any line of three backticks or tildes then "inix" as a block, even inside an
     // enclosing fence: a help page quoting the format in a four-backtick example had its inner lines turned into a
     // table. A fence now opens and closes as CommonMark says -- the same character, at least as many times, nothing
@@ -1553,8 +1553,8 @@ public static class InixTable
     }
 
     // Render a table as Markdown text: a pipe table normally, a grid
-    // table when any cell is multi-line (the same decision the .mdx
-    // expansion makes), so the result converts to real tables in docx
+    // table when any cell is multi-line (the same decision the inix
+    // expansion in Markdown makes), so the result converts to real tables in docx
     // and HTML.
     public static string tableToMarkdown(TableData table)
     {

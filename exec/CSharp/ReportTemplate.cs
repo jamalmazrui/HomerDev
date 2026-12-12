@@ -58,7 +58,7 @@
 // kit's getNuGet. Its delegates use C# 7.2's in parameters, so this compiles with the Roslyn csc (Visual Studio Build
 // Tools), not the .NET Framework's own C# 5 compiler.
 //
-// SCRIPT FAILURES ARE COUNTED (kit 1.452.0, from the mdx reports). A {{js}} expression whose runner throws writes
+// SCRIPT FAILURES ARE COUNTED (kit 1.452.0, from the extended-Markdown reports). A {{js}} expression whose runner throws writes
 // nothing, as before, but each failure is now kept in lsProblems with its expression and message, so the app can say how
 // many failed and log each one; a {{js}} with no runner at all is a problem too. Before, a misspelled field or a
 // syntax slip vanished without a word.

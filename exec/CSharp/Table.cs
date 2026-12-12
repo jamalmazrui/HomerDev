@@ -408,6 +408,141 @@ sError = "FileDir cannot write a table as " + sExt + ".";
 return false;
 } // write method
 
+// ---- A Markdown file as a workbook (kit 1.453.0, 12 December 2026) --------------------------
+//
+// WHY. EdSharp's Workbook template, and any Markdown file sent to .xlsx, had only its first table
+// written, every value as text, on one sheet named Data: a budget's numbers could not be summed,
+// and its second table was lost. Now each table in the file becomes a worksheet of its own, named
+// by the heading above it, in the order they appear. Jamal wanted EdSharp's Office output promoted
+// (12 December 2026), and a workbook whose numbers are text is not worth promoting.
+//   Numbers: a cell that is a plain number -- 42, -3.5, 0.25 -- is written as a number. One with
+//     a leading zero (02134), a comma, a currency sign or a space stays text, so zip codes and ids
+//     keep their form.
+//   Formulas: a cell that starts with = is written as a formula ONLY when the file's front matter
+//     says formulas: yes. A Markdown file made from a PDF or a web page on the way to a workbook
+//     has no front matter, so a cell such as =HYPERLINK(...) from someone else's document stays
+//     text, as csv2xlsx keeps it. Excel works the formulas out when the workbook opens.
+//   What is skipped: the front matter, fenced code, and tables inside fences. A pipe table needs
+//     its dashed line under the header. The header row is always text.
+// The Python twin is markdownWorkbook in exec\Python\conversion.py, rule for rule, and
+// scripts\testReportTemplate checks both on the same file.
+
+public static bool markdownWorkbook(string sSource, string sTarget, out string sError) {
+sError = "";
+List<string> lsNames = new List<string>();
+List<List<List<string>>> lllSheets = new List<List<List<string>>>();
+bool bFormulas;
+markdownSheets(Homer.Util.file2String(sSource), lsNames, lllSheets, out bFormulas);
+if (lllSheets.Count == 0) { sError = "no table was found in " + Path.GetFileName(sSource); return false; }
+try { writeWorkbook(sTarget, lsNames, lllSheets, bFormulas); }
+catch (Exception ex) { sError = ex.Message; return false; }
+return true;
+} // markdownWorkbook method
+
+// markdownSheets: each pipe table of a Markdown text, with its sheet name; and whether the front
+// matter allows formulas.
+public static void markdownSheets(string sText, List<string> lsNames, List<List<List<string>>> lllSheets, out bool bFormulas) {
+bFormulas = false;
+string[] aLines = (sText ?? "").Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
+int i = 0;
+while (i < aLines.Length && aLines[i].Trim().Length == 0) i++;
+if (i < aLines.Length && aLines[i].Trim() == "---") {
+for (i++; i < aLines.Length; i++) {
+string sMeta = aLines[i].Trim();
+if (sMeta == "---" || sMeta == "...") { i++; break; }
+Match meta = Regex.Match(sMeta, @"^formulas\s*:\s*['""]?(yes|true|on)['""]?\s*$", RegexOptions.IgnoreCase);
+if (meta.Success) bFormulas = true;
+}
+}
+string sHeading = "";
+char cFence = '\0'; int iFence = 0;
+HashSet<string> setUsed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+for (; i < aLines.Length; i++) {
+string sLine = aLines[i];
+if (iFence > 0) { if (InixTable.fenceCloses(sLine, cFence, iFence)) iFence = 0; continue; }
+string sInfo;
+if (InixTable.fenceOpens(sLine, out cFence, out iFence, out sInfo)) continue;
+Match heading = Regex.Match(sLine, @"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$");
+if (heading.Success) { sHeading = heading.Groups[1].Value; continue; }
+if (sLine.IndexOf('|') < 0 || i + 1 >= aLines.Length || !isSeparatorRow(aLines[i + 1])) continue;
+List<List<string>> llRows = new List<List<string>>();
+llRows.Add(new List<string>(Conversion.markdownCells(sLine)));
+for (i += 2; i < aLines.Length && aLines[i].Trim().Length > 0 && aLines[i].IndexOf('|') >= 0; i++)
+llRows.Add(new List<string>(Conversion.markdownCells(aLines[i])));
+i--;
+lsNames.Add(sheetName(sHeading, lllSheets.Count + 1, setUsed));
+lllSheets.Add(llRows);
+}
+} // markdownSheets method
+
+private static bool isSeparatorRow(string sLine) {
+string s = (sLine ?? "").Trim();
+// A pipe is required, so a line of dashes under a paragraph -- a heading or a rule -- is not a table.
+return s.IndexOf('-') >= 0 && s.IndexOf('|') >= 0 && Regex.IsMatch(s, @"^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$");
+} // isSeparatorRow method
+
+// sheetName: the heading's words as Excel allows a sheet name -- no [ ] : * ? / \, at most 31
+// characters, unique in the workbook -- else Sheet and its number.
+private static string sheetName(string sHeading, int iSheet, HashSet<string> setUsed) {
+string s = Regex.Replace(sHeading ?? "", @"[*_`]", "");
+s = Regex.Replace(s, @"\[([^\]]*)\]\([^)]*\)", "$1");
+s = Regex.Replace(s, @"[\[\]:*?/\\]", " ");
+s = Regex.Replace(s, @"\s+", " ").Trim().Trim('\'');
+if (s.Length > 31) s = s.Substring(0, 31).Trim();
+if (s.Length == 0) s = "Sheet" + iSheet;
+string sName = s;
+for (int iCopy = 2; setUsed.Contains(sName); iCopy++) {
+string sSuffix = " " + iCopy;
+sName = (s.Length + sSuffix.Length > 31 ? s.Substring(0, 31 - sSuffix.Length).Trim() : s) + sSuffix;
+}
+setUsed.Add(sName);
+return sName;
+} // sheetName method
+
+private static readonly Regex reNumber = new Regex(@"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$");
+
+// writeWorkbook: the sheets as one workbook, a sheet per table, numbers as numbers, formulas when allowed.
+private static void writeWorkbook(string sTarget, List<string> lsNames, List<List<List<string>>> lllSheets, bool bFormulas) {
+const string sNs = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const string sRelNs = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+StringBuilder sbTypes = new StringBuilder("<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>");
+StringBuilder sbSheets = new StringBuilder(), sbRels = new StringBuilder();
+for (int iSheet = 1; iSheet <= lllSheets.Count; iSheet++) {
+sbTypes.Append("<Override PartName=\"/xl/worksheets/sheet" + iSheet + ".xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>");
+sbSheets.Append("<sheet name=\"" + System.Security.SecurityElement.Escape(lsNames[iSheet - 1]) + "\" sheetId=\"" + iSheet + "\" r:id=\"rId" + iSheet + "\"/>");
+sbRels.Append("<Relationship Id=\"rId" + iSheet + "\" Type=\"" + sRelNs + "/worksheet\" Target=\"worksheets/sheet" + iSheet + ".xml\"/>");
+}
+sbTypes.Append("</Types>");
+using (FileStream stream = new FileStream(sTarget, FileMode.Create))
+using (System.IO.Compression.ZipArchive zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Create)) {
+xlsxPart(zip, "[Content_Types].xml", sbTypes.ToString());
+xlsxPart(zip, "_rels/.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"" + sRelNs + "/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+xlsxPart(zip, "xl/workbook.xml", "<workbook xmlns=\"" + sNs + "\" xmlns:r=\"" + sRelNs + "\"><sheets>" + sbSheets + "</sheets>" + (bFormulas ? "<calcPr fullCalcOnLoad=\"1\"/>" : "") + "</workbook>");
+xlsxPart(zip, "xl/_rels/workbook.xml.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + sbRels + "</Relationships>");
+for (int iSheet = 1; iSheet <= lllSheets.Count; iSheet++) {
+List<List<string>> llRows = lllSheets[iSheet - 1];
+if (llRows.Count > 1048576) throw new InvalidDataException("The table " + lsNames[iSheet - 1] + " exceeds Excel's row limit.");
+StringBuilder sb = new StringBuilder("<worksheet xmlns=\"" + sNs + "\"><sheetData>");
+for (int iRow = 1; iRow <= llRows.Count; iRow++) {
+sb.Append("<row r=\"" + iRow + "\">");
+List<string> lsRow = llRows[iRow - 1];
+for (int iColumn = 1; iColumn <= lsRow.Count; iColumn++) {
+string sValue = lsRow[iColumn - 1] ?? "";
+if (sValue.Length == 0) continue;
+if (sValue.Length > 32767) throw new InvalidDataException("A value exceeds Excel's 32767-character cell limit.");
+string sRef = xlsxColumn(iColumn) + iRow;
+if (iRow > 1 && reNumber.IsMatch(sValue)) sb.Append("<c r=\"" + sRef + "\"><v>" + sValue + "</v></c>");
+else if (iRow > 1 && bFormulas && sValue.Length > 1 && sValue[0] == '=') sb.Append("<c r=\"" + sRef + "\"><f>" + System.Security.SecurityElement.Escape(sValue.Substring(1)) + "</f></c>");
+else sb.Append("<c r=\"" + sRef + "\" t=\"inlineStr\"><is><t xml:space=\"preserve\">" + System.Security.SecurityElement.Escape(sValue) + "</t></is></c>");
+}
+sb.Append("</row>");
+}
+sb.Append("</sheetData></worksheet>");
+xlsxPart(zip, "xl/worksheets/sheet" + iSheet + ".xml", sb.ToString());
+}
+}
+} // writeWorkbook method
+
 // toXlsx: the table as a workbook (kit 1.80.0, from ChatGPT's BatCon work, reviewed; Create, not
 // CreateNew, so converting again over an earlier result replaces it).
 public bool toXlsx(string sTarget) {

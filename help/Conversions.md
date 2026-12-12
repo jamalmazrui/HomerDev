@@ -112,7 +112,17 @@ city=New York
 ```
 ````
 
-Since kit 1.452.0 this works the same for a .md file as for the older .mdx name, in every Homer app and in both languages. A block inside a longer fence, as in a help page that shows the format, is left as written, and so is a block that is never closed, which the log names.
+This works in every Homer app and in both languages. A block inside a longer fence, as in a help page that shows the format, is left as written, and so is a block that is never closed, which the log names.
+
+## Office Files from Markdown
+
+Markdown converts to the three Office formats with no Office installed:
+
+- **Excel (.xlsx):** each table becomes its own worksheet, named by the heading just above it. A plain number, such as 1200 or 4.50, becomes a number; one with a leading zero, a comma or a currency sign stays text, so zip codes and ids keep their form. A cell starting with = becomes a formula only when the front matter at the top of the file says `formulas: yes`; Excel works it out when the workbook opens. The header row is always text.
+- **PowerPoint (.pptx):** Pandoc makes the slides. The front matter's title, subtitle, author and date make the title slide; one number sign starts a section and two start a slide, whose words are its title; text between `::: notes` and `:::` becomes the speaker notes.
+- **Word (.docx):** Pandoc makes the document. The front matter's title, subtitle, author and date make the title block, and its `lang` sets the language a screen reader reads it in. Headings become Word's heading styles, and a line starting `Table:` under a table is its caption.
+
+EdSharp's New from Template starts a file for each of the three, ready to export.
 
 ## .htm, Never .html
 

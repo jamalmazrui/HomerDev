@@ -120,7 +120,7 @@ public static string typeOf(string sPathOrType) {
 string sType = sPathOrType.IndexOf('.') >= 0 ? Path.GetExtension(sPathOrType) : sPathOrType;
 sType = sType.TrimStart('.').ToLowerInvariant();
 if (sType == "html") return "htm";
-if (sType == "markdown" || sType == "mdx") return "md";
+if (sType == "markdown") return "md";
 return sType;
 } // typeOf method
 
@@ -151,9 +151,10 @@ return convert(sSource, sTarget, false, out sError);
 } // convert method
 
 // INIX TABLES IN ANY MARKDOWN FILE (kit 1.452.0, 11 December 2026). A fenced inix block became a table only when the
-// file was named .mdx and EdSharp's mdx2 conversions ran; the same block in a .md file reached Pandoc as a code
-// block. Every Markdown source -- .md, .markdown or .mdx, which typeOf now calls md -- is expanded first, in a copy
-// with the source's own name in a folder of its own, so .md and .mdx convert alike in every Homer app. A file with no
+// file had EdSharp's own extension for it; the same block in a .md file reached Pandoc as a code block. Every
+// Markdown source -- .md or .markdown -- is expanded first, in a copy with the source's own name in a folder of its
+// own, so every Homer app makes the tables. Homer Markdown is .md and nothing else (1.453.0, 12 December 2026, Jamal:
+// "drop all mdx references from Homer apps, using only md from now on"). A file with no
 // inix block, named .md, is converted as it is.
 public static bool convert(string sSource, string sTarget, bool bQuick, out string sError) {
 sError = "";
@@ -1980,6 +1981,8 @@ return i;
 // ------- engine: table -------
 
 private static bool tableEngine(string sSource, string sTarget, out string sError) {
+// A Markdown file to a workbook: every table its own sheet (1.453.0; Table.markdownWorkbook says why).
+if (typeOf(sSource) == "md" && typeOf(sTarget) == "xlsx") return Table.markdownWorkbook(sSource, sTarget, out sError);
 Table oTable = Table.read(sSource, out sError);
 if (oTable == null || oTable.fieldCount() == 0) {
 if (sError == "") sError = "no table was found in " + Path.GetFileName(sSource);

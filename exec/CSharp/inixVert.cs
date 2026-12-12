@@ -11,11 +11,12 @@
 // is the thin command-line wrapper EdSharp's Import and Export tables
 // call.
 //
-// SECOND MODE: when the source is .mdx or .md and the destination is
+// SECOND MODE: when the source is .md or .markdown and the destination is
 // .md or .txt, the embedded-inix EXPANSION runs instead: fenced
 // "inix" code blocks become real Markdown tables (grid tables when a
 // cell is multi-line) and everything else passes through unchanged.
-// The mdx2htm and mdx2docx batch files chain this with pandoc.
+// The kit's own conversions do the same before Pandoc (1.452.0), so no
+// helper chains it any more; Homer Markdown is .md only (1.453.0).
 //
 // EXIT CODES:  0 success   3 the conversion failed   4 bad arguments
 //
@@ -80,7 +81,7 @@ public static class InixVert
             }
             string sSourceExt = Path.GetExtension(sSource).TrimStart('.').ToLowerInvariant();
             string sDestExt = Path.GetExtension(sDest).TrimStart('.').ToLowerInvariant();
-            bool bSourceMarkdown = (sSourceExt == "mdx" || sSourceExt == "md" || sSourceExt == "markdown");
+            bool bSourceMarkdown = (sSourceExt == "md" || sSourceExt == "markdown");
             bool bDestMarkdown = (sDestExt == "md" || sDestExt == "markdown" || sDestExt == "txt");
             if (bSourceMarkdown && bDestMarkdown)
             {

@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.453.0 -- 12 December 2026
+
+- **A Markdown file becomes a full workbook.** Converting Markdown to .xlsx wrote only the first table, every value as text, on one sheet. Now each table is its own worksheet, named by the heading above it. A plain number, such as 1200 or 4.50, is a number Excel can add up; one with a leading zero, such as a zip code, stays text. A cell starting with = is a formula, but only when the file's front matter says `formulas: yes`, so a table taken from someone else's PDF or web page cannot slip a formula into a workbook. The C# and Python versions are compared part by part at every kit build.
+- **Homer Markdown is .md only.** The .mdx name is gone from the kit's conversions, inixVert and the conversion skill. Every Homer app makes inix tables in any .md file.
+- Conversions.md has a new section, Office Files from Markdown.
+
 ## 1.452.0 -- 11 December 2026
 
 From the reports Claude and ChatGPT wrote on Homer's extended Markdown:

@@ -3,7 +3,7 @@
 EdSharp's Import and Export tables, which have been used for years, hold a
 tested command for each pair. The Pandoc ones are below, with the source as
 `in` and the target as `out`; `-s` makes a standalone document. Pairs that
-run a helper (any2htm, pdf2md, sheet2md, mdx2htm, mdx2docx) are EdSharp
+run a helper (any2htm, pdf2md, sheet2md) are EdSharp
 scripts in its configs/convert folder; 2htm or inixVert does the same work
 outside EdSharp.
 
@@ -123,9 +123,6 @@ they accept `.html` as well as `.htm`, where a Homer program writes `.htm`.
 - **inix2md**: inixVert in out
 - **inix2xlsx**: inixVert in out
 - **md2inix**: inixVert in out
-- **mdx2docx**: EdSharp helper mdx2docx.cmd
-- **mdx2htm**: EdSharp helper mdx2htm.cmd
-- **mdx2md**: inixVert in out
 - **pdf2htm**: EdSharp helper pdf2md.cmd
 - **pdf2html**: EdSharp helper pdf2md.cmd
 - **pdf2md**: EdSharp helper pdf2md.cmd

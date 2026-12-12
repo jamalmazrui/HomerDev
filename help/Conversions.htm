@@ -533,11 +533,34 @@ class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb1-1"><
 <span id="cb1-6"><span class="in">name=WFUV</span></span>
 <span id="cb1-7"><span class="in">city=New York</span></span>
 <span id="cb1-8"><span class="in">```</span></span></code></pre></div>
-<p>Since kit 1.452.0 this works the same for a .md file as for the older
-.mdx name, in every Homer app and in both languages. A block inside a
+<p>This works in every Homer app and in both languages. A block inside a
 longer fence, as in a help page that shows the format, is left as
 written, and so is a block that is never closed, which the log
 names.</p>
+<h2 id="office-files-from-markdown">Office Files from Markdown</h2>
+<p>Markdown converts to the three Office formats with no Office
+installed:</p>
+<ul>
+<li><strong>Excel (.xlsx):</strong> each table becomes its own
+worksheet, named by the heading just above it. A plain number, such as
+1200 or 4.50, becomes a number; one with a leading zero, a comma or a
+currency sign stays text, so zip codes and ids keep their form. A cell
+starting with = becomes a formula only when the front matter at the top
+of the file says <code>formulas: yes</code>; Excel works it out when the
+workbook opens. The header row is always text.</li>
+<li><strong>PowerPoint (.pptx):</strong> Pandoc makes the slides. The
+front matter’s title, subtitle, author and date make the title slide;
+one number sign starts a section and two start a slide, whose words are
+its title; text between <code>::: notes</code> and <code>:::</code>
+becomes the speaker notes.</li>
+<li><strong>Word (.docx):</strong> Pandoc makes the document. The front
+matter’s title, subtitle, author and date make the title block, and its
+<code>lang</code> sets the language a screen reader reads it in.
+Headings become Word’s heading styles, and a line starting
+<code>Table:</code> under a table is its caption.</li>
+</ul>
+<p>EdSharp’s New from Template starts a file for each of the three,
+ready to export.</p>
 <h2 id="htm-never-.html">.htm, Never .html</h2>
 <p>A web page a Homer app makes is .htm. Every Homer app reads .html as
 .htm, in C# and in Python alike, so the table has no html2 sections;

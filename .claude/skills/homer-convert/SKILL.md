@@ -81,7 +81,7 @@ its ways from exec\conversions.inix (help\Conversions.md has the whole story).
   ```
 
   Exit code 0 is success, 3 a failed conversion, 4 bad arguments; the log is
-  inixVert.log beside the program. From a .md or .mdx to .md or .txt it
+  inixVert.log beside the program. From a .md to .md or .txt it
   expands fenced `inix` blocks into Markdown tables instead.
 - **Anything else Pandoc reads and writes** (EPUB, DOCX to Markdown, reStructuredText,
   AsciiDoc, LaTeX, MediaWiki, RTF): Pandoc with `-f` and `-t`. EdSharp's

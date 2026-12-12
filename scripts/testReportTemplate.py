@@ -9,7 +9,7 @@ escaping. Handlebars.Net comes pinned through the kit's own getNuGet, the way an
 also proves the fetch; it fetches into a temporary folder, so the kit keeps no packages. It compiles with the Roslyn csc of Visual Studio's Build Tools, since Handlebars.Net's delegates
 use C# 7.2's in parameters, which the .NET Framework's own C# 5 compiler cannot call.
 
-INIX TABLES IN MARKDOWN (1.452.0, from the mdx reports Claude and ChatGPT wrote for Jamal). The same eight cases go
+INIX TABLES IN MARKDOWN (1.452.0, from the extended-Markdown reports Claude and ChatGPT wrote for Jamal). The same eight cases go
 through both twins of the expansion -- InixTable.expandMarkdownText in C#, expandMarkdownText in conversion.py -- and
 each output must equal the one expected below: a plain block, a block quoted inside a longer fence (left alone), a
 block never closed (left alone, and reported), a named block (left alone), a Global caption and fields, a multi-line

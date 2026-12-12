@@ -90,7 +90,7 @@ def typeOf(sPath):
     sType = os.path.splitext(sPath)[1] if "." in sPath else sPath
     sType = sType.lstrip(".").lower()
     if sType == "html": return "htm"
-    if sType in ("markdown", "mdx"): return "md"
+    if sType == "markdown": return "md"
     return sType
 
 
@@ -826,7 +826,109 @@ def tableWrite(sOut, sTo, lsFields, llRows):
         raise ValueError("the table engine writes csv, tsv, inix, md, txt, xlsx, and through Pandoc docx, epub, htm, odt and rtf; not " + sTo)
 
 
+# ---------- a Markdown file as a workbook (1.453.0, 12 December 2026) ----------
+#
+# The twin of Table.markdownWorkbook in exec\CSharp\Table.cs, rule for rule: each pipe table
+# becomes a worksheet named by the heading above it; a plain number (42, -3.5, 0.25, not 02134
+# or 1,234) is written as a number; a cell starting with = is a formula only when the front
+# matter says formulas: yes, so a Markdown file made from someone else's PDF or page on the way
+# to a workbook keeps such a cell as text; front matter, fenced code and tables inside fences
+# are skipped; the header row is always text. Why: EdSharp's Workbook template, and Jamal's wish
+# to promote EdSharp's Office output -- a workbook whose numbers are text is not worth promoting.
+
+reWorkbookNumber = re.compile(r"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$")
+
+
+def isSeparatorRow(sLine):
+    s = (sLine or "").strip()
+    return "-" in s and "|" in s and bool(re.match(r"^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$", s))
+
+
+def sheetName(sHeading, iSheet, setUsed):
+    s = re.sub(r"[*_`]", "", sHeading or "")
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    s = re.sub(r"[\[\]:*?/\\]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip().strip("'")
+    if len(s) > 31: s = s[:31].strip()
+    if not s: s = "Sheet%d" % iSheet
+    sName, iCopy = s, 2
+    while sName.lower() in setUsed:
+        sSuffix = " %d" % iCopy
+        sName = (s[:31 - len(sSuffix)].strip() if len(s) + len(sSuffix) > 31 else s) + sSuffix
+        iCopy += 1
+    setUsed.add(sName.lower())
+    return sName
+
+
+def markdownSheets(sText):
+    """([(sheet name, rows)], formulas allowed) for a Markdown text, as Table.markdownSheets reads it."""
+    lsLines = (sText or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    bFormulas, i = False, 0
+    while i < len(lsLines) and not lsLines[i].strip(): i += 1
+    if i < len(lsLines) and lsLines[i].strip() == "---":
+        i += 1
+        while i < len(lsLines):
+            sMeta = lsLines[i].strip()
+            if sMeta in ("---", "..."): i += 1; break
+            if re.match(r"""^formulas\s*:\s*['"]?(yes|true|on)['"]?\s*$""", sMeta, re.I): bFormulas = True
+            i += 1
+    lSheets, sHeading, tFence, setUsed = [], "", None, set()
+    while i < len(lsLines):
+        sLine = lsLines[i]
+        if tFence:
+            if fenceCloses(sLine, tFence[0], tFence[1]): tFence = None
+            i += 1; continue
+        tOpen = fenceOpens(sLine)
+        if tOpen: tFence = tOpen; i += 1; continue
+        oHeading = re.match(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$", sLine)
+        if oHeading: sHeading = oHeading.group(1); i += 1; continue
+        if "|" not in sLine or i + 1 >= len(lsLines) or not isSeparatorRow(lsLines[i + 1]): i += 1; continue
+        llRows = [markdownCells(sLine)]
+        i += 2
+        while i < len(lsLines) and lsLines[i].strip() and "|" in lsLines[i]:
+            llRows.append(markdownCells(lsLines[i])); i += 1
+        lSheets.append((sheetName(sHeading, len(lSheets) + 1, setUsed), llRows))
+    return lSheets, bFormulas
+
+
+def markdownWorkbook(sSource, sOut):
+    import zipfile
+    from xml.sax.saxutils import escape
+    lSheets, bFormulas = markdownSheets(decodeText(open(sSource, "rb").read()))
+    if not lSheets: raise ValueError("no table was found in " + os.path.basename(sSource))
+    sNs = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    sRelNs = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    def attr(s): return escape(s, {'"': "&quot;", "'": "&apos;"})
+    with zipfile.ZipFile(sOut, "w", zipfile.ZIP_DEFLATED) as oZip:
+        oZip.writestr("[Content_Types].xml", '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                      + "".join('<Override PartName="/xl/worksheets/sheet%d.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' % i for i in range(1, len(lSheets) + 1)) + "</Types>")
+        oZip.writestr("_rels/.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="%s/officeDocument" Target="xl/workbook.xml"/></Relationships>' % sRelNs)
+        oZip.writestr("xl/workbook.xml", '<workbook xmlns="%s" xmlns:r="%s"><sheets>%s</sheets>%s</workbook>' % (sNs, sRelNs,
+                      "".join('<sheet name="%s" sheetId="%d" r:id="rId%d"/>' % (attr(sName), i, i) for i, (sName, llRows) in enumerate(lSheets, 1)),
+                      '<calcPr fullCalcOnLoad="1"/>' if bFormulas else ""))
+        oZip.writestr("xl/_rels/workbook.xml.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>'
+                      % "".join('<Relationship Id="rId%d" Type="%s/worksheet" Target="worksheets/sheet%d.xml"/>' % (i, sRelNs, i) for i in range(1, len(lSheets) + 1)))
+        for iSheet, (sName, llRows) in enumerate(lSheets, 1):
+            if len(llRows) > 1048576: raise ValueError("the table %s is larger than Excel allows" % sName)
+            lsXml = ['<worksheet xmlns="%s"><sheetData>' % sNs]
+            for iRow, lsRow in enumerate(llRows, 1):
+                lsXml.append('<row r="%d">' % iRow)
+                for iCol, sValue in enumerate(lsRow):
+                    sValue = sValue or ""
+                    if not sValue: continue
+                    if len(sValue) > 32767: raise ValueError("a value is longer than an Excel cell holds")
+                    sRef = "%s%d" % (xlsxColumn(iCol), iRow)
+                    if iRow > 1 and reWorkbookNumber.match(sValue): lsXml.append('<c r="%s"><v>%s</v></c>' % (sRef, sValue))
+                    elif iRow > 1 and bFormulas and len(sValue) > 1 and sValue[0] == "=": lsXml.append('<c r="%s"><f>%s</f></c>' % (sRef, attr(sValue[1:])))
+                    else: lsXml.append('<c r="%s" t="inlineStr"><is><t xml:space="preserve">%s</t></is></c>' % (sRef, attr(sValue)))
+                lsXml.append("</row>")
+            lsXml.append("</sheetData></worksheet>")
+            oZip.writestr("xl/worksheets/sheet%d.xml" % iSheet, "".join(lsXml))
+
+
 def engineTable(sSource, sTo, sOut):
+    # A Markdown file to a workbook: every table its own sheet (1.453.0; markdownWorkbook says why).
+    if typeOf(sSource) == "md" and sTo == "xlsx": return markdownWorkbook(sSource, sOut)
     lsFields, llRows = tableRead(sSource)
     if not lsFields: raise ValueError("no table was found in " + os.path.basename(sSource))
     tableWrite(sOut, sTo, lsFields, llRows)
@@ -2071,7 +2173,7 @@ def convert(sSource, sTarget, dOptions=None):
         say("%s -> %s by %s in %d ms" % (sSource, sOut, sMediaWay, iMs))
         return {"path": sOut, "route": sMediaWay, "ms": iMs, "skipped": []}
     sTo = typeOf(sTo)
-    # INIX TABLES IN ANY MARKDOWN FILE (1.452.0), as Conversion.cs's convert: a .md, .markdown or .mdx source is
+    # INIX TABLES IN ANY MARKDOWN FILE (1.452.0), as Conversion.cs's convert: a .md or .markdown source is
     # expanded first, in a copy with its own name in a folder of its own; a .md file with no inix block goes as it is.
     sExpandDir = ""
     if typeOf(sSource) == "md":
@@ -2093,7 +2195,7 @@ def convertSource(sSource, sOut, sTo):
     sHub = hubFor(typeOf(sSource), sTo)
     lRoutes = loadTable().get(typeOf(sSource), {}).get(sTo)
     if not lRoutes and not sHub and typeOf(sSource) == sTo == "md":
-        # .mdx (or .markdown) to .md: the expanded copy is the result, as Conversion.cs's text fallback gives it.
+        # .markdown to .md: the expanded copy is the result, as Conversion.cs's text fallback gives it.
         shutil.copyfile(sSource, sOut)
         return {"path": sOut, "route": "inix tables expanded", "ms": 0, "skipped": []}
     if not lRoutes and not sHub: raise ValueError("no route from .%s to .%s" % (typeOf(sSource), sTo))

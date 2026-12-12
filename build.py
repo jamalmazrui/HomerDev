@@ -844,6 +844,62 @@ def compileConversion(sCsc):
     return ""
 
 
+# A MARKDOWN WORKBOOK IS THE SAME IN BOTH LANGUAGES (1.453.0, 12 December 2026). Table.markdownWorkbook in C# and
+# markdownWorkbook in conversion.py turn a Markdown file into a workbook, a sheet per table, numbers as numbers,
+# formulas when the front matter allows them. This compiles the conversion classes with scripts\testWorkbook.cs into
+# a program, has both twins make a workbook from the same Markdown (scripts\testWorkbook.md), and compares every
+# part of the two workbooks. Checked again only when one of them changed.
+
+def checkWorkbookTwins(sCsc):
+    """Returns "" when the C# and Python workbooks match, or when no compiler is here, else the problem."""
+    if not sCsc or os.name != "nt": return ""
+    oCache = kitCache()
+    lsNames = list(lsConversionClasses)
+    lsPrintFiles = ["exec/CSharp/" + s + ".cs" for s in lsNames] + ["exec/Python/conversion.py", "scripts/testWorkbook.cs", "scripts/testWorkbook.md"]
+    sPrint = oCache.fingerprint(lsPrintFiles)
+    if oCache.isCurrent("markdown workbook twins", sPrint, []):
+        unchangedLine("the Markdown workbook check")
+        return ""
+    lsRefs = []
+    for sName in ("System.Speech.dll", "UIAutomationProvider.dll", "UIAutomationTypes.dll"):
+        sPath = findReference(sName)
+        if sPath: lsRefs.append("/reference:" + sPath)
+    for sName in ("System.dll", "System.Core.dll", "System.Data.dll", "System.Drawing.dll", "System.Windows.Forms.dll",
+                  "System.Web.dll", "System.Web.Extensions.dll", "System.Net.Http.dll", "System.Xml.dll",
+                  "System.IO.Compression.dll", "System.IO.Compression.FileSystem.dll", "Microsoft.VisualBasic.dll"):
+        lsRefs.append("/reference:" + sName)
+    sDir = tempfile.mkdtemp(prefix="HomerWorkbook_")
+    try:
+        sExe = os.path.join(sDir, "testWorkbook.exe")
+        iCode, sOutput = runCommand([sCsc, "/nologo", "/target:exe", "/platform:x64", "/out:" + sExe] + lsRefs
+                                    + [os.path.join(sScriptDir, "exec", "CSharp", s + ".cs") for s in lsNames]
+                                    + [os.path.join(sScriptDir, "scripts", "testWorkbook.cs")])
+        if iCode != 0: return "the Markdown workbook check did not compile; the log has the compiler's messages"
+        sSource = os.path.join(sScriptDir, "scripts", "testWorkbook.md")
+        sCs, sPy = os.path.join(sDir, "csharp.xlsx"), os.path.join(sDir, "python.xlsx")
+        iCode, sOutput = runCommand([sExe, sSource, sCs])
+        if iCode != 0 or not os.path.isfile(sCs): return "the C# Markdown workbook was not made: " + sOutput.strip()[:300]
+        sPython = os.path.join(sScriptDir, "exec", "Python")
+        if sPython not in sys.path: sys.path.insert(0, sPython)
+        import conversion
+        conversion.markdownWorkbook(sSource, sPy)
+        import zipfile
+        with zipfile.ZipFile(sCs) as oCs, zipfile.ZipFile(sPy) as oPy:
+            lsCs, lsPy = sorted(oCs.namelist()), sorted(oPy.namelist())
+            if lsCs != lsPy: return "the Markdown workbooks differ in their parts: C# %s, Python %s" % (", ".join(lsCs), ", ".join(lsPy))
+            for sPart in lsCs:
+                if oCs.read(sPart) != oPy.read(sPart):
+                    logLine("workbook part %s, C#: %s" % (sPart, oCs.read(sPart)[:2000]))
+                    logLine("workbook part %s, Python: %s" % (sPart, oPy.read(sPart)[:2000]))
+                    return "the Markdown workbooks differ in %s between C# and Python; the log has both" % sPart
+            iSheets = len([s for s in lsCs if s.startswith("xl/worksheets/")])
+    finally:
+        shutil.rmtree(sDir, ignore_errors=True)
+    oCache.record("markdown workbook twins", sPrint, [])
+    sayLine("A Markdown workbook is the same in C# and Python: %d %s." % (iSheets, "sheet" if iSheets == 1 else "sheets"))
+    return ""
+
+
 # THE HOMERDEV DIALOG (1.66.0): exec\\HomerDev.exe, opened by Alt+Control+Shift+D after setup, compiled from
 # HomerDev.cs and the kit's own classes -- the ones an app with a player and the local AI compiles, as DbDo does.
 lsHomerDevAppClasses = ["Elevate", "Inix", "KeyMap", "KeyName", "Lbc", "Log", "Media", "MediaPlayer", "Mpv", "Ollama", "Paths", "Say", "Util", "Voice", "Web"]
@@ -2329,6 +2385,11 @@ def main():
             sayLine(sConversionProblem)
             iSamplesFailed += 1
             lsFailedParts.append("conversion classes")
+        sWorkbookProblem = checkWorkbookTwins(findRoslyn()) if sConversionProblem == "" else ""
+        if sWorkbookProblem != "":
+            sayLine(sWorkbookProblem)
+            iSamplesFailed += 1
+            lsFailedParts.append("Markdown workbook")
         sSqliteProblem = checkSqliteSame()
         if sSqliteProblem != "":
             sayLine(sSqliteProblem)
