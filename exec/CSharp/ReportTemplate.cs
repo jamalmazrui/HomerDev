@@ -58,6 +58,17 @@
 // kit's getNuGet. Its delegates use C# 7.2's in parameters, so this compiles with the Roslyn csc (Visual Studio Build
 // Tools), not the .NET Framework's own C# 5 compiler.
 //
+// SCRIPT FAILURES ARE COUNTED (kit 1.452.0, from the mdx reports). A {{js}} expression whose runner throws writes
+// nothing, as before, but each failure is now kept in lsProblems with its expression and message, so the app can say how
+// many failed and log each one; a {{js}} with no runner at all is a problem too. Before, a misspelled field or a
+// syntax slip vanished without a word.
+//
+// HARD BREAKS AND CODE ARE KEPT (kit 1.452.0). The tidying after rendering trimmed every line's trailing spaces and
+// collapsed blank lines everywhere, which deleted Markdown's two-space hard line break and changed the spacing inside
+// fenced code. Inside a fence nothing is touched now, and two or more trailing spaces before a line of text stay.
+// Fences are recognized by InixTable's fenceOpens and fenceCloses, the CommonMark rules the inix expansion uses.
+//
+// REQUIRES: Inix.cs (InixTable's fence rules).
 // ASSEMBLIES: Handlebars.dll
 
 using System;
@@ -77,6 +88,7 @@ namespace Homer
         public Dictionary<string, string> dSettings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public string sBody = "";
         public string sPath = "";
+        public List<string> lsProblems = new List<string>();
 
         // parse: the front matter and the template of a report's text.
         public static ReportTemplate parse(string sText)
@@ -152,6 +164,7 @@ namespace Homer
         public string render(List<Dictionary<string, object>> lRecords, Func<string, IDictionary<string, object>, string> fnScript)
         {
             if (lRecords == null) lRecords = new List<Dictionary<string, object>>();
+            lsProblems.Clear();
             Dictionary<string, object> dReport = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
             dReport["records"] = lRecords;
             dReport["count"] = lRecords.Count;
@@ -162,7 +175,7 @@ namespace Homer
             HandlebarsConfiguration oConfig = new HandlebarsConfiguration();
             oConfig.NoEscape = true;
             IHandlebars oHandlebars = Handlebars.Create(oConfig);
-            registerHelpers(oHandlebars, fnScript);
+            registerHelpers(oHandlebars, fnScript, lsProblems);
             var fnTemplate = oHandlebars.Compile(sBody);
             return tidyOutput(fnTemplate(dReport));
         }
@@ -191,7 +204,7 @@ namespace Homer
             return lGroups;
         }
 
-        private static void registerHelpers(IHandlebars oHandlebars, Func<string, IDictionary<string, object>, string> fnScript)
+        private static void registerHelpers(IHandlebars oHandlebars, Func<string, IDictionary<string, object>, string> fnScript, List<string> lsProblems)
         {
             oHandlebars.RegisterHelper("plural", (writer, context, arguments) =>
             {
@@ -211,9 +224,14 @@ namespace Homer
             }
             oHandlebars.RegisterHelper("js", (writer, context, arguments) =>
             {
-                if (fnScript == null || arguments.Length < 1) return;
+                if (arguments.Length < 1) return;
+                string sExpr = textOf(arguments[0]);
+                if (fnScript == null) { lsProblems.Add("{{js \"" + sExpr + "\"}} was not run: this program supplies no script runner"); return; }
                 IDictionary<string, object> dHere = context.Value as IDictionary<string, object>;
-                writer.WriteSafeString(fnScript(textOf(arguments[0]), dHere ?? new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)) ?? "");
+                string sOut;
+                try { sOut = fnScript(sExpr, dHere ?? new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)); }
+                catch (Exception oError) { lsProblems.Add("{{js \"" + sExpr + "\"}} failed: " + oError.Message); return; }
+                writer.WriteSafeString(sOut ?? "");
             });
         }
 
@@ -243,14 +261,29 @@ namespace Homer
             return nResult.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
-        // tidyOutput: one blank line at most between blocks, no trailing spaces, CRLF, one final line break.
+        // tidyOutput: one blank line at most between blocks, no trailing spaces, CRLF, one final line break -- except inside a
+        // fenced code block, which is kept as written, and two or more trailing spaces before a line of text, which are
+        // Markdown's hard line break and stay.
         public static string tidyOutput(string sText)
         {
             string[] aLines = (sText ?? "").Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
             List<string> lOut = new List<string>();
-            foreach (string sLine in aLines)
+            char cFence = '\0';
+            int iFence = 0;
+            for (int i = 0; i < aLines.Length; i++)
             {
+                string sLine = aLines[i];
+                if (iFence > 0)
+                {
+                    lOut.Add(sLine);
+                    if (InixTable.fenceCloses(sLine, cFence, iFence)) iFence = 0;
+                    continue;
+                }
+                string sInfo;
+                if (InixTable.fenceOpens(sLine, out cFence, out iFence, out sInfo)) { lOut.Add(sLine.TrimEnd(' ', '\t')); continue; }
                 string sClean = sLine.TrimEnd(' ', '\t');
+                bool bHardBreak = sClean.Length > 0 && sLine.EndsWith("  ") && i + 1 < aLines.Length && aLines[i + 1].Trim().Length > 0;
+                if (bHardBreak) sClean = sClean + "  ";
                 if (sClean.Length == 0 && (lOut.Count == 0 || lOut[lOut.Count - 1].Length == 0)) continue;
                 lOut.Add(sClean);
             }

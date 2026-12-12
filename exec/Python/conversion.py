@@ -90,8 +90,121 @@ def typeOf(sPath):
     sType = os.path.splitext(sPath)[1] if "." in sPath else sPath
     sType = sType.lstrip(".").lower()
     if sType == "html": return "htm"
-    if sType == "markdown": return "md"
+    if sType in ("markdown", "mdx"): return "md"
     return sType
+
+
+# ---------- inix tables in any Markdown file (1.452.0) ----------
+#
+# The twin of InixTable.expandMarkdownText in exec\CSharp\Inix.cs, rule for rule, so a Python app and a C# app make
+# the same table from the same file; scripts\testReportTemplate proves both on the same cases. A fenced block whose
+# info string is exactly "inix" holds records, one section each, and becomes a Markdown table (a grid table when a
+# cell spans lines); a [Global] section beside records may set caption and fields. Fences open and close as
+# CommonMark says, so a block inside another fence is left as written; a block left open is left as written too, and
+# named in lsExpandProblems.
+
+lsExpandProblems = []
+reInixFence = re.compile(r"(?im)^[ \t]*(```+|~~~+)[ \t]*inix[ \t]*\r?$")
+
+
+def hasInixBlock(sText):
+    return bool(reInixFence.search(sText or ""))
+
+
+def fenceOpens(sLine):
+    """(character, length, info string) for a line that opens a fence, else None."""
+    sTrim = (sLine or "").lstrip(" \t")
+    if len(sTrim) < 3 or sTrim[0] not in "`~": return None
+    i = 0
+    while i < len(sTrim) and sTrim[i] == sTrim[0]: i += 1
+    if i < 3: return None
+    sInfo = sTrim[i:]
+    if sTrim[0] == "`" and "`" in sInfo: return None
+    return (sTrim[0], i, sInfo)
+
+
+def fenceCloses(sLine, cFence, iLength):
+    sTrim = (sLine or "").strip(" \t")
+    return len(sTrim) >= iLength and all(c == cFence for c in sTrim)
+
+
+def inixBlockTable(lsLines):
+    """An inix block's records as Markdown, as Inix.cs's renderBlock writes them."""
+    import inix
+    lSections = inix.parseLines(lsLines)
+    sCaption, lsWanted, lsFields, ldRows = "", None, [], []
+    # Python's reader keeps an implicit Global for comments and blank lines, where C#'s keeps none; only sections that
+    # hold a value count, so "Global beside records" means the same in both.
+    lSections = [o for o in lSections if any(not p.bLiteral for p in o.lPairs)]
+    for oSection in lSections:
+        lPairs = [p for p in oSection.lPairs if not p.bLiteral]
+        if oSection.sName.lower() == "global" and len(lSections) > 1:
+            for p in lPairs:
+                if p.sKey.lower() == "caption": sCaption = p.sValue
+                if p.sKey.lower() == "fields": lsWanted = [s.strip() for s in re.split(r"[,\n]", p.sValue) if s.strip()]
+            continue
+        dRow = {}
+        for p in lPairs:
+            if p.sKey.lower() not in dRow: dRow[p.sKey.lower()] = p.sValue or ""
+            if p.sKey.lower() not in [s.lower() for s in lsFields]: lsFields.append(p.sKey)
+        ldRows.append(dRow)
+    if lsWanted:
+        lsOrdered = [s for s in lsWanted if s.lower() in [x.lower() for x in lsFields]]
+        if lsOrdered: lsFields = lsOrdered
+    if not lsFields: return "\r\n"
+    llValues = [[d.get(s.lower(), "") for s in lsFields] for d in ldRows]
+    bMultiline = any("\n" in v or "\r" in v for lsRow in llValues for v in lsRow)
+    lsOut = [""]
+    if bMultiline:
+        def cellLines(sValue): return (sValue or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        lllRows = [[cellLines(s) for s in lsFields]] + [[cellLines(v) for v in lsRow] for lsRow in llValues]
+        aWidths = [max(3, max(len(sLine) for llRow in lllRows for sLine in llRow[i])) for i in range(len(lsFields))]
+        def rule(cFill): return "+" + "".join(cFill * (w + 2) + "+" for w in aWidths)
+        lsOut.append(rule("-"))
+        for iRow, llRow in enumerate(lllRows):
+            for iLine in range(max(1, max(len(l) for l in llRow))):
+                lsOut.append("|" + "".join(" " + (llRow[i][iLine] if iLine < len(llRow[i]) else "").ljust(aWidths[i]) + " |" for i in range(len(lsFields))))
+            lsOut.append(rule("=" if iRow == 0 else "-"))
+    else:
+        def mdRow(lsValues): return "|" + "".join(" " + (v or "").replace("|", "\\|").replace("\r\n", "<br>").replace("\r", "<br>").replace("\n", "<br>") + " |" for v in lsValues)
+        lsOut.append(mdRow(lsFields))
+        lsOut.append("|" + " --- |" * len(lsFields))
+        lsOut += [mdRow(lsRow) for lsRow in llValues]
+    if sCaption: lsOut += ["", ": " + sCaption.replace("\r", " ").replace("\n", " ")]
+    lsOut.append("")
+    return "\r\n".join(lsOut) + "\r\n"
+
+
+def expandMarkdownText(sText):
+    """The Markdown text with each bare inix block made a table; see the notes above."""
+    del lsExpandProblems[:]
+    lsOut, lsBlock, lsBlockRaw, tFence, iBlockLine = [], None, None, None, 0
+    for iLine, sLine in enumerate((sText or "").replace("\r\n", "\n").split("\n")):
+        if tFence is None:
+            tOpen = fenceOpens(sLine)
+            if tOpen:
+                tFence = tOpen
+                if tOpen[2].strip().lower() == "inix":
+                    lsBlock, lsBlockRaw, iBlockLine = [], [sLine], iLine + 1
+                    continue
+            lsOut.append(sLine + "\r\n")
+            continue
+        if fenceCloses(sLine, tFence[0], tFence[1]):
+            tFence = None
+            if lsBlock is not None:
+                lsOut.append(inixBlockTable(lsBlock))
+                lsBlock = lsBlockRaw = None
+                continue
+            lsOut.append(sLine + "\r\n")
+            continue
+        if lsBlock is not None:
+            lsBlock.append(sLine); lsBlockRaw.append(sLine)
+            continue
+        lsOut.append(sLine + "\r\n")
+    if lsBlockRaw is not None:
+        lsOut += [s + "\r\n" for s in lsBlockRaw]
+        lsExpandProblems.append("the inix block opened on line %d is not closed, so it was left as written" % iBlockLine)
+    return "".join(lsOut)
 
 
 # ---------- the engines: present or not ----------
@@ -1958,8 +2071,31 @@ def convert(sSource, sTarget, dOptions=None):
         say("%s -> %s by %s in %d ms" % (sSource, sOut, sMediaWay, iMs))
         return {"path": sOut, "route": sMediaWay, "ms": iMs, "skipped": []}
     sTo = typeOf(sTo)
+    # INIX TABLES IN ANY MARKDOWN FILE (1.452.0), as Conversion.cs's convert: a .md, .markdown or .mdx source is
+    # expanded first, in a copy with its own name in a folder of its own; a .md file with no inix block goes as it is.
+    sExpandDir = ""
+    if typeOf(sSource) == "md":
+        sText = decodeText(open(sSource, "rb").read())
+        bBlocks = hasInixBlock(sText)
+        if bBlocks or os.path.splitext(sSource)[1].lower() != ".md":
+            sExpandDir = tempfile.mkdtemp(prefix="HomerMarkdown_")
+            sCopy = os.path.join(sExpandDir, os.path.splitext(os.path.basename(sSource))[0] + ".md")
+            open(sCopy, "w", encoding="utf-8-sig", newline="").write(expandMarkdownText(sText) if bBlocks else sText)
+            for sProblem in (lsExpandProblems if bBlocks else []): say("%s: %s" % (os.path.basename(sSource), sProblem))
+            sSource = sCopy
+    try: return convertSource(sSource, sOut, sTo)
+    finally:
+        if sExpandDir: shutil.rmtree(sExpandDir, ignore_errors=True)
+
+
+def convertSource(sSource, sOut, sTo):
+    """convert's middle, from an expanded source: the route, else through a hub."""
     sHub = hubFor(typeOf(sSource), sTo)
     lRoutes = loadTable().get(typeOf(sSource), {}).get(sTo)
+    if not lRoutes and not sHub and typeOf(sSource) == sTo == "md":
+        # .mdx (or .markdown) to .md: the expanded copy is the result, as Conversion.cs's text fallback gives it.
+        shutil.copyfile(sSource, sOut)
+        return {"path": sOut, "route": "inix tables expanded", "ms": 0, "skipped": []}
     if not lRoutes and not sHub: raise ValueError("no route from .%s to .%s" % (typeOf(sSource), sTo))
     sDirect = ""
     if lRoutes:

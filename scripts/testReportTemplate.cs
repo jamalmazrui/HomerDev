@@ -1,8 +1,10 @@
-﻿// testReportTemplate.cs -- proves exec\CSharp\ReportTemplate.cs (kit 1.450.0, 11 December 2026). Compiled and run by
+﻿// testReportTemplate.cs -- proves exec\CSharp\ReportTemplate.cs (kit 1.450.0, 11 December 2026), and since kit 1.452.0
+// InixTable's inix tables in Markdown, whose outputs testReportTemplate.py compares with the Python twin's expected ones. Compiled and run by
 // scripts\testReportTemplate.py; each check prints PASS or FAIL with what was expected and what came out.
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Homer;
 
 public static class TestReportTemplate
@@ -50,6 +52,40 @@ public static class TestReportTemplate
             "[upper for Alpha Radio]\r\n[upper for Beta FM]\r\n[upper for Gamma AM]\r\n");
         check("today", render("{{today}}\n", lRecords, null), DateTime.Now.ToString("yyyy-MM-dd") + "\r\n");
         check("comments leave nothing", render("{{!-- a note for the author --}}\nText\n", lRecords, null), "Text\r\n");
+
+        // 1.452.0: hard line breaks and fenced code survive the tidying; a failing script is counted, not silent.
+        check("a hard line break is kept", render("Line one  \nLine two\n", lRecords, null), "Line one  \r\nLine two\r\n");
+        check("trailing spaces before a blank line go", render("End  \n\nNext\n", lRecords, null), "End\r\n\r\nNext\r\n");
+        check("a fenced code block is kept as written", render("```\ncode  \n\n\n  x\n```\n", lRecords, null), "```\r\ncode  \r\n\r\n\r\n  x\r\n```\r\n");
+        Func<string, IDictionary<string, object>, string> fnFailing = delegate(string sExpr, IDictionary<string, object> dHere)
+        {
+            if (sExpr == "bad") throw new InvalidOperationException("syntax error");
+            return "ok";
+        };
+        ReportTemplate oFailing = ReportTemplate.parse("{{js \"good\"}} {{js \"bad\"}}\n");
+        string sFailing;
+        try { sFailing = oFailing.render(lRecords, fnFailing); } catch (Exception oError) { sFailing = "ERROR " + oError.Message; }
+        check("a failing script writes nothing", sFailing, "ok\r\n");
+        check("a failing script is counted", oFailing.lsProblems.Count == 1 && oFailing.lsProblems[0].IndexOf("syntax error") >= 0 ? "counted" : "not counted: " + string.Join("; ", oFailing.lsProblems.ToArray()), "counted");
+        ReportTemplate oNoRunner = ReportTemplate.parse("{{js \"1 + 1\"}}\n");
+        try { oNoRunner.render(lRecords, null); } catch (Exception) { }
+        check("a script with no runner is counted", oNoRunner.lsProblems.Count == 1 ? "counted" : "not counted", "counted");
+        // Informs only: Handlebars.js prints \{{name}} literally; whether Handlebars.Net does decides what Developer.md promises.
+        string sLiteral = render("\\{{name}}\n", lRecords, null);
+        Console.WriteLine("INFO literal braces: \\{{name}} gives " + show(sLiteral) + (sLiteral == "{{name}}\r\n" ? ", literal, as Handlebars.js documents" : ", not a literal {{name}}"));
+
+        // 1.452.0: the C# twin of inix tables in Markdown, on the cases testReportTemplate.py wrote beside this program.
+        string[] aCases = Directory.GetFiles(Environment.CurrentDirectory, "inixcase-*.md");
+        Array.Sort(aCases, StringComparer.OrdinalIgnoreCase);
+        foreach (string sCase in aCases)
+        {
+            string sText = File.ReadAllText(sCase);
+            int iBreak = sText.IndexOf('\n');
+            string sName = sText.Substring(0, iBreak), sInput = sText.Substring(iBreak + 1);
+            string sOutput = InixTable.expandMarkdownText(sInput);
+            if (sName == "never closed" && InixTable.lsExpandProblems.Count == 0) sOutput += " (and no problem was reported)";
+            Console.WriteLine("INIXCASE " + sName + "=" + sOutput.Replace("\r", "\\r").Replace("\n", "\\n"));
+        }
 
         Console.WriteLine("testReportTemplate: " + iPassed + " passed, " + iFailed + " failed");
         return iFailed == 0 ? 0 : 1;

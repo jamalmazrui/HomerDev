@@ -2464,7 +2464,10 @@ def main():
         # through scripts\\getNuGet as an app's build does, compiles exec\\CSharp\\ReportTemplate.cs with the Roslyn csc,
         # and checks front matter, standalone tags, plurals, totals, groups, scripts, dollar signs and indentation. Its
         # own log is logs\\HomerDev-testReportTemplate-<time>.log. Tested again when the module, the fetch or the test changed.
-        sPrint = oCache.fingerprint(["exec/CSharp/ReportTemplate.cs", "scripts/getNuGet.ps1", "scripts/testReportTemplate.cs", "scripts/testReportTemplate.py"], [sys.version.split()[0]])
+        # Since 1.452.0 it also proves inix tables in Markdown, in C# (Inix.cs) and in Python (conversion.py, inix.py),
+        # case by case against one list of expected outputs, so the two twins cannot drift apart.
+        sPrint = oCache.fingerprint(["exec/CSharp/Inix.cs", "exec/CSharp/ReportTemplate.cs", "exec/Python/conversion.py", "exec/Python/inix.py",
+                                     "scripts/getNuGet.ps1", "scripts/testReportTemplate.cs", "scripts/testReportTemplate.py"], [sys.version.split()[0]])
         try:
             if oCache.isCurrent("report language test", sPrint, []):
                 unchangedLine("The report language", "is unchanged since it last passed; not tested again.")

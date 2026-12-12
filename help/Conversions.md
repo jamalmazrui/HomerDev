@@ -97,6 +97,23 @@ Writing one, a table's field names are matched loosely: Email, E-mail and Email 
 
 Audio (mp3, wav, flac, m4a, aac, ogg, opus, wma, aiff) and video (mp4, mkv, avi, mov, wmv, webm, flv, m4v, mpg, mpeg, ts, m2ts, 3gp, ogv) convert among themselves through ffmpeg; video to audio keeps the sound. Either becomes a transcript -- text, Markdown, a web page, Word, PDF, EPUB -- through Whisper, and a document becomes spoken audio or video through the kit's voices.
 
+## Tables in Any Markdown File
+
+A Markdown file can hold a table as records. Put the records in a fenced block whose info string is `inix`, one section per record, a field on each line. When the file is converted, the block becomes a real Markdown table, and Pandoc turns that into a real table in Word, a web page or any other target. A cell that spans lines makes a grid table. A `[Global]` section beside the records may set `caption` and `fields`, the columns to show in order.
+
+````markdown
+```inix
+[]
+name=KEXP
+city=Seattle
+[]
+name=WFUV
+city=New York
+```
+````
+
+Since kit 1.452.0 this works the same for a .md file as for the older .mdx name, in every Homer app and in both languages. A block inside a longer fence, as in a help page that shows the format, is left as written, and so is a block that is never closed, which the log names.
+
 ## .htm, Never .html
 
 A web page a Homer app makes is .htm. Every Homer app reads .html as .htm, in C# and in Python alike, so the table has no html2 sections; four were removed in 1.90.0, since they could never be reached. A picker offers "htm" and never "html".

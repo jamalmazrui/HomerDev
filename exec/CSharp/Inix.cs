@@ -1305,7 +1305,7 @@ public static class InixTable
     }
 
 
-    // ---- Embedded inix tables in Markdown (.mdx, or .md that opts in).
+    // ---- Embedded inix tables in Markdown (any Markdown file: .md, .markdown or the older .mdx).
     // A fenced code block whose info string is "inix" holds records in
     // the tabular inix form; expansion replaces the block with a real
     // Markdown table, which Pandoc then renders as a real table in
@@ -1321,39 +1321,96 @@ public static class InixTable
     // fences passes through untouched, so a file with no inix blocks
     // expands to itself. ----
 
+    // FENCE-AWARE (kit 1.452.0, 11 December 2026, from the mdx reports Claude and ChatGPT wrote for Jamal). The scanner
+    // read line by line and took any line of three backticks or tildes then "inix" as a block, even inside an
+    // enclosing fence: a help page quoting the format in a four-backtick example had its inner lines turned into a
+    // table. A fence now opens and closes as CommonMark says -- the same character, at least as many times, nothing
+    // after the closing run -- so anything inside another fence is left as written. A block left open to the end of
+    // the file is left as written too, and named in lsExpandProblems, where it used to be rendered to the end. Only a
+    // fence whose info string is exactly "inix" expands; a named one ("inix stations") is data for a template and is
+    // passed through. The Python twin, expandMarkdownText in exec\Python\conversion.py, follows the same rules, and
+    // scripts\testReportTemplate proves both on the same cases.
+    public static List<string> lsExpandProblems = new List<string>();
+
     public static string expandMarkdownText(string sText)
     {
-        string[] aLines = sText.Replace("\r\n", "\n").Split('\n');
+        lsExpandProblems.Clear();
+        string[] aLines = (sText ?? "").Replace("\r\n", "\n").Split('\n');
         StringBuilder sbOut = new StringBuilder();
-        List<string> lsBlock = null;
-        string sFenceClose = null;
-        foreach (string sLine in aLines)
+        List<string> lsBlock = null, lsBlockRaw = null;
+        char cFence = '\0';
+        int iFence = 0, iBlockLine = 0;
+        for (int iLine = 0; iLine < aLines.Length; iLine++)
         {
-            if (lsBlock == null)
+            string sLine = aLines[iLine];
+            if (iFence == 0)
             {
-                string sTrim = sLine.TrimStart();
-                if ((sTrim.StartsWith("```") || sTrim.StartsWith("~~~"))
-                    && sTrim.Substring(3).Trim().ToLowerInvariant() == "inix")
+                char cOpen; int iOpen; string sInfo;
+                if (fenceOpens(sLine, out cOpen, out iOpen, out sInfo))
                 {
-                    lsBlock = new List<string>();
-                    sFenceClose = sTrim.Substring(0, 3);
+                    cFence = cOpen; iFence = iOpen;
+                    if (sInfo.Trim().ToLowerInvariant() == "inix")
+                    {
+                        lsBlock = new List<string>(); lsBlockRaw = new List<string>(); lsBlockRaw.Add(sLine); iBlockLine = iLine + 1;
+                        continue;
+                    }
+                }
+                sbOut.Append(sLine).Append("\r\n");
+                continue;
+            }
+            if (fenceCloses(sLine, cFence, iFence))
+            {
+                iFence = 0;
+                if (lsBlock != null)
+                {
+                    sbOut.Append(renderBlock(lsBlock));
+                    lsBlock = null; lsBlockRaw = null;
                     continue;
                 }
                 sbOut.Append(sLine).Append("\r\n");
                 continue;
             }
-            if (sLine.TrimStart().StartsWith(sFenceClose))
-            {
-                sbOut.Append(renderBlock(lsBlock));
-                lsBlock = null;
-                continue;
-            }
-            lsBlock.Add(sLine);
+            if (lsBlock != null) { lsBlock.Add(sLine); lsBlockRaw.Add(sLine); continue; }
+            sbOut.Append(sLine).Append("\r\n");
         }
-        // An unclosed block is a mistake worth surfacing gently: it is
-        // rendered as far as it goes rather than swallowed.
-        if (lsBlock != null) sbOut.Append(renderBlock(lsBlock));
+        if (lsBlockRaw != null)
+        {
+            foreach (string sRaw in lsBlockRaw) sbOut.Append(sRaw).Append("\r\n");
+            lsExpandProblems.Add("the inix block opened on line " + iBlockLine + " is not closed, so it was left as written");
+        }
         return sbOut.ToString();
+    }
+
+    // hasInixBlock: whether expandMarkdownText would change anything, so a converter can skip the step.
+    public static bool hasInixBlock(string sText)
+    {
+        return System.Text.RegularExpressions.Regex.IsMatch(sText ?? "", @"(?im)^[ \t]*(```+|~~~+)[ \t]*inix[ \t]*\r?$");
+    }
+
+    // fenceOpens: a line that opens a fenced code block -- three or more backticks or tildes, after any indentation
+    // (Homer's expansion always allowed any) -- with the rest of the line as its info string. A backtick fence's info
+    // string may not hold a backtick, as CommonMark says, so ``inline`` code is not a fence.
+    public static bool fenceOpens(string sLine, out char cFence, out int iLength, out string sInfo)
+    {
+        cFence = '\0'; iLength = 0; sInfo = "";
+        string sTrim = (sLine ?? "").TrimStart(' ', '\t');
+        if (sTrim.Length < 3 || (sTrim[0] != '`' && sTrim[0] != '~')) return false;
+        int i = 0;
+        while (i < sTrim.Length && sTrim[i] == sTrim[0]) i++;
+        if (i < 3) return false;
+        sInfo = sTrim.Substring(i);
+        if (sTrim[0] == '`' && sInfo.IndexOf('`') >= 0) { sInfo = ""; return false; }
+        cFence = sTrim[0]; iLength = i;
+        return true;
+    }
+
+    // fenceCloses: a line of the same character, at least as many, and nothing else but spaces.
+    public static bool fenceCloses(string sLine, char cFence, int iLength)
+    {
+        string sTrim = (sLine ?? "").Trim(' ', '\t');
+        if (sTrim.Length < iLength) return false;
+        foreach (char c in sTrim) if (c != cFence) return false;
+        return true;
     }
 
     public static void expandMarkdownFile(string sSourcePath, string sDestPath)

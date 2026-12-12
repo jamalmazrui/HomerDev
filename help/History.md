@@ -7,6 +7,17 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.452.0 -- 11 December 2026
+
+From the reports Claude and ChatGPT wrote on Homer's extended Markdown:
+
+- **Inix tables in any Markdown file.** A fenced `inix` block became a table only in a file named .mdx, through EdSharp's own conversions; in a .md file it reached Pandoc as a code block. Every conversion from Markdown, in C# and Python, now makes the tables first, so .md and .mdx convert alike in every Homer app. Conversions.md describes the format.
+- **A block inside another fence is left alone.** A help page showing the format in a longer fence had its example turned into a table. Fences now open and close as CommonMark says. A block never closed is left as written and named in the log, where it used to be rendered to the end of the file.
+- **The Python twin.** conversion.py has expandMarkdownText, rule for rule the same as Inix.cs, and testReportTemplate checks both against one list of expected outputs.
+- **Report scripts that fail are counted.** A `{{js}}` expression that fails still writes nothing, but ReportTemplate's lsProblems now names it, so an app can say so.
+- **Reports keep hard line breaks and code.** The tidying after a report no longer removes Markdown's two-space line break or changes anything inside a fenced code block.
+- **Literal braces, measured.** testReportTemplate says whether Handlebars.Net prints `\{{name}}` as a literal `{{name}}`, before any document promises it.
+
 ## 1.451.1 -- 11 December 2026
 
 - **The menu walk opens each menu afresh.** recordWalk menus went from one menu to the next with Escape and Right Arrow. After Escape, the menu bar stays open, so Right Arrow opened the next menu with its first item already chosen, and the walk's first Down Arrow skipped it. DbDo's walk heard every item after the File menu one step early: 84 of 223 lines were marked not heard, though every item was there. Each menu now opens as the menu reader opens it: Escape twice, F10, Right Arrow to the menu, then Down Arrow.

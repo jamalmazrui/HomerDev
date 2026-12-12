@@ -38,7 +38,7 @@
 // EVERY CONVERSION IS LOGGED WITH ITS ROUTE AND ITS TIME in milliseconds, so the
 // order of the ways is tuned from measurements, not guesses.
 //
-// REQUIRES: Log.cs, Paths.cs, Table.cs, Util.cs. Media conversions (audio, video,
+// REQUIRES: Inix.cs (its inix tables in Markdown, 1.452.0), Log.cs, Paths.cs, Table.cs, Util.cs. Media conversions (audio, video,
 // pictures) are in ConversionMedia.cs, for apps that compile Media.cs. The PDF
 // reader is in PdfReader.cs and ConversionPdf.cs, for apps that reference PdfPig.
 //
@@ -120,7 +120,7 @@ public static string typeOf(string sPathOrType) {
 string sType = sPathOrType.IndexOf('.') >= 0 ? Path.GetExtension(sPathOrType) : sPathOrType;
 sType = sType.TrimStart('.').ToLowerInvariant();
 if (sType == "html") return "htm";
-if (sType == "markdown") return "md";
+if (sType == "markdown" || sType == "mdx") return "md";
 return sType;
 } // typeOf method
 
@@ -150,9 +150,46 @@ public static bool convert(string sSource, string sTarget, out string sError) {
 return convert(sSource, sTarget, false, out sError);
 } // convert method
 
+// INIX TABLES IN ANY MARKDOWN FILE (kit 1.452.0, 11 December 2026). A fenced inix block became a table only when the
+// file was named .mdx and EdSharp's mdx2 conversions ran; the same block in a .md file reached Pandoc as a code
+// block. Every Markdown source -- .md, .markdown or .mdx, which typeOf now calls md -- is expanded first, in a copy
+// with the source's own name in a folder of its own, so .md and .mdx convert alike in every Homer app. A file with no
+// inix block, named .md, is converted as it is.
 public static bool convert(string sSource, string sTarget, bool bQuick, out string sError) {
 sError = "";
 if (!File.Exists(sSource)) { sError = "the file was not found"; return false; }
+string sExpandedDir = "";
+if (typeOf(sSource) == "md") {
+string sExpanded = expandedMarkdown(sSource);
+if (sExpanded != "") { sExpandedDir = Path.GetDirectoryName(sExpanded); sSource = sExpanded; }
+}
+try { return convertSource(sSource, sTarget, bQuick, out sError); }
+finally { if (sExpandedDir != "") { try { Directory.Delete(sExpandedDir, true); } catch (Exception) { } } }
+} // convert method
+
+// expandedMarkdown: a Markdown source with its inix blocks made tables, as a .md copy in a folder of its own; "" when
+// the source is a .md file with nothing to expand.
+private static string expandedMarkdown(string sSource) {
+try {
+string sText = File.ReadAllText(sSource);
+bool bBlocks = InixTable.hasInixBlock(sText);
+if (!bBlocks && string.Equals(Path.GetExtension(sSource), ".md", StringComparison.OrdinalIgnoreCase)) return "";
+string sDir = Path.Combine(Path.GetTempPath(), "HomerMarkdown_" + Guid.NewGuid().ToString("N").Substring(0, 8));
+Directory.CreateDirectory(sDir);
+string sCopy = Path.Combine(sDir, Path.GetFileNameWithoutExtension(sSource) + ".md");
+File.WriteAllText(sCopy, bBlocks ? InixTable.expandMarkdownText(sText) : sText, new UTF8Encoding(true));
+if (bBlocks) Log.info("Conversion: inix tables expanded in " + Path.GetFileName(sSource));
+foreach (string sProblem in InixTable.lsExpandProblems) Log.info("Conversion: " + Path.GetFileName(sSource) + ": " + sProblem);
+return sCopy;
+}
+catch (Exception oError) {
+Log.info("Conversion: the inix tables of " + Path.GetFileName(sSource) + " could not be expanded, so it is converted as it is: " + oError.Message);
+return "";
+}
+} // expandedMarkdown method
+
+private static bool convertSource(string sSource, string sTarget, bool bQuick, out string sError) {
+sError = "";
 bool bHandled = false, bMade = false;
 mediaConvert(sSource, sTarget, ref bHandled, ref bMade, ref sError);
 if (bHandled) return bMade;
@@ -183,7 +220,7 @@ if (typeOf(sTarget) == "md" || typeOf(sTarget) == "txt") { File.Copy(sMd, sTarge
 return pandoc(sMd, sTarget, out sError);
 }
 finally { try { File.Delete(sMd); } catch (Exception) { } }
-} // convert method
+} // convertSource method
 
 // THROUGH MARKDOWN (kit 1.90.0, Jamal's rule of 24 October 2026): every Homer app converts between
 // ANY two of the types the kit knows, PDF included, with the same code. The table names 104 pairs
