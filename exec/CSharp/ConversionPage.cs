@@ -57,6 +57,20 @@ public static partial class Conversion
         finally { try { File.Delete(sWork); } catch (Exception) { } }
     }
 
+    // pageMainText (1.455.0): a web page's main content as text, for toSpeech; "" when it cannot be found.
+    static partial void pageMainText(string sPath, ref string sText)
+    {
+        try
+        {
+            string sHow;
+            string sRaw = PageHtml.readPage(sPath);
+            PageHtml.mainContent(sRaw, out sHow);
+            sText = PageHtml.mainText(sRaw);
+            Log.info("Main content of " + Path.GetFileName(sPath) + ": by " + sHow + ", " + sText.Length + " characters of " + sRaw.Length);
+        }
+        catch (Exception oError) { Log.info("Main content of " + Path.GetFileName(sPath) + " could not be found: " + oError.Message + "; reading the whole page"); sText = ""; }
+    }
+
     static partial void pageConvert(string sEngine, string sSource, string sTarget, ref bool bMade, ref string sError)
     {
         string sTo = typeOf(sTarget);
@@ -556,6 +570,198 @@ public static partial class Conversion
                 writer.WriteLine("</main>");
                 PageWriter.writeFoot(writer);
             }
+        }
+
+        // ------- the main content of a web page (kit 1.455.0, 12 December 2026) -------
+        //
+        // WHY. Jamal's KeyLine had mainly (Python's readability package) and mainer (readabilipy, and Edge's immersive
+        // reader through Playwright): a saved web page, or a page at an address, cut down to its article, without the
+        // menus, banners, sidebars and footers around it. With a screen reader those come first and take minutes to get
+        // past. This does the same in .NET, with no outside program, so every Homer app has it: the kit's toSpeech uses
+        // it for a web page (FileDir's question mark), and convertMain writes the main content as a Homer page.
+        //
+        // HOW, best first:
+        //   1. the page's own <main>, or an element with role="main", when it holds 200 characters of text or more;
+        //   2. its <article> with the most text, by the same measure;
+        //   3. otherwise, with nav, header, footer, aside, form and the navigation, banner, contentinfo, complementary
+        //      and search roles taken out, the SMALLEST div, section, table cell or table holding at least 80% of the
+        //      text in the page's paragraphs -- the story, not the column of links beside it;
+        //   4. otherwise the body, less those same parts.
+        // Scripts, styles, comments, templates, svg and iframes are always taken out first.
+
+        private static readonly HashSet<string> setVoid = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr" };
+        private static readonly HashSet<string> setContainer = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { "article", "body", "div", "main", "section", "table", "tbody", "td" };
+        private static readonly Regex rxBoilerName = new Regex(@"^(nav|header|footer|aside|form)$", RegexOptions.IgnoreCase);
+        private static readonly Regex rxBoilerRole = new Regex(@"role\s*=\s*[""']?(navigation|banner|contentinfo|complementary|search)", RegexOptions.IgnoreCase);
+        private static readonly Regex rxMainRole = new Regex(@"role\s*=\s*[""']?main\b", RegexOptions.IgnoreCase);
+        private static readonly Regex rxTag = new Regex(@"<(/?)([A-Za-z][\w:-]*)\b[^>]*?(/?)>", RegexOptions.Singleline);
+
+        // An element's place in the text: its name, where its start tag begins and its end tag ends, where its inside
+        // begins and ends, and the start tag itself.
+        private class ElementSpan
+        {
+            public string sName, sTag;
+            public int iStart, iEnd, iInnerStart, iInnerEnd;
+        }
+
+        private static List<ElementSpan> elementSpans(string sHtml)
+        {
+            List<ElementSpan> lOut = new List<ElementSpan>();
+            List<ElementSpan> lOpen = new List<ElementSpan>();
+            foreach (Match m in rxTag.Matches(sHtml)) {
+                string sName = m.Groups[2].Value.ToLowerInvariant();
+                if (setVoid.Contains(sName) || m.Groups[3].Value.Length > 0) continue;
+                if (m.Groups[1].Value.Length == 0) {
+                    ElementSpan oOpen = new ElementSpan();
+                    oOpen.sName = sName; oOpen.sTag = m.Value; oOpen.iStart = m.Index; oOpen.iInnerStart = m.Index + m.Length;
+                    lOpen.Add(oOpen);
+                    continue;
+                }
+                // A close tag closes the nearest open element of its name, and any left open inside it.
+                for (int k = lOpen.Count - 1; k >= 0; k--) {
+                    if (lOpen[k].sName != sName) continue;
+                    ElementSpan oDone = lOpen[k];
+                    oDone.iInnerEnd = m.Index;
+                    oDone.iEnd = m.Index + m.Length;
+                    lOut.Add(oDone);
+                    lOpen.RemoveRange(k, lOpen.Count - k);
+                    break;
+                }
+            }
+            return lOut;
+        }
+
+        private static int textLength(string sFragment)
+        {
+            return Regex.Replace(Regex.Replace(sFragment, @"<[^>]+>", " "), @"\s+", " ").Trim().Length;
+        }
+
+        private static string withoutBoilerplate(string sHtml)
+        {
+            List<int[]> lCut = new List<int[]>();
+            foreach (ElementSpan o in elementSpans(sHtml))
+                if (rxBoilerName.IsMatch(o.sName) || rxBoilerRole.IsMatch(o.sTag)) lCut.Add(new int[] { o.iStart, o.iEnd });
+            lCut.Sort(delegate(int[] a, int[] b) { return a[0].CompareTo(b[0]); });
+            StringBuilder sb = new StringBuilder();
+            int iPos = 0;
+            foreach (int[] a in lCut) {
+                if (a[0] < iPos) continue;   // inside a part already cut
+                sb.Append(sHtml, iPos, a[0] - iPos);
+                iPos = a[1];
+            }
+            if (iPos < sHtml.Length) sb.Append(sHtml, iPos, sHtml.Length - iPos);
+            return sb.ToString();
+        }
+
+        // mainContent: the HTML of a page's main content; sHow says which rule found it (main, article, density, body),
+        // for the log.
+        public static string mainContent(string sHtml, out string sHow)
+        {
+            string s = sHtml ?? "";
+            foreach (string sTag in new string[] { "script", "style", "noscript", "template", "svg", "iframe" })
+                s = Regex.Replace(s, "<" + sTag + @"\b.*?</" + sTag + @"\s*>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"<!--.*?-->", "", RegexOptions.Singleline);
+            s = extractBody(s);
+            const int iEnough = 200;
+            List<ElementSpan> lSpans = elementSpans(s);
+            foreach (string sRule in new string[] { "main", "article" }) {
+                ElementSpan oBest = null;
+                int iBest = -1;
+                foreach (ElementSpan o in lSpans) {
+                    bool bFits = sRule == "main" ? (o.sName == "main" || rxMainRole.IsMatch(o.sTag)) : o.sName == "article";
+                    if (!bFits) continue;
+                    int iText = textLength(s.Substring(o.iInnerStart, o.iInnerEnd - o.iInnerStart));
+                    if (iText > iBest) { iBest = iText; oBest = o; }
+                }
+                if (oBest != null && iBest >= iEnough) {
+                    sHow = sRule;
+                    return withoutBoilerplate(s.Substring(oBest.iInnerStart, oBest.iInnerEnd - oBest.iInnerStart));
+                }
+            }
+            s = withoutBoilerplate(s);
+            lSpans = elementSpans(s);
+            // The text of every paragraph, by where it starts, with running totals, so the text inside any element is
+            // two lookups rather than another pass over the page.
+            List<int[]> lParas = new List<int[]>();
+            foreach (ElementSpan o in lSpans)
+                if (o.sName == "p") lParas.Add(new int[] { o.iStart, textLength(s.Substring(o.iInnerStart, o.iInnerEnd - o.iInnerStart)) });
+            lParas.Sort(delegate(int[] a, int[] b) { return a[0].CompareTo(b[0]); });
+            int[] aStarts = new int[lParas.Count];
+            long[] aRunning = new long[lParas.Count + 1];
+            for (int i = 0; i < lParas.Count; i++) { aStarts[i] = lParas[i][0]; aRunning[i + 1] = aRunning[i] + lParas[i][1]; }
+            long iTotal = aRunning[lParas.Count];
+            if (iTotal < iEnough) { sHow = "body"; return s; }
+            ElementSpan oSmallest = null;
+            foreach (ElementSpan o in lSpans) {
+                if (!setContainer.Contains(o.sName)) continue;
+                int iFrom = lowerBound(aStarts, o.iStart), iTo = lowerBound(aStarts, o.iEnd);
+                if ((aRunning[iTo] - aRunning[iFrom]) * 5 < iTotal * 4) continue;
+                if (oSmallest == null || o.iEnd - o.iStart < oSmallest.iEnd - oSmallest.iStart) oSmallest = o;
+            }
+            if (oSmallest == null) { sHow = "body"; return s; }
+            sHow = "density";
+            return s.Substring(oSmallest.iInnerStart, oSmallest.iInnerEnd - oSmallest.iInnerStart);
+        }
+
+        private static int lowerBound(int[] a, int iValue)
+        {
+            int iLow = 0, iHigh = a.Length;
+            while (iLow < iHigh) { int iMid = (iLow + iHigh) / 2; if (a[iMid] < iValue) iLow = iMid + 1; else iHigh = iMid; }
+            return iLow;
+        }
+
+        // pageTitle: the page's title, from <title>, else its first <h1>, else "".
+        public static string pageTitle(string sHtml)
+        {
+            Dictionary<string, string> dMeta = extractMeta(sHtml ?? "");
+            string sTitle;
+            if (dMeta.TryGetValue("title", out sTitle) && sTitle.Trim().Length > 0) return sTitle.Trim();
+            Match m = Regex.Match(sHtml ?? "", @"<h1\b[^>]*>(.*?)</h1>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            return m.Success ? htmlToText(m.Groups[1].Value).Trim() : "";
+        }
+
+        // mainText: a page's main content as plain text, its title first, for a screen reader to speak.
+        public static string mainText(string sHtml)
+        {
+            string sHow;
+            string sText = htmlBlocksToText(mainContent(sHtml, out sHow));
+            string sTitle = pageTitle(sHtml);
+            if (sTitle.Length > 0 && !sText.TrimStart().StartsWith(sTitle, StringComparison.OrdinalIgnoreCase)) sText = sTitle + "\r\n\r\n" + sText;
+            return sText;
+        }
+
+        // readPage: a saved web page's text, in the encoding it declares.
+        public static string readPage(string sPath)
+        {
+            return File.ReadAllText(sPath, detectEncoding(sPath));
+        }
+
+        // convertMain: the main content of a web page, written as a Homer page with the page's title as its H1.
+        public static string convertMainFromHtml(string sRaw, string sOutPath, string sFallbackTitle)
+        {
+            var dMeta = extractMeta(sRaw);
+            if (!dMeta.ContainsKey("title") || string.IsNullOrWhiteSpace(dMeta["title"]))
+                dMeta["title"] = sFallbackTitle;
+            string sHow;
+            string sBody = mainContent(sRaw, out sHow);
+            sBody = Regex.Replace(sBody, @"<h1\b[^>]*>.*?</h1>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            sBody = PageWriter.inlineOrStripImages(sBody, Path.GetDirectoryName(sOutPath) ?? "");
+            sBody = PageWriter.shiftAndClampHeadings(sBody, 2);
+            using (var writer = new StreamWriter(sOutPath, false, new UTF8Encoding(false))) {
+                PageWriter.writeHead(writer, dMeta);
+                writer.WriteLine("<main aria-labelledby=\"doc-title\">");
+                writer.WriteLine(sBody);
+                writer.WriteLine("</main>");
+                PageWriter.writeFoot(writer);
+            }
+            return sHow;
+        }
+
+        public static string convertMain(string sInPath, string sOutPath)
+        {
+            return convertMainFromHtml(readPage(sInPath), sOutPath, Path.GetFileNameWithoutExtension(sInPath));
         }
 
         private static Encoding detectEncoding(string sPath)

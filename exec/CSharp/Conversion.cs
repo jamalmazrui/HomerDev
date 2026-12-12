@@ -462,6 +462,14 @@ public static string toSpeech(string sPath, out string sError) {
 sError = "";
 if (!File.Exists(sPath)) { sError = "the file was not found"; return ""; }
 string sExt = Path.GetExtension(sPath).ToLowerInvariant();
+// A WEB PAGE IS ITS MAIN CONTENT (kit 1.455.0, 12 December 2026, from Jamal's mainly and mainer): the article, its
+// title first, without the menus, banners, sidebars and footers that come before it and take minutes to hear.
+if (sExt == ".htm" || sExt == ".html" || sExt == ".xhtml") {
+// In ConversionPage.cs, which an app may leave out: then the whole page is read, as before.
+string sMain = "";
+pageMainText(sPath, ref sMain);
+if (sMain.Trim().Length > 0) return sMain;
+}
 if (Array.IndexOf(aMarkupSources, sExt) >= 0) {
 if (havePandoc()) {
 string sTemp = tempPath(sPath, ".txt");
@@ -1269,6 +1277,7 @@ static partial void readerState(ref bool bReader, ref bool bTesseract);
 // The Homer page writer, 2htm's page form (1.87.0), in ConversionPage.cs when the app compiles it.
 static partial void pageState(ref bool bPage);
 static partial void pageConvert(string sEngine, string sSource, string sTarget, ref bool bMade, ref string sError);
+static partial void pageMainText(string sPath, ref string sText);
 static partial void pageFinish(string sPath, ref string sError);
 static partial void readerConvert(string sSource, string sTarget, bool bOcr, ref bool bMade, ref bool bScans, ref string sError);
 

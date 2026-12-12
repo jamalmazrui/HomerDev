@@ -1759,6 +1759,13 @@ name=File Find
 keys=Alt+Shift+F
 status=current
 
+[EdSharp findAnagrams]
+name=Find Anagrams
+keys=
+change=new, 12 December 2026, from Jamal's TermIt anagram finder
+reason=no key; the Context Menu offers it
+status=implemented
+
 [EdSharp formatCode]
 name=Format Code
 keys=Control+4
@@ -3891,6 +3898,13 @@ keys=Control+Apostrophe
 change=renamed from Export Clipboard to File, was Alt+Shift+E
 reason=joins the clipboard family; frees Alt+Shift+E
 disposition=accepted
+status=implemented
+
+[FileDir saveMainContent]
+name=Save Main Content
+keys=
+change=new, 12 December 2026, from KeyLine's mainly and mainer
+reason=no key; the Context Menu offers it
 status=implemented
 
 [FileDir saveMarks]

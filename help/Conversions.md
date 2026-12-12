@@ -217,6 +217,17 @@ FRAME PDF Studio (MIT licensed, by ripplelearning) is a browser tool for remedia
 - **A video to a document (kit 1.219.0):** what is said and what can be seen, in time order. Each change of scene, and at least one moment every 30 seconds, is described by Ollama's local vision model; each description starts a heading with its time, "Seen:" gives it, and the speech until the next scene follows. A scene that has not changed is left out. Without a vision model, the transcript alone. No other Homer app is needed: this is the kit's own, and BatCon and every Homer app have it.
 - **A video to sound, described (kit 1.219.0):** mp4 to mp3, and to any other sound format, gives the video's sound with each scene's description spoken by Windows' speech in a pause made for it, at the end of the sentence being spoken, so the programme is never talked over. This is extended audio description; the result runs longer than the video by the length of the descriptions. Without a vision model, the sound alone.
 
+## The Main Content of a Web Page (kit 1.455.0)
+
+A saved web page usually starts with menus, banners and a column of links before its article, and a screen reader reads all of them first. The kit finds the main content in .NET, with no outside program, the work Jamal's KeyLine utilities mainly and mainer did with Python's readability packages:
+
+1. The page's own main section, or one marked with the main role, when it holds 200 characters of text or more.
+2. Otherwise its article with the most text, by the same measure.
+3. Otherwise, with navigation, headers, footers, sidebars and forms taken out, the smallest block holding at least four fifths of the text in the page's paragraphs.
+4. Otherwise the whole body, less those same parts.
+
+`Conversion.toSpeech` uses it for every .htm, .html and .xhtml file, so a web page is heard as its title and then its main content, as FileDir's question mark does. `PageHtml.convertMain` writes the main content as a Homer page, as FileDir's Save Main Content does. The rule that found the content is written to the log. An app that leaves out ConversionPage.cs reads the whole page, as before.
+
 ## Accessible output, every target (kit 1.219.0)
 
 Every conversion ends with the same finishing step, in both languages, so what a Homer app makes is as accessible as a program can make it without a person's judgement. What no program can judge -- whether a description is right, whether a heading says what its section is about -- is left for a person, and the checks say where to look.

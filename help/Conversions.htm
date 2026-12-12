@@ -780,6 +780,29 @@ over. This is extended audio description; the result runs longer than
 the video by the length of the descriptions. Without a vision model, the
 sound alone.</li>
 </ul>
+<h2 id="the-main-content-of-a-web-page-kit-1.455.0">The Main Content of
+a Web Page (kit 1.455.0)</h2>
+<p>A saved web page usually starts with menus, banners and a column of
+links before its article, and a screen reader reads all of them first.
+The kit finds the main content in .NET, with no outside program, the
+work Jamal’s KeyLine utilities mainly and mainer did with Python’s
+readability packages:</p>
+<ol type="1">
+<li>The page’s own main section, or one marked with the main role, when
+it holds 200 characters of text or more.</li>
+<li>Otherwise its article with the most text, by the same measure.</li>
+<li>Otherwise, with navigation, headers, footers, sidebars and forms
+taken out, the smallest block holding at least four fifths of the text
+in the page’s paragraphs.</li>
+<li>Otherwise the whole body, less those same parts.</li>
+</ol>
+<p><code>Conversion.toSpeech</code> uses it for every .htm, .html and
+.xhtml file, so a web page is heard as its title and then its main
+content, as FileDir’s question mark does.
+<code>PageHtml.convertMain</code> writes the main content as a Homer
+page, as FileDir’s Save Main Content does. The rule that found the
+content is written to the log. An app that leaves out ConversionPage.cs
+reads the whole page, as before.</p>
 <h2 id="accessible-output-every-target-kit-1.219.0">Accessible output,
 every target (kit 1.219.0)</h2>
 <p>Every conversion ends with the same finishing step, in both
