@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.451.1 -- 11 December 2026
+
+- **The menu walk opens each menu afresh.** recordWalk menus went from one menu to the next with Escape and Right Arrow. After Escape, the menu bar stays open, so Right Arrow opened the next menu with its first item already chosen, and the walk's first Down Arrow skipped it. DbDo's walk heard every item after the File menu one step early: 84 of 223 lines were marked not heard, though every item was there. Each menu now opens as the menu reader opens it: Escape twice, F10, Right Arrow to the menu, then Down Arrow.
+- **The menu walk tries Shift+F1.** On the first item of each menu, and in the Context Menu (Shift+F10), the walk presses Shift+F1 and records the description it hears, so each build checks the 1.451.0 menu help by ear.
+
 ## 1.451.0 -- 11 December 2026
 
 - **Shift+F1 on a menu item.** MenuSpeech.watchHelp watches a menu bar or context menu, and every drop-down under it as it opens, through the ToolStrip's own KeyDown event: while a menu is open Windows Forms sends its keys to the open strip, and Shift+F1, which menus do not use, arrives there as an ordinary key. No hook or patch of the Windows API. Shift+F1 says the selected item's full description, from the app's MenuSpeech.fDescribeItem, else the item's own description, and never nothing. MdiFrame watches its menu bar and describes an item by its KeyMap command; the Context Menu (Shift+F10) watches itself, so every app that uses it gets Shift+F1 there with no change. DbDo, EdSharp and FileDir watch their own menu bars.
