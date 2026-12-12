@@ -2428,6 +2428,14 @@ public class LbcDialog : IDisposable
         populateComboBox(cb, lsNames, sSelected);
         Label lblLast = currentLabelOrNull();
         cb.GotFocus += handleGotFocus;
+        // CONTROL+F2 OPENS A PICK BOX TOO (kit 1.456.0, 12 December 2026): Pick Value's key, beside F4 and Alt+DownArrow,
+        // which a combo box answers already, so a settings field picks the same way whether it is a box or a list.
+        cb.KeyDown += delegate(object oSender, KeyEventArgs evKey) {
+            if (evKey.KeyData != (Keys.Control | Keys.F2)) return;
+            evKey.Handled = true;
+            evKey.SuppressKeyPress = true;
+            ((ComboBox) oSender).DroppedDown = true;
+        };
         registerWidget(cb, "ComboBox", nameFromLabel());
         if (!string.IsNullOrEmpty(sTip)) dFocusTips[cb] = sTip;
         bandTarget().Controls.Add(cb);
@@ -7752,6 +7760,19 @@ return sResultList;
 // pressed, without its ampersand, or "" when none was. A label containing "Password" gets a masked box, as in
 // fieldDialog. DbDo already offers its file among its own Settings buttons, and HomerView opens its file directly.
 public static string[] settingsDialog(string sTitle, string[] aLabel, string[] aValue, string[] aFileButton, out string sFileButton) {
+return settingsDialog(sTitle, aLabel, aValue, aFileButton, null, out sFileButton);
+} // settingsDialog method
+
+// PICK A SETTING'S VALUE (kit 1.456.0, 12 December 2026, Jamal: "Make sure each settings field in the edit-settings
+// dialog is responsive to the Control+F2 command if appropriate, e.g., for choosing a default yield-encoding setting",
+// and "The other MDI apps should implement the edit-settings dialog similarly."). aPicker runs beside aLabel: a field
+// with a picker answers Control+F2 -- DbDo's Pick Value key, in the F2 family that edits -- and F4 and Alt+DownArrow,
+// the Windows keys that open a list, as DbDo's record form does. Typing still works, so a power user loses nothing.
+// The field's focus tip says "Control+F2 picks a value." A null picker, or a null aPicker, leaves a field as before.
+// choicePicker, yesNoPicker and filePicker make the common kinds; an app may write its own SettingPicker.
+public delegate string SettingPicker(string sLabel, string sValue);
+
+public static string[] settingsDialog(string sTitle, string[] aLabel, string[] aValue, string[] aFileButton, SettingPicker[] aPicker, out string sFileButton) {
 List<TextBox> lsFields = new List<TextBox>();
 List<string> lsButtons = new List<string>();
 string sChosen;
@@ -7763,8 +7784,10 @@ using (Homer.LbcDialog dlg = new Homer.LbcDialog(sTitle, ownerForm())) {
 for (int i = 0; i < (aLabel == null ? 0 : aLabel.Length); i++) {
 string sPrompt = fieldLabel(aLabel[i]);
 string sValue = (aValue != null && i < aValue.Length && aValue[i] != null) ? aValue[i] : "";
-TextBox txt = dlg.addInputBox(sPrompt, sValue, null);
+SettingPicker picker = (aPicker != null && i < aPicker.Length) ? aPicker[i] : null;
+TextBox txt = dlg.addInputBox(sPrompt, sValue, picker != null ? "Control+F2 picks a value." : null);
 if (sPrompt.Contains("Password")) txt.UseSystemPasswordChar = true;
+if (picker != null) addSettingPicker(txt, sPrompt.Replace("&", "").Trim().TrimEnd(':').Trim(), picker);
 lsFields.Add(txt);
 }
 sChosen = (dlg.runWithButtons(lsButtons.ToArray(), true, "OK") ?? "").Replace("&", "");
@@ -7779,6 +7802,74 @@ if (sChosen != "" && sChosen != "Cancel" && sChosen != "Help") sFileButton = sCh
 Log.info(sTitle + ": " + (sFileButton != "" ? "the " + sFileButton + " button" : "cancelled"));
 return new string[0];
 } // settingsDialog method
+
+// The pick keys on one settings field. A value picked replaces the field's text, with the caret at its end; the screen
+// reader says the field again as focus comes back to it, so nothing more is spoken.
+static void addSettingPicker(TextBox txt, string sLabel, SettingPicker picker) {
+txt.KeyDown += delegate(object oSender, KeyEventArgs evKey) {
+if (evKey.KeyData != (Keys.Control | Keys.F2) && evKey.KeyData != Keys.F4 && evKey.KeyData != (Keys.Alt | Keys.Down)) return;
+evKey.Handled = true;
+evKey.SuppressKeyPress = true;
+TextBox tb = oSender as TextBox;
+if (tb == null || tb.ReadOnly) return;
+string sPicked = null;
+try { sPicked = picker(sLabel, tb.Text); }
+catch (Exception ex) { Log.info("Pick for " + sLabel + " failed: " + ex.Message); }
+if (sPicked == null) return;
+tb.Text = sPicked;
+tb.SelectionStart = tb.TextLength;
+Log.info("Picked for " + sLabel + ": " + sPicked);
+};
+} // addSettingPicker method
+
+// choicePicker: a pick list of fixed values. Each choice is a value, or a value, a tab and what it means; the list shows
+// "value (meaning)", the value first so first-letter navigation finds it, and a blank value as "blank (meaning)". The
+// list opens on the field's current value, matched without regard to case. Returns null when cancelled, so picking the
+// blank choice is told apart from cancelling.
+public static SettingPicker choicePicker(params string[] aChoice) {
+List<string> lsValues = new List<string>();
+List<string> lsShown = new List<string>();
+foreach (string sChoice in aChoice ?? new string[0]) {
+string[] aParts = (sChoice ?? "").Split(new char[] {'\t'}, 2);
+string sValue = aParts[0];
+string sMeaning = aParts.Length > 1 ? aParts[1].Trim() : "";
+string sName = sValue.Length > 0 ? sValue : "blank";
+lsValues.Add(sValue);
+lsShown.Add(sMeaning.Length > 0 ? sName + " (" + sMeaning + ")" : sName);
+}
+return delegate(string sLabel, string sCurrent) {
+if (lsValues.Count == 0) return null;
+string[] aIndex = new string[lsValues.Count];
+for (int i = 0; i < aIndex.Length; i++) aIndex[i] = i.ToString();
+int iAt = 0;
+for (int i = 0; i < lsValues.Count; i++) if (string.Equals(lsValues[i], (sCurrent ?? "").Trim(), StringComparison.OrdinalIgnoreCase)) { iAt = i; break; }
+string sIndex = pick(sLabel, aIndex, lsShown.ToArray(), false, iAt);
+if (sIndex.Length == 0) return null;
+return lsValues[int.Parse(sIndex)];
+};
+} // choicePicker method
+
+// yesNoPicker: Yes or No, written the way the field already writes it -- Y and N, y and n, or Yes and No -- since apps
+// differ and each reads its own form back.
+public static SettingPicker yesNoPicker() {
+return delegate(string sLabel, string sCurrent) {
+string sNow = (sCurrent ?? "").Trim();
+bool bWord = sNow.Length > 1;
+bool bLower = sNow.Length > 0 && sNow == sNow.ToLower();
+string sYes = bWord ? "Yes" : "Y", sNo = bWord ? "No" : "N";
+if (bLower) { sYes = sYes.ToLower(); sNo = sNo.ToLower(); }
+bool bNowYes = sNow.StartsWith("y", StringComparison.OrdinalIgnoreCase);
+string sPicked = pick(sLabel, new string[] {"y", "n"}, new string[] {"Yes", "No"}, false, bNowYes || sNow.Length == 0 ? 0 : 1);
+if (sPicked.Length == 0) return null;
+return sPicked == "y" ? sYes : sNo;
+};
+} // yesNoPicker method
+
+// filePicker: a file, chosen in the Windows Open dialog, starting at the field's current file -- for a setting that
+// names a program, such as a text editor.
+public static SettingPicker filePicker() {
+return delegate(string sLabel, string sCurrent) { return pickFile(sLabel, sCurrent); };
+} // filePicker method
 
 public static List<string> listInputDialog(string sTitle, string sListLabel, string[] sValueList, string sInputLabel, string sValue, bool bSorted, int iDefaultIndex) {
 // A choice and a value together -- the units and the number, say. Built on the

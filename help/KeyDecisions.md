@@ -247,6 +247,10 @@ Jamal asked for a new phase: FileDir should use Shift+letter keys as DbDo does, 
 
 Edit Settings (Alt+Shift+E) is the one entry to an app's settings. In EdSharp and FileDir it is the kit's LbcAsk.settingsDialog: the fields, then a button for each settings file, left of OK, so Enter still saves the fields. Edit Settings File (Alt+Shift+F2) is retired, as A4 allowed once one entry offered the fields, the raw file and EdSharp's compiler file. DbDo's Edit Settings already offers its file among its buttons, and HomerView's opens its file. Alt+Shift+F2 is free in every Homer app.
 
+## Control+F2 picks a value in Edit Settings too (12 December 2026)
+
+Control+F2 is Pick Value, in the F2 family that edits. In DbDo's record form it already opened a pick list for a field, with F4 and Alt+DownArrow, the Windows keys that open a list. Edit Settings now works the same way in every Homer app: a settings field with fixed choices, yes or no, or a program to name answers those three keys with a pick list or the Open dialog, and its focus tip says so. In a dialog the key belongs to the focused field, so FileDir's Reorder Names, Control+F2 in its file list, is not disturbed.
+
 ## Evaluate Expression keeps three effects, each named (15 November 2026, the keyboard audit's A8)
 
 The audit offered two ways: one way of presenting the result, with Insert Result and Copy Result as separate commands; or, if that waits, an accurate sentence naming each app's effect. The second is chosen. Copy Result would need one key in DbDo, EdSharp and FileDir, and no C or R key is free in all three: Control+C, Alt+C and Control+Shift+C copy other things in each, and the Equals keys are taken in EdSharp. Splitting the command would also add a keystroke to every use, in the app where it is used most. So Control+Equals evaluates in each app and does the one thing that app is for -- EdSharp inserts the result below the line, FileDir copies it to the clipboard, DbDo says it -- and the catalog's sentence names that effect.

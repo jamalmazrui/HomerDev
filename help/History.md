@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.456.0 -- 12 December 2026
+
+- **Control+F2 picks a setting's value in Edit Settings.** `LbcAsk.settingsDialog` takes a `SettingPicker` for each field, and a field that has one answers Control+F2, F4 and Alt+DownArrow with a pick list, as DbDo's record form does; its focus tip says "Control+F2 picks a value." Typing still works. `choicePicker` lists fixed values, each shown as "value (meaning)"; `yesNoPicker` writes Yes or No the way the field already does; `filePicker` opens the Windows Open dialog. EdSharp and FileDir use them.
+- **Control+F2 opens a pick box** made with `addComboBox`, beside F4 and Alt+DownArrow, so DbDo's Settings dialog picks with the same key.
+
 ## 1.455.0 -- 12 December 2026
 
 - **The main content of a web page.** `PageHtml.mainContent` finds a page's article in .NET -- its main section, else its article, else the block holding most of its paragraph text -- without menus, banners, sidebars and footers. Speaking a web page through `toSpeech` now gives its title and main content, and `convertMain` saves the main content as a Homer page. It replaces Jamal's KeyLine utilities mainly and mainer, which needed Python's readability packages. Conversions.md explains how it chooses.
