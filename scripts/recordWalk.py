@@ -1752,8 +1752,16 @@ def main():
             sayLine("Filming " + oArgs.app + "'s window. Keep other windows and notifications away from it until the walk ends.")
         else:
             sayLine("The window could not be filmed, so the walk is recorded as sound only; the log says why.")
+    # The browsers and editors an app may open a page or file in, and their windows before the walk: one of them in
+    # front later, new or with a new title, is what a step opened (kit 1.465.0; see the step loop).
+    setOpenedBy = {"brave.exe", "chrome.exe", "edsharp.exe", "firefox.exe", "msedge.exe", "notepad.exe", "opera.exe"}
+    dTitlesBefore = {}
+    for sOpener in setOpenedBy if os.name == "nt" else []:
+        for hWnd, iPid, sTitle in windowsOf(sOpener): dTitlesBefore[int(hWnd or 0)] = sTitle
     for iIndex, dStep in enumerate(lSteps, 1):
         sExeNow, sTitleNow = foregroundExe()
+        hFront = int(ctypes.windll.user32.GetForegroundWindow() or 0) if os.name == "nt" else 0
+        sTitleBefore = dTitlesBefore.get(hFront, None)
         # ITS OWN CONSOLE IS NOT A REASON TO STOP (10 November 2026). testSay's run of 9 November stopped at step 97 of
         # 106 because the command prompt running testSay had come to the front. When the window in front is a console
         # -- the one running this walk -- the app is brought back once and the walk goes on; any other window stops it,
@@ -1768,6 +1776,17 @@ def main():
             logLine("%s was not running before step %d; the end of its session log:\n%s" % (oArgs.app, iIndex, appLogTail(oArgs.app) or "(no session log found)"))
         if sExeNow.lower() != (oArgs.app + ".exe").lower() and sExeNow.lower() in ("cmd.exe", "conhost.exe", "windowsterminal.exe", "openconsole.exe", "python.exe", "py.exe", "powershell.exe", "pwsh.exe"):
             logLine("before step %d the console %s %r was in front; bringing %s back" % (iIndex, sExeNow, sTitleNow, oArgs.app))
+            if bringForward(oArgs.app):
+                time.sleep(0.5)
+                sExeNow, sTitleNow = foregroundExe()
+        # A PAGE OR FILE THE STEP OPENED IS NOT A REASON TO STOP (kit 1.465.0, 13 December 2026). DbDo's Tutorial 7 shows
+        # an article with Browse HTML, which opens the browser, and its Wish List opens in the editor; the walk stopped
+        # at the next step with the browser in front, so the rest of the tutorial was never heard. When the window in
+        # front is a browser or an editor that came forward during the walk, the app is brought back -- the page or file
+        # is left open, never closed, since it may be one of the person's own windows -- and the walk goes on. Keys still
+        # go only to the app: anything else in front stops the walk, as before.
+        elif iIndex > 1 and sExeNow.lower() != (oArgs.app + ".exe").lower() and sExeNow.lower() in setOpenedBy and sTitleNow != sTitleBefore:
+            logLine("before step %d %s %r came to the front, opened by step %d; bringing %s back" % (iIndex, sExeNow, sTitleNow, iIndex - 1, oArgs.app))
             if bringForward(oArgs.app):
                 time.sleep(0.5)
                 sExeNow, sTitleNow = foregroundExe()

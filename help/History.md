@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.465.0 -- 13 December 2026
+
+- **A walk goes on past a page or file the app opened.** DbDo's Tutorial 7 shows an article with Browse HTML, which opens the browser, and its Wish List opens in the editor. The walk stopped at the next step with the browser in front, so the rest of the tutorial was never heard. Now, when a browser or editor window that was not there before the walk comes to the front, the app is brought back and the walk goes on. The page or file is left open, never closed, since it may be one of your own windows, and keys still go only to the app.
+- **Exploring compares what a command says only on the same database.** Each build explores a different template, so DbDo's Say Invoke Script named one database's first script, then another's, and was flagged as needing a look though DbDo had not changed. A different answer on a different database is now noted in the log, not flagged.
+
 ## 1.464.0 -- 13 December 2026
 
 - **A film you have moved away is not made again.** Each cycle you gather results and logs into temp.zip, which empties those folders. Kit 1.459.0 counted a film missing from results\films as due, ahead of the tutorials never filmed, so DbDo's queue held five films you already had. A film is now made when its tutorial is new, changed or 14 days old; one moved away afterwards is noted in the log and left alone.

@@ -822,13 +822,26 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
             lsChanged = []
             if tries(dBefore) > 0:
                 if dBefore.get("result", "") != dJudged.get("result", ""): lsChanged.append("result was %s" % (dBefore.get("result", "") or "none"))
-                if firstWords(dBefore.get("said", "")) != firstWords(dJudged.get("said", "")): lsChanged.append("said was \"%s\"" % (dBefore.get("said", "")[:80] or "nothing"))
+                # WHAT IS SAID DEPENDS ON THE DATABASE (kit 1.465.0, 13 December 2026). Since kit 1.460.0 each build
+                # explores a different template, so DbDo's Say Invoke Script said Accommodation-Requests.sql in one and
+                # Emergency-Contacts.sql in the next -- the first script of each database -- and was flagged NEEDS A LOOK
+                # though nothing in DbDo had changed. Words are compared only between tries on the same database; on
+                # another, a different answer is the data speaking, and the log says so.
+                sScratchNow = sTemplate if sScratchOpen else ""
+                if firstWords(dBefore.get("said", "")) != firstWords(dJudged.get("said", "")):
+                    if dBefore.get("scratch", "") == sScratchNow:
+                        lsChanged.append("said was \"%s\"" % (dBefore.get("said", "")[:80] or "nothing"))
+                    else:
+                        logLine("%s: said \"%s\" where it said \"%s\", but that try was on %s and this one on %s, so the words are not compared"
+                                % (dCommand["name"], dJudged.get("said", "")[:80], dBefore.get("said", "")[:80],
+                                   dBefore.get("scratch", "") or "an earlier database", sScratchNow or "the database the app last had open"))
             dEntry.update({"tries": str(tries(dBefore) + 1), "first": dBefore.get("first", "") or sNow, "last": sNow,
                            "version": oVersion.group(1) if oVersion else sVersion, "result": dJudged.get("result", ""),
                            "said": dJudged.get("said", "")[:300], "heard": dJudged.get("heard", "")[:300], "window": dJudged.get("window", ""),
                            "focus": dJudged.get("focus", "")[:200], "escape": dJudged.get("escape", ""), "closing": dJudged.get("closing", ""),
                            "changed": "; ".join(lsChanged), "look": dJudged.get("look", "no"), "report": dJudged.get("report", ""),
-                           "expected": dJudged.get("expected", ""), "heardshare": dJudged.get("heardShare", ""), "family": dFamilies.get(dCommand["name"], familyOf(dCommand))})
+                           "expected": dJudged.get("expected", ""), "heardshare": dJudged.get("heardShare", ""), "family": dFamilies.get(dCommand["name"], familyOf(dCommand)),
+                           "scratch": sTemplate if sScratchOpen else ""})
             # A CHANGE FOR THE BETTER IS NOT A WORRY (3 December 2026): silent last time and spoke now is a fix, noted
             # in changed= and not flagged; a command that spoke before and now says something else, or no longer
             # speaks, is flagged for a person's ear.
