@@ -971,6 +971,45 @@ def checkSqliteSame():
     return ""
 
 
+def checkPythonNames():
+    """EVERY NAME A KIT SCRIPT USES IS DEFINED (kit 1.459.0, 13 December 2026). An edit to recordWalk.py dropped the line
+    that set nShare; the file still compiled, so the kit built and released, and the first unfilmed walk in DbDo's tidy
+    stopped on a NameError with DbDo open and a dialog in front. Python's own symbol tables find such a name without
+    running anything: a name a function reads as global that no line at the top of its file assigns, imports or
+    defines, and that is not built in. Returns a problem or "".
+    """
+    import builtins, symtable
+    lsFound = []
+    lsPaths = sorted(glob.glob(os.path.join(sScriptDir, "scripts", "*.py")) + glob.glob(os.path.join(sScriptDir, "exec", "Python", "*.py")) + [os.path.join(sScriptDir, "build.py")])
+    for sPath in lsPaths:
+        try:
+            sText = open(sPath, encoding="utf-8-sig", errors="replace").read()
+            oTop = symtable.symtable(sText, sPath, "exec")
+        except SyntaxError as oError:
+            lsFound.append("%s does not compile: %s" % (os.path.relpath(sPath, sScriptDir), oError)); continue
+        setTop = set(o.get_name() for o in oTop.get_symbols() if o.is_assigned() or o.is_imported() or o.is_namespace())
+        lStack = [oTop]
+        while lStack:
+            oTable = lStack.pop()
+            lStack.extend(oTable.get_children())
+            for o in oTable.get_symbols():
+                # A name declared global and assigned in some function counts as defined at the top.
+                if o.is_declared_global() and o.is_assigned(): setTop.add(o.get_name())
+        lStack = [oTop]
+        while lStack:
+            oTable = lStack.pop()
+            lStack.extend(oTable.get_children())
+            if oTable is oTop: continue
+            for o in oTable.get_symbols():
+                sName = o.get_name()
+                if o.is_global() and o.is_referenced() and not o.is_assigned() and sName not in setTop and not hasattr(builtins, sName) and sName not in ("__file__", "__builtins__"):
+                    lsFound.append("%s: %s uses %s, which nothing defines" % (os.path.relpath(sPath, sScriptDir), oTable.get_name(), sName))
+    for sLine in lsFound: logLine("Python names: " + sLine)
+    if lsFound: return "a kit script uses a name nothing defines, which stops it when that line runs: " + "; ".join(lsFound[:10])
+    sayLine("Every name the kit's %d Python files use is defined." % len(lsPaths))
+    return ""
+
+
 def checkCSharp5():
     """THE KIT'S C# IS C# 5 (kit 1.87.3). DbDo, EdSharp and FileDir compile with the .NET Framework's own csc, which
     knows C# 5 only; the kit's build compiles with Roslyn, which accepts later syntax, so it cannot notice what that
@@ -2380,6 +2419,11 @@ def main():
             sayLine(sCSharpProblem)
             iSamplesFailed += 1
             lsFailedParts.append("C# 5")
+        sNamesProblem = checkPythonNames()
+        if sNamesProblem != "":
+            sayLine(sNamesProblem)
+            iSamplesFailed += 1
+            lsFailedParts.append("Python names")
         sConversionProblem = compileConversion(findRoslyn())
         if sConversionProblem != "":
             sayLine(sConversionProblem)

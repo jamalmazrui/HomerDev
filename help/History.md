@@ -7,6 +7,19 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.459.0 -- 13 December 2026
+
+- **recordWalk no longer stops on an unfilmed walk.** The 1.458.0 change for filmed walks dropped the line that scores what a step heard, so every walk with an expected line stopped at its first one. DbDo's itemHints walk stopped with its Open View dialog in front and DbDo left open, so tidy skipped exploring and filming. The line is back.
+- **The kit's check finds a name nothing defines.** That mistake compiled, built and released. The kit's build now reads every Python file's symbol tables and fails on any name a function uses that nothing in its file defines. It found one more, a guarded call in checkTutorial, now made plain.
+- **A test that opened the app closes it.** When a live test's walk ends with the app still open, and the app was not open before it, runMacro asks the app to close, ends it after 15 seconds if it will not, and logs which window was in front.
+- **Feature tests rotate.** A feature test played after every code change for three weeks, passed or not, so DbDo's itemHints walk played in every tidy. Now it plays until it passes once, then joins the rotation of older tests. After two failures in a row it waits in the rotation until its walk changes.
+- **Tidy keeps an NVDA add-on's copy of keys.py.** packScreenReaderSupport copies the kit's keys.py into scripts\nvda\appModules\homer every build, and tidy moved it into notes every build. DbDo's notes\other held keys_218.py. It is now kept, and never pushed.
+- **A missing film is named as missing.** When a tutorial's film file is gone from results\films, the log says so and when it was made, rather than "never filmed".
+
+## 1.458.0 -- 13 December 2026
+
+- **A filmed walk's report counts what was heard.** recordWalk writes down the screen reader's words after a filmed run, so the film has no pauses, but it scored each step before that, so DbDo's first two films reported 0 of 4 and 0 of 21 expected lines heard over loud, clear recordings. Each filmed step's Heard line and its expected lines are now filled in and scored once the words are written down, and the totals, the console and the release gate's walk check use those scores.
+
 ## 1.457.0 -- 12 December 2026
 
 - **The build cycle films the tutorials.** Tidy's live tests now end by filming one tutorial a build with `recordWalk <n> --video`, while the app is closed and a screen reader runs: a tutorial never filmed first, then one whose walk changed, then the oldest film once it is 14 days old. The film is kept as `results\films\<App>-<walk>-live.mp4` with its captions. `logs\<App>-film-<stamp>.log` gives its streams, length and first captions, and four stills beside it show the picture, so the uploaded logs show whether the film worked. ffmpeg is installed when missing. `HomerFilm=0` leaves filming out. The record is `notes\<App>-films.inix`.

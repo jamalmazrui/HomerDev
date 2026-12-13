@@ -2436,9 +2436,14 @@ reply first, and Needs Attention counts them.
 Each tidy tests a few things and listens closely, rather than many things the same way each time.
 
 - **New features first.** A live test in `scripts\tests` whose header says `New = yyyy-mm-dd` is a feature test: for
-  three weeks after that day it plays whenever the app's code changed. Any test plays when the test itself is new or
-  changed. Other tests are guards: one of them plays a build, the one played longest ago, at most every three days.
-  `notes\<App>-liveTests.inix` keeps when each test last played.
+  three weeks after that day it plays whenever the app's code changed, until it passes once. After that it joins the
+  guards; so does one that fails two builds in a row, until its walk is changed. Any test plays when the test itself is
+  new or changed. Other tests are guards: one of them plays a build, the one played longest ago, at most every three
+  days. `notes\<App>-liveTests.inix` keeps when each test last played, whether it passed, and how many times in a row
+  it has failed.
+- **The app is closed after each test.** A test that opened the app closes it when it ends, whatever happened: the app
+  is asked to close, and ended after 15 seconds if it will not. So a test that stops partway never leaves the app open
+  for the next part of tidy, or for you.
 - **One family of keys a build.** The kit's `scripts\exploreUi` then tries one family of the app's keys: the commands
   that share a base key, such as Control+J, Control+Shift+J and Shift+J, or Shift+F1 and Control+F1; the arrow, Home,
   End and Page keys together; the lone keys, each the only command on its key; or the commands with no key. A family with a command new to the key file goes first.

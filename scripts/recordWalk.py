@@ -644,6 +644,55 @@ def filmSound(aSamples, nAt, sCaption):
     return True
 
 
+def filmWords(oModel, sCppExe, sCppModel, sWaves):
+    """What the reader said at each filmed step, written down after the run: {step: words}; each step's caption gets them."""
+    dHeard = {}
+    lFilmSteps = dVideo.get("lSteps", [])
+    if lFilmSteps and (oModel is not None or sCppExe):
+        sayLine("Writing down what the screen reader said, for the captions and the report: " + str(len(lFilmSteps)) + (" step." if len(lFilmSteps) == 1 else " steps."))
+    for (iCaption, sKeyCaption, aFrames, iStep) in lFilmSteps:
+        sHeardNow = ""
+        try:
+            aMono = (aFrames.mean(axis=1) if aFrames.ndim > 1 else aFrames).astype("float32")
+            if oModel is not None:
+                lSegments, _oInfo = oModel.transcribe(forRecognizer(aMono), language="en", vad_filter=True, beam_size=5,
+                                                      condition_on_previous_text=False, initial_prompt=sRecognizerHint)
+                sHeardNow = " ".join(o.text.strip() for o in lSegments).strip()
+            elif sCppExe:
+                sTemp = writeWave(os.path.join(sWaves, "caption%03d.wav" % iCaption), aFrames)
+                sHeardNow = transcribeCpp(sCppExe, sCppModel, sTemp)
+            sHeardNow = withoutStockPhrases(sHeardNow)
+        except Exception:
+            logLine("caption not written down for " + sKeyCaption + ": " + traceback.format_exc())
+        logLine("step %d heard, written down after the film: %s" % (iStep, sHeardNow))
+        dHeard[iStep] = sHeardNow
+        if sHeardNow: dVideo["lCaptions"][iCaption][2] = sKeyCaption + " " + sHeardNow
+    return dHeard
+
+
+def scoreFilmed(lsReport, dHeard, sApp):
+    """Fills the report lines held back during a filmed walk; returns (matched, checked, app heard, app spoke)."""
+    iMatched = iChecked = iAppHeard = iAppSpoke = 0
+    for (sKind, iStep, sWant, lOnes, sSaid, iLine) in dVideo.get("lScore", []):
+        sHeard = dHeard.get(iStep, "")
+        if sKind == "heard":
+            lsReport[iLine] = "- **Heard:** " + (sHeard or "(nothing written down)") + (" -- OTHER SOUND was playing before the key, so this may not be the reader" if sWant else "")
+        elif sKind == "hear":
+            nShare = max(hearMatch(sOne, sHeard) for sOne in lOnes) if lOnes else 0.0
+            nSaid = max(hearMatch(sOne, sSaid) for sOne in lOnes) if lOnes else 0.0
+            bHeard = nShare >= nMatchNeeded
+            iChecked += 1; iMatched += 1 if bHeard else 0
+            lsReport[iLine] = ("- **Expected:** " + sWant + " -- " + ("heard" if bHeard else "NOT HEARD")
+                               + " (" + str(int(nShare * 100)) + "% of its words)"
+                               + ("" if bHeard else ("; " + sApp + "'s log has it, so the reader or the recognizer missed it" if nSaid >= nMatchNeeded else "; not in " + sApp + "'s log either")))
+        else:
+            nAppShare = hearMatch(sWant, sHeard)
+            iAppSpoke += 1; iAppHeard += 1 if nAppShare >= 0.5 else 0
+            lsReport[iLine] = "- **" + sApp + "'s words heard:** " + str(int(nAppShare * 100)) + "% of \"" + sWant + "\""
+    logLine("filmed walk scored after the film: %d of %d expected lines heard; %d of %d of the app's own" % (iMatched, iChecked, iAppHeard, iAppSpoke))
+    return iMatched, iChecked, iAppHeard, iAppSpoke
+
+
 def hostSay(lLive, sText, iVoice):
     """A line of the walk spoken in voice iVoice: joined into the live recording, and in a film said in real time."""
     aSamples = speechFrames(sText, iVoice)
@@ -1692,7 +1741,7 @@ def main():
         if dVideo["bOn"]:
             sKeyCaption = "[" + ((dStep["sType"] + ", ") if dStep["sType"] else "") + (dStep["sKey"] or "") + "]"
             filmSound(framesToInt16(aFrames), nStepSound, sKeyCaption + " " + " ".join(dStep["lHear"]))
-            dVideo.setdefault("lSteps", []).append((len(dVideo["lCaptions"]) - 1, sKeyCaption, aFrames))
+            dVideo.setdefault("lSteps", []).append((len(dVideo["lCaptions"]) - 1, sKeyCaption, aFrames, iIndex))
         # HOW LOUD THE STEP WAS (3 November 2026): a recording of the wrong device is silence, which looks like
         # a reader that said nothing. The peak says which: below about 0.01 nothing was played there.
         aMono = (aFrames.mean(axis=1) if aFrames.ndim > 1 else aFrames).astype(numpy.float32)
@@ -1773,6 +1822,16 @@ def main():
             # logged, so a line the reader never spoke passed on the app's word alone. Now "heard" is the recording's;
             # the app's log is reported beside it, so the two witnesses can disagree where they do.
             lOnes = [sOne.strip() for sOne in sWant.split("|") if sOne.strip()]
+            # A FILMED WALK IS SCORED AFTER THE FILM (kit 1.457.0, 13 December 2026). The speech is written down after
+            # the run, so the film has no pauses; DbDo's first filmed walks reported "0 of 21 expected lines heard" over
+            # loud, clear recordings, since each step was scored before anything was written down. The line is held
+            # here and scored once the film's words are in (scoreFilmed).
+            if dVideo["bOn"]:
+                dVideo.setdefault("lScore", []).append(("hear", iIndex, sWant, lOnes, sApp, len(lsReport)))
+                lsReport.append("")
+                continue
+            # Restored 13 December 2026: the 1.458.0 edit dropped this line, so every unfilmed walk with a Hear line stopped
+            # on a NameError at its first scored step and left the app open with its dialog in front.
             nShare = max(hearMatch(sOne, sHeard) for sOne in lOnes) if lOnes else 0.0
             nSaid = max(hearMatch(sOne, sApp) for sOne in lOnes) if lOnes else 0.0
             bHeard = nShare >= nMatchNeeded
@@ -1785,7 +1844,10 @@ def main():
         if not dStep["lHear"] and sApp:
             lAppLines = [s.strip() for s in sApp.split("|") if s.strip() and not isSpelled(s)]
             sAppWant = " ".join(lAppLines[:2])[:120]
-            if sAppWant:
+            if sAppWant and dVideo["bOn"]:
+                dVideo.setdefault("lScore", []).append(("app", iIndex, sAppWant, [], sApp, len(lsReport)))
+                lsReport.append("")
+            elif sAppWant:
                 nAppShare = hearMatch(sAppWant, sHeard)
                 iAppSpoke += 1; iAppHeard += 1 if nAppShare >= 0.5 else 0
                 lsReport.append("- **" + oArgs.app + "'s words heard:** " + str(int(nAppShare * 100)) + "% of \"" + sAppWant + "\"")
@@ -1807,7 +1869,11 @@ def main():
             iChecked += 1; iMatched += 1 if bFocused else 0
             logLine("  focus wanted %r: %s" % (sWant, "yes" if bFocused else "NO"))
             lsReport.append("- **Focus expected:** " + sWant + " -- " + ("there" if bFocused else "NOT THERE"))
-        lsReport.append("- **Heard:** " + (sHeard or "(nothing written down)") + (" -- OTHER SOUND was playing before the key, so this may not be the reader" if bNoisy else ""))
+        if dVideo["bOn"]:
+            dVideo.setdefault("lScore", []).append(("heard", iIndex, bNoisy, [], "", len(lsReport)))
+            lsReport.append("")
+        else:
+            lsReport.append("- **Heard:** " + (sHeard or "(nothing written down)") + (" -- OTHER SOUND was playing before the key, so this may not be the reader" if bNoisy else ""))
         lsReport.append("- **Focus:** " + sFocus)
         sDialog = dialogTextNow()
         if sDialog:
@@ -1851,6 +1917,14 @@ def main():
                         "dialog": sDialog}
             send_keys("{ESC}", pause=0.05, vk_packet=False)
             break
+    if dVideo["bOn"]:
+        try:
+            stopFilming()
+            dFilmHeard = filmWords(oModel, sCppExe, sCppModel, sWaves)
+            iFilmMatched, iFilmChecked, iFilmAppHeard, iFilmAppSpoke = scoreFilmed(lsReport, dFilmHeard, oArgs.app)
+            iMatched += iFilmMatched; iChecked += iFilmChecked; iAppHeard += iFilmAppHeard; iAppSpoke += iFilmAppSpoke
+        except Exception:
+            logLine("the film's words could not be written down or scored: " + traceback.format_exc())
     if lsClosed: lsReport.insert(3, "**%s closed during step%s %s.** The run's log keeps the end of %s's own log each time, which says why." % (oArgs.app, "" if len(lsClosed) == 1 else "s", ", ".join(str(i) for i in lsClosed), oArgs.app))
     if dStopped: lsReport.insert(3, "**The walk stopped before step %d:** %s\n" % (dStopped.get("step", 0), ("a dialog said: " + dStopped["dialog"]) if dStopped.get("dialog") else ((dStopped.get("title") or dStopped.get("exe") or "another window") + " was in front")))
     if lsRetyped: lsReport.insert(3, "**Typed text was lost and put in whole at step%s %s.** Windows dropped a letter as it was typed, most often to an autocomplete list.\n" % ("" if len(lsRetyped) == 1 else "s", "; ".join(lsRetyped)))
@@ -1871,26 +1945,6 @@ def main():
             sayLine("The live recording could not be written; the log says why.")
     if dVideo["bOn"]:
         try:
-            stopFilming()
-            # WHAT THE READER SAID, FOR THE CAPTIONS: written down now that the film is done, step by step.
-            lFilmSteps = dVideo.get("lSteps", [])
-            if lFilmSteps and (oModel is not None or sCppExe):
-                sayLine("Writing down what the screen reader said, for the captions: " + str(len(lFilmSteps)) + (" step." if len(lFilmSteps) == 1 else " steps."))
-            for (iCaption, sKeyCaption, aFrames) in lFilmSteps:
-                sHeardNow = ""
-                try:
-                    aMono = (aFrames.mean(axis=1) if aFrames.ndim > 1 else aFrames).astype("float32")
-                    if oModel is not None:
-                        lSegments, _oInfo = oModel.transcribe(forRecognizer(aMono), language="en", vad_filter=True, beam_size=5,
-                                                              condition_on_previous_text=False, initial_prompt=sRecognizerHint)
-                        sHeardNow = " ".join(o.text.strip() for o in lSegments).strip()
-                    elif sCppExe:
-                        sTemp = writeWave(os.path.join(sWaves, "caption%03d.wav" % iCaption), aFrames)
-                        sHeardNow = transcribeCpp(sCppExe, sCppModel, sTemp)
-                    sHeardNow = withoutStockPhrases(sHeardNow)
-                except Exception:
-                    logLine("caption not written down for " + sKeyCaption + ": " + traceback.format_exc())
-                if sHeardNow: dVideo["lCaptions"][iCaption][2] = sKeyCaption + " " + sHeardNow
             sFilm = writeFilm(sWaves, oArgs.walk)
             if sFilm: sayLine("The film is " + os.path.relpath(sFilm, sProject) + ", with its captions beside it as an .srt file.")
             else: sayLine("The film could not be joined; the log says why.")

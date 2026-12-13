@@ -2871,11 +2871,19 @@ things the same way each time.</p>
 <li><strong>New features first.</strong> A live test in
 <code>scripts\tests</code> whose header says
 <code>New = yyyy-mm-dd</code> is a feature test: for three weeks after
-that day it plays whenever the app’s code changed. Any test plays when
-the test itself is new or changed. Other tests are guards: one of them
-plays a build, the one played longest ago, at most every three days.
+that day it plays whenever the app’s code changed, until it passes once.
+After that it joins the guards; so does one that fails two builds in a
+row, until its walk is changed. Any test plays when the test itself is
+new or changed. Other tests are guards: one of them plays a build, the
+one played longest ago, at most every three days.
 <code>notes\&lt;App&gt;-liveTests.inix</code> keeps when each test last
-played.</li>
+played, whether it passed, and how many times in a row it has
+failed.</li>
+<li><strong>The app is closed after each test.</strong> A test that
+opened the app closes it when it ends, whatever happened: the app is
+asked to close, and ended after 15 seconds if it will not. So a test
+that stops partway never leaves the app open for the next part of tidy,
+or for you.</li>
 <li><strong>One family of keys a build.</strong> The kit’s
 <code>scripts\exploreUi</code> then tries one family of the app’s keys:
 the commands that share a base key, such as Control+J, Control+Shift+J

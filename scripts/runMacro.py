@@ -385,6 +385,38 @@ def appIsOpen(sApp):
         return False
 
 
+def frontWindowTitle():
+    """The title of the window in front, for the log; "" when it cannot be read."""
+    try:
+        import ctypes
+        hWindow = ctypes.windll.user32.GetForegroundWindow()
+        oBuffer = ctypes.create_unicode_buffer(512)
+        ctypes.windll.user32.GetWindowTextW(hWindow, oBuffer, 512)
+        return oBuffer.value
+    except Exception:
+        return ""
+
+
+def closeWalkApp(sApp, iWaitSeconds=15):
+    """Closes the app a walk left open: asked first, ended if it will not go. Returns True when it is gone."""
+    logLine("%s is still open after the walk that started it; the window in front is %r. Closing it." % (sApp, frontWindowTitle()))
+    for lsArgs, sHow in ((["taskkill", "/im", sApp + ".exe"], "asked to close"), (["taskkill", "/f", "/im", sApp + ".exe"], "ended")):
+        try:
+            oRun = subprocess.run(lsArgs, capture_output=True, text=True, timeout=30)
+            logLine("%s exit %d: %s" % (subprocess.list2cmdline(lsArgs), oRun.returncode, ((oRun.stdout or "") + (oRun.stderr or "")).strip()))
+        except Exception as oError:
+            logLine("%s did not run: %s" % (subprocess.list2cmdline(lsArgs), oError))
+        nUntil = time.time() + iWaitSeconds
+        while time.time() < nUntil and appIsOpen(sApp): time.sleep(0.5)
+        if not appIsOpen(sApp):
+            logLine("%s %s after the walk" % (sApp, sHow))
+            sayLine("%s was left open by the walk, and was %s." % (sApp, sHow))
+            return True
+    logLine("%s could not be closed after the walk" % sApp)
+    sayLine("%s was left open by the walk and could not be closed; close it before the next build." % sApp)
+    return False
+
+
 def findRecordWalk(sProject):
     """The kit's recordWalk first, then one beside runMacro, then the app's own.
     THE KIT'S COPY FIRST (kit 1.314.0, 28 November 2026). DbDo's push gate played its walk with C:\\DbDo\\scripts\\
@@ -514,6 +546,12 @@ def play(sMacro, bCheck=False, bHear=True, bKeep=False, sProject="", bStartProje
         sayLine("recordWalk could not be started; the log says why.")
         return 2
     logLine("recordWalk exit code %d" % iCode)
+    # A WALK THAT STARTED THE APP CLOSES IT, WHATEVER HAPPENED (kit 1.459.0, 13 December 2026). recordWalk stopped on a
+    # NameError in DbDo's itemHints walk with the Open View dialog in front; DbDo stayed open after build_release,
+    # Alt+F4 did not close it, and tidy's exploring and filming were skipped as "DbDo is open". When the app was not
+    # open before the walk and the walk was not asked to keep it, the app left open now is the walk's own: it is asked
+    # to close (taskkill without /f sends each window WM_CLOSE), then ended if it is still there after 15 seconds.
+    if not (bKeep or bWasOpen) and appIsOpen(sApp): closeWalkApp(sApp)
     if binSettings is not None:
         if appIsOpen(sApp):
             logLine("settings file not put back: %s is still open, and would write its own on closing" % sApp)
@@ -652,7 +690,10 @@ def filmTutorials(sProject, fnLog=None, fnSay=None):
         sFilm = os.path.join(sFilms, sApp + "-" + sName + "-live.mp4")
         try: oWhen = datetime.datetime.strptime(dOne.get("filmed", ""), "%Y-%m-%d %H:%M")
         except ValueError: oWhen = None
-        if oWhen is None or not os.path.isfile(sFilm): sWhy, iRank = "never filmed", 0
+        if oWhen is None: sWhy, iRank = "never filmed", 0
+        # A FILM THAT IS GONE IS SAID SO (kit 1.459.0, 13 December 2026): DbDo's two films of 12 December were missing from
+        # results\films the next morning, and the log called both "never filmed", though notes held when each was made.
+        elif not os.path.isfile(sFilm): sWhy, iRank = "its film of %s is gone from %s" % (dOne.get("filmed", ""), os.path.relpath(sFilm, sProject)), 0
         elif dOne.get("walkprint", "") != sPrint: sWhy, iRank = "its walk changed since its film", 1
         elif (oNow - oWhen).days >= iFilmDays: sWhy, iRank = "its film is %d days old" % (oNow - oWhen).days, 2
         else:
@@ -781,6 +822,7 @@ def liveUnlock(oLock, fnLog):
 
 
 iFeatureDays = 21
+iFeatureTries = 2
 iGuardEvery = 3
 
 
@@ -883,12 +925,27 @@ def fixedTests(sProject, fnLog=None, fnSay=None):
             try: oLast = datetime.date.fromisoformat(dOne.get("played", "")[:10])
             except ValueError: oLast = None
             if dOne.get("fileprint", "") != sFilePrint:
+                dOne["fails"] = "0"
                 logLine("%s: the test is new or changed, so it plays" % sKey)
                 lsDue.append((sTest, sKey, sPrint, "new or changed test"))
             elif oCache.isCurrent(sKey, sPrint, []):
                 logLine("%s: passed with these files before; not played again" % sKey)
+            # A FEATURE TEST PLAYS UNTIL IT PASSES, NOT EVERY BUILD (kit 1.459.0, 13 December 2026). Jamal: "you keep
+            # testing the same thing in MusicTrail instead of rotating among different key or feature groups." itemHints,
+            # new 10 December, played in every tidy for three days, since the code changes every build and it never
+            # passed. Now a feature test plays while it has not yet passed with its present file; once it has, it joins
+            # the rotation of older tests; and after iFeatureTries failures in a row it waits, in the rotation too,
+            # until its walk is changed, so one failing test cannot crowd out the rest.
+            elif bFeature and dOne.get("passedfile", "") == sFilePrint:
+                iAgo = (oToday - oLast).days if oLast else 9999
+                lGuards.append((iAgo, sTest, sKey, sPrint))
+                logLine("%s: a feature test that has passed with this walk, so it joins the rotation; last played %s" % (sKey, dOne.get("played", "") or "never"))
+            elif bFeature and int(dOne.get("fails", "0") or 0) >= iFeatureTries:
+                iAgo = (oToday - oLast).days if oLast else 9999
+                lGuards.append((iAgo, sTest, sKey, sPrint))
+                logLine("%s: a feature test that failed %s in a row with this walk; it waits in the rotation until the walk changes" % (sKey, dOne.get("fails")))
             elif bFeature:
-                logLine("%s: a feature test (new %s) and the code changed, so it plays" % (sKey, oNew.isoformat()))
+                logLine("%s: a feature test (new %s) not yet passed with this walk, and the code changed, so it plays" % (sKey, oNew.isoformat()))
                 lsDue.append((sTest, sKey, sPrint, "feature test"))
             else:
                 iAgo = (oToday - oLast).days if oLast else 9999
@@ -912,8 +969,11 @@ def fixedTests(sProject, fnLog=None, fnSay=None):
             fnSay("Live test %s (%s): %s will open, and keys will be pressed in it for about a minute. Keep your hands off the keyboard." % (os.path.splitext(os.path.basename(sTest))[0], sWhy, sApp))
             iCode = play(sTest, sProject=sProject, bStartProject=True)
             dOne = dState.setdefault(os.path.basename(sTest), {})
-            dOne.update({"fileprint": oCache.fingerprint([sTest], []), "played": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "why": sWhy,
+            sPlayedPrint = oCache.fingerprint([sTest], [])
+            dOne.update({"fileprint": sPlayedPrint, "played": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "why": sWhy,
                          "result": "passed" if iCode == 0 else "did not pass (exit %d)" % iCode})
+            if iCode == 0: dOne.update({"passedfile": sPlayedPrint, "fails": "0"})
+            else: dOne["fails"] = str(int(dOne.get("fails", "0") or 0) + 1)
             writeSimpleInix(sState, dState, "; " + os.path.basename(sState) + " -- runMacro's record of each live test: its file's fingerprint and the day it last played.")
             if iCode == 0:
                 oCache.record(sKey, sPrint, [])

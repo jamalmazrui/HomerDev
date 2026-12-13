@@ -384,7 +384,7 @@ def main():
     # measures the audio itself and says what runs under or over.
     for sScript in lsScripts:
         sBase = os.path.basename(sScript)
-        iSteps = readText(sScript).count("[step]") if "readText" in globals() else open(sScript, "rb").read().decode("utf-8-sig").count("[step]")
+        iSteps = open(sScript, "rb").read().decode("utf-8-sig").count("[step]")
         mNum = re.match(r"Tutorial_(\d)_", sBase)
         sNum = mNum.group(1) if mNum else ""
         # Step counts are a guess at length; the tool's measurement of the
