@@ -318,6 +318,13 @@ def familyMap(lCommands, dLedger):
     return dMap
 
 
+def sentenceStart(sText):
+    """The text to begin a sentence: "the F2 key" becomes "The F2 key", and a bare word gets "The" before it, so no
+    sentence says "The the" (kit 1.461.0, 13 December 2026)."""
+    if sText.lower().startswith("the "): return "The " + sText[4:]
+    return "The " + sText
+
+
 def familyLabel(sFamily):
     if sFamily in ("navigation", sNoKeyFamily, sLoneFamily): return sFamily
     return "the %s key" % (sFamily.upper() if len(sFamily) <= 3 else sFamily.capitalize())
@@ -856,7 +863,7 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
                         dLedger[d["name"]]["look"] = "yes"
                         dLedger[d["name"]]["finding"] = sFinding
             dApp["lastfindings"] = " | ".join(lsFindings) or "none"
-            if not lsFindings: sayLine("The %s family answered as the Homer rules for keys expect." % familyLabel(sFamily))
+            if not lsFindings: sayLine("%s family answered as the Homer rules for keys expect." % sentenceStart(familyLabel(sFamily)))
             writeLedger(sLedger, sApp, dLedger, lCommands)
         sReport = writeReport(sProject, sApp, lsReport, lCommands, dLedger, sLedger, sFamily, sFamilyWhy, dApp.get("lastfindings", ""))
         sayLine("The explore report is %s; what was learned is kept in %s." % (os.path.basename(sReport), os.path.relpath(sLedger, sProject)))

@@ -569,12 +569,14 @@ def noteFilmRects():
         from ctypes import wintypes
         lWindows = windowsOf(dVideo["sApp"] + ".exe")
         if not lWindows: return
-        hMain = lWindows[0][0]
-        # The main window is the one with an MDIClient inside, when there is one.
+        hMain, hClient = lWindows[0][0], 0
+        # The main window is the one with an MDI client inside, when there is one. WINFORMS NAMES ITS CLASS
+        # "WindowsForms10.MDICLIENT.app.0.<n>" (kit 1.461.0, 13 December 2026): looking for "MDIClient" alone found
+        # none in DbDo, so every rectangle was the whole window and the first framed film was kept whole.
         for hWindow, _iPid, _sTitle in lWindows:
-            if ctypes.windll.user32.FindWindowExW(hWindow, None, "MDIClient", None): hMain = hWindow
+            hFound = mdiClientOf(hWindow)
+            if hFound: hMain, hClient = hWindow, hFound; break
         lHandles = [h for h, _iPid, _sTitle in lWindows if h != hMain]
-        hClient = ctypes.windll.user32.FindWindowExW(hMain, None, "MDIClient", None)
         if hClient:
             hChild = ctypes.windll.user32.SendMessageW(hClient, 0x0229, 0, 0)   # WM_MDIGETACTIVE
             if hChild: lHandles.append(hChild)
@@ -585,6 +587,21 @@ def noteFilmRects():
                 dVideo["lRects"].append((oRect.left, oRect.top, oRect.right, oRect.bottom))
     except Exception:
         logLine("film framing: the windows could not be read: " + traceback.format_exc()[-300:])
+
+
+def mdiClientOf(hWindow):
+    """The MDI client window inside hWindow, by a class name containing MDICLIENT in any case, or 0."""
+    from ctypes import wintypes
+    lFound = []
+    fnProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    def onChild(hChild, lParam):
+        oClass = ctypes.create_unicode_buffer(256)
+        ctypes.windll.user32.GetClassNameW(hChild, oClass, 256)
+        if "mdiclient" in oClass.value.lower():
+            lFound.append(hChild); return False
+        return True
+    ctypes.windll.user32.EnumChildWindows(hWindow, fnProc(onChild), 0)
+    return lFound[0] if lFound else 0
 
 
 def filmCrop():

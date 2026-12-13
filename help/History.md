@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.461.0 -- 13 December 2026
+
+- **Films are framed in WinForms apps too.** recordWalk looked for the MDI client by the class name MDIClient, but WinForms names it WindowsForms10.MDICLIENT.app.0 and a number, so DbDo's first framed film found no table window and was kept whole, 1920 by 1040. The class is now matched by MDICLIENT anywhere in its name, in any case.
+- **"The the" is gone.** exploreUi said "The the F2 key family answered as the Homer rules for keys expect."
+
 ## 1.460.0 -- 13 December 2026
 
 - **exploreUi tries most of an app's commands, on a different database each build.** DbDo's exploring opened whatever database DbDo last had open, possibly the person's own, so every command that could change a record was never pressed: 203 of its 254 commands. An app may now list templates in `scripts\tests\explore.inix`. Each build copies the next one to `logs\<App>-scratch-explore`, opens that copy in every try, and puts the app's settings file back afterwards. On a copy, the app's own data rules and the settings rule are lifted. DbDo's allowed commands go from about 51 to 174.
