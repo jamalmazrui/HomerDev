@@ -265,8 +265,8 @@ def plan(sSource, sTargetType):
 
 # ---------- running each engine: (source path, target type, output path) ----------
 
-def run(lsCommand, sWhat):
-    oDone = subprocess.run(lsCommand, capture_output=True, timeout=iTimeoutSeconds, creationflags=iNoWindow)
+def run(lsCommand, sWhat, sWorkDir=None):
+    oDone = subprocess.run(lsCommand, capture_output=True, timeout=iTimeoutSeconds, creationflags=iNoWindow, cwd=sWorkDir or None)
     if oDone.returncode != 0:
         raise RuntimeError("%s failed (exit %d): %s" % (sWhat, oDone.returncode, oDone.stderr.decode("utf-8", "replace")[:400]))
 
@@ -286,7 +286,21 @@ def enginePandoc(sSource, sTo, sOut):
     if sTo in ("htm", "html", "docx", "epub", "odt", "rtf"): lsCommand.append("--standalone")
     # Math as MathML (1.77.0), which screen readers read as math; a page without math is unchanged.
     if sTo in ("htm", "html"): lsCommand.append("--mathml")
-    run(lsCommand, "Pandoc")
+    # MARKDOWN'S OWN FOLDER, AND ITS CITATIONS (kit 1.468.0), as Conversion.cs: a Markdown source runs in its own folder,
+    # which is on the resource path, so its images and bibliography are found; a citation or a named bibliography adds
+    # --citeproc.
+    sWorkDir = None
+    if typeOf(sSource) == "md":
+        sWorkDir = os.path.dirname(os.path.abspath(sSource))
+        lsCommand[1] = os.path.abspath(sSource)
+        lsCommand[lsCommand.index("-o") + 1] = os.path.abspath(sOut)
+        lsCommand.append("--resource-path=" + sWorkDir + os.pathsep + ".")
+        try:
+            sMarkdown = open(sSource, encoding="utf-8-sig", errors="replace").read()
+            if re.search(r"(?m)^(bibliography|references)\s*:", sMarkdown) or re.search(r"\[[^\]\r\n]*(?<![\w.])@[A-Za-z0-9_]", sMarkdown):
+                lsCommand.append("--citeproc")
+        except OSError: pass
+    run(lsCommand, "Pandoc", sWorkDir)
 
 
 def enginePdfText(sSource, sTo, sOut):

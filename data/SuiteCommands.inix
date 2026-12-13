@@ -1500,9 +1500,9 @@ reason=arranges windows on a screen the reader does not see, with every window m
 
 [EdSharp baseline]
 name=Baseline
-keys=Alt+Shift+6
-status=current
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Alt+Shift+6
 [EdSharp burnToCD]
 name=Burn to CD
 keys=
@@ -1768,9 +1768,9 @@ status=implemented
 
 [EdSharp formatCode]
 name=Format Code
-keys=Control+4
+keys=
 status=current
-
+change=no key since 13 December 2026, was Control+4, now Heading Level 4; on the Misc menu and the Context Menu
 [EdSharp forwardFind]
 name=Forward Find
 keys=Control+F
@@ -1934,13 +1934,13 @@ status=current
 name=Insert All Users Path
 keys=Control+Shift+I
 status=current
-exception=shares Control+Shift+I with Previous Indent: it runs only in the Open and Save dialogs, a different context
+exception=shares Control+Shift+I with Insert Image: it runs only in the Open and Save dialogs, a different context
 
 [EdSharp insertScriptPath]
 name=Insert Script Path
 keys=Control+I
 status=current
-exception=shares Control+I with Next Indent: it runs only in the Open and Save dialogs, a different context
+exception=shares Control+I with Italic Text: it runs only in the Open and Save dialogs, a different context
 
 [EdSharp insertTime]
 name=Insert Time
@@ -1974,9 +1974,9 @@ reason=F3 and Shift+F3 repeat Jump to Line when it came after the last search; A
 
 [EdSharp justify]
 name=Justify
-keys=Alt+Shift+J
-status=current
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Alt+Shift+J
 [EdSharp keepUniqueItems]
 name=Keep Unique Items
 keys=Alt+Shift+K
@@ -2068,14 +2068,14 @@ status=current
 
 [EdSharp nextAlignment]
 name=Next Alignment
-keys=Control+RightBracket
-status=current
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Control+RightBracket
 [EdSharp nextBaseline]
 name=Next Baseline
-keys=Control+6
-status=current
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Control+6
 [EdSharp nextChunk]
 name=Next Chunk
 keys=
@@ -2086,14 +2086,15 @@ status=implemented
 
 [EdSharp nextFont]
 name=Next Font
-keys=Control+Dash
-status=current
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Control+Dash
 [EdSharp nextIndent]
 name=Next Indent
-keys=Control+I
+keys=Control+RightBracket
 status=current
-
+change=was Control+I, now Italic Text, 13 December 2026
+reason=the brackets indent and outdent in Visual Studio Code, so they already mean indentation
 [EdSharp nextParagraph]
 name=Next Paragraph
 keys=Control+DownArrow
@@ -2119,9 +2120,9 @@ status=current
 
 [EdSharp nextStyle]
 name=Next Style
-keys=Control+Slash
-status=current
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Control+Slash
 [EdSharp nextWindow]
 name=Next Window
 keys=Control+Tab
@@ -2230,18 +2231,14 @@ status=current
 
 [EdSharp previousAlignment]
 name=Previous Alignment
-keys=Control+LeftBracket
-change=renamed from Prior Alignment, was Control+LeftBracket
-disposition=accepted
-status=implemented
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Control+LeftBracket
 [EdSharp previousBaseline]
 name=Previous Baseline
-keys=Control+Shift+6
-change=renamed from Prior Baseline, was Control+Shift+6
-disposition=accepted
-status=implemented
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Control+Shift+6
 [EdSharp previousChunk]
 name=Previous Chunk
 keys=
@@ -2252,18 +2249,15 @@ status=implemented
 
 [EdSharp previousFont]
 name=Previous Font
-keys=Control+Shift+Dash
-change=renamed from Prior Font, was Control+Shift+Dash
-disposition=accepted
-status=implemented
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Control+Shift+Dash
 [EdSharp previousIndent]
 name=Previous Indent
-keys=Control+Shift+I
-change=renamed from Prior Indent, was Control+Shift+I
-disposition=accepted
-status=implemented
-
+keys=Control+LeftBracket
+status=current
+change=was Control+Shift+I, now Insert Image, 13 December 2026
+reason=the brackets indent and outdent in Visual Studio Code, so they already mean indentation
 [EdSharp previousParagraph]
 name=Previous Paragraph
 keys=Control+UpArrow
@@ -2295,11 +2289,9 @@ status=implemented
 
 [EdSharp previousStyle]
 name=Previous Style
-keys=Control+Shift+Slash
-change=renamed from Prior Style, was Control+Shift+Slash
-disposition=accepted
-status=implemented
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Control+Shift+Slash
 [EdSharp previousWindow]
 name=Previous Window
 keys=Control+Shift+Tab
@@ -2483,9 +2475,9 @@ status=current
 
 [EdSharp saveBookmark]
 name=Save Bookmark
-keys=Control+B
-change=renamed from Set Bookmark, was Control+K
-reason=B for bookmark, as in DbDo
+keys=Alt+Shift+B
+change=renamed from Set Bookmark, was Control+K; Alt+Shift+B since 13 December 2026, when Control+B became Bold Text
+reason=Control+B is bold in every word processor; saving a bookmark changes no text, so it takes Alt
 disposition=accepted
 status=implemented
 
@@ -2571,10 +2563,9 @@ status=current
 
 [EdSharp sayStyles]
 name=Say Styles
-keys=Alt+Slash
-status=current
-reason=says the style, alignment and baseline that differ from normal, then the font and color (decision 5)
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Alt+Slash
 [EdSharp sayTime]
 name=Say Time
 keys=
@@ -2651,9 +2642,9 @@ status=current
 
 [EdSharp setSelectionFont]
 name=Set Selection Font
-keys=Alt+Shift+Dash
-status=current
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Alt+Shift+Dash
 [EdSharp showInFileDir]
 name=Show in FileDir
 keys=Control+Shift+Backslash
@@ -2684,9 +2675,9 @@ status=current
 
 [EdSharp style]
 name=Style
-keys=Alt+Shift+Slash
-status=current
-
+keys=
+status=retired
+change=retired 13 December 2026, with rich text formatting: Markdown is EdSharp's native format; on no menu, code kept; was Alt+Shift+Slash
 [EdSharp swapCase]
 name=Swap Case
 keys=Alt+Shift+U
@@ -2700,14 +2691,13 @@ reason=Alt says, Control changes: Text Combine makes a new window and changes no
 disposition=accepted
 status=implemented
 
-[EdSharp textContents]
-name=Text Contents
+[EdSharp tableOfContents]
+name=Table of Contents
 keys=Control+Shift+T
-change=keys changed, was Alt+Shift+T, 21 November 2026
-reason=Alt says, Control changes: Text Contents adds a table of contents to the document; swapped with Text Combine
+change=renamed from Text Contents, 13 December 2026; in Markdown, a Table of Contents heading and nested links to the headings
+reason=T for Table; the plain name says what it makes
 disposition=accepted
 status=implemented
-
 [EdSharp textConvert]
 name=Text Convert
 keys=Control+T
@@ -2882,6 +2872,126 @@ reason=block movement jettisoned
 disposition=removed by ruling
 status=implemented
 
+
+[EdSharp boldText]
+name=Bold Text
+keys=Control+B
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=B for bold, as in every word processor and Markdown editor
+disposition=accepted
+status=implemented
+
+[EdSharp italicText]
+name=Italic Text
+keys=Control+I
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=I for italic, as in every word processor and Markdown editor
+disposition=accepted
+status=implemented
+
+[EdSharp headingLevel1]
+name=Heading Level 1
+keys=Control+1
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=the digit is the level, as in Typora and Obsidian
+disposition=accepted
+status=implemented
+
+[EdSharp headingLevel2]
+name=Heading Level 2
+keys=Control+2
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=the digit is the level, as in Typora and Obsidian
+disposition=accepted
+status=implemented
+
+[EdSharp headingLevel3]
+name=Heading Level 3
+keys=Control+3
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=the digit is the level, as in Typora and Obsidian
+disposition=accepted
+status=implemented
+
+[EdSharp headingLevel4]
+name=Heading Level 4
+keys=Control+4
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=the digit is the level, as in Typora and Obsidian
+disposition=accepted
+status=implemented
+
+[EdSharp headingLevel5]
+name=Heading Level 5
+keys=Control+5
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=the digit is the level, as in Typora and Obsidian
+disposition=accepted
+status=implemented
+
+[EdSharp headingLevel6]
+name=Heading Level 6
+keys=Control+6
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=the digit is the level, as in Typora and Obsidian
+disposition=accepted
+status=implemented
+
+[EdSharp bulletedList]
+name=Bulleted List
+keys=Control+Dash
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=the key types the bullet, a hyphen
+disposition=accepted
+status=implemented
+
+[EdSharp numberedList]
+name=Numbered List
+keys=Control+Period
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=a number's marker, 1., ends in a period
+disposition=accepted
+status=implemented
+
+[EdSharp insertLink]
+name=Insert Link
+keys=Control+K
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=the link key of Word, Google Docs, Outlook and Markdown editors; a sanctioned exception, like X for Export
+disposition=accepted
+status=implemented
+
+[EdSharp insertImage]
+name=Insert Image
+keys=Control+Shift+I
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=I for Insert and Image
+disposition=accepted
+status=implemented
+
+[EdSharp internalLink]
+name=Internal Link
+keys=Control+Shift+K
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=Insert Link's key with Shift, for a link inside the document
+disposition=accepted
+status=implemented
+
+[EdSharp makeEndnote]
+name=Make Endnote
+keys=Alt+Shift+M
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=M for Make, on a free key
+disposition=accepted
+status=implemented
+
+[EdSharp citeSource]
+name=Cite Source
+keys=Alt+Shift+C
+change=added 13 December 2026, the Write menu: Markdown, EdSharp's native format, by keystroke
+reason=C for Cite, on a free key
+disposition=accepted
+status=implemented
 [FileDir about]
 name=About
 keys=Alt+F1

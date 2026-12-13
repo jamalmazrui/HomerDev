@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.468.0 -- 13 December 2026
+
+- **Markdown editing in one shared place.** MarkdownEdit gives any Homer app the commands a Markdown writer needs: bold and italic that wrap a selection or the word at the cursor and step past a closing mark, headings 1 to 6 that toggle back to a paragraph, bulleted and numbered lists, the relaxed block quote, links, images, internal links that use Pandoc's own heading identifiers, a table of contents it can refresh, endnotes, and citations from the keys of a bibliography. Each change says what it did. It also guesses a file's type from its content, so a new file is saved as Markdown unless it is plainly a web page, JSON or another format. EdSharp's new Write menu uses it. testMarkdownEdit checks it in the build.
+- **Pandoc finds a document's pictures and citations.** A conversion from Markdown now runs in the document's folder with a resource path, so relative image paths work, and adds citeproc when the text cites a source or names a bibliography.
+- **Copy Markdown as rich text.** Conversion.copyMarkdownAsRichText puts formatted text and plain text on the clipboard, for pasting into an email.
+- **The suite records EdSharp's writing keys.** Save Bookmark is Alt+Shift+B in EdSharp, where Control+B is now bold; the reasons are in Key Decisions.
+- **A tutorial step presses one key.** checkTutorial now flags a step with two Key lines, which lost DbDo's Control+F in Tutorial 9; keys pressed on the way belong in Before.
+
 ## 1.467.0 -- 13 December 2026
 
 - **Every file can say what it is for, and one reader hears it.** Util.summaryOf gives the one sentence a report, script, macro or settings file says about itself: a report's description, a Description line near the top, or the first comment with the file's own name taken off. A pick list's Shift+F1 can say it for any Homer app. DbDo's 273 template scripts and reports all have one.

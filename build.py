@@ -38,7 +38,7 @@ lsExpected = [
     "exec/CSharp/Log.cs", "exec/CSharp/Mdi.cs", "exec/CSharp/Media.cs", "exec/CSharp/MediaPlayer.cs", "exec/CSharp/Mpv.cs", "exec/CSharp/Paths.cs",
     "exec/CSharp/Say.cs", "exec/CSharp/Util.cs", "exec/CSharp/Web.cs",
     "exec/CSharp/ConversionPdf.cs", "exec/CSharp/PdfReader.cs",
-    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/ReportTemplate.cs", "scripts/getNuGet.cmd", "scripts/getNuGet.ps1", "scripts/testReportTemplate.cmd", "scripts/testReportTemplate.cs", "scripts/testReportTemplate.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "scripts/homerWiki.py", "scripts/testWiki.py", "scripts/testBestMarkdown.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
+    "exec/CSharp/inixVert.cs", "exec/CSharp/Macro.cs", "exec/CSharp/DataReport.cs", "scripts/installDataTools.cmd", "scripts/testChart.cmd", "scripts/testChart.py", "scripts/testMacro.cmd", "scripts/testMacro.cs", "scripts/testMacro.py", "exec/CSharp/Library.cs", "scripts/testLibrary.cmd", "scripts/testLibrary.cs", "scripts/testLibrary.py", "exec/CSharp/ReportTemplate.cs", "scripts/getNuGet.cmd", "scripts/getNuGet.ps1", "scripts/testReportTemplate.cmd", "scripts/testReportTemplate.cs", "scripts/testReportTemplate.py", "exec/CSharp/MarkdownEdit.cs", "scripts/testMarkdownEdit.cmd", "scripts/testMarkdownEdit.cs", "scripts/testMarkdownEdit.py", "exec/CSharp/StructuredData.cs", "scripts/testStructuredData.cmd", "scripts/testStructuredData.cs", "scripts/testStructuredData.py", "scripts/homerWiki.py", "scripts/testWiki.py", "scripts/testBestMarkdown.py", "help/Checklists.md", "scripts/runMacro.cmd", "scripts/runMacro.py", "scripts/testRunMacro.py", "scripts/testSay.cmd", "scripts/testSay.py", "scripts/auditInstallers.cmd", "scripts/auditInstallers.py", "scripts/suiteCatalog.py", "scripts/testSuiteGate.py",
     "exec/Python/inix.py", "exec/Python/kdpEpub.py", "scripts/buildBooks.cmd", "scripts/buildBooks.py", "scripts/kdpBooks.cmd", "scripts/kdpBooks.py", "scripts/kdpSubmit.cmd", "scripts/kdpSubmit.py", "templates/books/Book_KDP.inix", "templates/books/books.inix", "templates/books/buildBooks.inix", "templates/books/epub.css", "templates/books/tocEpub.lua", ".claude/skills/homer-books/SKILL.md", "exec/Python/lbc.py", "exec/Python/lbcnet.py", "exec/Python/log.py", "exec/Python/media.py",
     "exec/Python/mdi.py", "exec/Python/elevate.py", "exec/Python/paths.py", "exec/Python/say.py", "exec/Python/util.py", "exec/Python/web.py",
     "templates/build_APP_.cmd", "templates/build_APP_Py.cmd",
@@ -2589,6 +2589,27 @@ def main():
             sayLine("The report language could not be tested: %s" % oError)
             iSamplesFailed += 1
             lsFailedParts.append("the report language test, which could not run")
+        # MARKDOWN WRITTEN BY KEYSTROKE IS PROVED HERE (1.468.0, 13 December 2026, Jamal: Markdown is EdSharp's native format,
+        # with keys for bold, italic, headings, lists, quotes, links, images, endnotes, citations and a table of contents).
+        # scripts\\testMarkdownEdit compiles exec\\CSharp\\MarkdownEdit.cs at C# 5 and checks each change, the Pandoc
+        # identifiers and the format new text is saved in. Its own log is logs\\HomerDev-testMarkdownEdit-<time>.log.
+        sPrint = oCache.fingerprint(["exec/CSharp/MarkdownEdit.cs", "scripts/testMarkdownEdit.cs", "scripts/testMarkdownEdit.py"], [sys.version.split()[0]])
+        try:
+            if oCache.isCurrent("Markdown editing test", sPrint, []):
+                unchangedLine("The Markdown editing", "is unchanged since it last passed; not tested again.")
+            else:
+                oDone = subprocess.run([sys.executable, os.path.join(sScriptDir, "scripts", "testMarkdownEdit.py")], capture_output=True, text=True, timeout=600)
+                for sLine in (oDone.stdout or "").strip().splitlines(): sayLine(sLine)
+                for sLine in (oDone.stderr or "").strip().splitlines(): logLine("testMarkdownEdit stderr: " + sLine)
+                logLine("testMarkdownEdit exit %d" % oDone.returncode)
+                if oDone.returncode == 0: oCache.record("Markdown editing test", sPrint, [])
+                else:
+                    iSamplesFailed += 1
+                    lsFailedParts.append("the Markdown editing test")
+        except Exception as oError:
+            sayLine("The Markdown editing could not be tested: %s" % oError)
+            iSamplesFailed += 1
+            lsFailedParts.append("the Markdown editing test, which could not run")
         # THE SCHEMA.ORG READER IS PROVED HERE (1.345.0, cycle 1 of JobTrail's posting reader): scripts\\testStructuredData
         # compiles exec\\CSharp\\StructuredData.cs at C# 5 with sample job pages in the shapes job sites use, and logs the
         # fields of any page saved in notes\\pages. Its own log is logs\\HomerDev-testStructuredData-<time>.log. Tested again

@@ -170,6 +170,9 @@ finally { if (sExpandedDir != "") { try { Directory.Delete(sExpandedDir, true); 
 
 // expandedMarkdown: a Markdown source with its inix blocks made tables, as a .md copy in a folder of its own; "" when
 // the source is a .md file with nothing to expand.
+// A copy's original folder, so Pandoc still finds the images and bibliography beside the document it was made from.
+private static Dictionary<string, string> dCopyFolders = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
 private static string expandedMarkdown(string sSource) {
 try {
 string sText = File.ReadAllText(sSource);
@@ -179,6 +182,7 @@ string sDir = Path.Combine(Path.GetTempPath(), "HomerMarkdown_" + Guid.NewGuid()
 Directory.CreateDirectory(sDir);
 string sCopy = Path.Combine(sDir, Path.GetFileNameWithoutExtension(sSource) + ".md");
 File.WriteAllText(sCopy, bBlocks ? InixTable.expandMarkdownText(sText) : sText, new UTF8Encoding(true));
+lock (dCopyFolders) dCopyFolders[Path.GetFullPath(sCopy)] = Path.GetDirectoryName(Path.GetFullPath(sSource));
 if (bBlocks) Log.info("Conversion: inix tables expanded in " + Path.GetFileName(sSource));
 foreach (string sProblem in InixTable.lsExpandProblems) Log.info("Conversion: " + Path.GetFileName(sSource) + ": " + sProblem);
 return sCopy;
@@ -1137,6 +1141,37 @@ return Util.file2String(sTemp);
 finally { try { File.Delete(sTemp); } catch (Exception) { } }
 } // toHtmlFragment method
 
+// copyMarkdownAsRichText: Markdown put on the clipboard as formatted text -- HTML, which a mail message, Word or a web
+// editor pastes with its headings, lists, links and emphasis -- and as plain text beside it, for a program that takes
+// only text (kit 1.468.0, 13 December 2026). EdSharp's Copy Rich Text, Control+Shift+C, is the first caller, the partner
+// of Paste as Markdown on Control+Shift+V, so Markdown written in EdSharp goes into an email as it would look.
+public static bool copyMarkdownAsRichText(string sMarkdown, out string sError) {
+sError = "";
+string sTemp = Path.Combine(Path.GetTempPath(), "HomerCopy_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".md");
+try {
+// The copy is made in the temporary folder, never beside the person's document; a picture's relative address stays as
+// written, since a mail message could not show a file on this computer anyway.
+File.WriteAllText(sTemp, sMarkdown ?? "", new UTF8Encoding(true));
+string sHtml = toHtmlFragment(sTemp, out sError);
+if (sHtml.Trim().Length == 0) { if (sError.Length == 0) sError = "no HTML was made"; return false; }
+Match oBody = Regex.Match(sHtml, @"<body[^>]*>(.*)</body>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+if (oBody.Success) sHtml = oBody.Groups[1].Value;
+string sPlainError;
+string sPlain = toPlainText(sTemp, out sPlainError);
+if (sPlain.Trim().Length == 0) sPlain = sMarkdown ?? "";
+DataObject oData = new DataObject();
+oData.SetData(DataFormats.UnicodeText, sPlain.Replace("\r\n", "\n").Replace("\n", "\r\n"));
+oData.SetData(DataFormats.Html, htmlClipboardFormat(sHtml));
+Clipboard.SetDataObject(oData, true);
+return true;
+}
+catch (Exception ex) {
+sError = ex.Message;
+return false;
+}
+finally { try { if (File.Exists(sTemp)) File.Delete(sTemp); } catch (Exception) { } }
+} // copyMarkdownAsRichText method
+
 public static string htmlClipboardFormat(string sHtml) {
 string sPrefix = "<html><body><!--StartFragment-->";
 string sSuffix = "<!--EndFragment--></body></html>";
@@ -1168,7 +1203,7 @@ private static bool pandoc(string sSource, string sTarget, out string sError) {
 string sExe = pandocPath();
 if (sExe == "") { sError = "Pandoc is not installed"; return false; }
 string sTo = typeOf(sTarget);
-StringBuilder sb = new StringBuilder(Util.stringQuote(sSource));
+StringBuilder sb = new StringBuilder(Util.stringQuote(Path.GetFullPath(sSource)));
 if (sTo == "htm" || sTo == "epub" || sTo == "tex" || sTo == "rtf") sb.Append(" --standalone");
 if (sTo == "txt") sb.Append(" -t plain --wrap=none");
 if (sTo == "htm") sb.Append(" -t html5");
@@ -1177,9 +1212,26 @@ if (sTo == "htm") sb.Append(" -t html5");
 if (sTo == "htm") sb.Append(" --mathml");
 string sFilter = pageBreakFilter();
 if (sFilter != "" && (sTo == "docx" || sTo == "htm" || sTo == "odt" || sTo == "epub")) sb.Append(" -L " + Util.stringQuote(sFilter));
-sb.Append(" -o " + Util.stringQuote(sTarget));
+// MARKDOWN'S OWN FOLDER, AND ITS CITATIONS (kit 1.468.0, 13 December 2026, with EdSharp's Markdown keys). A Markdown
+// source runs in its own folder, with that folder on the resource path, so an image written ![...](cat.png) and a
+// bibliography named in its front matter are found beside the document wherever the converted file goes. A document
+// that cites [@key], or names a bibliography or references, gets --citeproc, so its citations become the style's
+// citations and a list of works cited ends it.
+string sWorkDir = "";
+if (typeOf(sSource) == "md") {
+try {
+sWorkDir = Path.GetDirectoryName(Path.GetFullPath(sSource));
+string sOriginal;
+lock (dCopyFolders) { if (dCopyFolders.TryGetValue(Path.GetFullPath(sSource), out sOriginal)) sWorkDir = sOriginal; }
+sb.Append(" --resource-path=" + Util.stringQuote(sWorkDir + ";."));
+string sMarkdown = File.ReadAllText(sSource, Encoding.UTF8);
+if (Regex.IsMatch(sMarkdown, @"(?m)^(bibliography|references)\s*:") || Regex.IsMatch(sMarkdown, @"\[[^\]\r\n]*(?<![\w.])@[A-Za-z0-9_]")) sb.Append(" --citeproc");
+}
+catch (Exception ex) { Log.info("Pandoc runs without the document's folder: " + ex.Message); sWorkDir = ""; }
+}
+sb.Append(" -o " + Util.stringQuote(Path.GetFullPath(sTarget)));
 string sOut;
-return run(sExe, sb.ToString(), out sOut, out sError);
+return run(sExe, sb.ToString(), sWorkDir, out sOut, out sError);
 } // pandoc method
 
 // pageBreakFilter: the official pandoc-ext pagebreak.lua, where the program
@@ -2271,9 +2323,15 @@ return "";
 } // findProgram method
 
 private static bool run(string sExe, string sArguments, out string sOut, out string sError) {
+return run(sExe, sArguments, "", out sOut, out sError);
+} // run method
+
+// run in a folder: sWorkDir becomes the program's current folder, "" for this process's own.
+private static bool run(string sExe, string sArguments, string sWorkDir, out string sOut, out string sError) {
 sOut = ""; sError = "";
 try {
 ProcessStartInfo oInfo = new ProcessStartInfo(sExe, sArguments);
+if (!String.IsNullOrEmpty(sWorkDir) && Directory.Exists(sWorkDir)) oInfo.WorkingDirectory = sWorkDir;
 oInfo.UseShellExecute = false;
 oInfo.CreateNoWindow = true;
 oInfo.RedirectStandardOutput = true;

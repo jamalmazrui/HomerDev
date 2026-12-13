@@ -136,6 +136,12 @@ List Bookmarks=Alt+Shift+B
 ; Control keys, so DbDo inverts the marked records on Alt+Shift+I. FileDir, which has no record form, keeps Control+I.
 Invert Marked=Alt+Shift+I
 
+[keys EdSharp]
+; BOLD TEXT ON CONTROL+B (13 December 2026, Jamal: Markdown is EdSharp's native format, with keys for bold and
+; italic). Control+B is bold in every word processor and Markdown editor, so in EdSharp, the suite's writing program,
+; it is Bold Text, and Save Bookmark takes Alt+Shift+B; DbDo keeps Control+B for bookmarking a record.
+Save Bookmark=Alt+Shift+B
+
 [keys HomerView]
 ; F11 is Microsoft Edge's full screen
 Elevate Version=Control+F11
