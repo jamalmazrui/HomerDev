@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.464.0 -- 13 December 2026
+
+- **A film you have moved away is not made again.** Each cycle you gather results and logs into temp.zip, which empties those folders. Kit 1.459.0 counted a film missing from results\films as due, ahead of the tutorials never filmed, so DbDo's queue held five films you already had. A film is now made when its tutorial is new, changed or 14 days old; one moved away afterwards is noted in the log and left alone.
+- **The live-test log says why no test played.** DbDo's tidy logged "not played this build; the rotation plays one older test a build" for both its tests and played neither. That was right, since the oldest had played a day before and the rotation waits 3 days, but the line read as a fault. It now says the wait and when the oldest played.
+
 ## 1.463.0 -- 13 December 2026
 
 - **A walk step may press keys first: Before=.** A tutorial's narration often does something on the way to its key: "Escape. What to read next is a saved script. Alt plus V". The step pressed only Alt+V, so DbDo's Inspect Record dialog stayed open, Alt+V beeped, and the rest of Tutorial 5's film was of the wrong window, with 12 of 19 expected lines unheard. Eleven steps across DbDo's tutorials narrate an Escape they never press. Before= names keys pressed in order, 0.8 seconds apart, before the step's Type and Key. The report and captions show them, and the tutorial tools ignore the field, so the narration stays as written.

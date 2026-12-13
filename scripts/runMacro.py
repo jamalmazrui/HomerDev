@@ -713,11 +713,16 @@ def filmTutorials(sProject, fnLog=None, fnSay=None):
         try: oWhen = datetime.datetime.strptime(dOne.get("filmed", ""), "%Y-%m-%d %H:%M")
         except ValueError: oWhen = None
         if oWhen is None: sWhy, iRank = "never filmed", 0
-        # A FILM THAT IS GONE IS SAID SO (kit 1.459.0, 13 December 2026): DbDo's two films of 12 December were missing from
-        # results\films the next morning, and the log called both "never filmed", though notes held when each was made.
-        elif not os.path.isfile(sFilm): sWhy, iRank = "its film of %s is gone from %s" % (dOne.get("filmed", ""), os.path.relpath(sFilm, sProject)), 0
         elif dOne.get("walkprint", "") != sPrint: sWhy, iRank = "its walk changed since its film", 1
         elif (oNow - oWhen).days >= iFilmDays: sWhy, iRank = "its film is %d days old" % (oNow - oWhen).days, 2
+        # A FILM MOVED AWAY IS NOT FILMED AGAIN (kit 1.464.0, 13 December 2026). Kit 1.459.0 made a film missing from
+        # results\films due first, as if never made. But Jamal gathers results and logs into temp.zip for each cycle,
+        # which empties those folders, so every film he had already received was queued to be made again, one a build,
+        # ahead of the tutorials never filmed. A film is made when its walk is new, changed or old; where its file went
+        # afterwards is his business, and the log says so.
+        elif not os.path.isfile(sFilm):
+            logLine("film: %s was filmed %s; its file is no longer in %s, moved away after the film was made, so it is not made again until its walk changes or it is %d days old"
+                    % (sName, dOne.get("filmed", ""), os.path.relpath(sFilms, sProject), iFilmDays)); continue
         else:
             logLine("film: %s was filmed %s and is current" % (sName, dOne.get("filmed", ""))); continue
         lDue.append((iRank, oWhen or datetime.datetime.min, tutorialNumber(sWalk), sWalk, sName, sPrint, sFilm, sWhy))
@@ -983,8 +988,14 @@ def fixedTests(sProject, fnLog=None, fnSay=None):
         if lGuards and lGuards[0][0] >= iGuardEvery:
             iAgo, sTest, sKey, sPrint = lGuards[0]
             lsDue.append((sTest, sKey, sPrint, "guard, last played %s" % ("never" if iAgo == 9999 else countNoun(iAgo, "day") + " ago")))
-        for iAgo, sTest, sKey, sPrint in lGuards[1:] if lGuards and lGuards[0][0] >= iGuardEvery else lGuards:
-            logLine("%s: not played this build; the rotation plays one older test a build" % sKey)
+        # THE LOG SAYS WHY NONE PLAYED (kit 1.464.0, 13 December 2026). DbDo's tidy of 13 December logged "not played this
+        # build; the rotation plays one older test a build" for both its tests and played neither, which read as a fault:
+        # the oldest had played a day before, inside iGuardEvery, so none was due. Each line now says which case it is.
+        bGuardDue = bool(lGuards) and lGuards[0][0] >= iGuardEvery
+        for iAgo, sTest, sKey, sPrint in lGuards[1:] if bGuardDue else lGuards:
+            if bGuardDue: logLine("%s: not played this build; the rotation plays one older test a build" % sKey)
+            else: logLine("%s: not played this build; the rotation plays an older test once it is %s since its last play, and the oldest played %s"
+                          % (sKey, countNoun(iGuardEvery, "day"), "never" if lGuards[0][0] == 9999 else ("today" if lGuards[0][0] == 0 else countNoun(lGuards[0][0], "day") + " ago")))
         writeSimpleInix(sState, dState, "; " + os.path.basename(sState) + " -- runMacro's record of each live test: its file's fingerprint and the day it last played.")
         if not lsDue: return lsDone
         if appIsOpen(sApp):
