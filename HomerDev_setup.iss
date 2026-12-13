@@ -291,6 +291,13 @@ FileName: "{app}\scripts\installPywinauto.cmd"; \
   Check: homerFinishRuns and isInstallPywinauto; \
   Flags: postinstall runascurrentuser waituntilterminated skipifdoesntexist
 
+FileName: "{app}\scripts\installCalibre.cmd"; \
+  Parameters: "noPause"; \
+  WorkingDir: "{app}\scripts"; \
+  Description: "{code:labelCalibre}"; \
+  Check: homerFinishRuns and isInstallCalibre; \
+  Flags: postinstall runascurrentuser waituntilterminated skipifdoesntexist
+
 FileName: "{app}\scripts\installTesseract.cmd"; \
   Parameters: "noPause"; \
   WorkingDir: "{app}\scripts"; \
@@ -439,6 +446,13 @@ FileName: "{app}\scripts\installPywinauto.cmd"; \
   Check: homerFinishRuns and isUpdatePywinauto; \
   Flags: postinstall runascurrentuser waituntilterminated skipifdoesntexist
 
+FileName: "{app}\scripts\installCalibre.cmd"; \
+  Parameters: "noPause"; \
+  WorkingDir: "{app}\scripts"; \
+  Description: "{code:labelCalibre}"; \
+  Check: homerFinishRuns and isUpdateCalibre; \
+  Flags: postinstall runascurrentuser waituntilterminated skipifdoesntexist
+
 FileName: "{app}\scripts\installTesseract.cmd"; \
   Parameters: "noPause"; \
   WorkingDir: "{app}\scripts"; \
@@ -580,6 +594,13 @@ FileName: "{app}\scripts\installPywinauto.cmd"; \
   Check: homerFinishRuns and isReinstallPywinauto; \
   Flags: postinstall runascurrentuser waituntilterminated skipifdoesntexist unchecked
 
+FileName: "{app}\scripts\installCalibre.cmd"; \
+  Parameters: "noPause reinstall"; \
+  WorkingDir: "{app}\scripts"; \
+  Description: "{code:labelCalibre}"; \
+  Check: homerFinishRuns and isReinstallCalibre; \
+  Flags: postinstall runascurrentuser waituntilterminated skipifdoesntexist unchecked
+
 FileName: "{app}\scripts\installTesseract.cmd"; \
   Parameters: "noPause reinstall"; \
   WorkingDir: "{app}\scripts"; \
@@ -656,7 +677,7 @@ Type: filesandordirs; Name: "{localappdata}\{#AppName}\logs"
 #include HomerDev + "\Templates\HomerComponents.iss"
 
 var
-  iAce, iAxeWindows, iEpubCheck, iExifTool, iFasterWhisper, iFfmpeg, iGit, iGitHubCli, iImageMagick, iJava, iMpv, iNode, iOllama, iPandoc, iPdfTools, iPython, iPywinauto, iTesseract, iWhisper, iYtDlp: Integer;
+  iAce, iAxeWindows, iCalibre, iEpubCheck, iExifTool, iFasterWhisper, iFfmpeg, iGit, iGitHubCli, iImageMagick, iJava, iMpv, iNode, iOllama, iPandoc, iPdfTools, iPython, iPywinauto, iTesseract, iWhisper, iYtDlp: Integer;
   sActions: String;
   sPriorVersion: String;
 
@@ -709,6 +730,9 @@ begin
     '', 'runs the kit''s scripts', '');
   iPywinauto := homerAdd('pywinauto', 'pip:pywinauto', '',
     '', 'drives an app and reads its focus in a walk', '');
+  // CALIBRE (1.469.0): KeyLine's help files and Kindle books, through ebook-convert.
+  iCalibre := homerAdd('Calibre', 'calibre.calibre', 'ebook-convert',
+    '{pf}\Calibre2\ebook-convert.exe', 'converts help files and Kindle books', '');
   iTesseract := homerAdd('Tesseract', 'UB-Mannheim.TesseractOCR', 'tesseract',
     '{pf}\Tesseract-OCR\tesseract.exe', 'reads scanned pages', 'Tesseract-OCR');
   iWhisper := homerAdd('Whisper', 'github:ggml-org/whisper.cpp', '"{pf}\Whisper\whisper-cli.exe"',
@@ -858,6 +882,10 @@ function labelPywinauto(sParam: String): String;  begin Result := homerLabel(iPy
 function isInstallPywinauto(): Boolean;           begin Result := homerIs(iPywinauto, 0); end;
 function isUpdatePywinauto(): Boolean;            begin Result := homerIs(iPywinauto, 1); end;
 function isReinstallPywinauto(): Boolean;         begin Result := homerIs(iPywinauto, 2); end;
+function labelCalibre(sParam: String): String;  begin Result := homerLabel(iCalibre); end;
+function isInstallCalibre(): Boolean;           begin Result := homerIs(iCalibre, 0); end;
+function isUpdateCalibre(): Boolean;            begin Result := homerIs(iCalibre, 1); end;
+function isReinstallCalibre(): Boolean;         begin Result := homerIs(iCalibre, 2); end;
 function labelTesseract(sParam: String): String;  begin Result := homerLabel(iTesseract); end;
 function isInstallTesseract(): Boolean;           begin Result := homerIs(iTesseract, 0); end;
 function isUpdateTesseract(): Boolean;            begin Result := homerIs(iTesseract, 1); end;
@@ -928,6 +956,7 @@ begin
   addAction(homerScreenReaderOutcome());
   addAction(homerOutcomeLine(iAce));
   addAction(homerOutcomeLine(iAxeWindows));
+  addAction(homerOutcomeLine(iCalibre));
   addAction(homerOutcomeLine(iEpubCheck));
   addAction(homerOutcomeLine(iExifTool));
   addAction(homerOutcomeLine(iFasterWhisper));

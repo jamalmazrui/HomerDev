@@ -111,6 +111,15 @@ Log.info("Conversion: " + dWays.Count + " conversions read from " + sTableFound)
 return true;
 } // loadTable method
 
+// routeNames: every conversion the table names, such as pdf2txt, in order (kit 1.469.0, for BatCon's KeyLine-style
+// commands). A pair the table does not name may still convert, through md; these are the ones it names.
+public static List<string> routeNames() {
+loadTable();
+List<string> lsNames = new List<string>(dWays.Keys);
+lsNames.Sort(StringComparer.OrdinalIgnoreCase);
+return lsNames;
+} // routeNames method
+
 // routeName: the pattern every Homer conversion is named by, e.g. pdf2txt.
 public static string routeName(string sSource, string sTarget) {
 return typeOf(sSource) + "2" + typeOf(sTarget);
@@ -383,6 +392,8 @@ case "sqlite": return runPython(sSqliteScript, sSource, sTarget, out sError);
 case "records": return runPython(sRecordsScript, sSource, sTarget, out sError);
 case "markdown": return markdownToHtml(sSource, sTarget, out sError);
 case "pandoc": return pandoc(sSource, sTarget, out sError);
+case "calibre": return calibre(sSource, sTarget, out sError);
+case "transcript": return transcript(sSource, sTarget, out sError);
 case "pdfstructure": return pdfStructure(sSource, sTarget, out sError);
 case "pdftext": return pdfText(sSource, sTarget, out sError);
 case "ocr": return ocrEngine(sSource, sTarget, out sError);
@@ -408,7 +419,8 @@ return false;
 // engineMissing: "" when the engine can run here, else why it cannot.
 public static string engineMissing(string sEngine, string sSource) {
 switch (sEngine) {
-case "copy": case "markdown": case "table": case "zipxml": return "";
+case "copy": case "markdown": case "table": case "transcript": case "zipxml": return "";
+case "calibre": return haveCalibre() ? "" : "Calibre is not installed; installCalibre in the program's scripts folder installs it";
 case "pandoc": return havePandoc() ? "" : "Pandoc is not installed";
 case "pdftext": return havePdfPig() || pythonProgram() != "" ? "" : "neither PdfPig nor Python is present";
 case "pdfstructure": return haveReader() || pythonProgram() != "" ? "" : "neither the PDF reader nor Python is present";
@@ -641,6 +653,8 @@ public string sType = "";
 
 // The names a person hears for the common types, by extension.
 private static readonly string[,] aTypeNames = {
+{"azw", "Kindle book"}, {"azw3", "Kindle book"}, {"chm", "compiled help file"}, {"ipynb", "Jupyter notebook"}, {"lit", "Microsoft Reader book"},
+{"mobi", "MOBI book"}, {"pdb", "Palm e-book"}, {"rst", "reStructuredText document"},
 {"bat", "Windows batch script"}, {"cmd", "Windows command script"}, {"cs", "C# source"}, {"css", "style sheet"},
 {"csv", "comma separated table"}, {"cue", "CD cue sheet"}, {"doc", "Word 97 document"}, {"docx", "Word document"},
 {"asx", "ASX play list"}, {"db", "SQLite database"}, {"epub", "EPUB book"}, {"ics", "calendar"}, {"m3u", "M3U play list"}, {"m3u8", "M3U play list"},
@@ -1242,6 +1256,103 @@ foreach (string sTry in new string[] { Path.Combine(sExeDir, "pagebreak.lua"), P
 if (File.Exists(sTry)) return Path.GetFullPath(sTry);
 return "";
 } // pageBreakFilter method
+
+// ------- engine: calibre (kit 1.469.0, 13 December 2026) -------
+//
+// FROM KEYLINE. Jamal's KeyLine toolkit read compiled help files (chm2htm) and Kindle books, and made Kindle books
+// (calibre2mobi), through Calibre's ebook-convert; no Homer route could. Calibre is optional, as Tesseract is:
+// installCalibre installs it by winget, and a route that needs it says so when it is missing. ebook-convert takes the
+// format of each file from its extension, so the staging file, which keeps the target's extension, is written
+// directly.
+
+private static string sCalibreCache = null;
+
+public static string calibrePath() {
+if (sCalibreCache != null) return sCalibreCache;
+sCalibreCache = findProgram("ebook-convert.exe", new string[] {
+Environment.ExpandEnvironmentVariables(@"%ProgramFiles%\Calibre2\ebook-convert.exe"),
+Environment.ExpandEnvironmentVariables(@"%ProgramFiles(x86)%\Calibre2\ebook-convert.exe"),
+Environment.ExpandEnvironmentVariables(@"%LOCALAPPDATA%\Programs\Calibre2\ebook-convert.exe") });
+return sCalibreCache;
+} // calibrePath method
+
+public static bool haveCalibre() {
+return calibrePath().Length > 0;
+} // haveCalibre method
+
+private static bool calibre(string sSource, string sTarget, out string sError) {
+string sExe = calibrePath();
+if (sExe == "") { sError = "Calibre is not installed"; return false; }
+string sOut;
+return run(sExe, Util.stringQuote(Path.GetFullPath(sSource)) + " " + Util.stringQuote(Path.GetFullPath(sTarget)), out sOut, out sError);
+} // calibre method
+
+// ------- engine: transcript (kit 1.469.0, 13 December 2026) -------
+//
+// FROM KEYLINE'S vtt2txt: captions, WebVTT or SubRip, as reading text. The header, notes, cue numbers, times and tags
+// go; a caption that rolling captions repeat is said once; a new paragraph starts after a pause of 3 seconds or more,
+// or at the end of a sentence once a paragraph passes 800 characters. srt2csv and vtt2csv still keep every caption
+// with its times. conversion.py's transcriptText is the twin, rule for rule.
+
+private static bool transcript(string sSource, string sTarget, out string sError) {
+sError = "";
+string sText = transcriptText(decodeText(File.ReadAllBytes(sSource)));
+File.WriteAllText(sTarget, sText.Replace("\n", "\r\n"), new UTF8Encoding(true));
+return true;
+} // transcript method
+
+// captionSeconds: the seconds in a caption time -- 00:01:02.345, 01:02.345 or SubRip's 00:01:02,345 -- else -1.
+public static double captionSeconds(string sStamp) {
+Match oMatch = Regex.Match((sStamp ?? "").Trim(), @"^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$");
+if (!oMatch.Success) return -1;
+int iHours = oMatch.Groups[1].Value.Length > 0 ? Int32.Parse(oMatch.Groups[1].Value) : 0;
+return iHours * 3600 + Int32.Parse(oMatch.Groups[2].Value) * 60 + Int32.Parse(oMatch.Groups[3].Value)
++ Int32.Parse(oMatch.Groups[4].Value.PadRight(3, '0')) / 1000.0;
+} // captionSeconds method
+
+public static string transcriptText(string sText) {
+List<string> lsParagraphs = new List<string>();
+List<string> lsCurrent = new List<string>();
+List<string> lsRecent = new List<string>();
+double nLastEnd = -1;
+bool bSkip = false;
+int iLength = 0;
+foreach (string sRaw in (sText ?? "").Replace("\r\n", "\n").Replace("\r", "\n").Split('\n')) {
+string sLine = sRaw.Trim().TrimStart('\uFEFF');
+if (sLine.Length == 0) { bSkip = false; continue; }
+if (bSkip) continue;
+if (sLine.StartsWith("WEBVTT") || Regex.IsMatch(sLine, @"^(Kind|Language):")) continue;
+if (Regex.IsMatch(sLine, @"^(NOTE|STYLE|REGION)\b")) { bSkip = true; continue; }
+if (Regex.IsMatch(sLine, @"^\d+$")) continue;
+if (sLine.Contains("-->")) {
+string[] aTimes = sLine.Split(new string[] { "-->" }, StringSplitOptions.None);
+double nStart = captionSeconds(aTimes[0]);
+double nEnd = captionSeconds(aTimes[1].Trim().Split(' ')[0]);
+if (lsCurrent.Count > 0 && nLastEnd >= 0 && nStart >= 0 && nStart - nLastEnd >= 3) {
+lsParagraphs.Add(String.Join(" ", lsCurrent.ToArray()));
+lsCurrent.Clear();
+iLength = 0;
+}
+if (nEnd >= 0) nLastEnd = nEnd;
+continue;
+}
+sLine = Regex.Replace(sLine, @"<[^>]*>", "");
+sLine = Regex.Replace(sLine, @"\{\\[^}]*\}", "");
+sLine = Regex.Replace(System.Net.WebUtility.HtmlDecode(sLine), @"\s+", " ").Trim();
+if (sLine.Length == 0 || lsRecent.Contains(sLine)) continue;
+lsRecent.Add(sLine);
+if (lsRecent.Count > 2) lsRecent.RemoveAt(0);
+lsCurrent.Add(sLine);
+iLength += sLine.Length + 1;
+if (iLength > 800 && Regex.IsMatch(sLine, "[.!?][\"')\\]]*$")) {
+lsParagraphs.Add(String.Join(" ", lsCurrent.ToArray()));
+lsCurrent.Clear();
+iLength = 0;
+}
+}
+if (lsCurrent.Count > 0) lsParagraphs.Add(String.Join(" ", lsCurrent.ToArray()));
+return lsParagraphs.Count == 0 ? "" : String.Join("\n\n", lsParagraphs.ToArray()) + "\n";
+} // transcriptText method
 
 // ------- engines: pdftext and pdfstructure -------
 

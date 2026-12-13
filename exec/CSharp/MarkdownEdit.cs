@@ -347,6 +347,15 @@ namespace Homer
         // headings: every ATX heading ("# " to "###### ") outside the front matter and fenced code, with Pandoc's identifier.
         public static List<MarkdownHeading> headings(string sAll)
         {
+            return headings(sAll, false);
+        }
+
+        // PANDOC AND GITHUB BOTH (13 December 2026, Jamal: "My preference is to support both Pandoc and GitHub Markdown").
+        // The two agree on emphasis, lists, the relaxed block quote, links, images and endnotes; where they differ is a
+        // heading's identifier. bGitHub gives GitHub's (github-slugger's), which a link inside a README on GitHub needs;
+        // otherwise Pandoc's, which every Homer conversion makes. GitHub shows {#id} as words, so for GitHub it is part of the heading's words.
+        public static List<MarkdownHeading> headings(string sAll, bool bGitHub)
+        {
             sAll = sAll ?? "";
             List<MarkdownHeading> lHeadings = new List<MarkdownHeading>();
             Dictionary<string, int> dUsed = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -371,7 +380,7 @@ namespace Homer
                 string sRaw = Regex.Replace(oHeading.Groups[2].Value, @"[ \t]+#+$", "");
                 string sId = "";
                 Match oAttribute = Regex.Match(sRaw, @"[ \t]*\{([^}]*)\}$");
-                if (oAttribute.Success)
+                if (oAttribute.Success && !bGitHub)
                 {
                     Match oId = Regex.Match(oAttribute.Groups[1].Value, @"#([^\s}]+)");
                     if (oId.Success) sId = oId.Groups[1].Value;
@@ -384,7 +393,7 @@ namespace Homer
                 oFound.iLine = i;
                 if (sId.Length == 0)
                 {
-                    string sBase = identifier(oFound.sText);
+                    string sBase = identifier(oFound.sText, bGitHub);
                     sId = sBase;
                     int iSeen;
                     if (dUsed.TryGetValue(sBase, out iSeen))
@@ -415,7 +424,29 @@ namespace Homer
             return Regex.Replace(s, @"\s+", " ").Trim();
         }
 
-        // identifier: Pandoc's auto identifier for a heading's words.
+        // identifier: Pandoc's auto identifier for a heading's words, or GitHub's when bGitHub.
+        public static string identifier(string sText, bool bGitHub)
+        {
+            return bGitHub ? gitHubIdentifier(sText) : identifier(sText);
+        }
+
+        // gitHubIdentifier: GitHub's, as github-slugger makes it: lower case; letters, digits, marks, underscores and
+        // hyphens kept; each space a hyphen; everything else dropped. Unlike Pandoc's, a leading number stays ("1873",
+        // "99-ways-to-die"), a period goes ("dr-who-35-ways"), and hyphens are not run together.
+        public static string gitHubIdentifier(string sText)
+        {
+            string s = Regex.Replace(Regex.Replace(sText ?? "", @"!?\[([^\]]*)\]\([^)]*\)", "$1"), @"<[^>]+>", "");
+            s = plainText(s).ToLowerInvariant();
+            StringBuilder sb = new StringBuilder();
+            foreach (char c in s)
+            {
+                UnicodeCategory oCategory = char.GetUnicodeCategory(c);
+                if (char.IsLetterOrDigit(c) || c == '_' || c == '-' || oCategory == UnicodeCategory.NonSpacingMark || oCategory == UnicodeCategory.SpacingCombiningMark) sb.Append(c);
+                else if (c == ' ') sb.Append('-');
+            }
+            return sb.ToString();
+        }
+
         public static string identifier(string sText)
         {
             // As conversion.py's pandocId: a backslash and letters is a raw TeX command, dropped; smart typography turns ---,
@@ -442,9 +473,14 @@ namespace Homer
         // with several level-1 headings starts the list there.
         public static MarkdownChange tableOfContents(string sAll, int iCaret, int iMaxLevel)
         {
+            return tableOfContents(sAll, iCaret, iMaxLevel, false);
+        }
+
+        public static MarkdownChange tableOfContents(string sAll, int iCaret, int iMaxLevel, bool bGitHub)
+        {
             sAll = sAll ?? "";
             string sNl = sAll.Contains("\r\n") ? "\r\n" : "\n";
-            List<MarkdownHeading> lAll = headings(sAll);
+            List<MarkdownHeading> lAll = headings(sAll, bGitHub);
             MarkdownHeading oExisting = null;
             int iTitles = 0;
             foreach (MarkdownHeading oHeading in lAll)

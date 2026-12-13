@@ -41,6 +41,13 @@ public static class TestMarkdownEdit
         check("identifier, formatting and link", MarkdownEdit.identifier("Caf\u00e9 *Noir* [link](u)"), "caf\u00e9-noir-link");
         check("identifier, underscores and code", MarkdownEdit.identifier("snake_case _em_ and `code`"), "snake_case-em-and-code");
         check("identifier, periods kept", MarkdownEdit.identifier("Dr. Who? 3.5 Ways"), "dr.-who-3.5-ways");
+        // GitHub's identifiers (13 December 2026), as github-slugger makes them for the same headings.
+        check("GitHub identifier, digits first", MarkdownEdit.identifier("1873", true), "1873");
+        check("GitHub identifier, leading number kept", MarkdownEdit.identifier("99 Ways to Die", true), "99-ways-to-die");
+        check("GitHub identifier, periods dropped", MarkdownEdit.identifier("Dr. Who? 3.5 Ways", true), "dr-who-35-ways");
+        check("GitHub identifier, hyphens kept apart", MarkdownEdit.identifier("A -- B", true), "a----b");
+        check("GitHub identifier, formatting and link", MarkdownEdit.identifier("Caf\u00e9 *Noir* [link](u)", true), "caf\u00e9-noir-link");
+        check("GitHub table of contents", MarkdownEdit.tableOfContents("# T\n\n## 1873\n\n## 1873\n\n## Go {#go}\n", 4, 3, true).sText, "## Table of Contents\n\n- [1873](#1873)\n- [1873](#1873-1)\n- [Go {#go}](#go-go)\n\n");
         List<MarkdownHeading> lHeadings = MarkdownEdit.headings("# A\n## B\n## B\n```\n# not\n```\n## C {#see}\n");
         check("headings found, code skipped", lHeadings.Count.ToString(), "4");
         check("a repeated heading", lHeadings[2].sId, "b-1");

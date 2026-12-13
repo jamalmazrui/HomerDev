@@ -1142,6 +1142,19 @@ def runKitScript(sName, lsArgs, iTimeout=3600):
     return iCode
 
 
+def setupRunning():
+    """True when a HomerDev_setup process -- the setup program or the .tmp it unpacks and runs -- is running (1.469.0)."""
+    if os.name != "nt": return False
+    try:
+        sList = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=30).stdout
+    except Exception as oError:
+        logLine("tasklist failed: %s" % oError)
+        return False
+    lsFound = sorted(set(m.group(1) for m in re.finditer(r'^"(HomerDev_setup[^"]*)"', sList, re.I | re.M)))
+    logLine("setup processes running: %s" % (", ".join(lsFound) or "none"))
+    return bool(lsFound)
+
+
 def buildHomerDevSetup():
     """Compile HomerDev_setup.exe at the top of the kit, when anything it ships or the script itself changed, or the
     setup program is missing. It is built last, since it ships everything the build made. Returns a problem or ""."""
@@ -1180,18 +1193,32 @@ def buildHomerDevSetup():
     # after a good compile, because another program -- most likely the virus scanner reading the new file, or an open
     # Properties window on the old one -- held HomerDev_setup.exe. The swap is now tried six times, five seconds apart,
     # each try logged; if the file is still held, the new program is kept beside it and the message names both.
+    # SETUP ITSELF RUNNING IS WAITED OUT (1.469.0, 13 December 2026): the 1.469.0 build failed when the old
+    # HomerDev_setup.exe was started at 14:38 while Inno Setup compiled the new one; Setup holds its own file until it
+    # closes, so thirty seconds could not be enough. When a HomerDev_setup process is running, the wait goes on for
+    # up to ten minutes, saying so each minute, and the build carries on once Setup is finished or cancelled.
     sSetup = os.path.join(sScriptDir, "HomerDev_setup.exe")
-    for iSwap in range(1, 7):
+    iSwap, iLastMinute = 0, -1
+    oStart = time.time()
+    while True:
+        iSwap += 1
         try:
             os.replace(sBuilding, sSetup)
             logLine("HomerDev_setup.exe swapped in on try %d" % iSwap)
             break
         except PermissionError as oError:
             logLine("HomerDev_setup.exe swap try %d refused: %s" % (iSwap, oError))
-            if iSwap == 6:
-                return ("HomerDev_setup.exe is held by another program, so the new one waits beside it as "
-                        "HomerDev_setup.building.exe; close what holds it and build again")
-            if iSwap == 1: sayLine("HomerDev_setup.exe is in use by another program; waiting up to thirty seconds for it to be let go.")
+            bSetupOpen = setupRunning()
+            nWaited = time.time() - oStart
+            if (not bSetupOpen and iSwap >= 6) or nWaited >= 600:
+                return ("HomerDev_setup.exe is held by " + ("Setup, which is still open" if bSetupOpen else "another program")
+                        + ", so the new one waits beside it as HomerDev_setup.building.exe; close it and build again")
+            if bSetupOpen:
+                iMinute = int(nWaited // 60)
+                if iMinute != iLastMinute:
+                    sayLine("HomerDev Setup is open and holds HomerDev_setup.exe; finish or cancel it, and the build carries on (waiting up to ten minutes).")
+                    iLastMinute = iMinute
+            elif iSwap == 1: sayLine("HomerDev_setup.exe is in use by another program; waiting up to thirty seconds for it to be let go.")
             time.sleep(5)
     oCache.record("HomerDev_setup.exe", oCache.fingerprint(lsInputs), ["HomerDev_setup.exe"])
     sayLine("Built HomerDev_setup.exe, which installs the kit to Program Files.")

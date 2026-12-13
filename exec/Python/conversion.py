@@ -15,6 +15,7 @@ sTarget is a path, or just a type such as "md", which writes beside the source.
 Each conversion is logged with its route, its steps and its time.
 """
 import glob
+import html
 import os
 import pathlib
 import re
@@ -223,14 +224,17 @@ def findProgram(sName, lsWindowsPaths=()):
 def programFor(sEngine):
     if sEngine == "pandoc": return findProgram("pandoc", [r"%ProgramFiles%\Pandoc\pandoc.exe", r"%LOCALAPPDATA%\Pandoc\pandoc.exe"])
     if sEngine == "tesseract": return findProgram("tesseract", [r"%ProgramFiles%\Tesseract-OCR\tesseract.exe"])
+    # CALIBRE (kit 1.469.0), for KeyLine's help files and Kindle books: its converter is ebook-convert.
+    if sEngine == "calibre": return findProgram("ebook-convert", [r"%ProgramFiles%\Calibre2\ebook-convert.exe",
+        r"%ProgramFiles(x86)%\Calibre2\ebook-convert.exe", r"%LOCALAPPDATA%\Programs\Calibre2\ebook-convert.exe"])
     if sEngine == "edge": return findProgram("msedge", [r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe",
         r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe", r"%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe"])
     return ""
 
 
 def engineAvailable(sEngine):
-    if sEngine in ("copy", "json", "markdown", "page", "records", "sqlite", "table", "zipxml"): return True
-    if sEngine in ("edge", "pandoc"): return bool(programFor(sEngine))
+    if sEngine in ("copy", "json", "markdown", "page", "records", "sqlite", "table", "transcript", "zipxml"): return True
+    if sEngine in ("calibre", "edge", "pandoc"): return bool(programFor(sEngine))
     if sEngine == "ocr":
         try: import pypdfium2
         except ImportError: return False
@@ -301,6 +305,58 @@ def enginePandoc(sSource, sTo, sOut):
                 lsCommand.append("--citeproc")
         except OSError: pass
     run(lsCommand, "Pandoc", sWorkDir)
+
+
+# CALIBRE (kit 1.469.0, from KeyLine's chm2htm, calibre2mobi and the rest): a compiled help file, a Kindle or other
+# e-book in, or a Kindle book out. ebook-convert names each format by the file's extension, so the output keeps the
+# target's own.
+def engineCalibre(sSource, sTo, sOut):
+    run([programFor("calibre"), os.path.abspath(sSource), os.path.abspath(sOut)], "Calibre")
+
+
+# TRANSCRIPT (kit 1.469.0, from KeyLine's vtt2txt): captions as reading text. As Conversion.transcriptText does.
+def captionSeconds(sStamp):
+    """Seconds in a caption time, such as 00:01:02.345, 01:02.345 or the subtitle form 00:01:02,345; -1 if unreadable."""
+    oMatch = re.match(r"^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$", sStamp.strip())
+    if not oMatch: return -1.0
+    return int(oMatch.group(1) or 0) * 3600 + int(oMatch.group(2)) * 60 + int(oMatch.group(3)) + int(oMatch.group(4).ljust(3, "0")) / 1000.0
+
+
+def transcriptText(sText):
+    """Plain reading text from WebVTT or SubRip captions: no header, cue numbers, times or tags; a caption repeated by
+    rolling captions said once; a new paragraph after a pause of 3 seconds or more, or at a sentence end past 800 characters."""
+    lsParagraphs, lsCurrent, lsRecent = [], [], []
+    nLastEnd, bSkip, iLength = -1.0, False, 0
+    for sRaw in sText.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        sLine = sRaw.strip().lstrip("﻿")
+        if not sLine: bSkip = False; continue
+        if bSkip: continue
+        if sLine.startswith("WEBVTT") or re.match(r"^(Kind|Language):", sLine): continue
+        if re.match(r"^(NOTE|STYLE|REGION)\b", sLine): bSkip = True; continue
+        if re.match(r"^\d+$", sLine): continue
+        if "-->" in sLine:
+            lsTimes = sLine.split("-->")
+            nStart = captionSeconds(lsTimes[0])
+            nEnd = captionSeconds(lsTimes[1].strip().split(" ")[0])
+            if lsCurrent and nLastEnd >= 0 and nStart >= 0 and nStart - nLastEnd >= 3:
+                lsParagraphs.append(" ".join(lsCurrent)); lsCurrent, iLength = [], 0
+            if nEnd >= 0: nLastEnd = nEnd
+            continue
+        sLine = re.sub(r"<[^>]*>", "", sLine)
+        sLine = re.sub(r"\{\\[^}]*\}", "", sLine)
+        sLine = re.sub(r"\s+", " ", html.unescape(sLine)).strip()
+        if not sLine or sLine in lsRecent: continue
+        lsRecent = (lsRecent + [sLine])[-2:]
+        lsCurrent.append(sLine); iLength += len(sLine) + 1
+        if iLength > 800 and re.search(r"[.!?][\"')\]]*$", sLine):
+            lsParagraphs.append(" ".join(lsCurrent)); lsCurrent, iLength = [], 0
+    if lsCurrent: lsParagraphs.append(" ".join(lsCurrent))
+    return "\n\n".join(lsParagraphs) + ("\n" if lsParagraphs else "")
+
+
+def engineTranscript(sSource, sTo, sOut):
+    with open(sSource, "rb") as oIn: sText = decodeText(oIn.read())
+    with open(sOut, "w", encoding="utf-8-sig", newline="\r\n") as oOut: oOut.write(transcriptText(sText))
 
 
 def enginePdfText(sSource, sTo, sOut):
@@ -1610,7 +1666,7 @@ def engineEdge(sSource, sTo, sOut):
         shutil.rmtree(sProfile, ignore_errors=True)
 
 
-dEngines = {"copy": engineCopy, "edge": engineEdge, "records": engineRecords, "sqlite": engineSqlite, "markdown": engineMarkdown, "ocr": engineOcr, "officecom": engineOfficeCom,
+dEngines = {"calibre": engineCalibre, "transcript": engineTranscript, "copy": engineCopy, "edge": engineEdge, "records": engineRecords, "sqlite": engineSqlite, "markdown": engineMarkdown, "ocr": engineOcr, "officecom": engineOfficeCom,
               "json": engineJson, "page": enginePage, "pandoc": enginePandoc, "table": engineTable, "pdfstructure": enginePdfStructure, "pdftext": enginePdfText, "zipxml": engineZipXml}
 
 

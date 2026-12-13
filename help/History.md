@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.0 -- 13 December 2026
+
+- **KeyLine's conversions are back, in every Homer app.** Jamal's KeyLine command-line toolkit read compiled help files (.chm) and Kindle and other e-books (.mobi, .azw, .azw3, .lit, .pdb), and made Kindle books; the kit now does too, through Calibre, a new optional component that installCalibre installs and Setup offers. Captions (.vtt and .srt) become a readable transcript, with no times or repeated lines, through the new transcript engine, the same in C# and Python. Jupyter notebooks and reStructuredText convert through Pandoc. The route table gains 59 conversions.
+- **The build waits for an open Setup.** The first 1.469.0 build failed because HomerDev Setup was started while the new setup program was being compiled, and Setup holds its own file. When a HomerDev_setup process is running, the build now waits up to ten minutes, saying so each minute, and carries on once Setup is finished or cancelled.
+- **Conversion.routeNames** lists every conversion the table names, for BatCon's KeyLine-style commands.
+- **Pandoc and GitHub heading names.** MarkdownEdit can name a heading as GitHub does, as well as Pandoc, for Internal Link and Table of Contents in a README; testMarkdownEdit checks both.
+
 ## 1.468.0 -- 13 December 2026
 
 - **Markdown editing in one shared place.** MarkdownEdit gives any Homer app the commands a Markdown writer needs: bold and italic that wrap a selection or the word at the cursor and step past a closing mark, headings 1 to 6 that toggle back to a paragraph, bulleted and numbered lists, the relaxed block quote, links, images, internal links that use Pandoc's own heading identifiers, a table of contents it can refresh, endnotes, and citations from the keys of a bibliography. Each change says what it did. It also guesses a file's type from its content, so a new file is saved as Markdown unless it is plainly a web page, JSON or another format. EdSharp's new Write menu uses it. testMarkdownEdit checks it in the build.

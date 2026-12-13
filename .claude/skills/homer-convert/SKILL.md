@@ -28,6 +28,10 @@ its ways from exec\conversions.inix (help\Conversions.md has the whole story).
   form, and back to Markdown) and records (contact cards, calendars, playlists,
   feed lists and subtitles, to and from a table). The kit's build fails if the
   C# and Python copies differ.
+- **Help files, Kindle books and captions (1.469.0, from KeyLine):** .chm,
+  .mobi, .azw, .azw3, .lit and .pdb in, and .mobi and .azw3 out, through
+  Calibre, which is optional (installCalibre); .vtt and .srt to a readable
+  transcript through the transcript engine; .ipynb and .rst through Pandoc.
 - **Media** -- audio and video among themselves, a transcript from either, a
   document spoken as audio or video -- goes through ffmpeg, Whisper and the
   kit's voices (ConversionMedia.cs).
@@ -44,7 +48,8 @@ its ways from exec\conversions.inix (help\Conversions.md has the whole story).
   call Pandoc or Office from the app. Use the kit's shared engine,
   `exec\\Python\\conversion.py` -- `convert(source, target)`, `toText(source)`,
   `plan(source, type)` -- which takes its routes from `exec\\conversions.inix`:
-  only approved components (Pandoc, NuGet and PyPI packages, Tesseract), plain
+  only approved components (Pandoc, NuGet and PyPI packages, Tesseract, and
+  Calibre for help files and Kindle books, kit 1.469.0), plain
   text by the quickest way, Office only as the last resort. No other converting
   program is looked for, offered or installed. The C# twin, `Conversion.cs`, reads the same table. A route that is
   missing goes into the table, not into the app.
