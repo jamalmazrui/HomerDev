@@ -7,6 +7,16 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.467.0 -- 13 December 2026
+
+- **Every file can say what it is for, and one reader hears it.** Util.summaryOf gives the one sentence a report, script, macro or settings file says about itself: a report's description, a Description line near the top, or the first comment with the file's own name taken off. A pick list's Shift+F1 can say it for any Homer app. DbDo's 273 template scripts and reports all have one.
+- **A macro keeps a description.** Macro files may hold Description in [Global], and save takes one.
+- **Reports can have appendixes and links.** eachSorted repeats the records in another order: by title without a leading A, An or The, or by surname. anchor and headingId make the id a heading carries, so a table of contents and appendixes can link to it, in the Markdown and in the Word file Pandoc makes. testReportTemplate checks all three.
+
+## 1.466.0 -- 13 December 2026
+
+- **A walk's accessibility count separates what needs no change.** DbDo's new Database Overview read "38 errors". 36 were list items without the ScrollItem pattern, and 2 were text boxes without the Text pattern. That is how Windows Forms reports its own controls, and JAWS and NVDA read them anyway. Each step now says how many findings are of that kind and lists the others first, and the walk's headline does the same. The scan's advice now covers the Text pattern too.
+
 ## 1.465.0 -- 13 December 2026
 
 - **A walk goes on past a page or file the app opened.** DbDo's Tutorial 7 shows an article with Browse HTML, which opens the browser, and its Wish List opens in the editor. The walk stopped at the next step with the browser in front, so the rest of the tutorial was never heard. Now, when a browser or editor window that was not there before the walk comes to the front, the app is brought back and the walk goes on. The page or file is left open, never closed, since it may be one of your own windows, and keys still go only to the app.

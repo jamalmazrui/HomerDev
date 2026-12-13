@@ -47,6 +47,13 @@
 //     {{plural count "station"}}             station or stations, by the count (a third argument gives an irregular plural)
 //     {{sum records "votes"}}                total of a field over records; avg, min and max work the same way
 //     {{js "$votes > 100 ? 'popular' : ''"}} a script expression, run by the app (DbDo runs JScript, $field a field)
+//     {{#eachSorted records "title"}} ... {{/eachSorted}}
+//                                            the records again in another order, for an appendix (kit 1.467.0): by a field,
+//                                            case ignored and a leading A, An or The set aside, the house's "in order by
+//                                            title"; with a third argument "surname", by a person's surname, as "by author"
+//     {{anchor "book" title}}                 an id for a heading, "book-" and the words lower-cased and joined by hyphens,
+//                                            for a link to a heading: [Title](#book-title)
+//     {{headingId "book" title}}              the same id in Pandoc's braces, {#book-title}, to end the heading's line
 //
 // WHITESPACE IS NOT SYNTAX. A line holding only a block tag ({{#each}}, {{/if}}, {{else}}) leaves no line in the
 // output, so tags may be laid out however reads best, indented or not. Output is never HTML-escaped, since it is
@@ -222,6 +229,32 @@ namespace Homer
                     writer.WriteSafeString(aggregate(sKind, arguments[0] as System.Collections.IEnumerable, textOf(arguments[1])));
                 });
             }
+            // APPENDIXES AND LINKS (kit 1.467.0, 13 December 2026, Jamal: a report of the year's best books "using normal
+            // Homer conventions about structure, TOC, appendixes, links"). A report's records come in one order, so an
+            // appendix by title or by author needs them again in another: eachSorted is a block helper, as each is, that
+            // runs its block once for each record in the order asked. anchor makes the id a heading carries, so a table of
+            // contents and the appendixes can link to it in the Markdown, and in the Word file Pandoc makes from it.
+            oHandlebars.RegisterHelper("eachSorted", (output, options, context, arguments) =>
+            {
+                if (arguments.Length < 2) return;
+                System.Collections.IEnumerable lItems = arguments[0] as System.Collections.IEnumerable;
+                if (lItems == null) return;
+                string sField = textOf(arguments[1]);
+                bool bSurname = arguments.Length > 2 && string.Equals(textOf(arguments[2]), "surname", StringComparison.OrdinalIgnoreCase);
+                foreach (object oItem in sortedRecords(lItems, sField, bSurname)) options.Template(output, oItem);
+            });
+            oHandlebars.RegisterHelper("anchor", (writer, context, arguments) =>
+            {
+                string sPrefix = arguments.Length > 1 ? textOf(arguments[0]) : "";
+                string sText = arguments.Length > 1 ? textOf(arguments[1]) : (arguments.Length > 0 ? textOf(arguments[0]) : "");
+                writer.WriteSafeString(anchorOf(sPrefix, sText));
+            });
+            oHandlebars.RegisterHelper("headingId", (writer, context, arguments) =>
+            {
+                string sPrefix = arguments.Length > 1 ? textOf(arguments[0]) : "";
+                string sText = arguments.Length > 1 ? textOf(arguments[1]) : (arguments.Length > 0 ? textOf(arguments[0]) : "");
+                writer.WriteSafeString("{#" + anchorOf(sPrefix, sText) + "}");
+            });
             oHandlebars.RegisterHelper("js", (writer, context, arguments) =>
             {
                 if (arguments.Length < 1) return;
@@ -233,6 +266,62 @@ namespace Homer
                 catch (Exception oError) { lsProblems.Add("{{js \"" + sExpr + "\"}} failed: " + oError.Message); return; }
                 writer.WriteSafeString(sOut ?? "");
             });
+        }
+
+        // sortedRecords: the records in the house's order by one field -- case ignored; a title's leading A, An or The set
+        // aside; with bSurname, a person's surname first ("Chang-rae Lee" under L), the first of several names, a Jr. or III
+        // set aside. A record with no value goes last. The sort is stable, so equal keys keep the report's own order.
+        public static List<object> sortedRecords(System.Collections.IEnumerable lItems, string sField, bool bSurname)
+        {
+            List<KeyValuePair<string, object>> lKeyed = new List<KeyValuePair<string, object>>();
+            foreach (object oItem in lItems)
+            {
+                IDictionary<string, object> dItem = oItem as IDictionary<string, object>;
+                object oValue = null;
+                if (dItem != null) dItem.TryGetValue(sField ?? "", out oValue);
+                string sValue = textOf(oValue).Trim();
+                lKeyed.Add(new KeyValuePair<string, object>(bSurname ? surnameKey(sValue) : titleKey(sValue), oItem));
+            }
+            List<int> lOrder = new List<int>();
+            for (int i = 0; i < lKeyed.Count; i++) lOrder.Add(i);
+            lOrder.Sort(delegate(int iA, int iB)
+            {
+                string sA = lKeyed[iA].Key, sB = lKeyed[iB].Key;
+                if (sA.Length == 0 && sB.Length > 0) return 1;
+                if (sB.Length == 0 && sA.Length > 0) return -1;
+                int iCompare = string.Compare(sA, sB, StringComparison.OrdinalIgnoreCase);
+                return iCompare != 0 ? iCompare : iA.CompareTo(iB);
+            });
+            List<object> lOut = new List<object>();
+            foreach (int i in lOrder) lOut.Add(lKeyed[i].Value);
+            return lOut;
+        }
+
+        // titleKey: a title as it is filed, without a leading A, An or The.
+        public static string titleKey(string sTitle)
+        {
+            return Regex.Replace((sTitle ?? "").Trim(), @"^(a|an|the)\s+", "", RegexOptions.IgnoreCase).Trim();
+        }
+
+        // surnameKey: a name as it is filed, "Ahamed Liaquat" for "Liaquat Ahamed"; of "Ann Smith and Bo Lee", the first.
+        public static string surnameKey(string sNames)
+        {
+            string sFirst = Regex.Split((sNames ?? "").Trim(), @"\s*(?:,|;|&|\band\b|\bwith\b)\s*", RegexOptions.IgnoreCase)[0].Trim();
+            List<string> lsWords = new List<string>(sFirst.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+            while (lsWords.Count > 1 && Regex.IsMatch(lsWords[lsWords.Count - 1], @"^(jr|sr|ii|iii|iv|phd|md)\.?$", RegexOptions.IgnoreCase)) lsWords.RemoveAt(lsWords.Count - 1);
+            if (lsWords.Count < 2) return sFirst;
+            string sLast = lsWords[lsWords.Count - 1];
+            lsWords.RemoveAt(lsWords.Count - 1);
+            return sLast + " " + string.Join(" ", lsWords.ToArray());
+        }
+
+        // anchorOf: "book" and "The Wager" give "book-the-wager": letters and digits kept, lower-cased, the rest one hyphen.
+        public static string anchorOf(string sPrefix, string sText)
+        {
+            string sWords = Regex.Replace((sText ?? "").ToLowerInvariant(), @"[^\p{L}\p{Nd}]+", "-").Trim('-');
+            string sStart = Regex.Replace((sPrefix ?? "").ToLowerInvariant(), @"[^\p{L}\p{Nd}]+", "-").Trim('-');
+            if (sStart.Length == 0) return sWords.Length > 0 && char.IsLetter(sWords[0]) ? sWords : "x-" + sWords;
+            return sWords.Length > 0 ? sStart + "-" + sWords : sStart;
         }
 
         // aggregate: avg, max, min or sum of a field over records, numbers only; "" when no value is a number.

@@ -53,6 +53,19 @@ public static class TestReportTemplate
         check("today", render("{{today}}\n", lRecords, null), DateTime.Now.ToString("yyyy-MM-dd") + "\r\n");
         check("comments leave nothing", render("{{!-- a note for the author --}}\nText\n", lRecords, null), "Text\r\n");
 
+        // 1.467.0: an appendix in another order, and the id a heading carries.
+        List<Dictionary<string, object>> lBooks = new List<Dictionary<string, object>>();
+        Dictionary<string, object> dOne = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase); dOne["title"] = "The Wager"; dOne["author"] = "David Grann"; lBooks.Add(dOne);
+        Dictionary<string, object> dTwo = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase); dTwo["title"] = "A Tender Age"; dTwo["author"] = "Chang-rae Lee"; lBooks.Add(dTwo);
+        Dictionary<string, object> dThree = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase); dThree["title"] = "1873"; dThree["author"] = "Liaquat Ahamed and Sam Jones Jr."; lBooks.Add(dThree);
+        check("eachSorted by title, a leading article set aside",
+            render("{{#eachSorted records \"title\"}}\n- {{title}}\n{{/eachSorted}}\n", lBooks, null), "- 1873\r\n- A Tender Age\r\n- The Wager\r\n");
+        check("eachSorted by surname",
+            render("{{#eachSorted records \"author\" \"surname\"}}\n- {{author}}\n{{/eachSorted}}\n", lBooks, null),
+            "- Liaquat Ahamed and Sam Jones Jr.\r\n- David Grann\r\n- Chang-rae Lee\r\n");
+        check("headingId", render("## Fiction {{headingId \"genre\" \"Science Fiction, Fantasy and Horror\"}}\n", lBooks, null), "## Fiction {#genre-science-fiction-fantasy-and-horror}\r\n");
+        check("anchor", render("{{#each records}}\n{{anchor \"book\" title}}\n{{/each}}\n", lBooks, null), "book-the-wager\r\nbook-a-tender-age\r\nbook-1873\r\n");
+
         // 1.452.0: hard line breaks and fenced code survive the tidying; a failing script is counted, not silent.
         check("a hard line break is kept", render("Line one  \nLine two\n", lRecords, null), "Line one  \r\nLine two\r\n");
         check("trailing spaces before a blank line go", render("End  \n\nNext\n", lRecords, null), "End\r\n\r\nNext\r\n");

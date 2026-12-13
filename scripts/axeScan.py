@@ -203,6 +203,12 @@ def adviceFor(sFinding):
     if "scrollitem" in s:
         return ("How Windows Forms' standard list box reports its items: each lacks the ScrollItem pattern its scrolling list "
                 "implies. Screen readers do not depend on it, and a user does not meet it; nothing to change in the app.")
+    # THE PLAIN TEXT BOX (kit 1.466.0, 13 December 2026): DbDo's Database Overview drew 2 findings that its read-only
+    # About box and its search box lack the Text pattern. Windows Forms' standard text box offers none; JAWS and NVDA
+    # read it through the edit window itself, as they read every such box in every Homer app.
+    if "textpattern" in s.replace(" ", "") or "text pattern" in s:
+        return ("How Windows Forms' standard text box reports itself: it offers no UI Automation Text pattern, and JAWS and "
+                "NVDA read it through the edit window instead; nothing to change in the app.")
     if "name" in s and re.search(r"null|empty|not null|missing|no name|whitespace", s):
         return ("Check first what already names it for the reader: the label just before it in the focus order, its own "
                 "caption (a check box, a button), or the window's title. If any does, change nothing -- an accessible "

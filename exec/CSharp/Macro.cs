@@ -40,6 +40,9 @@ namespace Homer
         public string sApp = "";
         public string sName = "Recorded macro";
         public string sRequires = "";
+        // A MACRO SAYS WHAT IT IS FOR (kit 1.467.0): one sentence, saved as Description in [Global], which Util.summaryOf
+        // reads, so Shift+F1 on the macro in a pick list says more than its name.
+        public string sDescription = "";
     }
 
     // What an app gives the engine. expect and observe speak the same words -- DbDo's are "row 7 of 12" -- so they
@@ -77,6 +80,7 @@ namespace Homer
         public int iMismatches { get; private set; }
         public int iPlayed { get; private set; }
         public string sName { get { return macroDocument.sName; } }
+        public string sDescription { get { return macroDocument.sDescription; } }
 
         public MacroSession(IMacroHost hostGiven)
         {
@@ -296,12 +300,13 @@ namespace Homer
                 {
                     if (bGlobal) throw new InvalidDataException("Duplicate macro header.");
                     bGlobal = true;
-                    checkFields(section, "|filetask|macroversion|app|name|requires|incomplete|note|");
+                    checkFields(section, "|filetask|macroversion|app|name|description|requires|incomplete|note|");
                     if (!string.Equals(fieldValue(section, "FileTask", true), sFileTask, StringComparison.OrdinalIgnoreCase) || fieldValue(section, "MacroVersion", true) != sVersion)
                         throw new InvalidDataException("Unsupported macro format.");
                     macroLoaded.sApp = fieldValue(section, "App", true);
                     macroLoaded.sName = fieldValue(section, "Name", true);
                     macroLoaded.sRequires = fieldValue(section, "Requires", false);
+                    macroLoaded.sDescription = fieldValue(section, "Description", false);
                     if (macroLoaded.sRequires.Length > iMaxValue || macroLoaded.sName.Length > 256) throw new InvalidDataException("Macro header is too long.");
                     sIncomplete = fieldValue(section, "Incomplete", false);
                     if (sIncomplete != "" && sIncomplete != "yes") throw new InvalidDataException("Invalid Incomplete field.");
@@ -326,6 +331,13 @@ namespace Homer
 
         public bool save(string sPath, string sTitle)
         {
+            return save(sPath, sTitle, null);
+        }
+
+        // save with a description: one sentence saying what the macro is for; null keeps the one it was loaded with.
+        public bool save(string sPath, string sTitle, string sDescription)
+        {
+            if (sDescription != null) macroDocument.sDescription = sDescription.Replace("\r", " ").Replace("\n", " ").Trim();
             List<InixCodec.Section> lsSections = new List<InixCodec.Section>();
             InixCodec.Section section = new InixCodec.Section("Global");
             string sFull = Path.GetFullPath(sPath);
@@ -336,6 +348,7 @@ namespace Homer
             section.Pairs.Add(new InixCodec.Pair("MacroVersion", sVersion));
             section.Pairs.Add(new InixCodec.Pair("App", macroDocument.sApp));
             section.Pairs.Add(new InixCodec.Pair("Name", sTitle));
+            if (macroDocument.sDescription.Length > 0) section.Pairs.Add(new InixCodec.Pair("Description", macroDocument.sDescription));
             if (macroDocument.sRequires.Length > 0) section.Pairs.Add(new InixCodec.Pair("Requires", macroDocument.sRequires));
             if (macroDocument.bIncomplete) section.Pairs.Add(new InixCodec.Pair("Incomplete", "yes"));
             lsSections.Add(section);

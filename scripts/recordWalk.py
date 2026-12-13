@@ -1729,7 +1729,7 @@ def main():
     sIdentity = appIdentity(oArgs.app + ".exe") + " " + readerNow()
     lsReport.extend([sIdentity, ""])
     logLine(sIdentity)
-    sAxeCli, iAxeErrors = "", 0
+    sAxeCli, iAxeErrors, iAxeRoutine = "", 0, 0
     # EACH WINDOW SCANNED ONCE, BY DEFAULT, AND SAID (5 November 2026, night): the kit's axeWindow scans one window by
     # its handle and speaks every 10 seconds, so a scan never sounds like a hang; --no-axe leaves the scans out.
     if not oArgs.no_axe:
@@ -1990,8 +1990,24 @@ def main():
                         else:
                             iAxeErrors += dScan["iErrors"]
                             lAxeFindings.extend(dScan["lFindings"])
+                            # WHAT NEEDS A CHANGE COMES FIRST (kit 1.466.0, 13 December 2026): DbDo's Database Overview
+                            # read "38 errors", 36 of them list items lacking ScrollItem and 2 text boxes lacking the Text
+                            # pattern -- how Windows Forms reports its own controls, which axeScan's advice already says
+                            # need no change. The step now says how many are those, and lists the others first.
+                            try:
+                                import axeScan as oAxeAdvice
+                                fNoChange = oAxeAdvice.needsNoChange
+                            except Exception:
+                                fNoChange = lambda s: False
+                            lRoutine = [s for s in dScan["lFindings"] if fNoChange(s)]
+                            lOther = [s for s in dScan["lFindings"] if not fNoChange(s)]
+                            iAxeRoutine += len(lRoutine)
+                            lShown = lOther[:3] if lOther else lRoutine[:3]
+                            iLeft = len(lOther) - len(lShown) if lOther else len(lRoutine) - len(lShown)
                             sAxe = (str(dScan["iErrors"]) + (" error" if dScan["iErrors"] == 1 else " errors") + " in " + (sTitle or "the window")
-                                    + (": " + "; ".join(dScan["lFindings"][:3]) + (" and more" if len(dScan["lFindings"]) > 3 else "") if dScan["lFindings"] else ""))
+                                    + (", " + str(len(lRoutine)) + " of them how Windows Forms reports its own controls, nothing to change in the app"
+                                       if lRoutine else "")
+                                    + (": " + "; ".join(lShown) + (" and more" if iLeft > 0 else "") if lShown else ""))
             except Exception:
                 logLine("axe scan failed for step " + str(iIndex) + ": " + traceback.format_exc())
                 sAxe = "the scan could not run; the log says why"
@@ -2138,10 +2154,11 @@ def main():
     if iAppSpoke: lsReport.insert(3, "**At %d of the %d step%s where %s spoke and the walk named nothing to hear, its words were heard.** A miss there is the reader or the recognizer; the app's log shows the app spoke.\n" % (iAppHeard, iAppSpoke, "" if iAppSpoke == 1 else "s", oArgs.app))
     lsReport.insert(3, "**" + str(iMatched) + " of " + str(iChecked) + " expected lines heard.**" + (" Other sound was playing at %d of the steps, so what was heard there may not be the reader; the app's own log is the surer witness." % iNoisySteps if iNoisySteps else ""))
     lsReport.insert(4, "")
-    if sAxeCli: lsReport.insert(5, "**Axe.Windows: " + str(iAxeErrors) + (" error" if iAxeErrors == 1 else " errors") + " across the steps; each .a11ytest file opens in Accessibility Insights for Windows.**\n")
+    sAxeRoutine = (", " + str(iAxeRoutine) + " of them how Windows Forms reports its own controls, nothing to change in the app") if iAxeRoutine else ""
+    if sAxeCli: lsReport.insert(5, "**Axe.Windows: " + str(iAxeErrors) + (" error" if iAxeErrors == 1 else " errors") + " across the steps" + sAxeRoutine + "; each .a11ytest file opens in Accessibility Insights for Windows.**\n")
     if lsMenuAudit: lsReport[5:5] = lsMenuAudit
     with open(sReportPath, "w", encoding="utf-8") as fOut: fOut.write("\n".join(lsReport) + "\n")
-    if sAxeCli: sayLine("Axe.Windows: " + str(iAxeErrors) + (" error" if iAxeErrors == 1 else " errors") + " across the steps; the report lists them by step.")
+    if sAxeCli: sayLine("Axe.Windows: " + str(iAxeErrors) + (" error" if iAxeErrors == 1 else " errors") + " across the steps" + sAxeRoutine + "; the report lists them by step.")
     if oArgs.tutorial and lLive:
         try:
             sLive = writeLive(sWaves, oArgs.walk, lLive)

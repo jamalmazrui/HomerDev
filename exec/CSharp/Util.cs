@@ -1179,6 +1179,85 @@ if (iTarget > iCount) iTarget = iCount;
 return iTarget;
 } // goToTarget method
 
+// ===== A component's one-sentence summary =========================================================================
+// EVERY COMPONENT SAYS WHAT IT IS FOR (kit 1.467.0, 13 December 2026, Jamal: "Make sure that every report, script, macro,
+// view, table, field, index, etc. has a place in the db for a textline single-sentence summary or description of that
+// component ... so that in a listbox of reports, scripts, macros, etc., Shift+F1 can provide meaningful information beyond
+// the name"). The decision: what lives in the database's schema -- the database, a table, view, field, index or trigger --
+// is described in DbDo's defs table, by name; what is a FILE -- a report, a script, a macro, a settings file, beside the
+// database or carried in its files table -- describes itself in its own opening lines, so the sentence travels with the
+// file wherever it is copied and cannot drift from a row kept somewhere else. This is the one reader of that sentence,
+// for every Homer app and every kind of file, in the order a file is likely to say it:
+//   1. front matter (a report): a "description:" line between the two lines of three hyphens
+//   2. a Description line near the top, in an inix section or a comment: "Description = ...", "-- Description: ..."
+//   3. the first comment line -- // -- ; # ' REM :: /* <!-- -- with its leading "<file name> --" taken off, joined with
+//      the comment lines after it until the sentence ends, as "-- Accessible-Editions.sql -- the books ... (next line)"
+// It answers "" when the file says nothing, so a pick list falls back to the name alone rather than inventing a sentence.
+public static string summaryOf(string sPath) {
+try {
+if (string.IsNullOrEmpty(sPath) || !File.Exists(sPath)) return "";
+string sText;
+using (StreamReader oReader = new StreamReader(sPath, Encoding.UTF8, true)) {
+char[] aBuffer = new char[16384];
+int iRead = oReader.Read(aBuffer, 0, aBuffer.Length);
+sText = new string(aBuffer, 0, Math.Max(0, iRead));
+}
+return summaryOfText(Path.GetFileName(sPath), sText);
+}
+catch (Exception) { return ""; }
+} // summaryOf method
+
+public static string summaryOfText(string sFileName, string sText) {
+string sAll = (sText ?? "").Replace("\r\n", "\n").Replace("\r", "\n");
+if (sAll.Length > 0 && sAll[0] == '\uFEFF') sAll = sAll.Substring(1);
+string[] aLines = sAll.Split('\n');
+int iStart = 0;
+if (aLines.Length > 0 && aLines[0].Trim() == "---") {
+for (int i = 1; i < aLines.Length && i < 60; i++) {
+if (aLines[i].Trim() == "---") { iStart = i + 1; break; }
+Match oFront = Regex.Match(aLines[i], @"^\s*description\s*:\s*(.+?)\s*$", RegexOptions.IgnoreCase);
+if (oFront.Success) return tidySummary(oFront.Groups[1].Value);
+}
+}
+const string sComment = @"^\s*(?://+|--+|;+|#+|'+|rem\b|::|/\*+|<!--)\s?";
+for (int i = iStart; i < aLines.Length && i < iStart + 40; i++) {
+Match oNamed = Regex.Match(aLines[i], @"^\s*(?:(?://+|--+|;+|#+|'+|rem\b|::|/\*+|<!--)\s*)?description\s*[:=]\s*(.+?)\s*(?:\*/|-->)?\s*$", RegexOptions.IgnoreCase);
+if (oNamed.Success && oNamed.Groups[1].Value.Length > 0) return tidySummary(oNamed.Groups[1].Value);
+}
+string sBase = Path.GetFileNameWithoutExtension(sFileName ?? "");
+string sWhole = Path.GetFileName(sFileName ?? "");
+StringBuilder sbSentence = new StringBuilder();
+for (int i = iStart; i < aLines.Length && i < iStart + 25; i++) {
+string sLine = aLines[i];
+if (sLine.Trim().Length == 0) { if (sbSentence.Length > 0) break; continue; }
+if (sLine.TrimStart().StartsWith("#!")) continue;
+Match oComment = Regex.Match(sLine, sComment + @"(.*?)\s*(?:\*/|-->)?\s*$", RegexOptions.IgnoreCase);
+if (!oComment.Success) break;
+string sBody = oComment.Groups[1].Value.Trim();
+if (Regex.IsMatch(sBody, @"^[\W_]*$")) { if (sbSentence.Length > 0) break; continue; }
+if (sbSentence.Length == 0) {
+foreach (string sPrefix in new string[] { sWhole, sBase }) {
+if (sPrefix.Length == 0 || !sBody.StartsWith(sPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+Match oDash = Regex.Match(sBody.Substring(sPrefix.Length), @"^\s*(?:--|-|:|\u2014|\u2013)\s*(.*)$");
+if (oDash.Success) { sBody = oDash.Groups[1].Value; break; }
+}
+if (sBody.Length == 0) continue;
+sbSentence.Append(sBody);
+}
+else sbSentence.Append(' ').Append(sBody);
+if (Regex.IsMatch(sbSentence.ToString(), @"[.!?][)\x22']?$") || sbSentence.Length > 300) break;
+}
+return tidySummary(sbSentence.ToString());
+} // summaryOfText method
+
+private static string tidySummary(string sText) {
+string sOut = Regex.Replace(sText ?? "", @"\s+", " ").Trim().Trim('"');
+if (sOut.Length == 0) return "";
+sOut = char.ToUpperInvariant(sOut[0]) + sOut.Substring(1);
+if (!Regex.IsMatch(sOut, @"[.!?][)\x22']?$")) sOut += ".";
+return sOut;
+} // tidySummary method
+
 } // class Util
 
 // HomerList: a list of strings with the operations Homer apps do on lines and names -- find, keep or remove what
