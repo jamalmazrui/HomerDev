@@ -557,7 +557,61 @@ def framesToInt16(aFrames):
 #   - Captions name each key in brackets and give what was said, the screen reader's words as the recognizer wrote them
 #     down after the run (or the walk's own Hear lines when no recognizer is loaded), in a caption track in the .mp4 and
 #     an .srt beside it for YouTube. Transcribing after the run, not between steps, keeps the film free of dead pauses.
-dVideo = {"bOn": False, "oProc": None, "nZero": None, "sScreen": "", "lSound": [], "lCaptions": []}
+dVideo = {"bOn": False, "oProc": None, "nZero": None, "sScreen": "", "lSound": [], "lCaptions": [], "tRegion": None, "lRects": [], "sApp": ""}
+
+
+def noteFilmRects():
+    """THE FILM IS FRAMED ON WHAT THE STEPS USED (kit 1.460.0, 13 December 2026). DbDo's films were of its whole main
+    window, 1920 by 1040, with the table window a small box in the middle and the rest gray. At each filmed step the
+    rectangles that matter are noted -- the active window inside the main one (an MDI child) and every other visible
+    window of the app, such as a dialog or a menu -- and writeFilm crops the film to all of them together."""
+    try:
+        from ctypes import wintypes
+        lWindows = windowsOf(dVideo["sApp"] + ".exe")
+        if not lWindows: return
+        hMain = lWindows[0][0]
+        # The main window is the one with an MDIClient inside, when there is one.
+        for hWindow, _iPid, _sTitle in lWindows:
+            if ctypes.windll.user32.FindWindowExW(hWindow, None, "MDIClient", None): hMain = hWindow
+        lHandles = [h for h, _iPid, _sTitle in lWindows if h != hMain]
+        hClient = ctypes.windll.user32.FindWindowExW(hMain, None, "MDIClient", None)
+        if hClient:
+            hChild = ctypes.windll.user32.SendMessageW(hClient, 0x0229, 0, 0)   # WM_MDIGETACTIVE
+            if hChild: lHandles.append(hChild)
+        if not lHandles: lHandles = [hMain]
+        for hWindow in lHandles:
+            oRect = wintypes.RECT()
+            if ctypes.windll.user32.GetWindowRect(hWindow, ctypes.byref(oRect)) and oRect.right > oRect.left and oRect.bottom > oRect.top:
+                dVideo["lRects"].append((oRect.left, oRect.top, oRect.right, oRect.bottom))
+    except Exception:
+        logLine("film framing: the windows could not be read: " + traceback.format_exc()[-300:])
+
+
+def filmCrop():
+    """The ffmpeg filter that crops the film to the rectangles noted, padded and widened to 16 by 9, or "" to keep the
+    whole region: when nothing was noted, or the rectangles already fill most of it."""
+    if not dVideo["lRects"] or not dVideo["tRegion"]: return ""
+    iLeft, iTop, iWidth, iHeight = dVideo["tRegion"]
+    iPad = 24
+    iX1 = max(0, min(r[0] for r in dVideo["lRects"]) - iLeft - iPad); iY1 = max(0, min(r[1] for r in dVideo["lRects"]) - iTop - iPad)
+    iX2 = min(iWidth, max(r[2] for r in dVideo["lRects"]) - iLeft + iPad); iY2 = min(iHeight, max(r[3] for r in dVideo["lRects"]) - iTop + iPad)
+    if iX2 - iX1 < 100 or iY2 - iY1 < 100: return ""
+    # Widened (or heightened) about its center to 16 by 9, within the region.
+    iW, iH = iX2 - iX1, iY2 - iY1
+    if iW * 9 < iH * 16: iW = min(iWidth, (iH * 16 + 8) // 9)
+    else: iH = min(iHeight, (iW * 9 + 15) // 16)
+    # Never closer than 960 by 540, so a lone small dialog keeps some of the window around it and is not blown up.
+    if iW < 960: iW, iH = min(iWidth, 960), min(iHeight, 540)
+    iCx, iCy = (iX1 + iX2) // 2, (iY1 + iY2) // 2
+    iX = min(max(0, iCx - iW // 2), iWidth - iW); iY = min(max(0, iCy - iH // 2), iHeight - iH)
+    iW, iH = iW // 2 * 2, iH // 2 * 2
+    if iW * iH > 0.7 * iWidth * iHeight:
+        logLine("film framing: the windows used fill %d%% of the region, so the film is kept whole" % (100 * iW * iH // (iWidth * iHeight)))
+        return ""
+    # A small crop is enlarged to at least 720 lines, so text stays readable on a large screen.
+    sScale = ",scale=-2:720:flags=lanczos" if iH < 720 else ""
+    logLine("film framing: %d rectangles noted; cropped to %dx%d at %d,%d of %dx%d%s" % (len(dVideo["lRects"]), iW, iH, iX, iY, iWidth, iHeight, ", enlarged to 720 lines" if sScale else ""))
+    return "crop=%d:%d:%d:%d%s" % (iW, iH, iX, iY, sScale)
 
 
 def findFfmpeg():
@@ -613,7 +667,8 @@ def startFilming(sApp, sPath):
         except Exception: pass
         return False
     time.sleep(1.0)   # a second of the window before the first word, and time for the start to settle
-    dVideo.update({"bOn": True, "oProc": oProc, "sScreen": sPath})
+    dVideo.update({"bOn": True, "oProc": oProc, "sScreen": sPath, "tRegion": (iLeft, iTop, iWidth, iHeight), "sApp": sApp})
+    noteFilmRects()
     logLine("filming %dx%d at %d,%d" % (iWidth, iHeight, iLeft, iTop))
     return True
 
@@ -737,8 +792,20 @@ def writeFilm(sWaves, sWalk):
     lCommand = [sFfmpeg, "-y", "-loglevel", "error", "-i", dVideo["sScreen"], "-i", sSound, "-i", sBase + ".srt",
                 "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-c:s", "mov_text",
                 "-metadata:s:s:0", "language=eng", "-movflags", "+faststart", sBase + ".mp4"]
+    sCrop = ""
+    try: sCrop = filmCrop()
+    except Exception: logLine("film framing could not be worked out, so the film is kept whole: " + traceback.format_exc()[-300:])
+    if sCrop:
+        iAt = lCommand.index("copy")
+        lCommand[iAt - 1:iAt + 1] = ["-vf", sCrop, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"]
     oRun = subprocess.run(lCommand, capture_output=True, text=True, timeout=1800)
     logLine("film joined, ffmpeg exit " + str(oRun.returncode) + " " + (oRun.stderr or "").strip()[:500])
+    if oRun.returncode != 0 and sCrop:
+        lCommand = [sFfmpeg, "-y", "-loglevel", "error", "-i", dVideo["sScreen"], "-i", sSound, "-i", sBase + ".srt",
+                    "-map", "0:v", "-map", "1:a", "-map", "2:s", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-c:s", "mov_text",
+                    "-metadata:s:s:0", "language=eng", "-movflags", "+faststart", sBase + ".mp4"]
+        oRun = subprocess.run(lCommand, capture_output=True, text=True, timeout=1800)
+        logLine("film joined whole after the cropped join failed, ffmpeg exit " + str(oRun.returncode) + " " + (oRun.stderr or "").strip()[:500])
     if oRun.returncode != 0: return ""
     for sPart in (sSound, dVideo["sScreen"]):
         try: os.remove(sPart)
@@ -1742,6 +1809,7 @@ def main():
             sKeyCaption = "[" + ((dStep["sType"] + ", ") if dStep["sType"] else "") + (dStep["sKey"] or "") + "]"
             filmSound(framesToInt16(aFrames), nStepSound, sKeyCaption + " " + " ".join(dStep["lHear"]))
             dVideo.setdefault("lSteps", []).append((len(dVideo["lCaptions"]) - 1, sKeyCaption, aFrames, iIndex))
+            noteFilmRects()
         # HOW LOUD THE STEP WAS (3 November 2026): a recording of the wrong device is silence, which looks like
         # a reader that said nothing. The peak says which: below about 0.01 nothing was played there.
         aMono = (aFrames.mean(axis=1) if aFrames.ndim > 1 else aFrames).astype(numpy.float32)

@@ -658,6 +658,18 @@ def hasKeys(sPath):
     except OSError: return False
 
 
+def filmRefused(sPath):
+    """The walk's own reason not to be filmed, or "": [about] Film = no, with any words after it as the reason.
+    A WALK MAY SAY NO (kit 1.460.0, 13 December 2026). DbDo's Tutorial 2 narrates the installer, but a walk can only
+    press keys in the app, so its film showed Enter, Tab and Space landing in RadioTrail's station list while the
+    narration spoke of Setup's pages. A sighted viewer would be misled; such a walk says Film = no."""
+    try:
+        with open(sPath, encoding="utf-8-sig") as oFile: sText = oFile.read()
+    except OSError: return ""
+    oMatch = re.search(r"^\s*Film\s*=\s*no\b[,;:\s-]*(.*)$", sText, re.M | re.I)
+    return (oMatch.group(1).strip() or "the walk says Film = no") if oMatch else ""
+
+
 def filmTutorials(sProject, fnLog=None, fnSay=None):
     """Films the tutorial most due, one a build; returns one-line results. Never raises."""
     global fnOuterLog, sLogPath
@@ -667,6 +679,9 @@ def filmTutorials(sProject, fnLog=None, fnSay=None):
     sApp = os.path.basename(os.path.normpath(sProject))
     if not sLogPath: sLogPath = os.path.join(sProject, "logs", sApp + "-runMacro-" + sStamp + ".log")
     lsWalks = sorted([s for s in glob.glob(os.path.join(sProject, "help", "Tutorial_*.inix")) if tutorialNumber(s) >= 0 and hasKeys(s)], key=tutorialNumber)
+    for sWalk in [s for s in lsWalks if filmRefused(s)]:
+        logLine("film: %s is not filmed: %s" % (os.path.basename(sWalk), filmRefused(sWalk)))
+        lsWalks.remove(sWalk)
     if not lsWalks:
         logLine("film: no tutorial walk with keys in help, so nothing to film"); return lsDone
     if os.name != "nt": return lsDone
@@ -826,6 +841,12 @@ iFeatureTries = 2
 iGuardEvery = 3
 
 
+def isMacroFile(sPath):
+    """False for scripts\\tests\\explore.inix, exploreUi's settings (kit 1.460.0), which sits beside the tests but is
+    not one."""
+    return os.path.basename(sPath).lower() != "explore.inix"
+
+
 def readSimpleInix(sPath):
     """{section: {field: value}} from a small .inix kept by a script; {} when there is none."""
     dOut, sSection = {}, ""
@@ -861,7 +882,7 @@ def fixedTests(sProject, fnLog=None, fnSay=None):
     lsDone = []
     try:
         sApp = os.path.basename(os.path.normpath(sProject))
-        lsTests = sorted(glob.glob(os.path.join(sProject, "scripts", "tests", "*.inix")), key=str.lower)
+        lsTests = sorted([s for s in glob.glob(os.path.join(sProject, "scripts", "tests", "*.inix")) if isMacroFile(s)], key=str.lower)
         if not lsTests: return lsDone
         sLogPath = os.path.join(sProject, "logs", sApp + "-runMacro-" + sStamp + ".log")
         # Every test is first read and translated: a line nobody understands is a finding even when nothing is played.
@@ -1003,7 +1024,7 @@ def defaultMacros():
     if os.path.basename(os.path.normpath(sHere)).lower() == "homerdev":
         lsFolders = [os.path.join(os.path.dirname(sHere), s) for s in ("DbDo", "EdSharp", "FileDir", "HomerView")]
     lsMacros = []
-    for sFolder in lsFolders: lsMacros += sorted(glob.glob(os.path.join(sFolder, "scripts", "tests", "*.inix")))
+    for sFolder in lsFolders: lsMacros += sorted(s for s in glob.glob(os.path.join(sFolder, "scripts", "tests", "*.inix")) if isMacroFile(s))
     return lsMacros
 
 

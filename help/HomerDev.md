@@ -2048,6 +2048,10 @@ Keep hands off the keyboard, and keep other windows and notifications away from 
 
 You rarely need to run it yourself: build_release films one tutorial a build, at the end of tidy's live tests, while the app is closed and JAWS or NVDA runs. A tutorial never filmed comes first, then one whose walk changed, then the oldest film once it is 14 days old. The film is kept as `results\films\<App>-<walk>-live.mp4`, with its `.srt` beside it. The log `logs\<App>-film-<stamp>.log` says how long it is and which streams it has, and four stills beside it, `-1.jpg` to `-4.jpg`, show the picture along the way, so uploading the logs is enough to check a film. Set `HomerFilm=0` to leave filming out of a build.
 
+The film is framed on what the walk used: at each step the active window inside the app (a table window in DbDo, say) and any dialog or menu it opened are noted, and the film is cropped to all of them together, widened to the shape of a screen and never closer than 960 by 540. When they fill most of the window anyway, the film is kept whole.
+
+A walk whose steps happen outside the app, such as one that narrates the installer, cannot be shown truly, since its keys would land in the app. It says so in its `[about]` section with `Film=no`, and any words after it as the reason, and is never filmed. Its narration and audio check are unchanged.
+
 ## Logging
 
 Every Homer program writes a log, and so does every Homer installer. This is not
@@ -2449,6 +2453,13 @@ Each tidy tests a few things and listens closely, rather than many things the sa
   End and Page keys together; the lone keys, each the only command on its key; or the commands with no key. A family with a command new to the key file goes first.
   Otherwise the family is chosen at random among those not yet tried in this round, so no family comes again until
   every family has had its turn.
+- **A different scratch copy each build.** An app may list templates in `scripts\tests\explore.inix`, as
+  `Scratch = templates\RadioTrail; templates\JobTrail`. Each build takes the next one in turn, copies it to
+  `logs\<App>-scratch-explore`, opens the copy in every try, and puts the app's settings file back afterwards. On a
+  copy, the app's own rules that guard a person's data are lifted, and so is the rule against changing settings, so
+  commands that edit, add, sort or mark are tried too. The kit's other rules still hold: nothing that deletes, saves,
+  sends, goes to the web, plays sound or replaces the clipboard is pressed. A retired command, hidden from the menus,
+  is never tried.
 - **How it chooses within the family.** Commands never tried come first, then the ones that need a second look, then
   the one tried longest ago, so a change in what a command says is noticed.
 - **The family judged together.** After the tries, the family is checked against the Homer key rules: a Shift+letter

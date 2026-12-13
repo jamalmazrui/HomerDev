@@ -2432,6 +2432,17 @@ and which streams it has, and four stills beside it, <code>-1.jpg</code>
 to <code>-4.jpg</code>, show the picture along the way, so uploading the
 logs is enough to check a film. Set <code>HomerFilm=0</code> to leave
 filming out of a build.</p>
+<p>The film is framed on what the walk used: at each step the active
+window inside the app (a table window in DbDo, say) and any dialog or
+menu it opened are noted, and the film is cropped to all of them
+together, widened to the shape of a screen and never closer than 960 by
+540. When they fill most of the window anyway, the film is kept
+whole.</p>
+<p>A walk whose steps happen outside the app, such as one that narrates
+the installer, cannot be shown truly, since its keys would land in the
+app. It says so in its <code>[about]</code> section with
+<code>Film=no</code>, and any words after it as the reason, and is never
+filmed. Its narration and audio check are unchanged.</p>
 <h2 id="logging">Logging</h2>
 <p>Every Homer program writes a log, and so does every Homer installer.
 This is not a debugging aid switched on when something goes wrong; it is
@@ -2893,6 +2904,17 @@ commands with no key. A family with a command new to the key file goes
 first. Otherwise the family is chosen at random among those not yet
 tried in this round, so no family comes again until every family has had
 its turn.</li>
+<li><strong>A different scratch copy each build.</strong> An app may
+list templates in <code>scripts\tests\explore.inix</code>, as
+<code>Scratch = templates\RadioTrail; templates\JobTrail</code>. Each
+build takes the next one in turn, copies it to
+<code>logs\&lt;App&gt;-scratch-explore</code>, opens the copy in every
+try, and puts the app’s settings file back afterwards. On a copy, the
+app’s own rules that guard a person’s data are lifted, and so is the
+rule against changing settings, so commands that edit, add, sort or mark
+are tried too. The kit’s other rules still hold: nothing that deletes,
+saves, sends, goes to the web, plays sound or replaces the clipboard is
+pressed. A retired command, hidden from the menus, is never tried.</li>
 <li><strong>How it chooses within the family.</strong> Commands never
 tried come first, then the ones that need a second look, then the one
 tried longest ago, so a change in what a command says is noticed.</li>

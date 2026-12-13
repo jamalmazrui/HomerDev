@@ -7,6 +7,15 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.460.0 -- 13 December 2026
+
+- **exploreUi tries most of an app's commands, on a different database each build.** DbDo's exploring opened whatever database DbDo last had open, possibly the person's own, so every command that could change a record was never pressed: 203 of its 254 commands. An app may now list templates in `scripts\tests\explore.inix`. Each build copies the next one to `logs\<App>-scratch-explore`, opens that copy in every try, and puts the app's settings file back afterwards. On a copy, the app's own data rules and the settings rule are lifted. DbDo's allowed commands go from about 51 to 174.
+- **Two of the kit's word rules were too broad.** "Record" counted as recording sound, which hid Edit Record and every other command naming a database record. "Move" counted as moving files, which hid every cursor move: Cell Up, Column Top, Cursor Grid End and the rest. The sound rule now needs sound, audio, voice, video or the screen after "record". The move rule needs files, folders, items or a selection nearby, so FileDir's Move to Folder is still never pressed.
+- **Retired commands are not tried.** A command whose description says it is retired is hidden from the menus, so the Alternate Menu could not find it. DbDo's Say Tables was "not played" and held up the rest of the run.
+- **Films are framed on the windows the walk used.** At each filmed step recordWalk notes the active window inside the app and every dialog or menu it opened, and crops the film to them, widened to 16 by 9 and never closer than 960 by 540. DbDo's films had been the whole 1920-by-1040 window, with the table window a small box in a field of gray. If the cropped join fails, the film is kept whole.
+- **A walk may refuse filming.** `Film=no` in a walk's `[about]` section, with any reason after it, keeps it out of tidy's films. DbDo's Tutorial 2 narrates the installer, but its keys landed in the station list on film.
+- **runMacro leaves explore.inix out of the live tests**, since it sits in `scripts\tests` beside them.
+
 ## 1.459.0 -- 13 December 2026
 
 - **recordWalk no longer stops on an unfilmed walk.** The 1.458.0 change for filmed walks dropped the line that scores what a step heard, so every walk with an expected line stopped at its first one. DbDo's itemHints walk stopped with its Open View dialog in front and DbDo left open, so tidy skipped exploring and filming. The line is back.

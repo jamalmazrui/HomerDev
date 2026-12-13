@@ -62,7 +62,7 @@ USAGE
     exploreUi --list              say what the ledger holds and what would be tried next; press nothing
 """
 
-import argparse, datetime, json, os, platform, random, re, subprocess, sys, time, traceback
+import argparse, datetime, glob, json, os, platform, random, re, subprocess, sys, time, traceback
 
 iDefaultCount = 3
 iRecheckLimit = 3
@@ -82,7 +82,9 @@ lSkipRules = [
     (r"\b(delete|deletes|deleted|erase|purge|wipe|recycle|permanently|without confirmation)\b", "it deletes"),
     (r"\bon disk\b", "it changes files on disk"),
     (r"\b(remove|removes)\b", "it removes something"),
-    (r"\b(paste|pastes|move|moves|rename|renames|overwrite)\b", "it moves, renames or pastes"),
+    # MOVING THE CURSOR IS NOT MOVING A FILE (kit 1.460.0, 13 December 2026): DbDo's Cell Up, Column Top, Cursor Grid End
+    # and the rest "move" to a cell, and were never pressed. A move of files, folders or items still is not.
+    (r"\b(paste|pastes|rename|renames|overwrite)\b|\bmoves?\b[^.;]{0,40}?\b(files?|folders?|items?|selection|directory|directories)\b|\bmove (it|them) to\b", "it moves, renames or pastes"),
     (r"\b(save|saves|write|writes)\b", "it saves or writes"),
     (r"\b(create|creates|add a new|new folder)\b", "it creates something"),
     (r"\b(exit|quit|close|closes|shut|restart|reboot)\b", "it closes or quits"),
@@ -91,13 +93,19 @@ lSkipRules = [
     (r"\b(run|runs|execute|executes|compile|compiles|launch|shell|command prompt|console|environment)\b", "it runs a program or code"),
     (r"\b(web|browser|url|internet|online)\b", "it goes to the web"),
     (r"\b(chat|ai|ollama|model|translate|transcribe|describe|ask)\b", "it uses AI or a model"),
-    (r"\b(play|plays|record|records|media|player|audio|video|volume)\b", "it plays or records sound"),
+    # "RECORD" ALONE IS A ROW (kit 1.460.0, 13 December 2026): in DbDo a record is a row of a table, and this rule hid
+    # every command that named one -- Edit Record, Next Record, Say Record -- as if it recorded sound.
+    (r"\b(play|plays|media|player|audio|video|volume|microphone)\b|\brecord(s|ing)? (sound|audio|voice|video|the screen)\b|\brecorder\b", "it plays or records sound"),
     (r"\b(tutorial|tutorials|documentation|readme|frequently asked|announcement|guide|history of changes)\b", "it opens a document outside the app"),
     (r"\b(reset|revert|default|defaults|configuration|import|export|replace|set)\b", "it changes settings or data for good"),
     (r"\b(rewrite|rewrites|stamp|zip|unzip|unarchive|archive|shortcut|hide|read-only|read only|writable|ordinary files|system files|hidden|make a report)\b", "it changes files or their attributes"),
     (r"\b(convert files|combine|combines|terminate|disconnect|connect)\b", "it changes files or connections"),
     (r"\b(explorer|windows properties|in dbdo|in filedir|in edsharp|text editor|send to)\b|\.com\b", "it opens another program"),
     (r"^(copy|cut)\b|\b(to|into) (the )?clipboard\b|\bempty the clipboard\b", "it replaces what is on the clipboard"),
+    # RETIRED COMMANDS (kit 1.460.0, 13 December 2026): DbDo's key file keeps Say Tables, "retired: Shift+F4 and Shift+D say
+    # the tables", but its menu item is hidden, so the Alternate Menu found 0 matches and the try was "not played",
+    # holding the queue until the next tidy.
+    (r"\(retired\b|\bretired:", "it is retired, hidden from the menus"),
 ]
 # A FEW MORE FOR AN APP WHOSE COMMANDS CHANGE ITS USER'S DATA (3 December 2026): DbDo edits the open database, which is
 # the person's own, so anything that could change a record is never pressed there.
@@ -105,6 +113,8 @@ dAppSkipRules = {
     "dbdo": [(r"\b(add|append|edit|change|changes|fill|attach|merge|tag|tags|pack|compact|sort|mark|marks|unmark|invert|undo|redo)\b", "it changes the open database")],
 }
 lSkipKeys = ["alt+f4"]
+# On a scratch copy, with the app's settings file put back afterwards, a change to settings or data is undone anyway.
+setScratchLifted = set(["it changes settings or data for good"])
 
 
 def logLine(sText):
@@ -157,10 +167,12 @@ def readCommands(sKeyFile):
     return lCommands
 
 
-def ruleSkip(dCommand, sApp):
-    """The reason this command is never pressed, or "" when it may be."""
+def ruleSkip(dCommand, sApp, bScratch=False):
+    """The reason this command is never pressed, or "" when it may be. On a scratch copy the app's own rules, which
+    guard the person's data, do not apply."""
     sText = dCommand["name"] + " " + dCommand["desc"]
-    for sPattern, sWhy in lSkipRules + dAppSkipRules.get(sApp.lower(), []):
+    for sPattern, sWhy in lSkipRules + ([] if bScratch else dAppSkipRules.get(sApp.lower(), [])):
+        if bScratch and sWhy in setScratchLifted: continue
         if re.search(sPattern, sText, re.I): return sWhy
     if dCommand["key"].lower() in lSkipKeys: return "its key closes the window"
     return ""
@@ -246,14 +258,14 @@ def writeLedger(sPath, sApp, dLedger, lCommands):
     with open(sPath, "w", encoding="utf-8-sig", newline="\r\n") as fOut: fOut.write("\n".join(lsLines))
 
 
-def refreshRules(dLedger, lCommands, sApp):
+def refreshRules(dLedger, lCommands, sApp, bScratch=False):
     """Every command has a section; the rules' skips are worked out again each run, unless a person or an earlier
     try decided."""
     for dCommand in lCommands:
         dEntry = dLedger.setdefault(dCommand["name"], {})
         dEntry["key"] = dCommand["key"] or ("(Alternate Menu)" if dCommand["keys"] == "" else dCommand["keys"] + " (Alternate Menu)")
         if dEntry.get("by", "") in ("hand", "learned"): continue
-        sWhy = ruleSkip(dCommand, sApp)
+        sWhy = ruleSkip(dCommand, sApp, bScratch)
         if sWhy: dEntry.update({"skip": "yes", "by": "rule", "why": sWhy})
         else:
             dEntry["skip"] = "no"
@@ -389,6 +401,54 @@ def chooseCommands(lCommands, dLedger, iCount, sSeed):
 
 # ---- one try ----
 
+# A SCRATCH COPY, A DIFFERENT ONE EACH BUILD (kit 1.460.0, 13 December 2026). Jamal: "you keep testing the same thing in
+# MusicTrail instead of rotating among different key or feature groups." exploreUi opened DbDo on whatever it last had
+# open -- possibly the person's own database -- so DbDo's rule kept every command that could change a record unpressed:
+# 203 of its 254 commands were never tried, and each round of families was small. An app may now name templates in
+# scripts\tests\explore.inix:
+#     [explore]
+#     Scratch = templates\RadioTrail; templates\JobTrail; templates\BookTrail
+# Each build takes the next in turn, copies it to logs\<App>-scratch-explore, opens the copy in every try (a walk's
+# [about] Open=), and puts the app's settings file back afterwards. On a copy, the app's own data rules are lifted;
+# the kit's rules (deleting, saving, sending, the clipboard and the rest) still hold.
+def scratchPlan(sProject, sApp, dApp):
+    """(the template folder chosen this build, every one listed) from scripts\\tests\\explore.inix, or ("", [])."""
+    sPath = os.path.join(sProject, "scripts", "tests", "explore.inix")
+    if not os.path.isfile(sPath): return "", []
+    import runMacro
+    dExplore = runMacro.readSimpleInix(sPath).get("explore", {})
+    lsAll = [s.strip().replace("\\", os.sep).replace("/", os.sep).strip(os.sep) for s in re.split(r"[;\n]", dExplore.get("scratch", "")) if s.strip()]
+    lsAll = [s for s in lsAll if s and s.split(os.sep)[0].lower() == "templates"]
+    lsThere = [s for s in lsAll if os.path.exists(os.path.join(sProject, s))]
+    for s in lsAll:
+        if s not in lsThere: logLine("scratch: %s, listed in explore.inix, is not there" % s)
+    if not lsThere: return "", []
+    sLast = dApp.get("scratchlast", "")
+    iNext = (lsThere.index(sLast) + 1) % len(lsThere) if sLast in lsThere else 0
+    return lsThere[iNext], lsThere
+
+
+def makeScratch(sProject, sApp, sTemplate):
+    """Copies the template afresh to logs\\<App>-scratch-explore; answers the database to open in it, or ""."""
+    import shutil
+    sFrom = os.path.normpath(os.path.join(sProject, sTemplate))
+    sTo = os.path.join(sProject, "logs", sApp + "-scratch-explore")
+    # Only something inside templates is copied, never the project or a folder holding logs.
+    if not sTemplate or not sFrom.lower().startswith(os.path.join(os.path.normpath(sProject), "templates").lower() + os.sep):
+        logLine("scratch: %r is not inside templates, so it is not copied" % sTemplate); return ""
+    if os.path.isdir(sTo): shutil.rmtree(sTo, ignore_errors=True)
+    if os.path.isdir(sFrom): shutil.copytree(sFrom, sTo)
+    else:
+        os.makedirs(sTo, exist_ok=True); shutil.copy2(sFrom, sTo)
+    lsDbs = sorted(glob.glob(os.path.join(sTo, "*.db")), key=lambda s: (os.path.splitext(os.path.basename(s))[0].lower() != os.path.basename(os.path.normpath(sFrom)).lower(), s.lower()))
+    sOpen = lsDbs[0] if lsDbs else (os.path.join(sTo, os.path.basename(sFrom)) if os.path.isfile(sFrom) else "")
+    logLine("scratch: %s copied to %s; each try opens %s" % (sFrom, sTo, sOpen or "nothing"))
+    return sOpen
+
+
+sScratchOpen = ""
+
+
 def walkFor(dCommand, sApp, sWalkPath):
     """Writes the walk for one command: the command (twice for a toggle), then Escape. Answers (the number of steps
     the command itself takes, the number of steps in all), so its outcome is read from the right step."""
@@ -401,6 +461,10 @@ def walkFor(dCommand, sApp, sWalkPath):
     if lsProblems: raise ValueError("; ".join(lsProblems))
     iCommandSteps = (len(lWalk) - 1) // (2 if isToggle(dCommand) else 1)
     runMacro.writeWalk(sWalkPath, lWalk, "exploreUi: " + dCommand["name"], runMacro.iDefaultListen)
+    if sScratchOpen:
+        with open(sWalkPath, encoding="utf-8-sig") as fIn: sWalk = fIn.read()
+        sWalk = sWalk.replace("\n[step]", "\n[about]\nOpen=" + sScratchOpen + "\n\n[step]", 1)
+        with open(sWalkPath, "w", encoding="utf-8-sig", newline="\r\n") as fOut: fOut.write(sWalk)
     return iCommandSteps, len(lWalk)
 
 
@@ -636,8 +700,10 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
         # finds every command new, which says nothing).
         lsNewCommands = [d["name"] for d in lCommands if d["name"] not in dLedger] if len(dLedger) > 1 else []
         if lsNewCommands: logLine("new in the key file since the last exploration: " + ", ".join(lsNewCommands))
-        refreshRules(dLedger, lCommands, sApp)
         dApp = dLedger.setdefault(sAppSection, {})
+        sTemplate, lsTemplates = scratchPlan(sProject, sApp, dApp)
+        if sTemplate: logLine("scratch this build: %s, next in turn among %s" % (sTemplate, ", ".join(lsTemplates)))
+        refreshRules(dLedger, lCommands, sApp, bool(sTemplate))
         dApp["format"] = str(iLedgerFormat)
         # NO WINDOW OF ITS OWN (3 December 2026): HomerView.exe opens none -- it works through Edge -- so no key can be
         # pressed in it, and both of its first tries were "not played". That is kept, and the app is not explored
@@ -698,6 +764,21 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
             logLine("recordWalk not found, so nothing is pressed"); return lsDone
         sayLine("Exploring %s: %s will open %s, each tried once in a fresh copy. Keep your hands off the keyboard." % (
             countNoun(len(lChosen), "command"), sApp, "once" if len(lChosen) == 1 else ("twice" if len(lChosen) == 2 else "%d times" % len(lChosen))))
+        global sScratchOpen
+        sScratchOpen, binSettings = "", None
+        sSettings = os.path.join(os.environ.get("LOCALAPPDATA", ""), sApp, sApp + ".inix")
+        if sTemplate:
+            try:
+                sScratchOpen = makeScratch(sProject, sApp, sTemplate)
+                dApp["scratchlast"] = sTemplate
+                if os.path.isfile(sSettings):
+                    with open(sSettings, "rb") as fIn: binSettings = fIn.read()
+                    logLine("settings file saved before exploring: %s (%d bytes)" % (sSettings, len(binSettings)))
+            except Exception:
+                logLine("scratch copy failed, so the tries open what the app last had open, with its data rules: " + traceback.format_exc())
+                sScratchOpen = ""
+                refreshRules(dLedger, lCommands, sApp, False)
+                lChosen = [(d, s) for d, s in lChosen if dLedger.get(d["name"], {}).get("skip", "no") != "yes"]
         lsReport = []
         setGood = set(["spoke", "window", "question"])
         for iIndex, (dCommand, sWhy) in enumerate(lChosen, 1):
@@ -752,6 +833,13 @@ def explore(sProject, fnLog=None, fnSay=None, iCount=None, bList=False):
             lsReport.append((dCommand, sWhy, dict(dEntry)))
             writeLedger(sLedger, sApp, dLedger, lCommands)
             sayLine(sLine + ".")
+        if binSettings is not None:
+            if appRunning(sApp): endApp(sApp)
+            try:
+                with open(sSettings, "wb") as fOut: fOut.write(binSettings)
+                logLine("settings file put back as it was before exploring: %s" % sSettings)
+            except OSError as oError:
+                logLine("settings file could not be put back: %s" % oError)
         # THE CODE THIS EXPLORATION HEARD, AND ITS FAMILY, so the next build knows whether anything is new and which
         # family not to repeat. Kept only when something was tried: an interrupted run leaves them as they were.
         if lsReport:
