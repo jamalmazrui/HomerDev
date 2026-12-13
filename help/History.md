@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.463.0 -- 13 December 2026
+
+- **A walk step may press keys first: Before=.** A tutorial's narration often does something on the way to its key: "Escape. What to read next is a saved script. Alt plus V". The step pressed only Alt+V, so DbDo's Inspect Record dialog stayed open, Alt+V beeped, and the rest of Tutorial 5's film was of the wrong window, with 12 of 19 expected lines unheard. Eleven steps across DbDo's tutorials narrate an Escape they never press. Before= names keys pressed in order, 0.8 seconds apart, before the step's Type and Key. The report and captions show them, and the tutorial tools ignore the field, so the narration stays as written.
+
 ## 1.462.0 -- 13 December 2026
 
 - **The build's walks run in a sandbox.** DbDo's film of Tutorial 4 pressed Control+Shift+O and Enter to open JobTrail, got AmericanPlaces, the first template listed, and added a county row to the person's own copy, since every walk the build played used their real per-user folder. Now the kit's `Paths.localAppData()` returns the folder named by the `HomerLocalAppData` environment variable when it is set, and `Paths.userFolder`, Lbc's and Say's per-user paths go through it. recordWalk's new `--sandbox FOLDER` sets that variable for the app it starts and reads the app's logs and a walk's `Open=` path from there. runMacro's live tests and films, and exploreUi's tries, pass `work\<App>-sandbox`. After each walk everything but the sandbox's data and logs is removed, and each data file the walk changed is put back from the project's templates.

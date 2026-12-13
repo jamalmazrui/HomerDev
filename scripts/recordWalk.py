@@ -469,7 +469,7 @@ def readWalk(sPath, bAll=False):
             sLine = sRaw.strip()
             if sLine.startswith(";") or not sLine: continue
             if sLine.lower() == "[step]":
-                dStep = {"sKey": "", "sType": "", "bKeys": False, "iWait": 0, "iPress": 1, "sSay": "", "lHear": [], "lWindow": [], "lFocus": [], "nPause": 0.0, "lStopIf": []}
+                dStep = {"sKey": "", "sType": "", "bKeys": False, "iWait": 0, "iPress": 1, "sSay": "", "lHear": [], "lWindow": [], "lFocus": [], "nPause": 0.0, "lStopIf": [], "lBefore": []}
                 lSteps.append(dStep)
                 continue
             if sLine.startswith("["):
@@ -489,6 +489,12 @@ def readWalk(sPath, bAll=False):
             elif sName == "window" and sValue: dStep["lWindow"].append(sValue)
             elif sName == "focus" and sValue: dStep["lFocus"].append(sValue)
             elif sName == "stopif" and sValue: dStep.setdefault("lStopIf", []).append(sValue)
+            # KEYS THE NARRATION PRESSES FIRST (kit 1.463.0, 13 December 2026). DbDo's Tutorial 5 says "Escape. What to
+            # read next is a saved script. Alt plus V", but its step pressed only Alt+V, so the Inspect Record dialog
+            # stayed open, Alt+V beeped, and 12 of 19 expected lines went unheard; eleven steps across DbDo's tutorials
+            # narrate an Escape they never press. Before= names keys pressed, in order and a moment apart, before the
+            # step's Type and Key, so the narration stays whole: "Before=Escape", "Before=Down Arrow".
+            elif sName == "before" and sValue: dStep.setdefault("lBefore", []).extend(s.strip() for s in sValue.split(",") if s.strip())
             elif sName == "pause":
                 try: dStep["nPause"] = max(0.0, min(600.0, float(sValue)))
                 except ValueError: logLine("Pause is not a number of seconds: " + sValue)
@@ -1853,6 +1859,12 @@ def main():
                 lsUnasked.append(str(iIndex))
                 send_keys("{ESC}", pause=0.05, vk_packet=False)
                 time.sleep(0.8)
+            for sBefore in dStep.get("lBefore", []):
+                sBeforeKeys = keysFor(sBefore)
+                if not sBeforeKeys: continue
+                send_keys(sBeforeKeys, pause=0.05, vk_packet=False)
+                logLine("  first pressed " + sBefore)
+                time.sleep(0.8)
             if dStep["sType"]:
                 # TEXT IS PUT IN, NOT TYPED, WHERE AN EDIT BOX HAS FOCUS (5 December 2026, Jamal: "investigate all ways
                 # that pywinauto or other available APIs might be used, e.g., setting the value of a textbox via an
@@ -1913,7 +1925,7 @@ def main():
         sWave = writeWave(os.path.join(sWaves, "step%02d.wav" % iIndex), aFrames)
         if oArgs.tutorial: lLive.append(framesToInt16(aFrames))
         if dVideo["bOn"]:
-            sKeyCaption = "[" + ((dStep["sType"] + ", ") if dStep["sType"] else "") + (dStep["sKey"] or "") + "]"
+            sKeyCaption = "[" + "".join(s + ", " for s in dStep.get("lBefore", [])) + ((dStep["sType"] + ", ") if dStep["sType"] else "") + (dStep["sKey"] or "") + "]"
             filmSound(framesToInt16(aFrames), nStepSound, sKeyCaption + " " + " ".join(dStep["lHear"]))
             dVideo.setdefault("lSteps", []).append((len(dVideo["lCaptions"]) - 1, sKeyCaption, aFrames, iIndex))
             noteFilmRects()
@@ -1986,7 +1998,7 @@ def main():
         logLine("  heard: " + sHeard)
         logLine("  focus: " + sFocus)
         logLine("  app said: " + sApp)
-        lsReport.append("## Step " + str(iIndex) + ": " + (("type " + dStep["sType"] + ", then ") if dStep["sType"] else "") + (dStep["sKey"] or ""))
+        lsReport.append("## Step " + str(iIndex) + ": " + "".join(s + ", then " for s in dStep.get("lBefore", [])) + (("type " + dStep["sType"] + ", then ") if dStep["sType"] else "") + (dStep["sKey"] or ""))
         lsReport.append("")
         if dStep["sSay"]: lsReport.append("- **Walk says:** " + dStep["sSay"])
         # EITHER OF TWO THINGS MAY BE RIGHT (17 November 2026). Say Position in a blank EdSharp document says "Top! |

@@ -58,6 +58,9 @@ help\Tutorial_NN_*.inix, which recordWalk also runs.
   with it is chosen, so "Type=JobTrail" then "Key=Enter" opens JobTrail whatever is listed first.
 - **--sandbox FOLDER** (recordWalk) -- the app it starts keeps its whole per-user tree there instead of in
   %LOCALAPPDATA%; the build passes work\\<App>-sandbox to every walk it plays, and puts the sandbox back after each.
+- **Before** -- keys pressed first, a moment apart, before Type and Key, for what the narration does on the way:
+  "Escape. Alt plus V" is `Before=Escape` and `Key=Alt+V`; "Down Arrow twice" is `Before=Down Arrow` and
+  `Key=Down Arrow`. Separate several with commas. Press=2 is a quick double press, a different thing.
 - **Wait** -- the longest to listen after the key, in seconds.
 - **Window** -- text the title of the window in front must hold after the step.
 - **Focus** -- text the focused control's name, kind, help or automation id must
