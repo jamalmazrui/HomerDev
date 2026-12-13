@@ -553,12 +553,183 @@ def liveTests(sProject, fnLog=None, fnSay=None):
         except Exception:
             if fnLog: fnLog("exploreUi could not run: " + traceback.format_exc())
             lsDone.append("exploring the commands could not run; the tidy log says why")
+        try:
+            lsDone += filmTutorials(sProject, fnLog, fnSay)
+        except Exception:
+            if fnLog: fnLog("filmTutorials could not run: " + traceback.format_exc())
+            lsDone.append("filming a tutorial could not run; the tidy log says why")
         return lsDone
     finally:
         liveUnlock(oLock, fnLog)
 
 
 iLiveWaitSeconds = 1200
+
+
+# ---- tidy's tutorial film ----
+
+# FILMS ARE MADE BY THE CYCLE (kit 1.457.0, 12 December 2026). Jamal: "tasks should be put in the build_release cycle to
+# maximize automation ... This should be a continuing partnership and duo and cycle of development." recordWalk could
+# film a tutorial (--video) only when he ran it by hand, so none was made. Tidy now films one tutorial a build, after the
+# live tests, while the app is closed and a screen reader runs, so the cycle makes and refreshes them by itself:
+#   - due: a tutorial never filmed, one whose walk file changed since its film, or one whose film is iFilmDays old;
+#   - one a build, the never-filmed first, then the oldest film, lowest tutorial number breaking ties, since a film takes
+#     as long as the tutorial;
+#   - kept as results\films\<App>-<walk>-live.mp4, with its .srt captions, replaced by the next film of that tutorial;
+#   - checked from the logs alone: logs\<App>-film-<stamp>.log has ffprobe's account of the streams and length, and four
+#     stills, logs\<App>-film-<stamp>-1.jpg to -4.jpg, show the picture at a fifth, two fifths, three fifths and four
+#     fifths of the way, so the uploaded logs say whether the window was filmed, without uploading the film.
+# HomerFilm=0 leaves filming out; ffmpeg is installed by the kit's installFfmpeg when it is missing.
+iFilmDays = 14
+
+
+def ffmpegPath():
+    """ffmpeg on the PATH or in the kit's exec folder, installed by the kit when neither has it; "" when it cannot be."""
+    import shutil
+    def find():
+        sFound = shutil.which("ffmpeg") or ""
+        sKitExe = os.path.join(os.path.dirname(sScriptDir), "exec", "ffmpeg.exe")
+        if not sFound and os.path.isfile(sKitExe): sFound = sKitExe
+        return sFound
+    sFfmpeg = find()
+    if sFfmpeg or os.name != "nt": return sFfmpeg
+    sInstall = os.path.join(sScriptDir, "installFfmpeg.cmd")
+    if os.path.isfile(sInstall):
+        oRun = subprocess.run(["cmd", "/c", sInstall, "noPause"], capture_output=True, text=True)
+        logLine("installFfmpeg exit %d: %s" % (oRun.returncode, ((oRun.stdout or "") + (oRun.stderr or "")).strip()[-600:]))
+        # winget puts ffmpeg on the PATH of new processes; this one reads the machine and user PATH again to find it.
+        try:
+            import winreg
+            lsParts = []
+            for oRoot, sKey in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"), (winreg.HKEY_CURRENT_USER, "Environment")):
+                with winreg.OpenKey(oRoot, sKey) as oKey: lsParts.append(os.path.expandvars(winreg.QueryValueEx(oKey, "Path")[0]))
+            os.environ["PATH"] = ";".join(lsParts + [os.environ.get("PATH", "")])
+        except OSError: pass
+    return find()
+
+
+def tutorialNumber(sPath):
+    oMatch = re.match(r"Tutorial_(\d+)_", os.path.basename(sPath), re.I)
+    return int(oMatch.group(1)) if oMatch else -1
+
+
+def hasKeys(sPath):
+    """True when a tutorial walk presses at least one key, so there is something to film."""
+    try:
+        with open(sPath, encoding="utf-8-sig") as oFile: return bool(re.search(r"^\s*Key\s*=\s*\S", oFile.read(), re.M | re.I))
+    except OSError: return False
+
+
+def filmTutorials(sProject, fnLog=None, fnSay=None):
+    """Films the tutorial most due, one a build; returns one-line results. Never raises."""
+    global fnOuterLog, sLogPath
+    fnOuterLog = fnLog or fnOuterLog
+    fnSay = fnSay or sayLine
+    lsDone = []
+    sApp = os.path.basename(os.path.normpath(sProject))
+    if not sLogPath: sLogPath = os.path.join(sProject, "logs", sApp + "-runMacro-" + sStamp + ".log")
+    lsWalks = sorted([s for s in glob.glob(os.path.join(sProject, "help", "Tutorial_*.inix")) if tutorialNumber(s) >= 0 and hasKeys(s)], key=tutorialNumber)
+    if not lsWalks:
+        logLine("film: no tutorial walk with keys in help, so nothing to film"); return lsDone
+    if os.name != "nt": return lsDone
+    if os.environ.get("HomerFilm", "") == "0" or os.environ.get("HomerLive", "") == "0":
+        logLine("film: HomerFilm=0 or HomerLive=0, so no film this build"); return lsDone
+    sExe = os.path.join(sProject, "exec", sApp + ".exe")
+    if not os.path.isfile(sExe):
+        logLine("film: no build at %s, so no film" % sExe); return lsDone
+    sys.path.insert(0, sScriptDir)
+    import fingerprint
+    oCache = fingerprint.Cache(sProject, fnLog=logLine)
+    sState = os.path.join(sProject, "notes", sApp + "-films.inix")
+    dState = readSimpleInix(sState)
+    sFilms = os.path.join(sProject, "results", "films")
+    lDue = []
+    oNow = datetime.datetime.now()
+    for sWalk in lsWalks:
+        sName = os.path.splitext(os.path.basename(sWalk))[0]
+        dOne = dState.setdefault(sName, {})
+        sPrint = oCache.fingerprint([sWalk], [])
+        sFilm = os.path.join(sFilms, sApp + "-" + sName + "-live.mp4")
+        try: oWhen = datetime.datetime.strptime(dOne.get("filmed", ""), "%Y-%m-%d %H:%M")
+        except ValueError: oWhen = None
+        if oWhen is None or not os.path.isfile(sFilm): sWhy, iRank = "never filmed", 0
+        elif dOne.get("walkprint", "") != sPrint: sWhy, iRank = "its walk changed since its film", 1
+        elif (oNow - oWhen).days >= iFilmDays: sWhy, iRank = "its film is %d days old" % (oNow - oWhen).days, 2
+        else:
+            logLine("film: %s was filmed %s and is current" % (sName, dOne.get("filmed", ""))); continue
+        lDue.append((iRank, oWhen or datetime.datetime.min, tutorialNumber(sWalk), sWalk, sName, sPrint, sFilm, sWhy))
+    if not lDue:
+        logLine("film: every tutorial's film is current"); return lsDone
+    lDue.sort(key=lambda t: (t[0], t[1], t[2]))
+    for t in lDue[1:]: logLine("film: %s is due (%s), after this build's film" % (t[4], t[7]))
+    iRank, oWhen, iNumber, sWalk, sName, sPrint, sFilm, sWhy = lDue[0]
+    if appIsOpen(sApp):
+        fnSay("%s is open, so filming %s waits for a tidy when it is closed." % (sApp, sName)); return lsDone
+    if not readerRunning():
+        fnSay("No screen reader is running, so filming %s waits for a tidy with JAWS or NVDA running." % sName); return lsDone
+    sFfmpeg = ffmpegPath()
+    if not sFfmpeg:
+        lsDone.append("no film of %s: ffmpeg could not be found or installed; the log says why" % sName); return lsDone
+    sRecordWalk = findRecordWalk(sProject)
+    if not sRecordWalk:
+        lsDone.append("no film of %s: recordWalk.py was not found" % sName); return lsDone
+    nStart = time.time()
+    lCommand = [sys.executable, sRecordWalk, str(iNumber), "--video", "--app", sApp, "--exe", sExe]
+    fnSay("Filming %s (%s): %s will open and play the tutorial while its window is filmed. Keep your hands off the keyboard and other windows away from it." % (sName, sWhy, sApp))
+    logLine("film run: " + subprocess.list2cmdline(lCommand) + " in " + sProject)
+    try: iCode = subprocess.call(lCommand, cwd=sProject)
+    except Exception:
+        logLine("film: recordWalk did not start: " + traceback.format_exc())
+        lsDone.append("no film of %s: recordWalk could not be started" % sName); return lsDone
+    nSeconds = time.time() - nStart
+    lsMade = [s for s in glob.glob(os.path.join(sProject, "results", "recordWalk-*", "*-live.mp4")) if os.path.getmtime(s) >= nStart - 5]
+    logLine("film: recordWalk exit %d after %d seconds; films made: %s" % (iCode, int(nSeconds), ", ".join(lsMade) or "none"))
+    if not lsMade:
+        lsDone.append("no film of %s: recordWalk made no .mp4 (exit %d); its log says why" % (sName, iCode)); return lsDone
+    import shutil
+    os.makedirs(sFilms, exist_ok=True)
+    sMade = max(lsMade, key=os.path.getmtime)
+    shutil.copyfile(sMade, sFilm)
+    sCaptions = os.path.splitext(sMade)[0] + ".srt"
+    if os.path.isfile(sCaptions): shutil.copyfile(sCaptions, os.path.splitext(sFilm)[0] + ".srt")
+    sFilmLog = os.path.join(sProject, "logs", sApp + "-film-" + sStamp + ".log")
+    lsReport = ["film of %s, %s, made %s by recordWalk exit %d in %d seconds" % (sName, sWhy, oNow.strftime("%Y-%m-%d %H:%M"), iCode, int(nSeconds)),
+                "made: " + sMade, "kept: " + sFilm, "size: %d bytes" % os.path.getsize(sFilm)]
+    nLength = 0.0
+    sProbe = os.path.join(os.path.dirname(sFfmpeg), "ffprobe.exe" if sFfmpeg.lower().endswith(".exe") else "ffprobe")
+    if not os.path.isfile(sProbe): sProbe = shutil.which("ffprobe") or ""
+    if sProbe:
+        oProbe = subprocess.run([sProbe, "-v", "error", "-show_entries", "format=duration:stream=index,codec_type,codec_name,width,height,r_frame_rate,sample_rate",
+                                 "-of", "compact", sFilm], capture_output=True, text=True)
+        lsReport.append("ffprobe exit %d:\n%s%s" % (oProbe.returncode, oProbe.stdout.strip(), ("\n" + oProbe.stderr.strip()) if oProbe.stderr.strip() else ""))
+        oMatch = re.search(r"duration=([\d.]+)", oProbe.stdout)
+        if oMatch: nLength = float(oMatch.group(1))
+    if os.path.isfile(os.path.splitext(sFilm)[0] + ".srt"):
+        with open(os.path.splitext(sFilm)[0] + ".srt", encoding="utf-8-sig", errors="replace") as oFile: sSrt = oFile.read()
+        lsCues = re.split(r"\n\s*\n", sSrt.strip())
+        lsReport.append("captions: %d, the first ones:\n%s" % (len(lsCues), "\n\n".join(lsCues[:6])))
+    else:
+        lsReport.append("captions: no .srt beside the film")
+    for iStill in range(1, 5):
+        if nLength <= 0: break
+        sStill = os.path.join(sProject, "logs", "%s-film-%s-%d.jpg" % (sApp, sStamp, iStill))
+        oStill = subprocess.run([sFfmpeg, "-v", "error", "-y", "-ss", "%.2f" % (nLength * iStill / 5.0), "-i", sFilm, "-frames:v", "1",
+                                 "-vf", "scale='min(960,iw)':-2", "-q:v", "5", sStill], capture_output=True, text=True)
+        lsReport.append("still %d at %.1f seconds: %s%s" % (iStill, nLength * iStill / 5.0, os.path.basename(sStill) if oStill.returncode == 0 else "not made, exit %d" % oStill.returncode,
+                                                          (" " + oStill.stderr.strip()[:300]) if oStill.stderr.strip() else ""))
+    try:
+        with open(sFilmLog, "w", encoding="utf-8-sig") as oFile: oFile.write("\n".join(lsReport) + "\n")
+    except OSError as oError:
+        logLine("film log not written: %s" % oError)
+    for s in lsReport: logLine("film: " + s)
+    dOne = dState.setdefault(sName, {})
+    dOne.update({"walkprint": sPrint, "filmed": oNow.strftime("%Y-%m-%d %H:%M"), "film": os.path.relpath(sFilm, sProject),
+                 "seconds": str(int(nLength)), "bytes": str(os.path.getsize(sFilm)), "why": sWhy})
+    writeSimpleInix(sState, dState, "; " + os.path.basename(sState) + " -- tidy's record of each tutorial's film: when it was made, from which walk, and its length.")
+    lsDone.append("film of %s made: %s, %d minutes %d seconds, %.1f MB; %s and its stills are in logs" % (
+        sName, os.path.relpath(sFilm, sProject), int(nLength) // 60, int(nLength) % 60, os.path.getsize(sFilm) / 1048576.0, os.path.basename(sFilmLog)))
+    if len(lDue) > 1: lsDone.append(countNoun(len(lDue) - 1, "more tutorial") + " due for filming, one a build")
+    return lsDone
 
 
 def liveLock(sProject, fnLog, fnSay):

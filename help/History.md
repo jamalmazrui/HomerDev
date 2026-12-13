@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.457.0 -- 12 December 2026
+
+- **The build cycle films the tutorials.** Tidy's live tests now end by filming one tutorial a build with `recordWalk <n> --video`, while the app is closed and a screen reader runs: a tutorial never filmed first, then one whose walk changed, then the oldest film once it is 14 days old. The film is kept as `results\films\<App>-<walk>-live.mp4` with its captions. `logs\<App>-film-<stamp>.log` gives its streams, length and first captions, and four stills beside it show the picture, so the uploaded logs show whether the film worked. ffmpeg is installed when missing. `HomerFilm=0` leaves filming out. The record is `notes\<App>-films.inix`.
+
 ## 1.456.0 -- 12 December 2026
 
 - **Control+F2 picks a setting's value in Edit Settings.** `LbcAsk.settingsDialog` takes a `SettingPicker` for each field, and a field that has one answers Control+F2, F4 and Alt+DownArrow with a pick list, as DbDo's record form does; its focus tip says "Control+F2 picks a value." Typing still works. `choicePicker` lists fixed values, each shown as "value (meaning)"; `yesNoPicker` writes Yes or No the way the field already does; `filePicker` opens the Windows Open dialog. EdSharp and FileDir use them.

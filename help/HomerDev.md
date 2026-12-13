@@ -2046,6 +2046,8 @@ This performs Tutorial 2 live. It presses each step's keys in the real app while
 
 Keep hands off the keyboard, and keep other windows and notifications away from the app's window while it films. Only the area of the app's window is recorded, without the mouse pointer. ffmpeg, a shared Homer component, does the filming.
 
+You rarely need to run it yourself: build_release films one tutorial a build, at the end of tidy's live tests, while the app is closed and JAWS or NVDA runs. A tutorial never filmed comes first, then one whose walk changed, then the oldest film once it is 14 days old. The film is kept as `results\films\<App>-<walk>-live.mp4`, with its `.srt` beside it. The log `logs\<App>-film-<stamp>.log` says how long it is and which streams it has, and four stills beside it, `-1.jpg` to `-4.jpg`, show the picture along the way, so uploading the logs is enough to check a film. Set `HomerFilm=0` to leave filming out of a build.
+
 ## Logging
 
 Every Homer program writes a log, and so does every Homer installer. This is not
