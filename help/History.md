@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.462.0 -- 13 December 2026
+
+- **The build's walks run in a sandbox.** DbDo's film of Tutorial 4 pressed Control+Shift+O and Enter to open JobTrail, got AmericanPlaces, the first template listed, and added a county row to the person's own copy, since every walk the build played used their real per-user folder. Now the kit's `Paths.localAppData()` returns the folder named by the `HomerLocalAppData` environment variable when it is set, and `Paths.userFolder`, Lbc's and Say's per-user paths go through it. recordWalk's new `--sandbox FOLDER` sets that variable for the app it starts and reads the app's logs and a walk's `Open=` path from there. runMacro's live tests and films, and exploreUi's tries, pass `work\<App>-sandbox`. After each walk everything but the sandbox's data and logs is removed, and each data file the walk changed is put back from the project's templates.
+- **Type= chooses in a list box.** A list box has nothing to type into, so a walk's "I choose JobTrail" and Enter took whatever was first. Type= now chooses the first item that begins with the text, tells the list's owner as a click would, and skips the End and Shift+Home that make an edit box's new text heard.
+- **Explore's scratch copy is in work, not logs.** logs is what gets uploaded, and the RadioTrail copy was 40 MB.
+
 ## 1.461.0 -- 13 December 2026
 
 - **Films are framed in WinForms apps too.** recordWalk looked for the MDI client by the class name MDIClient, but WinForms names it WindowsForms10.MDICLIENT.app.0 and a number, so DbDo's first framed film found no table window and was kept whole, 1920 by 1040. The class is now matched by MDICLIENT anywhere in its name, in any case.

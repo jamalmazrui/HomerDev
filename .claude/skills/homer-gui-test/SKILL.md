@@ -54,7 +54,10 @@ help\Tutorial_NN_*.inix, which recordWalk also runs.
   its words in any order, since speech recognition is not exact.
 - **Say** -- the narrator's line, for the tutorial; recordWalk shows it in the
   report.
-- **Type** -- text typed letter by letter before the key.
+- **Type** -- text put in before the key: into an edit box whole, or, in a list box, the first item that begins
+  with it is chosen, so "Type=JobTrail" then "Key=Enter" opens JobTrail whatever is listed first.
+- **--sandbox FOLDER** (recordWalk) -- the app it starts keeps its whole per-user tree there instead of in
+  %LOCALAPPDATA%; the build passes work\\<App>-sandbox to every walk it plays, and puts the sandbox back after each.
 - **Wait** -- the longest to listen after the key, in seconds.
 - **Window** -- text the title of the window in front must hold after the step.
 - **Focus** -- text the focused control's name, kind, help or automation id must

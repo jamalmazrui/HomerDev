@@ -385,6 +385,12 @@ def appIsOpen(sApp):
         return False
 
 
+def sandboxFor(sProject, sApp):
+    """The folder that stands for %LOCALAPPDATA% in the app a build's walk starts (kit 1.462.0): work\\<App>-sandbox,
+    kept between runs and put back after each by recordWalk, so no walk touches the person's own data or settings."""
+    return os.path.join(sProject, "work", sApp + "-sandbox")
+
+
 def frontWindowTitle():
     """The title of the window in front, for the log; "" when it cannot be read."""
     try:
@@ -525,6 +531,7 @@ def play(sMacro, bCheck=False, bHear=True, bKeep=False, sProject="", bStartProje
     if not bHear: lCommand.append("--no-transcribe")
     sExe = os.path.join(sProject, "exec", sApp + ".exe")
     if bStartProject and os.path.isfile(sExe): lCommand += ["--exe", sExe]
+    if bStartProject and not bWasOpen: lCommand += ["--sandbox", sandboxFor(sProject, sApp)]
     sayLine("Playing %s: %s in %s. Keep your hands off the keyboard; switch windows to stop." % (dHeader.get("name", os.path.basename(sMacro)), countNoun(len(lWalk), "step"), sApp))
     logLine("run: " + subprocess.list2cmdline(lCommand) + " in " + sProject)
     # A SCRATCH WALK LEAVES THE APP AS IT FOUND IT (kit 1.411.0, 6 December 2026). After the JobTrail walk, every DbDo
@@ -730,7 +737,7 @@ def filmTutorials(sProject, fnLog=None, fnSay=None):
     if not sRecordWalk:
         lsDone.append("no film of %s: recordWalk.py was not found" % sName); return lsDone
     nStart = time.time()
-    lCommand = [sys.executable, sRecordWalk, str(iNumber), "--video", "--app", sApp, "--exe", sExe]
+    lCommand = [sys.executable, sRecordWalk, str(iNumber), "--video", "--app", sApp, "--exe", sExe, "--sandbox", sandboxFor(sProject, sApp)]
     fnSay("Filming %s (%s): %s will open and play the tutorial while its window is filmed. Keep your hands off the keyboard and other windows away from it." % (sName, sWhy, sApp))
     logLine("film run: " + subprocess.list2cmdline(lCommand) + " in " + sProject)
     try: iCode = subprocess.call(lCommand, cwd=sProject)

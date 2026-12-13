@@ -109,13 +109,29 @@ public static class Paths
         }
     }
 
+    // localAppData: where the per-user trees are, normally %LOCALAPPDATA%.
+    // A SANDBOX FOR TESTS (kit 1.462.0, 13 December 2026). A tutorial walk that the build plays and films pressed
+    // Control+Shift+O and Enter in DbDo, and added a record to the person's own copy of AmericanPlaces, since its
+    // per-user tree was the real one. When the HomerLocalAppData environment variable names a folder -- recordWalk
+    // sets it for every walk the build plays -- that folder stands for %LOCALAPPDATA%, so the app's data, settings,
+    // recent files and logs are the sandbox's, and nothing of the person's is touched.
+    public static string localAppData()
+    {
+        string sSandbox = Environment.GetEnvironmentVariable("HomerLocalAppData");
+        if (!string.IsNullOrEmpty(sSandbox))
+        {
+            try { Directory.CreateDirectory(sSandbox); } catch { }
+            return sSandbox;
+        }
+        return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    }
+
     // userFolder: %LOCALAPPDATA%\<App>, which the program owns.
     public static string userFolder
     {
         get
         {
-            return Path.Combine(Environment.GetFolderPath(
-                Environment.SpecialFolder.LocalApplicationData), appName);
+            return Path.Combine(localAppData(), appName);
         }
     }
 

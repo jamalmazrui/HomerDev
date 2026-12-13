@@ -436,10 +436,13 @@ def scratchPlan(sProject, sApp, dApp):
 
 
 def makeScratch(sProject, sApp, sTemplate):
-    """Copies the template afresh to logs\\<App>-scratch-explore; answers the database to open in it, or ""."""
+    """Copies the template afresh to work\\<App>-scratch-explore; answers the database to open in it, or ""."""
     import shutil
     sFrom = os.path.normpath(os.path.join(sProject, sTemplate))
-    sTo = os.path.join(sProject, "logs", sApp + "-scratch-explore")
+    # IN WORK, NOT LOGS (kit 1.462.0): logs is what gets uploaded, and the first scratch copy, RadioTrail, was 40 MB.
+    sTo = os.path.join(sProject, "work", sApp + "-scratch-explore")
+    for sOld in glob.glob(os.path.join(sProject, "logs", sApp + "-scratch-explore")):
+        shutil.rmtree(sOld, ignore_errors=True); logLine("scratch: the old copy in logs removed: " + sOld)
     # Only something inside templates is copied, never the project or a folder holding logs.
     if not sTemplate or not sFrom.lower().startswith(os.path.join(os.path.normpath(sProject), "templates").lower() + os.sep):
         logLine("scratch: %r is not inside templates, so it is not copied" % sTemplate); return ""
@@ -651,7 +654,7 @@ def tryCommand(sProject, sApp, sExe, sRecordWalk, dCommand, iIndex):
         setBefore = set(runMacro.processNames())
     except Exception as oError:
         logLine("the running programs could not be read before the try: %s" % oError)
-    lCommand = [sys.executable, sRecordWalk, "--walk", sWalk, "--app", sApp, "--exe", sExe, "--results", sJson]
+    lCommand = [sys.executable, sRecordWalk, "--walk", sWalk, "--app", sApp, "--exe", sExe, "--results", sJson, "--sandbox", runMacro.sandboxFor(sProject, sApp)]
     logLine("try %d: %s (key %s, %s, toggle %s); run %s" % (iIndex, dCommand["name"], dCommand["key"] or "Alternate Menu",
             countNoun(iTotalSteps, "step"), isToggle(dCommand), subprocess.list2cmdline(lCommand)))
     try:

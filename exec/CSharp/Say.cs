@@ -1297,7 +1297,7 @@ public static class JawsSettingsInstaller
     private static string getLogPath(string sAppName)
     {
         string sLocal = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Homer.Paths.localAppData(),
             sAppName + @"\jawsSettings.log");
         try
         {

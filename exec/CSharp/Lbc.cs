@@ -933,7 +933,7 @@ public static class LbcHints
             string sStart = Application.StartupPath;
             string sParent = System.IO.Path.GetDirectoryName(sStart) ?? sStart;
             foreach (string sFolder in new string[] {
-                System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), sApp),
+                System.IO.Path.Combine(Homer.Paths.localAppData(), sApp),
                 sStart, sParent })
             {
                 string sTry = System.IO.Path.Combine(System.IO.Path.Combine(sFolder, "configs"), "Hints.inix");
@@ -6003,7 +6003,7 @@ public class LaunchDialog : IDisposable
     // logFolder: where a launch app's runtime logs are kept.
     public static string logFolder(string sAppName)
     {
-        return Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), sAppName), "logs");
+        return Path.Combine(Path.Combine(Homer.Paths.localAppData(), sAppName), "logs");
     }
 
     // helpNote: the lines a launch dialog adds to its Help box.
@@ -8297,7 +8297,7 @@ dlg.close();
 btnQuick.Click += delegate(object o, EventArgs e) {
 List<string> lsDirs = new List<string>();
 try {
-string sQuickDir = Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "\\" + Application.ProductName + "\\Quick");
+string sQuickDir = Path.GetFullPath(Homer.Paths.localAppData() + "\\" + Application.ProductName + "\\Quick");
 foreach (string sLink in Directory.GetFiles(sQuickDir, "*.lnk")) {
 object oLink = createObject("WScript.Shell");
 oLink = callMethod(oLink, "CreateShortcut", new object[] {sLink});

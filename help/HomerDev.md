@@ -2448,6 +2448,13 @@ Each tidy tests a few things and listens closely, rather than many things the sa
 - **The app is closed after each test.** A test that opened the app closes it when it ends, whatever happened: the app
   is asked to close, and ended after 15 seconds if it will not. So a test that stops partway never leaves the app open
   for the next part of tidy, or for you.
+- **Your own data is never touched.** Every walk the build plays -- live tests, exploring, films -- starts the app with
+  its per-user tree in `work\<App>-sandbox` instead of `%LOCALAPPDATA%\<App>`: its data, settings, recent files and
+  logs. The kit's Paths honors the `HomerLocalAppData` variable that the walk sets, and every Homer app reaches its
+  per-user folder through Paths. The sandbox is kept between builds, so the app copies its templates into it once; after
+  each walk, everything but its data and logs is removed, and each data file the walk changed is put back from the
+  project's templates. In a list box, a walk's `Type=` chooses the first item that begins with the text, so a step
+  that says it chooses JobTrail really does.
 - **One family of keys a build.** The kit's `scripts\exploreUi` then tries one family of the app's keys: the commands
   that share a base key, such as Control+J, Control+Shift+J and Shift+J, or Shift+F1 and Control+F1; the arrow, Home,
   End and Page keys together; the lone keys, each the only command on its key; or the commands with no key. A family with a command new to the key file goes first.

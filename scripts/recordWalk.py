@@ -451,7 +451,10 @@ def walkOpen(sPath):
                 if sLine.startswith("["): bAbout = sLine.lower() == "[about]"; continue
                 if bAbout and "=" in sLine:
                     sName, sValue = [s.strip() for s in sLine.split("=", 1)]
-                    if sName.lower() == "open" and sValue: return os.path.expandvars(sValue)
+                    if sName.lower() == "open" and sValue:
+                        # In a sandbox, %LOCALAPPDATA% in a walk is the sandbox's, as it is for the app.
+                        if os.environ.get("HomerLocalAppData", ""): sValue = re.sub(r"%LOCALAPPDATA%", lambda o: os.environ["HomerLocalAppData"], sValue, flags=re.I)
+                        return os.path.expandvars(sValue)
     except OSError as oError:
         logLine("walk not read for Open=: " + str(oError))
     return ""
@@ -1179,6 +1182,11 @@ def setFocusedText(sText):
         if not hFocus: return ""
         aClass = ctypes.create_unicode_buffer(64)
         ctypes.windll.user32.GetClassNameW(hFocus, aClass, 64)
+        # A LIST BOX CHOOSES BY NAME (kit 1.462.0, 13 December 2026). DbDo's tutorials say "I choose JobTrail and press
+        # Enter", but a list box has no box to type into, so Enter took the first template: AmericanPlaces, once the
+        # library's databases were listed. In a list box, Type= selects the first item that begins with the text, as
+        # LB_SELECTSTRING does, and tells the list's owner, as a click would.
+        if "listbox" in aClass.value.lower(): return selectInListBox(hFocus, sText)
         if "edit" not in aClass.value.lower(): return ""
         oUser = ctypes.windll.user32
         oUser.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
@@ -1191,6 +1199,24 @@ def setFocusedText(sText):
     except Exception as exceptionError:
         logLine("  WM_SETTEXT could not set the text: " + str(exceptionError))
         return ""
+
+
+def selectInListBox(hList, sText):
+    """Selects the first item of a list box that begins with sText, case aside; answers how, or "" when none does."""
+    import ctypes
+    from ctypes import wintypes
+    oUser = ctypes.windll.user32
+    oUser.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    oUser.SendMessageW.restype = ctypes.c_ssize_t
+    aText = ctypes.create_unicode_buffer(sText)
+    iFound = oUser.SendMessageW(hList, 0x018C, wintypes.WPARAM(-1 & 0xFFFFFFFFFFFFFFFF).value, ctypes.cast(aText, ctypes.c_void_p).value)   # LB_SELECTSTRING
+    if iFound < 0:
+        logLine("  no item of the list begins with " + repr(sText))
+        return ""
+    iId = oUser.GetDlgCtrlID(hList)
+    oUser.SendMessageW(oUser.GetParent(hList), 0x0111, (1 << 16) | (iId & 0xFFFF), hList)   # WM_COMMAND, LBN_SELCHANGE
+    logLine("  item %d of the list chosen for %r" % (iFound, sText))
+    return "by choosing the list's item"
 
 
 def focusedHandle():
@@ -1251,6 +1277,65 @@ def checkTypedText(sTyped):
 
 # ---- the app's own speech ----
 
+def appLocalAppData():
+    """Where the app keeps its per-user tree: the sandbox when this walk has one, else %LOCALAPPDATA%."""
+    return os.environ.get("HomerLocalAppData", "") or os.environ.get("LOCALAPPDATA", "")
+
+
+# A SANDBOX FOR THE APP (kit 1.462.0, 13 December 2026). The build films tutorials, plays live tests and explores
+# commands; each started the app on the person's own per-user tree, and Tutorial 4's Control+Shift+O and Enter added a
+# record to their own AmericanPlaces. With --sandbox FOLDER, the app this walk starts is told, by the HomerLocalAppData
+# environment variable that the kit's Paths honors, to keep its per-user tree there instead. The sandbox is kept between
+# runs, so the app copies its templates in once; after each run everything but its data and logs is removed (settings,
+# recent files, carried files), and each data file the run changed is put back from the project's templates, or
+# removed when no template has it. So every run starts alike, and nothing of the person's is touched.
+def startSandbox(sSandbox, sApp):
+    os.makedirs(os.path.join(sSandbox, sApp), exist_ok=True)
+    os.environ["HomerLocalAppData"] = sSandbox
+    dSandbox.update({"sPath": sSandbox, "sApp": sApp, "nStart": time.time()})
+    logLine("sandbox: %s stands for %%LOCALAPPDATA%% in the %s this walk starts" % (sSandbox, sApp))
+
+
+def refreshSandbox():
+    """Puts the sandbox back as a run found it; logged, never raises."""
+    import shutil
+    sSandbox, sApp, nStart = dSandbox.get("sPath", ""), dSandbox.get("sApp", ""), dSandbox.get("nStart", 0)
+    if not sSandbox: return
+    sUser = os.path.join(sSandbox, sApp)
+    try:
+        for sName in os.listdir(sUser):
+            if sName.lower() in ("data", "logs"): continue
+            sPath = os.path.join(sUser, sName)
+            try:
+                if os.path.isdir(sPath): shutil.rmtree(sPath)
+                else: os.remove(sPath)
+                logLine("sandbox: removed %s" % sName)
+            except OSError as oError:
+                logLine("sandbox: %s not removed: %s" % (sName, oError))
+        sData = os.path.join(sUser, "data")
+        sTemplates = os.path.join(sProject, "templates")
+        for sRoot, lsDirs, lsFiles in os.walk(sData):
+            for sFile in lsFiles:
+                sPath = os.path.join(sRoot, sFile)
+                if sFile.lower() == ".seeded" or os.path.getmtime(sPath) < nStart - 2: continue
+                sRelative = os.path.relpath(sPath, sData)
+                sOriginal = os.path.join(sTemplates, sRelative)
+                try:
+                    if os.path.isfile(sOriginal):
+                        shutil.copy2(sOriginal, sPath)
+                        logLine("sandbox: %s changed in the run; put back from templates" % sRelative)
+                    else:
+                        os.remove(sPath)
+                        logLine("sandbox: %s changed in the run and no template has it; removed" % sRelative)
+                except OSError as oError:
+                    logLine("sandbox: %s could not be put back: %s" % (sRelative, oError))
+    except Exception:
+        logLine("sandbox could not be refreshed: " + traceback.format_exc())
+
+
+dSandbox = {}
+
+
 def speechLogFiles(sApp):
     """The app's speech log files, where Say writes what the app said, newest last.
 
@@ -1260,7 +1345,8 @@ def speechLogFiles(sApp):
     spoken. Session logs of the last two days are read now, for their say: lines only."""
     lFiles = []
     nRecent = time.time() - 2 * 86400
-    for sFolder in (os.path.join(os.environ.get("LOCALAPPDATA", ""), sApp, "logs"), os.path.join(sProject, "logs")):
+    sAppLocal = appLocalAppData()
+    for sFolder in (os.path.join(sAppLocal, sApp, "logs"), os.path.join(sProject, "logs")):
         lFiles += glob.glob(os.path.join(sFolder, "*peech*"))
         lFiles += [s for s in glob.glob(os.path.join(sFolder, sApp + "-2*.log"))
                    if re.match(re.escape(sApp) + r"-\d{8}-\d{6}\.log$", os.path.basename(s), re.I) and os.path.getmtime(s) >= nRecent]
@@ -1450,6 +1536,7 @@ def main():
     # --results PATH (3 December 2026): each step's outcome as JSON, for a script that learns from it -- the kit's
     # exploreUi, which tries commands not tried before and keeps what each did. The report stays the reader's copy.
     oParser.add_argument("--results", default="")
+    oParser.add_argument("--sandbox", default="")         # a folder that stands for %LOCALAPPDATA% in the app this walk starts
     oArgs = oParser.parse_args([s.lower() if s.startswith("--") else s for s in sys.argv[1:]])
 
     global sStartExe
@@ -1457,6 +1544,7 @@ def main():
     sLogs = os.path.join(sProject, "logs"); os.makedirs(sLogs, exist_ok=True)
     sLogPath = os.path.join(sLogs, oArgs.app + "-recordWalk-" + sStamp + ".log")
     sReportPath = os.path.join(sLogs, oArgs.app + "-recordWalk-" + sStamp + ".md")
+    if oArgs.sandbox: startSandbox(oArgs.sandbox, oArgs.app)
     sWaves = os.path.join(sProject, "results", "recordWalk-" + sStamp); os.makedirs(sWaves, exist_ok=True)
     logLine("recordWalk started: " + os.path.abspath(__file__))
     logLine("Python " + sys.version.replace("\n", " ") + " at " + sys.executable + "; " + platform.platform())
@@ -1785,8 +1873,10 @@ def main():
                     # it failed. Selecting the text from its end makes the screen reader say it, as JAWS and NVDA
                     # both say newly selected text; Enter then takes the whole box as before.
                     time.sleep(0.2)
-                    send_keys("{END}+{HOME}", pause=0.05, vk_packet=False)
-                    logLine("  then selected from its end, so the reader says it")
+                    # A list's chosen item is already said by the reader; End and Shift+Home would move away from it.
+                    if sHow != "by choosing the list's item":
+                        send_keys("{END}+{HOME}", pause=0.05, vk_packet=False)
+                        logLine("  then selected from its end, so the reader says it")
                 else:
                     sFirst, sRest = dStep["sType"][:1], dStep["sType"][1:]
                     send_keys(escapeText(sFirst), with_spaces=True, pause=0.05)
@@ -2073,9 +2163,15 @@ def main():
     return iCode
 
 
+def mainThenRefresh():
+    try: return main()
+    finally:
+        if dSandbox: refreshSandbox()
+
+
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(mainThenRefresh())
     except KeyboardInterrupt:
         sayLine("Stopped.")
         sys.exit(1)
