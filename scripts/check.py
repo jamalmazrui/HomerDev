@@ -2543,7 +2543,10 @@ def cycleBuildCache():
         sys.path.insert(0, os.path.join(sKitForCache, "scripts"))
         import fingerprint
         oCache = fingerprint.Cache(sRoot, logLine)
-        lsInputs = gitCarriedFiles(sRoot) or [sRoot]
+        # .GITIGNORE IS NOT A BUILD INPUT (1.469.2): tidy and push write it again from RepoFiles.txt, which is itself
+        # counted. When its text changed, DbDo's push saw a changed input after tidy, ran the 25-minute build again inside
+        # its acceptance check, and stopped at that check's 15-minute limit (14 December).
+        lsInputs = [s for s in (gitCarriedFiles(sRoot) or []) if os.path.basename(s).lower() != ".gitignore"] or [sRoot]
         return oCache, oCache.fingerprint(lsInputs, ["cycle build", platform.python_version()])
     except Exception as oError:
         logLine("cycle build: no fingerprint, so the build runs: %s" % oError)

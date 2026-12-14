@@ -195,7 +195,17 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
-<h2 id="december-2026">1.469.1 – 13 December 2026</h2>
+<h2 id="december-2026">1.469.2 – 14 December 2026</h2>
+<ul>
+<li><strong>A rewritten .gitignore no longer makes push build
+again.</strong> The fingerprint of a cycle’s build counted .gitignore,
+which tidy and push write again from RepoFiles.txt after the build. When
+its text changed, DbDo’s push found a changed input, ran the full build
+again inside its acceptance check, and stopped at that check’s 15-minute
+limit. .gitignore is now left out; RepoFiles.txt, from which it is made,
+still counts.</li>
+</ul>
+<h2 id="december-2026-1">1.469.1 – 13 December 2026</h2>
 <ul>
 <li><strong>Words that reinforce.</strong> A new checklist, Choosing
 words that reinforce, makes a rule of what the Homer Suite’s own lines
@@ -226,7 +236,7 @@ letters check now knows the exception the suite commands already
 recorded: K for Insert Link, the link key of Word, Google Docs, Outlook
 and Markdown editors.</li>
 </ul>
-<h2 id="december-2026-1">1.469.0 – 13 December 2026</h2>
+<h2 id="december-2026-2">1.469.0 – 13 December 2026</h2>
 <ul>
 <li><strong>KeyLine’s conversions are back, in every Homer app.</strong>
 Jamal’s KeyLine command-line toolkit read compiled help files (.chm) and
@@ -290,7 +300,7 @@ table names, for BatCon’s KeyLine-style commands.</li>
 name a heading as GitHub does, as well as Pandoc, for Internal Link and
 Table of Contents in a README; testMarkdownEdit checks both.</li>
 </ul>
-<h2 id="december-2026-2">1.468.0 – 13 December 2026</h2>
+<h2 id="december-2026-3">1.468.0 – 13 December 2026</h2>
 <ul>
 <li><strong>Markdown editing in one shared place.</strong> MarkdownEdit
 gives any Homer app the commands a Markdown writer needs: bold and
@@ -317,7 +327,7 @@ reasons are in Key Decisions.</li>
 flags a step with two Key lines, which lost DbDo’s Control+F in Tutorial
 9; keys pressed on the way belong in Before.</li>
 </ul>
-<h2 id="december-2026-3">1.467.0 – 13 December 2026</h2>
+<h2 id="december-2026-4">1.467.0 – 13 December 2026</h2>
 <ul>
 <li><strong>Every file can say what it is for, and one reader hears
 it.</strong> Util.summaryOf gives the one sentence a report, script,
@@ -334,7 +344,7 @@ carries, so a table of contents and appendixes can link to it, in the
 Markdown and in the Word file Pandoc makes. testReportTemplate checks
 all three.</li>
 </ul>
-<h2 id="december-2026-4">1.466.0 – 13 December 2026</h2>
+<h2 id="december-2026-5">1.466.0 – 13 December 2026</h2>
 <ul>
 <li><strong>A walk’s accessibility count separates what needs no
 change.</strong> DbDo’s new Database Overview read “38 errors”. 36 were
@@ -344,7 +354,7 @@ and JAWS and NVDA read them anyway. Each step now says how many findings
 are of that kind and lists the others first, and the walk’s headline
 does the same. The scan’s advice now covers the Text pattern too.</li>
 </ul>
-<h2 id="december-2026-5">1.465.0 – 13 December 2026</h2>
+<h2 id="december-2026-6">1.465.0 – 13 December 2026</h2>
 <ul>
 <li><strong>A walk goes on past a page or file the app opened.</strong>
 DbDo’s Tutorial 7 shows an article with Browse HTML, which opens the
@@ -361,7 +371,7 @@ was flagged as needing a look though DbDo had not changed. A different
 answer on a different database is now noted in the log, not
 flagged.</li>
 </ul>
-<h2 id="december-2026-6">1.464.0 – 13 December 2026</h2>
+<h2 id="december-2026-7">1.464.0 – 13 December 2026</h2>
 <ul>
 <li><strong>A film you have moved away is not made again.</strong> Each
 cycle you gather results and logs into temp.zip, which empties those
@@ -376,7 +386,7 @@ oldest had played a day before and the rotation waits 3 days, but the
 line read as a fault. It now says the wait and when the oldest
 played.</li>
 </ul>
-<h2 id="december-2026-7">1.463.0 – 13 December 2026</h2>
+<h2 id="december-2026-8">1.463.0 – 13 December 2026</h2>
 <ul>
 <li><strong>A walk step may press keys first: Before=.</strong> A
 tutorial’s narration often does something on the way to its key:
@@ -389,7 +399,7 @@ narrate an Escape they never press. Before= names keys pressed in order,
 captions show them, and the tutorial tools ignore the field, so the
 narration stays as written.</li>
 </ul>
-<h2 id="december-2026-8">1.462.0 – 13 December 2026</h2>
+<h2 id="december-2026-9">1.462.0 – 13 December 2026</h2>
 <ul>
 <li><strong>The build’s walks run in a sandbox.</strong> DbDo’s film of
 Tutorial 4 pressed Control+Shift+O and Enter to open JobTrail, got
@@ -413,7 +423,7 @@ Shift+Home that make an edit box’s new text heard.</li>
 <li><strong>Explore’s scratch copy is in work, not logs.</strong> logs
 is what gets uploaded, and the RadioTrail copy was 40 MB.</li>
 </ul>
-<h2 id="december-2026-9">1.461.0 – 13 December 2026</h2>
+<h2 id="december-2026-10">1.461.0 – 13 December 2026</h2>
 <ul>
 <li><strong>Films are framed in WinForms apps too.</strong> recordWalk
 looked for the MDI client by the class name MDIClient, but WinForms
@@ -424,7 +434,7 @@ case.</li>
 <li><strong>“The the” is gone.</strong> exploreUi said “The the F2 key
 family answered as the Homer rules for keys expect.”</li>
 </ul>
-<h2 id="december-2026-10">1.460.0 – 13 December 2026</h2>
+<h2 id="december-2026-11">1.460.0 – 13 December 2026</h2>
 <ul>
 <li><strong>exploreUi tries most of an app’s commands, on a different
 database each build.</strong> DbDo’s exploring opened whatever database
@@ -461,7 +471,7 @@ its keys landed in the station list on film.</li>
 <li><strong>runMacro leaves explore.inix out of the live tests</strong>,
 since it sits in <code>scripts\tests</code> beside them.</li>
 </ul>
-<h2 id="december-2026-11">1.459.0 – 13 December 2026</h2>
+<h2 id="december-2026-12">1.459.0 – 13 December 2026</h2>
 <ul>
 <li><strong>recordWalk no longer stops on an unfilmed walk.</strong> The
 1.458.0 change for filmed walks dropped the line that scores what a step
@@ -491,7 +501,7 @@ keys_218.py. It is now kept, and never pushed.</li>
 tutorial’s film file is gone from results, the log says so and when it
 was made, rather than “never filmed”.</li>
 </ul>
-<h2 id="december-2026-12">1.458.0 – 13 December 2026</h2>
+<h2 id="december-2026-13">1.458.0 – 13 December 2026</h2>
 <ul>
 <li><strong>A filmed walk’s report counts what was heard.</strong>
 recordWalk writes down the screen reader’s words after a filmed run, so
@@ -502,7 +512,7 @@ lines are now filled in and scored once the words are written down, and
 the totals, the console and the release gate’s walk check use those
 scores.</li>
 </ul>
-<h2 id="december-2026-13">1.457.0 – 12 December 2026</h2>
+<h2 id="december-2026-14">1.457.0 – 12 December 2026</h2>
 <ul>
 <li><strong>The build cycle films the tutorials.</strong> Tidy’s live
 tests now end by filming one tutorial a build with
@@ -516,7 +526,7 @@ picture, so the uploaded logs show whether the film worked. ffmpeg is
 installed when missing. <code>HomerFilm=0</code> leaves filming out. The
 record is <code>notes\&lt;App&gt;-films.inix</code>.</li>
 </ul>
-<h2 id="december-2026-14">1.456.0 – 12 December 2026</h2>
+<h2 id="december-2026-15">1.456.0 – 12 December 2026</h2>
 <ul>
 <li><strong>Control+F2 picks a setting’s value in Edit
 Settings.</strong> <code>LbcAsk.settingsDialog</code> takes a
@@ -537,7 +547,7 @@ tutorials.</li>
 <code>addComboBox</code>, beside F4 and Alt+DownArrow, so DbDo’s
 Settings dialog picks with the same key.</li>
 </ul>
-<h2 id="december-2026-15">1.455.0 – 12 December 2026</h2>
+<h2 id="december-2026-16">1.455.0 – 12 December 2026</h2>
 <ul>
 <li><strong>The main content of a web page.</strong>
 <code>PageHtml.mainContent</code> finds a page’s article in .NET – its
@@ -552,7 +562,7 @@ chooses.</li>
 Content and EdSharp’s new Find Anagrams, both without keys and offered
 by the Context Menu.</li>
 </ul>
-<h2 id="december-2026-16">1.454.0 – 12 December 2026</h2>
+<h2 id="december-2026-17">1.454.0 – 12 December 2026</h2>
 <ul>
 <li><strong>Recent lists say the full path on Shift+F1.</strong> A list
 that shows file or folder names but stands for paths, such as EdSharp’s
@@ -565,7 +575,7 @@ inverts the marked records on Alt+Shift+I, an exception the catalog now
 records. FileDir keeps Control+I for Invert Marked. Record Properties is
 new on Alt+Enter, and Table Properties moves to Alt+Shift+Enter.</li>
 </ul>
-<h2 id="december-2026-17">1.453.0 – 12 December 2026</h2>
+<h2 id="december-2026-18">1.453.0 – 12 December 2026</h2>
 <ul>
 <li><strong>A Markdown file becomes a full workbook.</strong> Converting
 Markdown to .xlsx wrote only the first table, every value as text, on
@@ -581,7 +591,7 @@ from the kit’s conversions, inixVert and the conversion skill. Every
 Homer app makes inix tables in any .md file.</li>
 <li>Conversions.md has a new section, Office Files from Markdown.</li>
 </ul>
-<h2 id="december-2026-18">1.452.0 – 11 December 2026</h2>
+<h2 id="december-2026-19">1.452.0 – 11 December 2026</h2>
 <p>From the reports Claude and ChatGPT wrote on Homer’s extended
 Markdown:</p>
 <ul>
@@ -610,7 +620,7 @@ changes anything inside a fenced code block.</li>
 whether Handlebars.Net prints <code>\{{name}}</code> as a literal
 <code>{{name}}</code>, before any document promises it.</li>
 </ul>
-<h2 id="december-2026-19">1.451.1 – 11 December 2026</h2>
+<h2 id="december-2026-20">1.451.1 – 11 December 2026</h2>
 <ul>
 <li><strong>The menu walk opens each menu afresh.</strong> recordWalk
 menus went from one menu to the next with Escape and Right Arrow. After
@@ -625,7 +635,7 @@ each menu, and in the Context Menu (Shift+F10), the walk presses
 Shift+F1 and records the description it hears, so each build checks the
 1.451.0 menu help by ear.</li>
 </ul>
-<h2 id="december-2026-20">1.451.0 – 11 December 2026</h2>
+<h2 id="december-2026-21">1.451.0 – 11 December 2026</h2>
 <ul>
 <li><strong>Shift+F1 on a menu item.</strong> MenuSpeech.watchHelp
 watches a menu bar or context menu, and every drop-down under it as it
@@ -639,7 +649,7 @@ describes an item by its KeyMap command; the Context Menu (Shift+F10)
 watches itself, so every app that uses it gets Shift+F1 there with no
 change. DbDo, EdSharp and FileDir watch their own menu bars.</li>
 </ul>
-<h2 id="december-2026-21">1.450.0 – 11 December 2026</h2>
+<h2 id="december-2026-22">1.450.0 – 11 December 2026</h2>
 <ul>
 <li><strong>A report language: Markdown with Handlebars tags.</strong> A
 new shared class, ReportTemplate.cs, renders a report written as one
@@ -663,7 +673,7 @@ now follows Homer DRY: a module any app could use stays in the kit, its
 package pinned and fetched by the app’s build, and proved by a test of
 its own.</li>
 </ul>
-<h2 id="december-2026-22">1.449.0 – 11 December 2026</h2>
+<h2 id="december-2026-23">1.449.0 – 11 December 2026</h2>
 <ul>
 <li><strong>Thirteen Quill guides.</strong> Reading the second gathering
 page by page showed two more apps: Quill GitHub, the GitHub Workbench as
@@ -789,7 +799,7 @@ missed: the app help guide skill’s refusal rules, getLlmsGuide 8, which
 shows a bracketed address that links nowhere as code, and Log.cs with
 its constants named in Camel Type.</li>
 </ul>
-<h2 id="december-2026-23">1.441.0 – 10 December 2026</h2>
+<h2 id="december-2026-24">1.441.0 – 10 December 2026</h2>
 <p>Shift+F1 on more list items in every Homer app, and three guides.</p>
 <ul>
 <li><strong>A list that shows names but stands for paths is described by
@@ -1219,7 +1229,7 @@ scores and grades, a per-project emoji mode, guessing at ASCII art),
 with reasons. homer-gui-test documents Window= and Focus= in walks and
 gains “Focus, contrast and two readers”.</li>
 </ul>
-<h2 id="december-2026-24">1.425.0 – 9 December 2026</h2>
+<h2 id="december-2026-25">1.425.0 – 9 December 2026</h2>
 <ul>
 <li><strong>Help guides for the coding agents skills.sh names.</strong>
 getLlmsGuide (version 5) gains eleven products: Amp, Cline, Factory
@@ -1313,7 +1323,7 @@ semicolons without quotes, the start folder is the first source, and the
 standard Source paths tip says so. help.md has a new section, “How
 sources are read”, and the homer-launch-dialog skill points to it.</li>
 </ul>
-<h2 id="december-2026-25">1.421.0 – 8 December 2026</h2>
+<h2 id="december-2026-26">1.421.0 – 8 December 2026</h2>
 <ul>
 <li><strong>Open View joins the suite’s commands.</strong>
 SuiteCommands.inix gains [DbDo openView], Control+Shift+T: a list of the
@@ -1530,7 +1540,7 @@ speaks, the kit’s test scripts – recordWalk, uiCheck, the Axe scans and
 testMacro – set HomerLaunchCheck=0 for the apps they start, so no
 version answer lands in a walk’s recording.</li>
 </ul>
-<h2 id="december-2026-26">1.412.0 – 7 December 2026</h2>
+<h2 id="december-2026-27">1.412.0 – 7 December 2026</h2>
 <ul>
 <li><strong>Shift+F5 runs what is at the cursor, in every Lbc text
 box.</strong> As EdSharp’s Run at Cursor always has, it takes the
@@ -1655,7 +1665,7 @@ has (partial=yes) when its site refuses two builds running and gives no
 new page, so the Emacs guide is built from its 481 pages and the build
 stops asking. A later asked= day tries again.</li>
 </ul>
-<h2 id="december-2026-27">1.405.0 – 6 December 2026</h2>
+<h2 id="december-2026-28">1.405.0 – 6 December 2026</h2>
 <ul>
 <li><strong>Three SQLite tools get help guides.</strong> The harvester
 has estates for Letos (formerly SQLiteStudio) and DB Browser for SQLite,
@@ -2462,7 +2472,7 @@ letters, and says what JAWS says for an item with no letter.</li>
 Settings or Options, and for Alternate Menu, which show windows that
 name themselves, now that they carry no dots.</li>
 </ul>
-<h2 id="december-2026-28">1.363.0 – 3 December 2026</h2>
+<h2 id="december-2026-29">1.363.0 – 3 December 2026</h2>
 <ul>
 <li><strong>Search.literal</strong> turns a value into a Homer pattern
 that finds it as written: its first line, at most 200 characters, in
@@ -2507,7 +2517,7 @@ keeps it. Apps had used 5, 10, 15, 20 and 25 seconds.
 <li><strong>The research behind both</strong> is written up in Say.cs
 and in HomerDev.md, under Timing: double presses and progress.</li>
 </ul>
-<h2 id="december-2026-29">1.361.0 – 2 December 2026</h2>
+<h2 id="december-2026-30">1.361.0 – 2 December 2026</h2>
 <ul>
 <li><strong>The DbDo Library page.</strong> The new scriptsmakes a Homer
 directory page of a Homer app’s database library: every database with a
@@ -2828,7 +2838,7 @@ read.</li>
 escaped description, a page with none, and an MHTML page. Pages in
 notesmay now be .mht or .mhtml too.</li>
 </ul>
-<h2 id="december-2026-30">1.345.0 – 1 December 2026</h2>
+<h2 id="december-2026-31">1.345.0 – 1 December 2026</h2>
 <ul>
 <li><strong>The schema.org reader.</strong> StructuredData.cs finds a
 page’s JSON-LD blocks, reads them with a small JSON reader of its own

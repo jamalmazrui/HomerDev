@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.2 -- 14 December 2026
+
+- **A rewritten .gitignore no longer makes push build again.** The fingerprint of a cycle's build counted .gitignore, which tidy and push write again from RepoFiles.txt after the build. When its text changed, DbDo's push found a changed input, ran the full build again inside its acceptance check, and stopped at that check's 15-minute limit. .gitignore is now left out; RepoFiles.txt, from which it is made, still counts.
+
 ## 1.469.1 -- 13 December 2026
 
 - **Words that reinforce.** A new checklist, Choosing words that reinforce, makes a rule of what the Homer Suite's own lines do: a description echoes the name it describes, so each teaches the other. The suite page, its guide and its overview walk again say navigate files and directories with FileDir and browse and view pages with HomerView, the wording that echoes Dir and View; 1.469.0 had softened them to organize files and read pages. The homer-docs and homer-ui skills carry the rule.
