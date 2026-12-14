@@ -175,6 +175,11 @@ is its hotkey's letter when it has one.
   title or a focused control's name. Speak only what the reader cannot know.
 - **Report only what happened this session**, and match the noun to the count
   ("1 file"); zero is an answer, not an error.
+- **One line per item: Name (details): description** (kit 1.469.0). The name
+  first, then the most useful details in parentheses, then any sentence after a
+  colon. Name and parentheses within 80 characters (WCAG 1.4.8, an 80-cell
+  braille line), the name within the first 40; details past 80 are dropped from
+  the end. `Util.itemLine` makes it; help\Checklists.md has the rule.
 - **Speak the parts of a grouped announcement as separate utterances**
   (`Say.sayParts`), with no added pauses: column, row position and value as
   three.

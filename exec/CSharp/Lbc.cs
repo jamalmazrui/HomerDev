@@ -1347,9 +1347,39 @@ public static class LbcHints
     {
         int iCount = pressCount(sKey);
         if (string.IsNullOrEmpty(sText)) return true;
-        if (iCount >= 2) HelpDialog.show(owner, sTitle, sText);
-        else Say.sayForced(sText);
+        // DETAILS IN MARKDOWN (kit 1.469.0, 13 December 2026): a hint may carry a summary and then details written in
+        // Markdown, such as a command's passage from the app's guide. The marks are never spoken: the first press says
+        // it all as plain text, and the second shows it with its paragraphs, headings and list items each on a line.
+        if (iCount >= 2) HelpDialog.show(owner, sTitle, readableMarkdown(sText, false));
+        else Say.sayForced(readableMarkdown(sText, true));
         return true;
+    }
+
+    // readableMarkdown: Markdown as a person reads it, its marks gone -- heading signs, list bullets, emphasis, code
+    // ticks, heading identifiers and tags -- and a link or picture as its words. bSpeech joins the lines into one text
+    // to say; otherwise each heading, paragraph and list item keeps a line of its own, with a blank line between
+    // paragraphs. Text with no Markdown marks comes back as it was.
+    public static string readableMarkdown(string sText, bool bSpeech)
+    {
+        string s = (sText ?? "").Replace("\r\n", "\n").Replace("\r", "\n");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(s, @"\*\*|\]\(|`|(^|\n)\s{0,3}(#{1,6}\s|[-*+]\s|\d+\.\s)|\{#"))
+            return sText;
+        List<string> lsLines = new List<string>();
+        foreach (string sRaw in s.Split('\n'))
+        {
+            string sLine = sRaw.TrimEnd();
+            sLine = System.Text.RegularExpressions.Regex.Replace(sLine, @"^\s{0,3}#{1,6}\s+", "");
+            sLine = System.Text.RegularExpressions.Regex.Replace(sLine, @"\s*\{#[^}]*\}\s*$", "");
+            sLine = System.Text.RegularExpressions.Regex.Replace(sLine, @"^(\s*)[-*+]\s+", "$1");
+            sLine = System.Text.RegularExpressions.Regex.Replace(sLine, @"!?\[([^\]]*)\]\([^)]*\)", "$1");
+            sLine = System.Text.RegularExpressions.Regex.Replace(sLine, @"<[^>]+>", "");
+            sLine = sLine.Replace("**", "").Replace("__", "").Replace("`", "");
+            sLine = System.Text.RegularExpressions.Regex.Replace(sLine, @"(?<![\p{L}\p{Nd}])[*_](?=\S)|(?<=\S)[*_](?![\p{L}\p{Nd}])", "");
+            lsLines.Add(sLine);
+        }
+        string sOut = string.Join("\n", lsLines.ToArray());
+        sOut = System.Text.RegularExpressions.Regex.Replace(sOut, @"\n{3,}", "\n\n").Trim();
+        return bSpeech ? System.Text.RegularExpressions.Regex.Replace(sOut, @"\s+", " ").Trim() : sOut;
     }
 
     // For a window that is not an Lbc dialog, such as an app's main window.

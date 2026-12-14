@@ -198,6 +198,10 @@ public sealed class LibraryRegistry {
             entry.bAvailable = !string.Equals(section.get("available") ?? "", "no", StringComparison.OrdinalIgnoreCase);
             long.TryParse(section.get("size") ?? "", NumberStyles.Integer, CultureInfo.InvariantCulture, out entry.iSize);
             long.TryParse(section.get("dbSize") ?? "", NumberStyles.Integer, CultureInfo.InvariantCulture, out entry.iDbSize);
+            // KNOWLEDGEBASE, ONE WORD (13 December 2026, Jamal): the library's words are now knowledgebases and trails.
+            // The registry keeps writing "knowledge base", which every DbDo already installed accepts, and "knowledgebase"
+            // is accepted as well, so a later registry may write it once those installs have updated.
+            if (entry.sKind == "knowledgebase") entry.sKind = "knowledge base";
             if (entry.sKind != "knowledge base" && entry.sKind != "trail" && entry.sKind != "sample") { sProblem = sId + " has an unknown kind, " + entry.sKind; return null; }
             if (Library.versionKey(entry.sVersion) == null) { sProblem = sId + " has no version the library can read"; return null; }
             if (entry.bAvailable) {
@@ -238,6 +242,15 @@ public sealed class Library {
     private void log(string sText) { if (fLog != null) fLog("library: " + sText); }
 
     // ---- identity, versions, hashes --------------------------------------------------------------------------------
+
+    // kindWord: a library kind as people read it (13 December 2026): "knowledgebase", one word, like database; "trail";
+    // "sample". The registry's value for the first stays "knowledge base", for the DbDo already installed.
+    public static string kindWord(string sKind)
+    {
+        string s = (sKind ?? "").Trim().ToLowerInvariant();
+        if (s == "knowledge base" || s == "knowledgebase") return "knowledgebase";
+        return s;
+    }
 
     // isSafeId: letters, digits, hyphen and underscore, starting with a letter, at most 64, never a Windows device
     // name or Global -- the same rule as the kit's publishLibrary.

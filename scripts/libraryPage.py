@@ -35,14 +35,23 @@ sLicenseUrl = "https://creativecommons.org/licenses/by-sa/4.0/"
 sOwner = "JamalMazrui"
 sUserAgent = "HomerDev-libraryPage/1.0 (https://github.com/JamalMazrui/HomerDev)"
 
-# The groups, in the order the page shows them, and a sentence for each.
+# The groups, in the order the page shows them, and a sentence for each. KNOWLEDGEBASES AND TRAILS (13 December 2026,
+# Jamal): one word, like database, which a screen reader says as he hopes, beside trails. The registry's value stays
+# "knowledge base", which every DbDo already installed accepts; kindKey reads either spelling, and the heading and its
+# anchor say knowledgebase.
 lKinds = [
-    ("knowledge base", "Knowledge Bases", "Collections to search and read, most of them searched by whole words with full-text search."),
+    ("knowledge base", "Knowledgebases", "Collections to search and read, most of them searched by whole words with full-text search."),
     ("trail", "Trails", "Databases for your own records, each with examples to show the way: a job search, books, music, radio and more."),
     ("sample", "Samples", "The sample databases many SQL lessons use, for practicing queries."),
 ]
 
 sLogPath = ""
+
+
+def kindKey(sKind):
+    """A database's kind as the groups name it: "knowledgebase", one word, is the registry's "knowledge base"."""
+    s = (sKind or "").strip().lower()
+    return "knowledge base" if s == "knowledgebase" else s
 
 
 def logLine(sText):
@@ -221,8 +230,8 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
     """The page's Markdown."""
     sPage = sAppName + " Library"
     lsKinds = [k for k, _, _ in lKinds]
-    dGroups = {k: sorted([d for d in lDbs if d.get("kind", "") == k], key=lambda d: titleKey(d["title"])) for k in lsKinds}
-    lOther = sorted([d for d in lDbs if d.get("kind", "") not in lsKinds], key=lambda d: titleKey(d["title"]))
+    dGroups = {k: sorted([d for d in lDbs if kindKey(d.get("kind", "")) == k], key=lambda d: titleKey(d["title"])) for k in lsKinds}
+    lOther = sorted([d for d in lDbs if kindKey(d.get("kind", "")) not in lsKinds], key=lambda d: titleKey(d["title"]))
     iDbs = len(lDbs)
     lShipped = [d for d in lDbs if d.get("ship", "").lower() == "yes"]
     iMinutes = sum(w["minutes"] for w in lWalks)
@@ -230,13 +239,13 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
     lsOut = ["---",
              'title: "%s"' % sPage,
              'subtitle: "A Directory of %d Free Databases for %s, the Database Program Built for Working by Ear or by Touch"' % (iDbs, sAppName),
-             'description: "Free knowledge bases and ready-made databases for %s, each heading a direct download, with what each holds, its size, license and source, and the spoken tutorials that teach %s."' % (sAppName, sAppName),
+             'description: "Free knowledgebases and trails, ready-made databases for %s, each heading a direct download, with what each holds, its size, license and source, and the spoken tutorials that teach %s."' % (sAppName, sAppName),
              'author: "Jamal Mazrui"',
              'date: "%s"' % sMonth,
              "lang: en-US",
              'license: "%s"' % sLicense,
              'license_url: "%s"' % sLicenseUrl,
-             "keywords:", "  - blind", "  - databases", "  - knowledge bases", "  - screen readers", "  - %s" % sAppName,
+             "keywords:", "  - blind", "  - databases", "  - knowledgebases", "  - screen readers", "  - %s" % sAppName,
              "---", ""]
     # Introduction
     sIntro = re.sub(r"\[%s\]\([^)]*\)" % re.escape(sAppName), sAppName, dSettings.get("readmeIntro", ""))
@@ -245,7 +254,7 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
     sIntro = re.sub(r"\s*Each database is one SQLite file in a zip.*$", "", sIntro, flags=re.S)
     lsOut += ["## Introduction {#introduction}", "",
               "%s is a directory of %d free databases for %s, a database program for Windows designed for people who "
-              "use a screen reader, by ear through speech or by touch through braille. Some are knowledge bases, collections to search and read "
+              "use a screen reader, by ear through speech or by touch through braille. Some are knowledgebases, collections to search and read "
               "such as talking books, accessibility guidelines and audio-described films. Others are ready-made databases for your "
               "own records, such as a job search, books you read and internet radio stations to play." % (sPage, iDbs, sAppName), "",
               "Each database is one file that carries everything it needs: its tables, its saved searches and reports, and the "
@@ -262,7 +271,7 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
     lsOut += ["## Table of Contents {#table-of-contents}", "", "- [Introduction](#introduction)", "- [By the Numbers](#by-the-numbers)",
               "- [Getting %s](#getting-the-app)" % sAppName, "- [Getting a Database](#getting-a-database)"]
     for sKind, sHeading, _ in lKinds:
-        if dGroups[sKind]: lsOut.append("- [%s (%d)](#kind-%s)" % (sHeading, len(dGroups[sKind]), sKind.replace(" ", "-")))
+        if dGroups[sKind]: lsOut.append("- [%s (%d)](#kind-%s)" % (sHeading, len(dGroups[sKind]), sKind.replace(" ", "")))
     if lOther: lsOut.append("- [Other Databases (%d)](#kind-other)" % len(lOther))
     if lWalks: lsOut.append("- [%s Tutorials (%d)](#tutorials)" % (sAppName, len(lWalks)))
     lsOut += ["- [Notes](#notes)", "- [Appendix A: Databases by Title](#appendix-a-databases-by-title)",
@@ -322,7 +331,7 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
         return ls
     for sKind, sHeading, sNote in lKinds:
         if not dGroups[sKind]: continue
-        lsOut += ["## %s (%d) {#kind-%s}" % (sHeading, len(dGroups[sKind]), sKind.replace(" ", "-")), "", sNote, ""]
+        lsOut += ["## %s (%d) {#kind-%s}" % (sHeading, len(dGroups[sKind]), sKind.replace(" ", "")), "", sNote, ""]
         for d in dGroups[sKind]: lsOut += entry(d)
     if lOther:
         lsOut += ["## Other Databases (%d) {#kind-other}" % len(lOther), ""]

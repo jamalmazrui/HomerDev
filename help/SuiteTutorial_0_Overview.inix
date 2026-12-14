@@ -17,7 +17,7 @@ Setup=Nothing is needed; this walk is listened to.
 Homework=Listen to the walks in order; each one assumes the ones before it.
 
 [step]
-Say=The Homer Suite is four free Windows programs for people who listen to the screen: DbDo for databases, EdSharp for text and code, FileDir for files and folders, and HomerView for web pages.
+Say=The Homer Suite is four free Windows programs for people who listen to the screen. Manage and query data with DbDo. Create and edit documents with EdSharp. Navigate and organize files with FileDir. Browse and read pages with HomerView.
 Key=
 Hear=
 

@@ -172,7 +172,7 @@ def pageText(dWalks, iShared, lSuite=None):
              # A DIRECTORY'S SUBTITLE (3 December 2026): MyPages' build requires every page's subtitle to begin "A Directory of"
              # and its count, so the count of programs comes first and the names after.
              'subtitle: "A Directory of %d Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and HomerView"' % len(suiteMembers()),
-             'description: "Four free Windows programs for screen reader users -- a database manager, a text editor, a file manager and a web page reader -- that share their keys, speech, dialogs and help, with links to each one\'s spoken tutorials."',
+             'description: "Four free Windows programs for screen reader users that work alike: manage and query data with DbDo, create and edit documents with EdSharp, navigate and organize files with FileDir, and browse and read pages with HomerView, with links to each one\'s spoken tutorials."',
              'author: "Jamal Mazrui"', 'date: "%s"' % datetime.date.today().strftime("%B %Y"),
              'license: "%s"' % libraryPage.sLicense, 'license_url: "%s"' % libraryPage.sLicenseUrl, "lang: en", "---", "",
              "# Homer Suite", "", "## Table of Contents {#table-of-contents}", "",
@@ -181,7 +181,16 @@ def pageText(dWalks, iShared, lSuite=None):
     for sName, sAnchor, _, _ in suiteMembers():
         lsOut += ["- [%s](#%s)" % (sName, sAnchor), "    - [Tutorials](#%s-tutorials)" % sAnchor]
     lsOut += ["", "## Introduction {#introduction}", "",
-              "The Homer Suite is four free Windows programs for people who work by keyboard and screen reader: **DbDo** for databases, **EdSharp** for text and code, **FileDir** for files and folders, and **HomerView** for web pages. Each does its own job, but they are built on one kit, so they share keys, speech, dialogs and help. What you learn in one, you already know in the others.",
+              # THE FOUR LINES (13 December 2026, Jamal's phrases, made parallel): two verbs and one noun each, and the nouns --
+              # data, documents, files, pages -- run in the same order as the programs' names.
+              "The Homer Suite is four free Windows programs for people who work by keyboard and screen reader, by ear or by touch:",
+              "",
+              "- **Manage and query data** with [DbDo](#dbdo).",
+              "- **Create and edit documents** with [EdSharp](#edsharp).",
+              "- **Navigate and organize files** with [FileDir](#filedir).",
+              "- **Browse and read pages** with [HomerView](#homerview).",
+              "",
+              "Each does its own job, but they are built on one kit, so they share keys, speech, dialogs and help. What you learn in one, you already know in the others.",
               "",
               "Each program teaches itself in spoken tutorials, recorded walks through the program with a screen reader. Each tutorial below links straight to its audio, and each program's transcript holds the text of them all.",
               "",

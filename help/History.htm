@@ -212,6 +212,34 @@ setup program was being compiled, and Setup holds its own file. When a
 HomerDev_setup process is running, the build now waits up to ten
 minutes, saying so each minute, and carries on once Setup is finished or
 cancelled.</li>
+<li><strong>Summary on the line, details on Shift+F1.</strong> A hint
+may now hold a summary and then details in Markdown: Shift+F1 says it
+all without the marks, and pressed twice shows it in a window with each
+heading, paragraph and list item on its own line
+(LbcHints.readableMarkdown). The Alternate Menu is the first to use it:
+each command’s line takes the line pattern, “Bold Text (Control+B): Make
+the selection or the word at the cursor bold”, and Shift+F1 adds the
+command’s passage from the app’s own guide, found by
+SuiteCommands.commandDetails, so the details are written once, in the
+manual.</li>
+<li><strong>One line per item: Name (details): description.</strong>
+Util.itemLine, and util.itemLine in Python, make every list line the
+same way: the name first, the most useful details in parentheses, and
+any description after a colon. The name and its details keep within 80
+characters, the limit of WCAG 1.4.8 and of an 80-cell braille display,
+by dropping the last details; the description may run on, since the next
+key cuts it off. The rule is in Checklists.md and the homer-ui
+skill.</li>
+<li><strong>Knowledgebases and trails.</strong> The library page names
+its groups Knowledgebases and Trails, one word like database, and
+Library.kindWord says a database’s kind that way. The registry still
+writes “knowledge base”, which every DbDo already installed reads, and
+now reads “knowledgebase” too.</li>
+<li><strong>The Homer Suite in four lines.</strong> The suite page, its
+guide and its overview walk say what each program is for in the same
+shape: manage and query data with DbDo, create and edit documents with
+EdSharp, navigate and organize files with FileDir, and browse and read
+pages with HomerView.</li>
 <li><strong>Conversion.routeNames</strong> lists every conversion the
 table names, for BatCon’s KeyLine-style commands.</li>
 <li><strong>Pandoc and GitHub heading names.</strong> MarkdownEdit can

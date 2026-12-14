@@ -38,6 +38,7 @@ the history.
 9. [Writing a script or a build step](#writing-a-script-or-a-build-step)
 10. [Adding a command to every app](#adding-a-command-to-every-app)
 11. [Defining a field in a DbDo database](#defining-a-field-in-a-dbdo-database)
+12. [Writing a line in a list](#writing-a-line-in-a-list)
 
 ## Naming a command
 
@@ -263,3 +264,16 @@ build runs over the project's own files.
   words that vary go in tags one per line, and free-form text goes in notes.
 - **Checked by** DbDo's retypeText build step, which warns of a Markdown field
   other than notes that is short and plain.
+
+## Writing a line in a list
+
+Screen reader users work by line: they read the current line and arrow on, and the next key cuts off what is still being said. So a longer line costs nothing, and its end is the place for what is optional, as a screen reader says a control's hint last. Every list item, status line and report line takes one shape, made by `Util.itemLine` in C# and `util.itemLine` in Python:
+
+    Name (detail, detail): description
+
+- **The name first,** exactly as the item is called, so typing its first letter still finds it, and within the first 40 characters where it can be, one pan of a 40-cell braille display.
+- **Details in parentheses,** the most useful first, separated by commas, each a few words: a kind, a size, a count, a state, a format, a date. Match the noun to the count. Leave out what the name already says, and leave out a detail that is empty: no empty parentheses and no "(none)".
+- **80 characters for the name and its parentheses.** WCAG 1.4.8 caps a line at 80 characters, terminals and PEP 8 keep to 79 or 80, and an 80-cell display shows the whole line at once. Past 80, the last details are dropped whole; the name is never cut.
+- **A description after a colon,** a sentence that may run past 80, since it comes last and the next key cuts it off.
+- **What the line does not say goes in the Shift+F1 hint,** and the hint does not repeat the line. A hint may be a summary followed by details in Markdown; Shift+F1 says it without the marks, and a second press shows it in a window. A command's details come from its passage in the app's guide, not from text written twice.
+- **Examples:** `BlindVibeCoding (not installed, 409 KB, knowledgebase, recommended): A toolbox for building apps with AI by ear`; `Budget.xlsx (Excel workbook, 48 KB)`; `Fiction (heading 2)`; a DbDo value with its column, `Seattle (city)`.

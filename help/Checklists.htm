@@ -230,6 +230,8 @@ build step</a></li>
 app</a></li>
 <li><a href="#defining-a-field-in-a-dbdo-database">Defining a field in a
 DbDo database</a></li>
+<li><a href="#writing-a-line-in-a-list">Writing a line in a
+list</a></li>
 </ol>
 <h2 id="naming-a-command">Naming a command</h2>
 <ul>
@@ -506,6 +508,41 @@ a field of its own, words that vary go in tags one per line, and
 free-form text goes in notes.</li>
 <li><strong>Checked by</strong> DbDo’s retypeText build step, which
 warns of a Markdown field other than notes that is short and plain.</li>
+</ul>
+<h2 id="writing-a-line-in-a-list">Writing a line in a list</h2>
+<p>Screen reader users work by line: they read the current line and
+arrow on, and the next key cuts off what is still being said. So a
+longer line costs nothing, and its end is the place for what is
+optional, as a screen reader says a control’s hint last. Every list
+item, status line and report line takes one shape, made by
+<code>Util.itemLine</code> in C# and <code>util.itemLine</code> in
+Python:</p>
+<pre><code>Name (detail, detail): description</code></pre>
+<ul>
+<li><strong>The name first,</strong> exactly as the item is called, so
+typing its first letter still finds it, and within the first 40
+characters where it can be, one pan of a 40-cell braille display.</li>
+<li><strong>Details in parentheses,</strong> the most useful first,
+separated by commas, each a few words: a kind, a size, a count, a state,
+a format, a date. Match the noun to the count. Leave out what the name
+already says, and leave out a detail that is empty: no empty parentheses
+and no “(none)”.</li>
+<li><strong>80 characters for the name and its parentheses.</strong>
+WCAG 1.4.8 caps a line at 80 characters, terminals and PEP 8 keep to 79
+or 80, and an 80-cell display shows the whole line at once. Past 80, the
+last details are dropped whole; the name is never cut.</li>
+<li><strong>A description after a colon,</strong> a sentence that may
+run past 80, since it comes last and the next key cuts it off.</li>
+<li><strong>What the line does not say goes in the Shift+F1
+hint,</strong> and the hint does not repeat the line. A hint may be a
+summary followed by details in Markdown; Shift+F1 says it without the
+marks, and a second press shows it in a window. A command’s details come
+from its passage in the app’s guide, not from text written twice.</li>
+<li><strong>Examples:</strong>
+<code>BlindVibeCoding (not installed, 409 KB, knowledgebase, recommended): A toolbox for building apps with AI by ear</code>;
+<code>Budget.xlsx (Excel workbook, 48 KB)</code>;
+<code>Fiction (heading 2)</code>; a DbDo value with its column,
+<code>Seattle (city)</code>.</li>
 </ul>
 </main>
 </body>

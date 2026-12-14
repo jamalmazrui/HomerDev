@@ -361,15 +361,72 @@ public static class SuiteCommands {
         }
     }
 
+    // THE LINE PATTERN (kit 1.469.0): Name (key, unavailable now, formerly old name): summary. A renamed command can
+    // still be found by its old name (kit 1.241.0, A11), which stays on the line.
     private static string alternateLine(AlternateEntry o) {
-        string sLine = o.sName + ", " + (o.sKeys.Length > 0 ? o.sKeys : "no key");
-        if (o.sSummary.Length > 0) sLine += ": " + o.sSummary.TrimEnd('.') + ".";
-        if (!o.bAvailable) sLine += " Unavailable now.";
-        // A renamed command can still be found by its old name (kit 1.241.0, A11).
         string sFormer = KeyMap.formerNamesText(o.sName);
-        if (sFormer.Length > 0) sLine += " Formerly " + sFormer + ".";
-        return sLine;
+        return Util.itemLine(o.sName, new string[] { o.sKeys.Length > 0 ? o.sKeys : "no key", o.bAvailable ? "" : "unavailable now",
+            sFormer.Length > 0 ? "formerly " + sFormer : "" }, o.sSummary.Length > 0 ? o.sSummary.TrimEnd('.') + "." : "");
     }
+
+    // ------- a command's details, from the app's own guide (kit 1.469.0, 13 December 2026) -------
+    //
+    // ONE SOURCE FOR A COMMAND'S DETAILS. Jamal asked for a one-line summary and longer details in Markdown for each
+    // component; for a command, the details are already written, in the app's guide, help\<App>.md, so they are taken
+    // from there rather than written twice, and cannot drift from the manual. commandDetails gives, in order:
+    //   1. a section whose heading is the command's name, up to the next heading of its level or above;
+    //   2. else the first paragraph or list item that names the command near its start (within its first 80
+    //      characters, as a whole phrase), which is how a guide lists commands: "- Bold Text, Control+B: ...".
+    // It answers "" when the guide says nothing of it. A passage is kept under 2,000 characters, at a paragraph's end.
+    private static readonly Dictionary<string, string[]> dGuideLines = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+
+    public static string guidePath() {
+        try { return System.IO.Path.Combine(Paths.shippedHelp(), Paths.appName + ".md"); }
+        catch (Exception) { return ""; }
+    }
+
+    public static string commandDetails(string sGuide, string sName) {
+        if (string.IsNullOrEmpty(sGuide) || string.IsNullOrEmpty(sName)) return "";
+        string[] aLines;
+        lock (dGuideLines) {
+            if (!dGuideLines.TryGetValue(sGuide, out aLines)) {
+                try { aLines = System.IO.File.Exists(sGuide) ? System.IO.File.ReadAllText(sGuide, System.Text.Encoding.UTF8).Replace("\r\n", "\n").Split('\n') : new string[0]; }
+                catch (Exception oError) { Log.info("Command details: the guide could not be read, " + oError.Message); aLines = new string[0]; }
+                dGuideLines[sGuide] = aLines;
+            }
+        }
+        string sWanted = System.Text.RegularExpressions.Regex.Escape(sName.Trim());
+        System.Text.RegularExpressions.Regex reName = new System.Text.RegularExpressions.Regex(@"(?<![\w])" + sWanted + @"(?![\w])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        // 1. A heading of its own.
+        for (int i = 0; i < aLines.Length; i++) {
+            System.Text.RegularExpressions.Match oHead = System.Text.RegularExpressions.Regex.Match(aLines[i], @"^(#{1,6})\s+(.+?)\s*(\{#[^}]*\})?\s*$");
+            if (!oHead.Success || !string.Equals(oHead.Groups[2].Value.Trim(), sName.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+            int iLevel = oHead.Groups[1].Value.Length;
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            for (int j = i + 1; j < aLines.Length; j++) {
+                System.Text.RegularExpressions.Match oNext = System.Text.RegularExpressions.Regex.Match(aLines[j], @"^(#{1,6})\s");
+                if (oNext.Success && oNext.Groups[1].Value.Length <= iLevel) break;
+                if (sb.Length > 2000 && aLines[j].Trim().Length == 0) break;
+                sb.Append(aLines[j]).Append('\n');
+            }
+            return sb.ToString().Trim();
+        }
+        // 2. A paragraph or list item that names it near its start.
+        List<string> lsBlock = new List<string>();
+        for (int i = 0; i <= aLines.Length; i++) {
+            string sLine = i < aLines.Length ? aLines[i] : "";
+            bool bItem = System.Text.RegularExpressions.Regex.IsMatch(sLine, @"^\s{0,3}([-*+]|\d+\.)\s");
+            bool bEnd = sLine.Trim().Length == 0 || sLine.StartsWith("#") || (bItem && lsBlock.Count > 0);
+            if (bEnd && lsBlock.Count > 0) {
+                string sBlock = string.Join("\n", lsBlock.ToArray()).Trim();
+                System.Text.RegularExpressions.Match oAt = reName.Match(sBlock.Replace("**", ""));
+                if (oAt.Success && oAt.Index < 80) return sBlock;
+                lsBlock.Clear();
+            }
+            if (sLine.Trim().Length > 0 && !sLine.StartsWith("#") && !sLine.StartsWith("```")) lsBlock.Add(sLine);
+        }
+        return "";
+    } // commandDetails method
 
     // showAlternateMenu: the dialog. Returns the entry chosen, or null; the caller runs it after the dialog has
     // closed, so the command acts on the window the person was in.
@@ -384,6 +441,18 @@ public static class SuiteCommands {
         using (LbcDialog dlg = new LbcDialog("Alternate Menu", owner)) {
             ListBox lb = dlg.addPickBox("&Commands:", fLines(), "",
                 "Every command, in menu order; Enter runs the one you are on. Control+F filters, Control+J jumps, F3 goes to the next match.");
+            // SHIFT+F1 ON A COMMAND (kit 1.469.0): its summary, then its passage from the app's guide; pressed twice,
+            // shown in a window. The line already says its name and keys, so the hint starts with what the line does not.
+            string sGuide = guidePath();
+            LbcHints.setItemDescriber(lb, delegate(string sLine) {
+                foreach (AlternateEntry o in lShown) {
+                    if (alternateLine(o) != sLine) continue;
+                    string sDetails = commandDetails(sGuide, o.sName);
+                    if (sDetails.Length == 0) return o.sSummary;
+                    return (o.sSummary.Length > 0 && sDetails.IndexOf(o.sSummary.TrimEnd('.'), StringComparison.OrdinalIgnoreCase) < 0 ? o.sSummary + "\n\n" : "") + sDetails;
+                }
+                return "";
+            });
             dlg.primaryList = lb;
             dlg.addBand();
             Button btnMenu = dlg.addButton("&Menu order", "Order the commands as the menus show them.");

@@ -1179,6 +1179,36 @@ if (iTarget > iCount) iTarget = iCount;
 return iTarget;
 } // goToTarget method
 
+// ---- one line per item: Name (details): description (kit 1.469.0, 13 December 2026) --------------------------------
+//
+// THE LINE PATTERN, for every list, status and report line a Homer app shows. Jamal: screen reader users work by line,
+// reading the current line and arrowing on, so a longer line is welcome, because the next key cuts it off -- as a
+// screen reader says a control's name, role and value first and its hint last, after a pause. So a line puts the name
+// first, exactly as the item is called (first-letter navigation still works), then the useful details in parentheses,
+// most useful first, then, after a colon, any sentence of description, which may run on.
+//
+// THE LIMIT IS 80 CHARACTERS for the name and its parentheses: WCAG 1.4.8 (AAA) caps a line at 80 characters, terminals
+// and PEP 8 keep to 79 or 80, and an 80-cell braille display shows the whole of it at once. The name itself is kept
+// within the first 40, one pan of a 40-cell display, where it can be. When the details would pass 80, the last
+// (least useful) are dropped whole, never cut mid-word; the name is never shortened. An empty detail is skipped, and
+// with no details there are no parentheses at all.
+public const int iLineLimit = 80;
+
+public static string itemLine(string sName, params string[] aDetails) {
+return itemLine(sName, aDetails, "");
+} // itemLine method
+
+public static string itemLine(string sName, string[] aDetails, string sDescription) {
+string sLine = (sName ?? "").Trim();
+List<string> lsDetails = new List<string>();
+if (aDetails != null) foreach (string sDetail in aDetails) if (!String.IsNullOrEmpty(sDetail) && sDetail.Trim().Length > 0) lsDetails.Add(sDetail.Trim());
+while (lsDetails.Count > 1 && (sLine + " (" + String.Join(", ", lsDetails.ToArray()) + ")").Length > iLineLimit) lsDetails.RemoveAt(lsDetails.Count - 1);
+if (lsDetails.Count > 0) sLine += " (" + String.Join(", ", lsDetails.ToArray()) + ")";
+string sMore = (sDescription ?? "").Trim();
+if (sMore.Length > 0) sLine += ": " + sMore;
+return sLine;
+} // itemLine method
+
 // ===== A component's one-sentence summary =========================================================================
 // EVERY COMPONENT SAYS WHAT IT IS FOR (kit 1.467.0, 13 December 2026, Jamal: "Make sure that every report, script, macro,
 // view, table, field, index, etc. has a place in the db for a textline single-sentence summary or description of that
