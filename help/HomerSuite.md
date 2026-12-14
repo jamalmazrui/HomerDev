@@ -9,8 +9,8 @@ Homer Suite is four free Windows apps built for screen reader users, which work 
 
 - **Manage and query data** with DbDo.
 - **Create and edit documents** with EdSharp.
-- **Navigate and organize files** with FileDir.
-- **Browse and read pages** with HomerView.
+- **Navigate files and directories** with FileDir.
+- **Browse and view pages** with HomerView.
 
 Learn one, and you know most of how to use the other three.
 

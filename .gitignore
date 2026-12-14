@@ -28,6 +28,7 @@
 !/data/
 !/exec/conversions.inix
 !/exec/CSharp/
+!/exec/homerInix.lua
 !/exec/nvdaControllerClient.dll
 !/exec/Python/
 !/GEMINI.md
@@ -73,6 +74,7 @@ HomerDev_setup.building.exe
 
 # Named in RepoFiles.txt, so put back after the patterns above.
 !/exec/conversions.inix
+!/exec/homerInix.lua
 !/exec/nvdaControllerClient.dll
 
 # Never pushed, whatever RepoFiles.txt says: private notes, maintainer
@@ -104,4 +106,5 @@ build_release.bat
 !/exec/CSharp/
 !/exec/Python/
 !/exec/conversions.inix
+!/exec/homerInix.lua
 !/exec/nvdaControllerClient.dll

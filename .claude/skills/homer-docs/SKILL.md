@@ -34,6 +34,12 @@ the rest in `help`. What each holds is in
 - **Say the word a key comes from** wherever a key is introduced: "Shift+C is
   Say Cell". Headings use the command's own word, not a synonym ("Order and
   Where Filter", not "Sorting and Filtering").
+- **Words that reinforce** (kit 1.469.1, Checklists: Choosing words that
+  reinforce): a description echoes the name it describes ("create and edit
+  documents with EdSharp", "navigate files and directories with FileDir"),
+  one word stays one idea everywhere, and a known word beats a new one. When
+  two wordings are equally clear, choose the one that reinforces; never vary
+  a term for style.
 - **Key names** as JAWS writes them: Alt, Control, Shift, Windows in that
   order, "Control" spelled out, the reader key as "JAWS" or "NVDA".
 - **An article that teaches keys ends with them**: a short H4, "Keys in

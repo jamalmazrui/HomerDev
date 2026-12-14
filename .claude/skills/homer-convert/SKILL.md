@@ -14,6 +14,11 @@ metadata:
 Every Homer app converts with the same code: the kit's Conversion, which reads
 its ways from exec\conversions.inix (help\Conversions.md has the whole story).
 
+- **Pandoc's model, the best result** (Jamal's rule, 13 December 2026). Pandoc's
+  document model is the common schema of every read, write, import and export,
+  extended only in ways Pandoc supports (YAML metadata, attributes, fenced divs,
+  Lua filters). Pandoc is the common denominator, not the ceiling: each route
+  lists first whatever Homer way gives a better result, and Pandoc after it.
 - **Any two types.** The table names the best direct ways. A pair it does not
   name, or whose every way fails, goes in two of its own steps through a hub:
   Markdown, else a web page, else a table of comma-separated values. So a contact

@@ -175,6 +175,10 @@ is its hotkey's letter when it has one.
   title or a focused control's name. Speak only what the reader cannot know.
 - **Report only what happened this session**, and match the noun to the count
   ("1 file"); zero is an answer, not an error.
+- **Words that reinforce** (kit 1.469.1): a command's key letter, its
+  description, its answer and its hint reuse its name's own words, and an
+  app's one-line summary echoes the app's name, so each teaches the other.
+  See Checklists: Choosing words that reinforce.
 - **One line per item: Name (details): description** (kit 1.469.0). The name
   first, then the most useful details in parentheses, then any sentence after a
   colon. Name and parentheses within 80 characters (WCAG 1.4.8, an 80-cell

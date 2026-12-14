@@ -9,6 +9,9 @@ exec/Python/
 # The routing table conversion.py reads (1.65.29): exec/ is otherwise never pushed, so the published kit had the
 # conversion module without its table.
 exec/conversions.inix
+# The Pandoc Lua filter that makes a fenced inix block a table (1.469.0), held word for word in Conversion.cs and
+# conversion.py too, so an app needs no copy; published so Pandoc alone can use it: pandoc -L homerInix.lua.
+exec/homerInix.lua
 # THE ONE BINARY (1.74.0). nvdaControllerClient.dll, NV Access's 64-bit client, beside exec\HomerDev.exe, so the
 # kit's Say speaks to NVDA; HomerDev's log said nvdaClient=missing without it. NV Access publishes it at an address
 # that carries the NVDA release number and dies every few months, so the kit carries it, as EdSharp does, and an

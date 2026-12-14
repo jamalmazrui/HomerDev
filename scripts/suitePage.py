@@ -172,7 +172,7 @@ def pageText(dWalks, iShared, lSuite=None):
              # A DIRECTORY'S SUBTITLE (3 December 2026): MyPages' build requires every page's subtitle to begin "A Directory of"
              # and its count, so the count of programs comes first and the names after.
              'subtitle: "A Directory of %d Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and HomerView"' % len(suiteMembers()),
-             'description: "Four free Windows programs for screen reader users that work alike: manage and query data with DbDo, create and edit documents with EdSharp, navigate and organize files with FileDir, and browse and read pages with HomerView, with links to each one\'s spoken tutorials."',
+             'description: "Four free Windows programs for screen reader users that work alike: manage and query data with DbDo, create and edit documents with EdSharp, navigate files and directories with FileDir, and browse and view pages with HomerView, with links to each one\'s spoken tutorials."',
              'author: "Jamal Mazrui"', 'date: "%s"' % datetime.date.today().strftime("%B %Y"),
              'license: "%s"' % libraryPage.sLicense, 'license_url: "%s"' % libraryPage.sLicenseUrl, "lang: en", "---", "",
              "# Homer Suite", "", "## Table of Contents {#table-of-contents}", "",
@@ -187,8 +187,8 @@ def pageText(dWalks, iShared, lSuite=None):
               "",
               "- **Manage and query data** with [DbDo](#dbdo).",
               "- **Create and edit documents** with [EdSharp](#edsharp).",
-              "- **Navigate and organize files** with [FileDir](#filedir).",
-              "- **Browse and read pages** with [HomerView](#homerview).",
+              "- **Navigate files and directories** with [FileDir](#filedir).",
+              "- **Browse and view pages** with [HomerView](#homerview).",
               "",
               "Each does its own job, but they are built on one kit, so they share keys, speech, dialogs and help. What you learn in one, you already know in the others.",
               "",

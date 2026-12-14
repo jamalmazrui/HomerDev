@@ -968,6 +968,18 @@ def checkSqliteSame():
         sTwo = oPy.group(1).replace("\r\n", "\n")
         if sOne != sTwo: return "the %s script differs between Conversion.cs and conversion.py; make them the same" % sLabel
         sayLine("The %s script is the same in Conversion.cs and conversion.py." % sLabel)
+    # THE INIX FILTER (1.469.0): the Lua text in both languages is exec\\homerInix.lua, word for word.
+    oCs = reLocal.search(r'sInixFilterLua\s*=\s*@"((?:[^"]|"")*)";', sCs)
+    oPy = reLocal.search(r"sInixFilterLua = r'''(.*?)'''", sPy, reLocal.S)
+    # A MISSING FILE IS A PROBLEM, NOT A CRASH (1.469.1): the first 1.469.1 build stopped on a traceback because the
+    # delivery that brought homerInix.lua had not been unzipped.
+    sLuaPath = os.path.join(sScriptDir, "exec", "homerInix.lua")
+    if not os.path.isfile(sLuaPath): return "exec\\homerInix.lua is missing; unzip the HomerDev.zip that carries it into the kit"
+    sFile = open(sLuaPath, encoding="utf-8-sig").read().replace("\r\n", "\n")
+    if not oCs or not oPy: return "the inix filter was not found in %s" % ("Conversion.cs" if not oCs else "conversion.py")
+    if oCs.group(1).replace('""', '"').replace("\r\n", "\n") != sFile or oPy.group(1).replace("\r\n", "\n") != sFile:
+        return "the inix filter differs between exec\\homerInix.lua, Conversion.cs and conversion.py; make them the same"
+    sayLine("The inix filter is the same in homerInix.lua, Conversion.cs and conversion.py.")
     return ""
 
 
@@ -2350,8 +2362,11 @@ def settleTree():
                     logLine("TREE: moved %s to %s" % (sPath, sTarget))
             try: os.rmdir(sDir)
             except OSError: pass
-    if "templates" in os.listdir(sKit):
-        sOld, sMid, sNew = (os.path.join(sKit, s) for s in ("templates", "templates.renaming", "templates"))
+    # ONLY A CAPITAL T IS RENAMED (1.469.1): a blanket lower-casing of this file had turned both names below into
+    # "templates", so every build moved the lower-case folder away and back. For a moment there was no templates folder,
+    # and a second cycle's Inno Setup, packing the kit at that moment, stopped with "cannot find the file" (13 December).
+    if "Templates" in os.listdir(sKit):
+        sOld, sMid, sNew = (os.path.join(sKit, s) for s in ("Templates", "templates.renaming", "templates"))
         bGit = os.path.isdir(os.path.join(sKit, ".git"))
         for sFrom, sTo in ((sOld, sMid), (sMid, sNew)):
             if bGit:

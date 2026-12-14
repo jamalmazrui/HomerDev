@@ -5,6 +5,12 @@ author: "Jamal Mazrui"
 
 Every Homer app converts files through one shared copy of the code: Conversion.cs in C#, conversion.py in Python, and one routing table both read, exec\\conversions.inix. This page explains the design and records which engine each conversion uses and why.
 
+## Pandoc's Model, the Best Result
+
+Jamal's rule for every Homer app (13 December 2026): Pandoc's document model is the common schema for every read, write, import and export. A document is what Pandoc can hold -- metadata in YAML front matter (title, author, date, lang, abstract, keywords), headings with identifiers, paragraphs, lists, tables, quotes, links, images, notes and citations -- and the hub every conversion passes through is Pandoc's Markdown. Homer extends that model only in ways Pandoc itself supports: attributes on headings and spans, fenced divs, YAML metadata fields, raw blocks for one format, and Lua filters such as pagebreak.lua and Homer's own homerInix.lua, which makes a fenced inix block a table, so Pandoc alone gives the table Homer gives.
+
+Pandoc is the common denominator, not the ceiling. Each <source>2<target> conversion makes the best Markdown, or the best target, it can, with every Homer resource: the PDF reader's headings and tables, the kit's own Markdown and table writers, OCR for a scanned page, Calibre for a help file or Kindle book, the finishing that gives every file its title, language and headers. A route lists those ways first when they do better than Pandoc alone, and Pandoc after them. Both Pandoc's and GitHub's Markdown are read and written; where they differ, as in heading identifiers, the choice is a setting.
+
 ## Names and Routes
 
 Each conversion is named by its source and target types, joined by a 2: pdf2txt, pdf2docx, docx2md. The routing table has one section per conversion. Its ways line lists the engines to try, best first; the first whose engines are all present is used. A way can take steps, as in pdfstructure:md > pandoc, which makes Markdown and then hands it to Pandoc.

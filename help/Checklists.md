@@ -39,6 +39,7 @@ the history.
 10. [Adding a command to every app](#adding-a-command-to-every-app)
 11. [Defining a field in a DbDo database](#defining-a-field-in-a-dbdo-database)
 12. [Writing a line in a list](#writing-a-line-in-a-list)
+13. [Choosing words that reinforce](#choosing-words-that-reinforce)
 
 ## Naming a command
 
@@ -55,7 +56,7 @@ the history.
   Preview Markdown in Web Browser on 30 November 2026 for this reason).
 - **Know the documented exceptions:** X for the sound of Export, Z for a
   toggle (sleep) or the status bar (the bottom of the alphabet), V for Invoke
-  and Script, Control+Z for Undo, Shift added to a command whose name begins
+  and Script, K for a link (Control+K, as in Word), Control+Z for Undo, Shift added to a command whose name begins
   Un-. A symbol key is named for its symbol: Shift+5 is Say Percent.
 - **Keep it short, with no word that tells nothing.** Hear Text, not Hear
   Plain Text: everything Homer says is plain text already.
@@ -277,3 +278,14 @@ Screen reader users work by line: they read the current line and arrow on, and t
 - **A description after a colon,** a sentence that may run past 80, since it comes last and the next key cuts it off.
 - **What the line does not say goes in the Shift+F1 hint,** and the hint does not repeat the line. A hint may be a summary followed by details in Markdown; Shift+F1 says it without the marks, and a second press shows it in a window. A command's details come from its passage in the app's guide, not from text written twice.
 - **Examples:** `BlindVibeCoding (not installed, 409 KB, knowledgebase, recommended): A toolbox for building apps with AI by ear`; `Budget.xlsx (Excel workbook, 48 KB)`; `Fiction (heading 2)`; a DbDo value with its column, `Seattle (city)`.
+
+## Choosing words that reinforce
+
+A word the user already knows is easier to remember than a new one, and a fact tied to one already learned is easier to recall. So Homer's words echo each other: each description teaches a name, and each name recalls what it does. When two wordings are equally clear, choose the one that reinforces. Variety for its own sake is a fault here: a new word makes the user wonder whether it means something new.
+
+- **A description echoes the name it describes.** Manage and query data with DbDo; create and edit documents with EdSharp; navigate files and directories with FileDir; browse and view pages with HomerView; convert files in batches with BatCon. The line teaches the name, and the name brings back the line.
+- **A command's name returns in its key, its sentence and its answer.** The key's letter starts one of its words; the description starts with its verb; the answer uses the same word, as a marking command answers with how many are marked.
+- **One word for one idea, everywhere:** menus, messages, hints, guides, tutorials and announcements. Marked, never tagged or ticked; record in DbDo and item in FileDir, in every place either appears.
+- **A known word before a new one.** Prefer a word from Windows, Office, the web or another Homer app. When a new term is needed, build it from known parts, as knowledgebase and trail are, and say what it means where the user first meets it.
+- **A group is named for what its members share.** A menu, a setting or a folder takes the word its contents use, so finding one finds the rest.
+- **Repeat the key idea where it helps.** A walk's narration, a hint and the guide may say the same thing in the same words; that is reinforcement, not redundancy.
