@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.4 -- 15 December 2026
+
+- **New repository files no longer make push build again.** This is the other side of 1.469.3's fix. When a project adds a new script or data file and names it in RepoFiles.txt, the build ran before tidy let that file into .gitignore, so the build's record left it out. Push then found the file added, ran the whole build again inside its acceptance check, and stopped at the 15-minute limit; DbDo's 72-minute build did so on 14 December. Now every file RepoFiles.txt names counts on both sides, whatever .gitignore says at the moment, so the build's record and push's check agree.
+
 ## 1.469.3 -- 14 December 2026
 
 - **Local files no longer make push build again.** A folder newly named in LocalFiles.txt, such as a new database's templates, was counted in the build's fingerprint while git still saw it as new. Tidy then wrote it into .gitignore, so push found those files gone, ran the full build again inside its acceptance check, and stopped at the 15-minute limit. Files that LocalFiles.txt names are now left out of the fingerprint on both sides, so the build's record and push's check count the same files. The cycle that follows such a change no longer needs a second run.

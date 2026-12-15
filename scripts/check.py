@@ -462,6 +462,27 @@ def namedByProject():
     return lsNamed
 
 
+def repoNamedFiles():
+    """Every file on disk that a RepoFiles.txt line names: the file itself, everything under a named folder, or the files
+    a pattern matches; [] when there is no RepoFiles.txt (1.469.4)."""
+    sList = os.path.join(sRoot, "RepoFiles.txt")
+    if not os.path.isfile(sList): return []
+    lsNamed = [s.strip().replace("\\", "/").lstrip("/") for s in readText(sList).splitlines() if s.strip() and not s.strip().startswith("#")]
+    lsOut = []
+    for sNamed in lsNamed:
+        if "*" in sNamed or "?" in sNamed:
+            lsOut += [s for s in glob.glob(os.path.join(sRoot, sNamed.replace("/", os.sep)), recursive=True) if os.path.isfile(s)]
+        elif sNamed.endswith("/"):
+            sFolder = os.path.join(sRoot, sNamed.rstrip("/").replace("/", os.sep))
+            for sDirPath, lsDirs, lsNames in os.walk(sFolder):
+                lsDirs[:] = [d for d in lsDirs if d.lower() not in lsSkipFolders]
+                lsOut += [os.path.join(sDirPath, n) for n in lsNames]
+        else:
+            sPath = os.path.join(sRoot, sNamed.replace("/", os.sep))
+            if os.path.isfile(sPath): lsOut.append(sPath)
+    return lsOut
+
+
 def isNamed(sRelative, lsNamed):
     sLower = sRelative.replace("\\", "/").lower()
     for sNamed in lsNamed:
@@ -2575,9 +2596,16 @@ def cycleBuildCache():
         # so git ls-files lists it; tidy then writes it into .gitignore, the files drop out of the list, and push's
         # acceptance check saw "gone" inputs, ran the 25-minute build again and stopped at its 15-minute limit. Files
         # LocalFiles.txt names are left out on both sides, so the record and the check count the same inputs.
+        # NOR DOES A NEWLY NAMED REPO FILE (1.469.4): the opposite case. DbDo's makeOpenGov and data/OpenGov/Selection.tsv
+        # (14 December) were new on disk and named in RepoFiles.txt, but the .gitignore the build saw still ignored them,
+        # so its record left them out; tidy then let them in, push's check found them "added", ran the 72-minute build
+        # again and stopped at its limit. So the inputs are git's files together with every file RepoFiles.txt names
+        # that is on disk, whatever .gitignore says at the moment; LocalFiles.txt's still drop out.
         lsLocal = localNames()
-        lsInputs = [s for s in (gitCarriedFiles(sRoot) or [])
-                    if os.path.basename(s).lower() != ".gitignore" and not isLocalName(s, lsLocal)] or [sRoot]
+        setInputs = set(gitCarriedFiles(sRoot) or [])
+        if setInputs: setInputs.update(repoNamedFiles())
+        lsInputs = sorted(s for s in setInputs
+                          if os.path.basename(s).lower() != ".gitignore" and not isLocalName(s, lsLocal)) or [sRoot]
         return oCache, oCache.fingerprint(lsInputs, ["cycle build", platform.python_version()])
     except Exception as oError:
         logLine("cycle build: no fingerprint, so the build runs: %s" % oError)
