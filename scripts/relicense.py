@@ -142,6 +142,11 @@ def rewriteClaims(sAppDir, sApp, bDryRun=False):
     or with bDryRun, a list of "file line N: text" for each claim, changing nothing."""
     lsClaims = []
     oNamed = re.compile(r"(?i)(Jamal\s+Mazrui.*?)(" + sGnu + r")")
+    # A LINE THAT ONLY MENTIONS A GNU LICENSE IS NOT A CLAIM (1.469.5): DbDo's makeOpenGov said on one line that the
+    # documents come from "Jamal Mazrui's opengov_doc collection" and that some are under "the GNU GPL"; the rule above
+    # made that "MIT License", changing what the text said about other people's works. Outside a copyright line, the
+    # license must now follow "under" in the same sentence ("Jamal Mazrui ... released under the GNU GPL") to count.
+    oNamedClaim = re.compile(r"(?i)(Jamal\s+Mazrui[^.;]*?\bunder\s+)((?:the\s+)?(?:GNU\s+)?(?:" + sGnu + r"))")
     oApp = re.compile(r"(?i)(" + re.escape(sApp) + r"\s+is\s+(?:free\s+software\s+)?(?:distributed\s+|released\s+|licensed\s+)?under\s+)(" + sGnu + r")")
     oAlone = re.compile(r"(?i)^(\W*)(" + sGnu + r")(\W*)$")
     oCopyright = re.compile(r"(?i)copyright.*Jamal\s+Mazrui")
@@ -169,7 +174,7 @@ def rewriteClaims(sAppDir, sApp, bDryRun=False):
                 sBody = sLine[:-1] if sEnd else sLine
                 if oCopyright.search(sBody): iSinceCopyright = 0
                 else: iSinceCopyright += 1
-                sNew = oNamed.sub(lambda m: m.group(1) + "MIT License", sBody)
+                sNew = (oNamed if iSinceCopyright == 0 else oNamedClaim).sub(lambda m: m.group(1) + "MIT License", sBody)
                 sNew = oApp.sub(lambda m: m.group(1) + "the MIT License", sNew)
                 if 0 < iSinceCopyright <= 3:
                     sNew = oAlone.sub(lambda m: m.group(1) + "MIT License" + m.group(3), sNew)

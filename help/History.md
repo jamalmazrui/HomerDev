@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.5 -- 15 December 2026
+
+- **Tidy no longer changes a line that only names a GNU license.** Relicense turns the app's own GNU license claims into MIT. Away from a copyright line, it now changes a line only when that line says the work is by Jamal Mazrui and is released or licensed under GNU, as in "EdSharp by Jamal Mazrui is released under the GNU GPL". Before, any line naming him and a GNU license was changed, so a script that merely described the license of a document it reads was rewritten during tidy, and push then built again.
+
 ## 1.469.4 -- 15 December 2026
 
 - **New repository files no longer make push build again.** This is the other side of 1.469.3's fix. When a project adds a new script or data file and names it in RepoFiles.txt, the build ran before tidy let that file into .gitignore, so the build's record left it out. Push then found the file added, ran the whole build again inside its acceptance check, and stopped at the 15-minute limit; DbDo's 72-minute build did so on 14 December. Now every file RepoFiles.txt names counts on both sides, whatever .gitignore says at the moment, so the build's record and push's check agree.
