@@ -68,6 +68,14 @@ scripts in `scripts/` do the mechanical work; each has a `.cmd` wrapper.
    root of a single `files.zip`, and summarize the verification in chat.
    Verification notes, caveats, and dead-end searches never go in the
    documents.
+10. **Give every new app a help guide** (the owner's standing rule, 15 December
+    2026: "Whenever a new blind app is added, try to do a help guide for it").
+    Follow the app-help-guide skill: a small app whose help is its GitHub
+    readme or user guide gets a row in that skill's `scripts/blindApps.tsv`
+    and a new `asked=` day for BlindApps; an app with a help site of its own
+    gets a harvester block; an app already covered (the QUILL family) gets a
+    fresh gathering when its help changes. Say in chat which route each app
+    took, or why it has none (no help published, or only a store listing).
 
 ## Screening a newsletter
 

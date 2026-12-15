@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.6 -- 15 December 2026
+
+- **Three new help harvesters.** The app-help-guide skill can now gather Mozilla Thunderbird's help from Mozilla's support site, by its ten Thunderbird topics, and Canva's help centre, in US English only. A third harvester gathers one volume, Federal Mobile Apps: each agency's own page about its free app, listed in federalApps.tsv, since USA.gov no longer keeps a directory of them. The first six are BARD Mobile, FEMA, the IRS app, Mobile Passport Control, the NPS App and VA: Health and Benefits.
+- **Every new blind app gets a help guide.** The blind-creators skill's workflow now ends by giving each app added to BlindApps a help guide, by the app-help-guide skill. Perspective Meetings for Windows, added today, joins blindApps.tsv by its user guide.
+
 ## 1.469.5 -- 15 December 2026
 
 - **Tidy no longer changes a line that only names a GNU license.** Relicense turns the app's own GNU license claims into MIT. Away from a copyright line, it now changes a line only when that line says the work is by Jamal Mazrui and is released or licensed under GNU, as in "EdSharp by Jamal Mazrui is released under the GNU GPL". Before, any line naming him and a GNU license was changed, so a script that merely described the license of a document it reads was rewritten during tidy, and push then built again.

@@ -967,6 +967,48 @@ def blindAppsEstate():
     }
 
 
+# FEDERAL MOBILE APPS (15 December 2026, Jamal: "ensure app help guides for ... current, free mobile apps published by
+# U.S. federal agencies"). USA.gov's Federal Mobile Apps Directory, which once listed them all, is gone, so the list is
+# made here, from apps whose agency's own page was seen to answer: BARD Mobile (the Library of Congress's NLS), FEMA,
+# the IRS app (IRS2Go until 25 September 2026), Mobile Passport Control (CBP), the NPS App and VA: Health and
+# Benefits. Each agency writes a page or two about its app rather than a help centre, so, as with Blind Apps, the
+# pages are named one by one in federalApps.tsv beside this script and one guide holds them all; buildGuide reads the
+# same rows (Homer DRY). The one widening: NLS keeps BARD Mobile's user guides under its own bard-access pages and
+# at nlsbard.loc.gov, so links into those two places are followed. Apps with no help page of their own, and apps
+# made only for an agency's staff, are not listed.
+def readFederalAppsList():
+    """The rows of federalApps.tsv: (app, agency, home, source); an app may have several rows, one per page."""
+    sPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "federalApps.tsv")
+    lRows = []
+    with io.open(sPath, "r", encoding="utf-8-sig") as fHandle:
+        for sLine in fHandle.read().splitlines()[1:]:
+            lParts = sLine.split("\t")
+            if len(lParts) == 4 and lParts[3].startswith("https://"): lRows.append(tuple(lParts))
+    return lRows
+
+
+def federalAppsEstate():
+    """The harvester block for the FederalMobileApps guide: the pages federalApps.tsv names, and BARD Mobile's guides."""
+    import re
+    lSources = [t[3] for t in readFederalAppsList()]
+    sBard = r"https://www\.loc\.gov/nls/braille-audio-reading-materials/bard-access/bard-mobile[a-z0-9-]*/?|https://nlsbard\.loc\.gov/apidocs/BARDMobile\.userguide\.iOS[0-9.]*\.html"
+    return {
+        "sProduct": "Federal Mobile Apps",
+        "sScriptName": "getFederalMobileAppsHelp.py",
+        "sSystem": "each federal agency's own page about its free mobile app",
+        "sFolder": "FederalMobileAppsHelp",
+        "sZipName": "FederalMobileAppsHelp.zip",
+        "iMaxPages": 60,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"%s"' % s for s in lSources),
+        "sFencePattern": "^(" + "|".join(re.escape(s) for s in lSources) + "|" + sBard + ")$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)app",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    }
+
+
 lEstates = [
     {
         "sProduct": "Blinkist",
@@ -4052,6 +4094,57 @@ lEstates = [
         "sExtraLinks": "",
     },
     blindAppsEstate(),
+    federalAppsEstate(),
+    # MOZILLA THUNDERBIRD (15 December 2026). Mozilla's help for the Thunderbird desktop program lives in its support
+    # site, support.mozilla.org, beside Firefox's. Its Thunderbird page lists ten topics (Settings 68 articles, Email
+    # and messaging 62, Installation and updates 44 and so on), and each topic page lists its articles; those are the
+    # seeds, so the guide's categories are Mozilla's own topics. A Thunderbird article may link a Firefox one, which
+    # the gate below does not follow further and buildGuide leaves out unless a Thunderbird topic lists it. The
+    # forums, translated editions (any path not under en-US) and Thunderbird for Android are outside the fence.
+    {
+        "sProduct": "Mozilla Thunderbird",
+        "sScriptName": "getMozillaThunderbirdHelp.py",
+        "sSystem": "Mozilla's support site, its Thunderbird topics and their articles",
+        "sFolder": "MozillaThunderbirdHelp",
+        "sZipName": "MozillaThunderbirdHelp.zip",
+        "iMaxPages": 500,
+        "nDelay": 1.5,
+        "sSeeds": ('"https://support.mozilla.org/en-US/products/thunderbird",\n'
+                   + ",\n".join('              "https://support.mozilla.org/en-US/products/thunderbird/%s"' % s for s in (
+                       "accounts", "accessibility", "email-and-messaging", "installation-and-updates",
+                       "passwords-and-sign-in", "performance-and-connectivity", "privacy-and-security",
+                       "search-tag-and-share", "settings", "tips-and-tricks"))),
+        "sFencePattern": r"^https://support\.mozilla\.org/en-US/(products/thunderbird(/[a-z0-9-]+)?|kb/[A-Za-z0-9_%.-]+)/?$",
+        "sSubjectPattern": r"Thunderbird",
+        "sReadyPattern": r"(Thunderbird|Mozilla)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # CANVA (15 December 2026). Canva's help centre answers at www.canva.com/help/<article>/ and, for a few, at
+    # /help/article/<article>; the four seeds were seen in search results, among them Canva's own pages on using a
+    # screen reader in the editor and its keyboard shortcuts. Every other English edition (en_gb, en_au, en_in) and
+    # every machine translation sits under a locale segment before /help/, so the fence, which wants /help/ straight
+    # after the host, keeps the US English edition only. Canva's policies and its developers' site (canva.dev) are
+    # outside it. Canva refused the fetching service used to probe it, so this first run is a plain fetch to learn
+    # whether it refuses Python too; if its log shows 403 answers, the next version sets "sFetch": "edge".
+    {
+        "sProduct": "Canva",
+        "sScriptName": "getCanvaHelp.py",
+        "sSystem": "Canva's help centre at canva.com/help",
+        "sFolder": "CanvaHelp",
+        "sZipName": "CanvaHelp.zip",
+        "iMaxPages": 1500,
+        "nDelay": 1.5,
+        "sSeeds": ('"https://www.canva.com/help/",\n'
+                   '              "https://www.canva.com/help/screen-reader-editor/",\n'
+                   '              "https://www.canva.com/help/canva-accessibility-features/",\n'
+                   '              "https://www.canva.com/help/article/keyboard-shortcuts"'),
+        "sFencePattern": r"^https://www\.canva\.com/help/((article/)?[a-z0-9-]+/?)?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"Canva",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     # BOX AND EGNYTE: both Zendesk centres. Box's Developer Resources and its admin courses are kept out when the
     # guide is built, by section, as Bitwarden's administrator half was; the listing gathers them with the rest.
     zendeskEstate("Box", "getBoxHelp.py", "BoxHelp", "support.box.com", 2500),

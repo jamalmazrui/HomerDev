@@ -197,6 +197,17 @@ beside itself.
   help under its own host, gather one.
 - **Preambles name siblings.** Zotero, Mendeley and EndNote each point at the
   other two.
+- **Every new blind app gets a guide.** When an app joins the BlindApps
+  directory, give it help here too (15 December 2026): a row in
+  `blindApps.tsv` when its help is its readme or user guide on GitHub
+  (Perspective Meetings for Windows was the first by a user guide), else a
+  block of its own. The blind-creators skill's workflow ends with this step.
+- **A volume of many small publishers.** When no one site holds a family of
+  apps' help, name the pages in a list beside the scripts and build one
+  volume, as Blind Apps does with `blindApps.tsv`. Federal Mobile Apps
+  (15 December 2026) does the same with `federalApps.tsv`: each agency's own
+  page about its free app, since USA.gov's directory of them is gone. Add a
+  row only for a page seen to answer.
 
 ## Gotchas learned the hard way
 
