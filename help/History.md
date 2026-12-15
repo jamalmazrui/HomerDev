@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.3 -- 14 December 2026
+
+- **Local files no longer make push build again.** A folder newly named in LocalFiles.txt, such as a new database's templates, was counted in the build's fingerprint while git still saw it as new. Tidy then wrote it into .gitignore, so push found those files gone, ran the full build again inside its acceptance check, and stopped at the 15-minute limit. Files that LocalFiles.txt names are now left out of the fingerprint on both sides, so the build's record and push's check count the same files. The cycle that follows such a change no longer needs a second run.
+
 ## 1.469.2 -- 14 December 2026
 
 - **A rewritten .gitignore no longer makes push build again.** The fingerprint of a cycle's build counted .gitignore, which tidy and push write again from RepoFiles.txt after the build. When its text changed, DbDo's push found a changed input, ran the full build again inside its acceptance check, and stopped at that check's 15-minute limit. .gitignore is now left out; RepoFiles.txt, from which it is made, still counts.
