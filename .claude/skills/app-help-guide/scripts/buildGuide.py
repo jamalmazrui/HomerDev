@@ -5781,7 +5781,9 @@ def readJawsInspect(sFolder):
         sKind, oRead = tpgiPage(sFolder, sName, sUrl, "JAWS Inspect")
         if sKind == "pdf":
             sGuide = "License server" if re.search(r"(?i)license-server", sUrl) else "Quick Start Guide"
-            lArticles += pdfChapterArticles(oRead, sGuide + ": ", sGuide, "JAWS Inspect")
+            # One category for each guide, its chapters the articles (16 December 2026: the PDFs' own top heading,
+            # "JAWS Inspect", had been made part of the category's name).
+            lArticles += [(sGuide, t, l) for c, t, l in pdfChapterArticles(oRead, "", sGuide, "JAWS Inspect")]
         elif sKind == "text":
             sTitle = next((t for k, t in lJawsInspectTutorials if k.lower() in sUrl.lower()), "")
             if sTitle: lArticles.append(("Tutorials", sTitle, oRead))
@@ -5790,10 +5792,19 @@ def readJawsInspect(sFolder):
             bDownload = re.search(r"(?i)jaws-inspect-download", sUrl) is not None
             for sPart, lBody in lParts:
                 if bDownload and re.match(r"(?i)^tutorial \d", sPart): continue   # the transcripts are the tutorials
+                if re.match(r"(?i)^(keep reading|related (posts|articles)|share this)", sPart): continue
                 sCategory = ("What's new" if re.search(r"(?i)what.s new|update|release", sPart) else "Download and setup") if bDownload else "Testing with JAWS Inspect"
                 lArticles.append((sCategory, sPart, lBody))
     logging.info("JAWS Inspect: %d articles", len(lArticles))
-    return lArticles
+    # BARE ADDRESSES LABELLED (16 December 2026): the license server guide writes addresses as text, and six lines failed
+    # the gate.
+    return [(c, t, labelAddresses([parenAddress(x) for x in l])) for c, t, l in lArticles]
+
+
+def parenAddress(sLine):
+    """An address written in parentheses as text, "(https://host/path)", made a link named by its host, as labelAddresses
+    names a bare one; an address already inside a link is left alone (16 December 2026, JAWS Inspect's guides)."""
+    return re.sub(r"(?<!\])\((https?://([^/)\s]+)[^)\s]*)\)", lambda o: "([%s](%s))" % (re.sub(r"^www\.", "", o.group(2)), o.group(1)), sLine)
 
 
 # ARC (16 December 2026, the same request). TPGi's ARC Platform keeps its user guide inside the platform, for account
@@ -5802,13 +5813,26 @@ def readJawsInspect(sFolder):
 # Vispero's ARC page and its questions, the free ARC Toolkit's page and its questions, and TPGi's HelpDesk quick guide
 # transcript. A page found twice, at its old and new address, is read once.
 def readArc(sFolder):
-    """ARC: the free ARC Toolkit's pages under ARC Toolkit, the rest under ARC Platform, each page one article or, when
-    long, its parts; a transcript is an article named for it."""
-    lArticles, setSeen = [], set()
+    """ARC: the free ARC Toolkit's page under ARC Toolkit, JAWS Connect's under JAWS Connect, the rest under ARC
+    Platform, each page one article or, when long, its parts; a transcript is an article named for it.
+
+    ONE PAGE, ONE READING (16 December 2026). Ten of tpgi.com's ARC addresses now lead to the same Vispero page, which
+    the first build read ten times. A page is now read once, by its canonical address; a page whose canonical address is
+    JAWS Inspect's (a guide of its own) or Vispero's general resources page is left out, and so is a closing call to
+    action of under 30 words."""
+    lArticles, setCanonical = [], set()
     for sName, sUrl in sorted(readManifest(sFolder).items(), key=lambda t: t[1]):
-        if not os.path.isfile(os.path.join(sFolder, sName)): continue
+        sPath = os.path.join(sFolder, sName)
+        if not os.path.isfile(sPath): continue
         sKind, oRead = tpgiPage(sFolder, sName, sUrl, "ARC")
-        sCategory = "ARC Toolkit" if re.search(r"(?i)toolkit", sUrl) else "ARC Platform"
+        if sKind == "page":
+            oCanonical = re.search(r'(?i)<link[^>]*rel="canonical"[^>]*href="([^"]+)"', readText(sPath))
+            sCanonical = (oCanonical.group(1) if oCanonical else sUrl).rstrip("/")
+            if sCanonical in setCanonical or re.search(r"(?i)jaws-inspect|/resources$", sCanonical): continue
+            setCanonical.add(sCanonical)
+        else:
+            sCanonical = sUrl
+        sCategory = "ARC Toolkit" if re.search(r"(?i)toolkit", sCanonical) else "JAWS Connect" if re.search(r"(?i)jaws-connect", sCanonical) else "ARC Platform"
         if sKind == "text":
             sTitle = "HelpDesk quick guide" if re.search(r"(?i)helpdesk", sUrl) else re.sub(r"[-_]+", " ", os.path.splitext(sUrl.rsplit("/", 1)[-1])[0])
             lParts = [(sTitle, oRead)]
@@ -5819,11 +5843,11 @@ def readArc(sFolder):
             sTitle, lParts = oRead
         for sPart, lBody in lParts:
             sKey = " ".join(" ".join(lBody).split()[:40])
-            if sKey in setSeen: continue
-            setSeen.add(sKey)
+            if len(" ".join(lBody).split()) < 30 or sKey in setCanonical: continue   # a part two pages share is read once
+            setCanonical.add(sKey)
             lArticles.append((sCategory, sPart, lBody))
-    logging.info("ARC: %d articles", len(lArticles))
-    return lArticles
+    logging.info("ARC: %d articles from %d pages", len(lArticles), len(setCanonical))
+    return [(c, t, labelAddresses(l)) for c, t, l in lArticles]
 
 
 def categoriesFromHubs(sFolder, fIsHub, sArticlePattern):
@@ -5849,6 +5873,29 @@ def categoriesFromHubs(sFolder, fIsHub, sArticlePattern):
     return dict((k, v[1]) for k, v in dBest.items()), dPages
 
 
+def breadcrumbCategory(sMarkup, sProduct):
+    """The topic a help page sits under, from its breadcrumb trail (16 December 2026): schema.org BreadcrumbList data
+    first, else an HTML element whose class or label names a breadcrumb. The parent of the page is the topic; a trail
+    of only the home page, the help centre and the product gives none."""
+    lNames = []
+    for sJson in re.findall(r'(?is)<script[^>]*application/ld\+json[^>]*>(.*?)</script>', sMarkup):
+        try: oData = json.loads(sJson.strip())
+        except ValueError: continue
+        for oItem in (oData if isinstance(oData, list) else oData.get("@graph", [oData]) if isinstance(oData, dict) else []):
+            if isinstance(oItem, dict) and oItem.get("@type") == "BreadcrumbList":
+                lElements = sorted(oItem.get("itemListElement") or [], key=lambda d: d.get("position", 0) if isinstance(d, dict) else 0)
+                for d in lElements:
+                    if not isinstance(d, dict): continue
+                    oNamed = d.get("item") if isinstance(d.get("item"), dict) else {}
+                    lNames.append(stripTags(str(d.get("name") or oNamed.get("name") or "")).strip())
+        if lNames: break
+    if not lNames:
+        oTrail = re.search(r'(?is)<(nav|ol|ul|div)[^>]*(?:class|aria-label)="[^"]*breadcrumb[^"]*"[^>]*>(.*?)</\1>', sMarkup)
+        if oTrail: lNames = [stripTags(s).strip() for s in re.findall(r"(?is)<(?:a|span|li)[^>]*>(.*?)</(?:a|span|li)>", oTrail.group(2))]
+    lNames = [s for s in lNames if s and not re.match(r"(?i)^(home|help( cent(er|re))?|support|%s( help)?)$" % re.escape(sProduct), s)]
+    return lNames[-2] if len(lNames) >= 2 else ""
+
+
 def readHubSite(sFolder, sProduct, fIsHub, sArticlePattern, sOther, sSkip=r"(?i)^(table of contents|on this page|related|related articles|was this (article|page) helpful\??|share this article)$"):
     """A help site of topic pages and articles: each article under the topic page that lists it (categoriesFromHubs);
     an article no topic lists goes under sOther, or is left out when sOther is empty. Each article is its page's main
@@ -5859,7 +5906,9 @@ def readHubSite(sFolder, sProduct, fIsHub, sArticlePattern, sOther, sSkip=r"(?i)
     for sUrl in sorted(dPages):
         if not re.search(sArticlePattern, sUrl) or sUrl in setSeen: continue
         setSeen.add(sUrl)
-        sCategory = dCategory.get(sUrl, sOther)
+        # A BREADCRUMB FIRST (16 December 2026): Canva's first build found no topic pages, so all 382 articles fell into
+        # Other articles; a page's own breadcrumb trail names its topic where the site gives one.
+        sCategory = breadcrumbCategory(dPages[sUrl], sProduct) or dCategory.get(sUrl, sOther)
         if not sCategory:
             iLeftOut += 1
             continue
@@ -5870,6 +5919,17 @@ def readHubSite(sFolder, sProduct, fIsHub, sArticlePattern, sOther, sSkip=r"(?i)
     for sCategory, sTitle, lBody in lArticles: dCounts[sCategory] = dCounts.get(sCategory, 0) + 1
     logging.info("%s: %d articles in %d categories (%s); %d articles no topic lists were left out", sProduct, len(lArticles),
                  len(dCounts), "; ".join("%s %d" % t for t in sorted(dCounts.items())), iLeftOut)
+    # WHAT THE NEXT BUILD NEEDS TO KNOW: when nearly everything fell into one catch-all, three pages are described in the
+    # log -- their title, breadcrumb, structured data types and links -- so the reader can be taught their topics.
+    if sOther and dCounts.get(sOther, 0) > 0.8 * max(1, len(lArticles)):
+        for sUrl in sorted(u for u in dPages if re.search(sArticlePattern, u))[:3]:
+            sMarkup = dPages[sUrl]
+            logging.info("%s sample %s: title %s; ld+json types %s; breadcrumb-like %s; nav labels %s; help links %d", sProduct, sUrl,
+                         " ".join(stripTags((re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup) or re.search(r"(?is)<title>(.*?)</title>", sMarkup) or re.match("()", "")).group(1)).split())[:80],
+                         re.findall(r'"@type"\s*:\s*"([A-Za-z]+)"', sMarkup)[:12],
+                         [" ".join(stripTags(m).split())[:120] for m in re.findall(r'(?is)<[a-z]+[^>]*(?:breadcrumb|crumb)[^>]*>.*?</[a-z]+>', sMarkup)[:3]],
+                         re.findall(r'(?i)<nav[^>]*aria-label="([^"]+)"', sMarkup)[:6],
+                         len(re.findall(r'href="(?:https://www\.canva\.com)?/help/', sMarkup)))
     return lArticles
 
 
@@ -6972,7 +7032,7 @@ def main():
         ("Mozilla Thunderbird", "MozillaThunderbirdHelp", readThunderbird, "MozillaThunderbird.md", "Mozilla Thunderbird help",
          "This guide holds Mozilla's help for Thunderbird, its free email program for the desktop, gathered from Mozilla's support site in December 2026. Each of Mozilla's ten Thunderbird topics, such as Accounts, Accessibility and Email and messaging, is a category, and each article is under the topic that lists it.\r\n\r\nThunderbird for Android, the forums and the help in other languages are not here, and neither are Firefox articles that a Thunderbird article links."),
         ("ARC", "ArcHelp", readArc, "Arc.md", "ARC help",
-         "This guide holds what TPGi, now part of Vispero, publishes openly about ARC, its platform for testing and monitoring the accessibility of websites, gathered in December 2026: the ARC Platform's pages on monitoring domains, user flows, the dashboard, the knowledge base, the tutor, integrations and support, with their questions and answers, and the page for the free ARC Toolkit, a browser extension that tests the page in front of you from the browser's developer tools.\r\n\r\nThe ARC Platform's own user guide is inside the platform, for people with an ARC account, so it is not here. The help for JAWS Inspect, TPGi's other testing tool, is a guide of its own in this collection."),
+         "This guide holds what TPGi, now part of Vispero, publishes openly about ARC, its platform for testing and monitoring the accessibility of websites, gathered in December 2026: the ARC Platform's own page and its user flows page, with their questions and answers; the page for the free ARC Toolkit, a browser extension that tests the page in front of you from the browser's developer tools; the page for JAWS Connect, a free way to hear from JAWS users about a site; and a transcript of the ARC HelpDesk quick guide. Most of TPGi's older ARC pages now lead to Vispero's one ARC page, so each is here once.\r\n\r\nThe ARC Platform's own user guide is inside the platform, for people with an ARC account, so it is not here. The help for JAWS Inspect, TPGi's other testing tool, is a guide of its own in this collection."),
         ("JAWS Inspect", "JawsInspectHelp", readJawsInspect, "JawsInspect.md", "JAWS Inspect help",
          "This guide holds the help for JAWS Inspect, Vispero's tool for testing how the JAWS screen reader reads a web page or a document, gathered in December 2026 from TPGi's JAWS Inspect download and support page: how to install and license it, its installation settings, its release notes, its Quick Start Guide, its guide to a license server, and the transcripts of its six video tutorials, one for each of its reports. TPGi's article on testing for JAWS compatibility is here too.\r\n\r\nJAWS Inspect is sold by subscription; without a license it runs as a demonstration that gives only part of its text. JAWS itself need not be installed. The help for ARC, TPGi's testing platform, is a guide of its own in this collection."),
         ("Arke", "ArkeHelp", readArke, "Arke.md", "Arke help",

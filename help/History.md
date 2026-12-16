@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.10 -- 16 December 2026, late morning
+
+- **ARC's guide reads each page once.** Ten of TPGi's old ARC addresses now lead to Vispero's one ARC page, which the first build read ten times. Pages are now matched by their canonical address; JAWS Inspect's page, which has a guide of its own, and Vispero's general resources page are left out, and JAWS Connect, a free way to hear from JAWS users, is a category of its own.
+
+- **JAWS Inspect's guide passes its gates.** Addresses that its PDF guides write as text, alone or in parentheses, are now links named by their site, and each PDF is one category, named for the guide.
+
+- **Help pages sorted by their breadcrumbs.** Canva's first guide put all 382 articles under Other articles, since none of its pages looked like a topic list. A page's own breadcrumb trail, as structured data or as a marked trail, now names its topic first, and when nearly everything still lands in one catch-all, the log describes three sample pages so the reader can be taught.
+
 ## 1.469.9 -- 16 December 2026, morning
 
 - **A site that rations pages ends the run instead of waiting.** Canva's help centre gives about 200 pages and then answers "too many requests", whatever the pace, and the rests of 2, 4 and 8 minutes only kept the run waiting quietly. A harvester may now name its own rests, or none: Canva's has none, so three refusals in a row end its run at once, the other guides are built, and the next build gathers about 200 more. This is makeHarvester version 13.
