@@ -5522,6 +5522,40 @@ def readUrlFido(sFolder): return readHomerApp(sFolder, "urlFido")
 # in September by a reader no longer in the kit; it stopped short of his ham radio scripts, his NVDA add-ons and a few
 # script sets, so it is gathered again with those pages as seeds and read here by readDougLee.
 
+def readArke(sFolder):
+    """ARKE (16 December 2026): Koimsurai's file manager for Windows, from the Markdown in its public repository. The
+    readme's level-two parts are articles under About Arke, less those for developers and donors; each page under docs
+    is a category named by its own title, its level-two parts the articles, or one article under More about Arke when
+    it has no parts. A readme's title block of HTML (the logo, the name, the badges) goes; its words, if any, stay."""
+    sBlob, sRaw = "https://github.com/Koimsurai/Arke/blob/main/", "https://raw.githubusercontent.com/Koimsurai/Arke/main/"
+    sLeaveOut = r"(?i)^(building from source|code signing|star history|license|supporting arke|acknowledg|contribut)"
+    lArticles = []
+    for sName, sUrl in sorted(readManifest(sFolder).items(), key=lambda t: t[1]):
+        oDoc = re.match(r"^https://raw\.githubusercontent\.com/Koimsurai/Arke/main/(README|docs/([a-z0-9-]+))\.md$", sUrl)
+        sPath = os.path.join(sFolder, sName)
+        if not oDoc or not os.path.isfile(sPath): continue
+        sText = readText(sPath).replace("\r\n", "\n").lstrip("\ufeff")
+        sText = re.sub(r"(?is)<h1\b[^>]*>.*?</h1>", "", sText)
+        oTitle = re.search(r"(?m)^# (.+?)\s*$", re.sub(r"(?s)```.*?```", "", sText))
+        sDocTitle = oTitle.group(1).strip() if oTitle else (oDoc.group(2) or "Arke").replace("-", " ").capitalize()
+        bReadme = not oDoc.group(2)
+        sFolderUrl = sBlob + ("" if bReadme else "docs/")
+        lBody = readmeLines(sText, sFolderUrl, sRaw + ("" if bReadme else "docs/"))
+        # Lines that were all HTML around words (a centred tagline) keep their words.
+        lBody = [re.sub(r"<[^>]+>", "", s).strip() if re.match(r"^\s*<(p|div|h[2-6])\b", s, re.I) else s for s in lBody]
+        lLead, lParts = splitMarkdown(lBody, "####")
+        lParts = [(t, l) for t, l in lParts if not re.match(sLeaveOut, t)]
+        if bReadme:
+            if len(" ".join(lLead).split()) >= 8: lArticles.append(("About Arke", "What Arke is", lLead))
+            for sPart, lPart in lParts: lArticles.append(("About Arke", sPart, lPart))
+        elif not lParts:
+            lArticles.append(("More about Arke", sDocTitle, lBody))
+        else:
+            if len(" ".join(lLead).split()) >= 30: lArticles.append((sDocTitle, "About " + sDocTitle[0].lower() + sDocTitle[1:], lLead))
+            for sPart, lPart in lParts: lArticles.append((sDocTitle, sPart, lPart))
+    return lArticles
+
+
 def readBlindAppsList():
     """The rows of blindApps.tsv beside this script: (app, maker, home, source)."""
     sPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blindApps.tsv")
@@ -5633,8 +5667,10 @@ def readBlindApps(sFolder):
     shares the category Other makers, since a category needs two articles; each article opens by naming its maker
     and linking to its home page, so the maker is said either way. A readme under 80 words is left out and logged."""
     dByUrl = {t[3]: t for t in readBlindAppsList()}
+    # The harvest records an address as fetched, %27 read as an apostrophe (Time Zone Teller, 15 December 2026).
+    dByUrl.update(dict((urllib.parse.unquote(t[3]), t) for t in list(dByUrl.values())))
     dCount = {}
-    for t in dByUrl.values(): dCount[t[1]] = dCount.get(t[1], 0) + 1
+    for t in set(dByUrl.values()): dCount[t[1]] = dCount.get(t[1], 0) + 1
     lArticles, lThin, setSeen = [], [], set()
     for sName, sUrl in sorted(readManifest(sFolder).items(), key=lambda t: t[1]):
         tRow = dByUrl.get(sUrl)
@@ -5653,9 +5689,191 @@ def readBlindApps(sFolder):
         sCategory = sMaker if dCount.get(sMaker, 0) > 1 else "Other makers"
         lLead = ["Made by %s. [Its home page](%s) has its downloads and the latest version." % (sMaker, sHome), ""]
         lArticles.append((sCategory, sApp, lLead + lBody))
-    lMissing = sorted(t[0] for t in dByUrl.values() if t[0] not in setSeen)
+    lMissing = sorted(set(t[0] for t in dByUrl.values() if t[0] not in setSeen))
     logging.info("Blind Apps: %d articles; under 80 words, left out: %s; not in the harvest: %s",
                  len(lArticles), ", ".join(lThin) or "none", ", ".join(lMissing) or "none")
+    return lArticles
+
+
+# FEDERAL MOBILE APPS (15 December 2026): each agency's own page or two about its free app, named in federalApps.tsv,
+# which makeHarvester reads too (Homer DRY), as Blind Apps reads blindApps.tsv.
+def pageParts(sMarkup, sSource, sFallbackTitle, iSplitWords=1500, sSkip=r"(?i)^(table of contents|on this page|related)$"):
+    """A web page as (title, [(part title, Markdown lines)]), or (None, []) when it has no main region (shared since
+    16 December 2026 by Federal Mobile Apps, JAWS Inspect and ARC; written for Federal Mobile Apps on 15 December).
+    The body is the page's main region, less share buttons and breadcrumbs. A page of more than iSplitWords words with
+    three or more second-level headings is cut at them, its opening an article under the page's title; a part whose
+    title matches sSkip is left out. A shorter page is one part under its own title."""
+    sBody = (findBalanced(sMarkup, r"<main[^>]*>", "main") or findBalanced(sMarkup, r'<[a-z]+[^>]*role="main"', "div")
+             or findBalanced(sMarkup, r"<article[^>]*>", "article"))
+    if not sBody: return None, []
+    # Share buttons, breadcrumbs and the site's own tools are not the page's words.
+    sBody = re.sub(r'(?is)<(nav|ul|div)[^>]*(share|breadcrumb|social)[^>]*>.*?</\1>', "", sBody)
+    oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sBody) or re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+    sTitle = re.sub(r"\s*[|]\s*.*$", "", stripTags(oTitle.group(1)).strip()) if oTitle else sFallbackTitle
+    if sTitle.lower() in ("home", ""): sTitle = sFallbackTitle
+    lParts = []
+    lTokens = [(o.start(), o.end(), stripTags(o.group(1)).strip()) for o in re.finditer(r"(?is)<h2[^>]*>(.*?)</h2>", sBody)]
+    lWhole = toMarkdown(afterFirstHeading(sBody) if re.search(r"(?is)<h1", sBody) else sBody, 0, sSource)
+    rxSkip = re.compile(sSkip)
+    if len(" ".join(lWhole).split()) > iSplitWords and len(lTokens) >= 3:
+        # The opening without the page's own title, which heads the article already (16 December 2026).
+        lOpening = toMarkdown(afterFirstHeading(sBody[:lTokens[0][0]]) if re.search(r"(?is)<h1", sBody[:lTokens[0][0]]) else sBody[:lTokens[0][0]], 0, sSource)
+        if len(" ".join(lOpening).split()) >= 40: lParts.append((sTitle, lOpening))
+        for iIndex, (iStart, iAfter, sPart) in enumerate(lTokens):
+            if not sPart or rxSkip.search(sPart): continue
+            iEnd = lTokens[iIndex + 1][0] if iIndex + 1 < len(lTokens) else len(sBody)
+            lBody = toMarkdown(sBody[iAfter:iEnd], 0, sSource)
+            if len(" ".join(lBody).split()) >= 25: lParts.append((sPart, lBody))
+    else:
+        lBody = [sLine for sLine in lWhole if not re.match(r"(?i)^#+\s*(jump to page content|on this page)\s*$", sLine.strip())]
+        if len(" ".join(lBody).split()) >= 40: lParts.append((sTitle, lBody))
+    return sTitle, lParts
+
+
+def transcriptLines(sText):
+    """A plain-text transcript as Markdown paragraphs: lines within a paragraph joined, a blank line or a line opening
+    with a speaker's label starting a new one, and the label ("Speaker 1:", "- [Mike]") in bold, so a listener hears
+    who speaks."""
+    rxSpeaker = re.compile(r"^-?\s*(?:\[([^\]\n]{1,30})\]:?|([A-Z][A-Za-z0-9 .]{0,30}?):)\s+")
+    lParas, lCurrent = [], []
+    for sLine in sText.replace("\r\n", "\n").lstrip("\ufeff").split("\n"):
+        sLine = sLine.strip()
+        if not sLine or rxSpeaker.match(sLine):
+            if lCurrent: lParas.append(" ".join(lCurrent))
+            lCurrent = []
+        if sLine: lCurrent.append(rxSpeaker.sub(lambda o: "**%s:** " % (o.group(1) or o.group(2)).strip(), sLine, count=1))
+    if lCurrent: lParas.append(" ".join(lCurrent))
+    lOut = []
+    for sPara in lParas: lOut += [" ".join(sPara.split()), ""]
+    return lOut
+
+
+def tpgiPage(sFolder, sName, sUrl, sFallback):
+    """One fetched file of TPGi's or Vispero's: a PDF as Markdown, a plain-text transcript as paragraphs, else a page."""
+    sPath = os.path.join(sFolder, sName)
+    if sName.lower().endswith(".pdf") or sUrl.lower().endswith(".pdf"): return "pdf", pdfMarkdownLines(sPath)
+    sText = readText(sPath)
+    if sUrl.lower().endswith(".txt") or not re.search(r"(?is)<(html|body|main|div)\b", sText[:5000]): return "text", transcriptLines(sText)
+    return "page", pageParts(sText, sUrl, sFallback, 600)
+
+
+# JAWS INSPECT (16 December 2026, Jamal: "Do app help guides for ARC Center by TPGI ... and JAWS Inspect by Vispero").
+# Its help is public on TPGi's download page: the release notes from June 2023 on, the installation settings, a Quick
+# Start Guide and a license server guide as PDFs, and six video tutorials, each with a transcript. Those are the seeds;
+# TPGi's article on testing for JAWS compatibility with it joins them. The onboarding slides (a .pptx) stay out.
+lJawsInspectTutorials = [
+    ("JI-Full-Page-Report", "Tutorial 1: Full Page Report"),
+    ("ElementUnderMouseReport", "Tutorial 2: Element Under Mouse Report"),
+    ("SayAllReport", "Tutorial 3: Say All Report"),
+    ("ElementPropertiesReport", "Tutorial 4: Element Properties Report"),
+    ("ARIALiveReport", "Tutorial 5: ARIA Live Report"),
+    ("SpeechViewerReport", "Tutorial 6: Speech Viewer Report"),
+]
+
+
+def readJawsInspect(sFolder):
+    """JAWS INSPECT: the download page's parts under Download and setup, its release notes under What's new; each PDF
+    by its chapters (pdfChapterArticles), under the guide's name; the six tutorial transcripts under Tutorials, titled
+    as TPGi numbers them; any other page under Testing with JAWS Inspect."""
+    lArticles = []
+    for sName, sUrl in sorted(readManifest(sFolder).items(), key=lambda t: t[1]):
+        if not os.path.isfile(os.path.join(sFolder, sName)): continue
+        sKind, oRead = tpgiPage(sFolder, sName, sUrl, "JAWS Inspect")
+        if sKind == "pdf":
+            sGuide = "License server" if re.search(r"(?i)license-server", sUrl) else "Quick Start Guide"
+            lArticles += pdfChapterArticles(oRead, sGuide + ": ", sGuide, "JAWS Inspect")
+        elif sKind == "text":
+            sTitle = next((t for k, t in lJawsInspectTutorials if k.lower() in sUrl.lower()), "")
+            if sTitle: lArticles.append(("Tutorials", sTitle, oRead))
+        else:
+            sTitle, lParts = oRead
+            bDownload = re.search(r"(?i)jaws-inspect-download", sUrl) is not None
+            for sPart, lBody in lParts:
+                if bDownload and re.match(r"(?i)^tutorial \d", sPart): continue   # the transcripts are the tutorials
+                sCategory = ("What's new" if re.search(r"(?i)what.s new|update|release", sPart) else "Download and setup") if bDownload else "Testing with JAWS Inspect"
+                lArticles.append((sCategory, sPart, lBody))
+    logging.info("JAWS Inspect: %d articles", len(lArticles))
+    return lArticles
+
+
+# ARC (16 December 2026, the same request). TPGi's ARC Platform keeps its user guide inside the platform, for account
+# holders only, so this guide holds what is public: the ARC Platform's pages on tpgi.com (its overview, domain
+# monitoring, user flows, dashboard, knowledge base, tutor, integrations and support, some now moved to vispero.com),
+# Vispero's ARC page and its questions, the free ARC Toolkit's page and its questions, and TPGi's HelpDesk quick guide
+# transcript. A page found twice, at its old and new address, is read once.
+def readArc(sFolder):
+    """ARC: the free ARC Toolkit's pages under ARC Toolkit, the rest under ARC Platform, each page one article or, when
+    long, its parts; a transcript is an article named for it."""
+    lArticles, setSeen = [], set()
+    for sName, sUrl in sorted(readManifest(sFolder).items(), key=lambda t: t[1]):
+        if not os.path.isfile(os.path.join(sFolder, sName)): continue
+        sKind, oRead = tpgiPage(sFolder, sName, sUrl, "ARC")
+        sCategory = "ARC Toolkit" if re.search(r"(?i)toolkit", sUrl) else "ARC Platform"
+        if sKind == "text":
+            sTitle = "HelpDesk quick guide" if re.search(r"(?i)helpdesk", sUrl) else re.sub(r"[-_]+", " ", os.path.splitext(sUrl.rsplit("/", 1)[-1])[0])
+            lParts = [(sTitle, oRead)]
+        elif sKind == "pdf":
+            lArticles += pdfChapterArticles(oRead, "", sCategory, "ARC")
+            continue
+        else:
+            sTitle, lParts = oRead
+        for sPart, lBody in lParts:
+            sKey = " ".join(" ".join(lBody).split()[:40])
+            if sKey in setSeen: continue
+            setSeen.add(sKey)
+            lArticles.append((sCategory, sPart, lBody))
+    logging.info("ARC: %d articles", len(lArticles))
+    return lArticles
+
+
+def readFederalAppsList():
+    """The rows of federalApps.tsv beside this script: (app, agency, home, source)."""
+    sPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "federalApps.tsv")
+    lRows = []
+    for sLine in readText(sPath).lstrip("\ufeff").replace("\r", "").split("\n")[1:]:
+        lParts = sLine.split("\t")
+        if len(lParts) == 4 and lParts[3].startswith("https://"): lRows.append(tuple(lParts))
+    return lRows
+
+
+def readFederalApps(sFolder):
+    """FEDERAL MOBILE APPS: each app's pages under the app's name. A page's body is its main region. A page of more than
+    1,500 words is cut at its second-level headings, each part an article -- BARD Mobile's whole user guide is one page of
+    25,000 words, cut at its eight sections -- and a shorter page, such as a page of questions and answers, is one article
+    under its own heading. Parts that are only the page's own contents list ("Table of Contents", "On this page", "Jump to
+    page content") are left out, and so is a part only for Android, by the collection's rule. Each app's first article
+    opens by naming its agency and linking to the app's page. An app with a single article goes under Other apps, since
+    a category needs two."""
+    lRows = readFederalAppsList()
+    dByUrl = dict((t[3], t) for t in lRows)
+    dManifest = readManifest(sFolder)
+    dPerApp, lOrder, lMissing = {}, [], []
+    for tRow in lRows:
+        sApp, sAgency, sHome, sSource = tRow
+        sName = next((n for n, u in dManifest.items() if u == sSource), "")
+        sPath = os.path.join(sFolder, sName) if sName else ""
+        if not sPath or not os.path.isfile(sPath):
+            lMissing.append(sSource)
+            continue
+        sTitle, lParts = pageParts(readText(sPath), sSource, sApp, 1500,
+                                   r"(?i)^(table of contents|on this page|jump to page content|related|provide app feedback)$|\bandroid\b(?!.*\b(ios|iphone)\b)")
+        if sTitle is None: continue
+        if sApp not in dPerApp:
+            dPerApp[sApp] = []
+            lOrder.append(sApp)
+        if lParts and not dPerApp[sApp]:
+            sLead = "From the %s. [The app's own page](%s) has its download links." % (sAgency, sHome)
+            lParts[0] = (lParts[0][0], [sLead, ""] + lParts[0][1])
+        dPerApp[sApp].extend(lParts)
+    lArticles = []
+    for sApp in lOrder:
+        lParts = dPerApp[sApp]
+        sCategory = sApp if len(lParts) >= 2 else "Other apps"
+        for sPartTitle, lBody in lParts:
+            sShown = sPartTitle if len(lParts) >= 2 or sApp.lower() in sPartTitle.lower() else "%s: %s" % (sApp, sPartTitle)
+            lArticles.append((sCategory, sShown, lBody))
+    logging.info("Federal Mobile Apps: %d articles from %d apps; pages not in the harvest: %s",
+                 len(lArticles), len(lOrder), ", ".join(lMissing) or "none")
     return lArticles
 
 
@@ -6679,6 +6897,14 @@ def main():
          "This guide holds the user guide for urlCheck, which checks web pages for accessibility, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nurlCheck is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
         ("urlFido", "HomerToolsHelp", readUrlFido, "urlFido.md", "urlFido help",
          "This guide holds the user guide for urlFido, which downloads the files of the types you choose, such as PDFs, from web pages, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nurlFido is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
+        ("Federal Mobile Apps", "FederalMobileAppsHelp", readFederalApps, "FederalMobileApps.md", "Federal Mobile Apps help",
+         "This guide holds what United States federal agencies publish about their free mobile apps, gathered from each agency's own pages in December 2026. Each app with more than one article is a category of its own; the rest are under Other apps. Each app's first article names its agency and links to the app's own page, where its download links are.\r\n\r\nThe apps include BARD Mobile from the Library of Congress's National Library Service for the Blind and Print Disabled, whose whole user guide is here, the IRS app (formerly IRS2Go), VA: Health and Benefits, Mobile Passport Control from U.S. Customs and Border Protection, and the NPS App from the National Park Service. USA.gov no longer keeps a directory of federal apps, so this list was made from the agencies' own pages. An app made only for an agency's staff is not here, and neither is a section only for Android."),
+        ("ARC", "ArcHelp", readArc, "Arc.md", "ARC help",
+         "This guide holds what TPGi, now part of Vispero, publishes openly about ARC, its platform for testing and monitoring the accessibility of websites, gathered in December 2026: the ARC Platform's pages on monitoring domains, user flows, the dashboard, the knowledge base, the tutor, integrations and support, with their questions and answers, and the page for the free ARC Toolkit, a browser extension that tests the page in front of you from the browser's developer tools.\r\n\r\nThe ARC Platform's own user guide is inside the platform, for people with an ARC account, so it is not here. The help for JAWS Inspect, TPGi's other testing tool, is a guide of its own in this collection."),
+        ("JAWS Inspect", "JawsInspectHelp", readJawsInspect, "JawsInspect.md", "JAWS Inspect help",
+         "This guide holds the help for JAWS Inspect, Vispero's tool for testing how the JAWS screen reader reads a web page or a document, gathered in December 2026 from TPGi's JAWS Inspect download and support page: how to install and license it, its installation settings, its release notes, its Quick Start Guide, its guide to a license server, and the transcripts of its six video tutorials, one for each of its reports. TPGi's article on testing for JAWS compatibility is here too.\r\n\r\nJAWS Inspect is sold by subscription; without a license it runs as a demonstration that gives only part of its text. JAWS itself need not be installed. The help for ARC, TPGi's testing platform, is a guide of its own in this collection."),
+        ("Arke", "ArkeHelp", readArke, "Arke.md", "Arke help",
+         "This guide holds the help for Arke, a free, open source file manager for Windows by the developer known as Koimsurai, gathered in December 2026 from the readme and documentation pages in its public repository on GitHub. Arke says every command can be reached from the keyboard and that it works with screen readers, checked with NVDA. The readme's parts are under About Arke; each documentation page, such as the keyboard guide, is a category of its own.\r\n\r\nArke is published only on GitHub, in its Scoop bucket and in a mirror on SourceForge; its developer warns that other download sites serve files that do not match, some of them malware. Its history of changes, its notes for contributors and its code layout are not here, and neither are its pictures."),
         ("Blind Apps", "BlindAppsHelp", readBlindApps, "BlindApps.md", "Blind Apps help",
          "This guide holds the help for about seventy small programs made by blind developers, gathered in December 2026 from each program's own readme in its public repository on GitHub. Most run on Windows or with the NVDA or JAWS screen readers; a few are for the web or for iPhone. Each program is one article, under the name of the person who made it. A maker with one program here is under Other makers. Each article opens with a link to the program's home page, where its downloads and latest version are.\r\n\r\nThe programs come from the BlindCreations directory. Programs with a guide of their own in this collection are not repeated here; neither are programs made only for a Mac, for Android or for a device, nor those whose only page is a shop or an app store listing. Pictures in the readmes, such as badges and screenshots, are left out."),
         ("TTCom", "TtcomHelp", readDougLee, "Ttcom.md", "TTCom and Doug Lee's scripts",

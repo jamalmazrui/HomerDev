@@ -948,7 +948,7 @@ def readBlindAppsList():
 
 def blindAppsEstate():
     """The harvester block for the BlindApps guide: exactly the readmes blindApps.tsv names, and nothing they link to."""
-    import re
+    import re, urllib.parse
     lSources = [t[3] for t in readBlindAppsList()]
     return {
         "sProduct": "Blind Apps",
@@ -959,7 +959,10 @@ def blindAppsEstate():
         "iMaxPages": len(lSources) + 10,
         "nDelay": 2.0,
         "sSeeds": ",\n              ".join('"%s"' % s for s in lSources),
-        "sFencePattern": "^(" + "|".join(re.escape(s) for s in lSources) + ")$",
+        # AN ADDRESS IS FENCED AS IT IS FETCHED (15 December 2026): the crawler reads %27 as an apostrophe, so Time Zone
+        # Teller, whose default branch is named main' with the apostrophe, was refused as outside the estate. Both
+        # spellings of each address are inside.
+        "sFencePattern": "^(" + "|".join(sorted(set(re.escape(x) for s in lSources for x in (s, urllib.parse.unquote(s))))) + ")$",
         "sSubjectPattern": "",
         "sReadyPattern": r"\w",
         "sOkStatuses": "200, 202",
@@ -1006,6 +1009,10 @@ def federalAppsEstate():
         "sReadyPattern": r"(?i)app",
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
+        # FEMA REFUSES PYTHON (15 December 2026): its page answered 403 to the first run, while every other agency's
+        # answered, so Edge draws fema.gov alone.
+        "sEdgePattern": r"^https://www\.fema\.gov/",
+        "iBrowserWait": 20,
     }
 
 
@@ -4095,12 +4102,91 @@ lEstates = [
     },
     blindAppsEstate(),
     federalAppsEstate(),
+    # JAWS INSPECT (16 December 2026, Jamal: "Do app help guides for ARC Center by TPGI ... and JAWS Inspect by
+    # Vispero"). Its help is public on TPGi's download page, read 16 December 2026: release notes from June 2023 to
+    # November 2026, installation settings, a Quick Start Guide and a license server guide as PDFs, and six tutorial
+    # videos with transcripts as plain text. Those addresses are the seeds and the fence; TPGi's article on testing for
+    # JAWS compatibility joins them. The onboarding slides (a .pptx) and the installers stay out.
+    {
+        "sProduct": "JAWS Inspect",
+        "sScriptName": "getJawsInspectHelp.py",
+        "sSystem": "TPGi's JAWS Inspect download and support page, its guides and its tutorial transcripts",
+        "sFolder": "JawsInspectHelp",
+        "sZipName": "JawsInspectHelp.zip",
+        "iMaxPages": 20,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join([
+            '"https://www.tpgi.com/jaws-inspect-download/"',
+            '"https://www.tpgi.com/how-to-test-for-jaws-compatibility/"',
+            '"https://www.tpgi.com/wp-content/uploads/JAWS-Inspect-Quick-Start-Guide.pdf"',
+            '"https://www.tpgi.com/wp-content/uploads/JAWS-Inspect-Activating-a-License-Server-and-Configuring-the-Clients.pdf"',
+            '"https://www.tpgi.com/wp-content/uploads/JI-Full-Page-Report-Onboarding-Video-Final-1.txt"', '"https://www.tpgi.com/wp-content/uploads/2_JI_Onboarding_ElementUnderMouseReport_Final.txt"', '"https://www.tpgi.com/wp-content/uploads/3_JI_Onboarding_SayAllReport_Final.txt"', '"https://www.tpgi.com/wp-content/uploads/4_JI_Onboarding_ElementPropertiesReport_Final.txt"', '"https://www.tpgi.com/wp-content/uploads/5_JI_Onboarding_ARIALiveReport_Final.txt"', '"https://www.tpgi.com/wp-content/uploads/6_JI_Onboarding_SpeechViewerReport_Final.txt"']),
+        "sFencePattern": r"^https://(www\.)?tpgi\.com/(jaws-inspect-download/?|how-to-test-for-jaws-compatibility/?|wp-content/uploads/(JAWS-Inspect-[A-Za-z-]+\.pdf|[0-9A-Za-z_-]*JI[_-][A-Za-z_-]+Final(-1)?\.txt))$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)jaws inspect|inspect",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # ARC (16 December 2026, the same request: "ARC Center by TPGI (a browser-based app for accessibility testing)").
+    # TPGi's ARC Platform keeps its user guide and knowledge base inside the platform, for account holders, so the
+    # public pages are gathered: the ARC Platform's eight pages in tpgi.com's own menu (read from the JAWS Inspect page
+    # on 16 December 2026), Vispero's ARC page and the free ARC Toolkit's page, where tpgi.com now sends some of them,
+    # TPGi's free testing tools page, and its HelpDesk quick guide transcript.
+    {
+        "sProduct": "ARC",
+        "sScriptName": "getArcHelp.py",
+        "sSystem": "the ARC Platform's and ARC Toolkit's public pages at TPGi and Vispero",
+        "sFolder": "ArcHelp",
+        "sZipName": "ArcHelp.zip",
+        "iMaxPages": 30,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"%s"' % s for s in (
+            "https://www.tpgi.com/arc-platform/", "https://www.tpgi.com/arc-platform/monitoring/",
+            "https://www.tpgi.com/arc-platform/user-flows/", "https://www.tpgi.com/arc-platform/program-management/",
+            "https://www.tpgi.com/arc-platform/knowledgebase/", "https://www.tpgi.com/arc-platform/tutor/",
+            "https://www.tpgi.com/arc-platform/arc-integrations/", "https://www.tpgi.com/arc-platform/support/",
+            "https://vispero.com/accessibility-audit-vpat-testing/arc/", "https://vispero.com/arc-toolkit/",
+            "https://www.tpgi.com/free-accessibility-testing-tools/",
+            "https://www.tpgi.com/wp-content/uploads/HelpDesk-Quick-Guide-1.txt")),
+        "sFencePattern": r"^https://(www\.tpgi\.com/(arc-platform/[a-z0-9-]*/?|free-accessibility-testing-tools/?|wp-content/uploads/HelpDesk-Quick-Guide-1\.txt)|vispero\.com/(accessibility-audit-vpat-testing/arc|arc-toolkit)/?)$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)\barc\b",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # ARKE (16 December 2026, Jamal: "do an app help guide for the file management app"). A free, open source file
+    # manager for Windows by Koimsurai, which says it works with screen readers; forwarded by Scott Marshall from Tech-VI.
+    # Its help is Markdown in its public repository: the readme and the pages under docs that the readme links (the
+    # features, keyboard, search, integration, system changes, benchmarks and what-Arke-won't-do pages, as named in the
+    # readme of 15 December 2026). The raw files are gathered, as the Homer Tools' are; the fence also admits any other
+    # page under docs, so a page the readme adds later is taken if a fetched page links it. Its changelog, its
+    # contributing notes and its architecture page are for developers and stay out.
+    {
+        "sProduct": "Arke",
+        "sScriptName": "getArkeHelp.py",
+        "sSystem": "the readme and documentation pages in Arke's public repository",
+        "sFolder": "ArkeHelp",
+        "sZipName": "ArkeHelp.zip",
+        "iMaxPages": 40,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"https://raw.githubusercontent.com/Koimsurai/Arke/main/%s.md"' % s
+                                           for s in ("README", "docs/features", "docs/keyboard", "docs/search", "docs/integration",
+                                                     "docs/system-changes", "docs/benchmarks", "docs/what-arke-wont-do")),
+        "sFencePattern": r"^https://raw\.githubusercontent\.com/Koimsurai/Arke/main/(README|docs/(?!architecture)[a-z0-9-]+)\.md$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)arke",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     # MOZILLA THUNDERBIRD (15 December 2026). Mozilla's help for the Thunderbird desktop program lives in its support
     # site, support.mozilla.org, beside Firefox's. Its Thunderbird page lists ten topics (Settings 68 articles, Email
     # and messaging 62, Installation and updates 44 and so on), and each topic page lists its articles; those are the
     # seeds, so the guide's categories are Mozilla's own topics. A Thunderbird article may link a Firefox one, which
     # the gate below does not follow further and buildGuide leaves out unless a Thunderbird topic lists it. The
     # forums, translated editions (any path not under en-US) and Thunderbird for Android are outside the fence.
+    # EDGE (15 December 2026): the first run saved nothing. Every page answered 200 with a 160-word page calling
+    # itself "Client Challenge", a check that a browser passes by running its script and Python cannot, so Edge draws
+    # every page, as it does Glassdoor's.
     {
         "sProduct": "Mozilla Thunderbird",
         "sScriptName": "getMozillaThunderbirdHelp.py",
@@ -4109,6 +4195,8 @@ lEstates = [
         "sZipName": "MozillaThunderbirdHelp.zip",
         "iMaxPages": 500,
         "nDelay": 1.5,
+        "sFetch": "edge",
+        "iBrowserWait": 15,
         "sSeeds": ('"https://support.mozilla.org/en-US/products/thunderbird",\n'
                    + ",\n".join('              "https://support.mozilla.org/en-US/products/thunderbird/%s"' % s for s in (
                        "accounts", "accessibility", "email-and-messaging", "installation-and-updates",
@@ -4127,6 +4215,9 @@ lEstates = [
     # after the host, keeps the US English edition only. Canva's policies and its developers' site (canva.dev) are
     # outside it. Canva refused the fetching service used to probe it, so this first run is a plain fetch to learn
     # whether it refuses Python too; if its log shows 403 answers, the next version sets "sFetch": "edge".
+    # SLOWER (15 December 2026): it did not refuse Python. It answered 196 pages in 23 minutes and then 429, too many
+    # requests, and kept saying so through three rests, so the run stopped with 422 addresses queued. The next build
+    # resumes from those, one page every six seconds rather than every one and a half.
     {
         "sProduct": "Canva",
         "sScriptName": "getCanvaHelp.py",
@@ -4134,7 +4225,7 @@ lEstates = [
         "sFolder": "CanvaHelp",
         "sZipName": "CanvaHelp.zip",
         "iMaxPages": 1500,
-        "nDelay": 1.5,
+        "nDelay": 6.0,
         "sSeeds": ('"https://www.canva.com/help/",\n'
                    '              "https://www.canva.com/help/screen-reader-editor/",\n'
                    '              "https://www.canva.com/help/canva-accessibility-features/",\n'

@@ -7,6 +7,20 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.8 -- 16 December 2026
+
+- **Help guides for ARC and JAWS Inspect.** The app-help-guide skill can now gather TPGi's public help for JAWS Inspect, Vispero's tool for testing how JAWS reads a page: its download and support page, its release notes, its Quick Start Guide and license server guide, and the transcripts of its six video tutorials. It can also gather the public pages of the ARC Platform and the free ARC Toolkit, TPGi's tools for testing web accessibility; the ARC Platform's own user guide is open only to account holders. A shared page reader, first written for Federal Mobile Apps, now reads all three, and a reader for plain-text transcripts marks each speaker.
+
+- **A help guide for Arke.** The app-help-guide skill can now gather the help for Arke, a free, open source file manager for Windows that says it works with screen readers, from the readme and documentation pages in its public repository, and build it into a guide: the readme's parts under About Arke, and each documentation page, such as its keyboard guide, as a category of its own.
+
+- **One more verdict in the candidate ledger.** The blind-creators skill's ledger now holds Arke, a Windows file manager that says it works with screen readers, as pending: nothing found says its developer is blind, and the line says what would settle it.
+
+## 1.469.7 -- 15 December 2026, afternoon
+
+- **Federal Mobile Apps is built.** The app-help-guide skill's builder now reads it: each app's pages under the app's name, a long page cut at its sections and a short one kept whole. BARD Mobile's whole user guide is one of its pages. A section only for Android is left out.
+- **Three harvesters corrected from their first runs.** Mozilla's support site answered every page with a check that only a browser passes, so Thunderbird's help is now drawn by Edge. Canva's help centre began refusing after 196 pages, so it is now asked for one page every six seconds. FEMA refused Python, so its page alone is drawn by Edge.
+- **An address with an apostrophe.** A readme on a branch named with an apostrophe was refused as outside the Blind Apps estate, because the crawler reads %27 as the apostrophe itself. The fence and the builder now accept both spellings.
+
 ## 1.469.6 -- 15 December 2026
 
 - **Three new help harvesters.** The app-help-guide skill can now gather Mozilla Thunderbird's help from Mozilla's support site, by its ten Thunderbird topics, and Canva's help centre, in US English only. A third harvester gathers one volume, Federal Mobile Apps: each agency's own page about its free app, listed in federalApps.tsv, since USA.gov no longer keeps a directory of them. The first six are BARD Mobile, FEMA, the IRS app, Mobile Passport Control, the NPS App and VA: Health and Benefits.
