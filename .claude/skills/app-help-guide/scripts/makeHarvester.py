@@ -1,4 +1,11 @@
-﻿r"""makeHarvester.py version 12
+﻿r"""makeHarvester.py version 13
+
+VERSION 13 (16 December 2026). A SITE THAT RATIONS PAGES IS NOT WAITED OUT. Canva's help centre gave 196 pages and then
+answered 429, too many requests, at one page every one and a half seconds; at one page every six it gave 200 and then
+429 again. Its ration is a count of pages, not a pace, and the rests of 2, 4 and 8 minutes only kept the run waiting,
+quiet on the console, until it was stopped by hand. An estate may now name its own rests, "sRestMinutes": "" for none:
+three refusals in a row then stop the run at once with exit 75, harvestQueue builds whatever else is ready, and the
+next build resumes from the queue. Other estates keep "2, 4, 8", the default.
 
 VERSION 12 (10 December 2026). THE CAP BOUNDS THE ESTATE. maxPages now counts the pages already on disk as well as
 this run's, so a resumed run cannot gather another maxPages; Alpha Anywhere's cap drops to 3,200, just above the 3,050
@@ -516,7 +523,7 @@ def gatherEstate(sFolder, lManifest):
     iChecks = 0
     iRefused = 0
     iRests = 0
-    lRestMinutes = [2, 4, 8]
+    lRestMinutes = [{sRestMinutes}]
     sLast = "starting"
     lStreak = []
     setRetried = set()
@@ -758,7 +765,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 12) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 13) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -4174,7 +4181,7 @@ lEstates = [
                                                      "docs/system-changes", "docs/benchmarks", "docs/what-arke-wont-do")),
         "sFencePattern": r"^https://raw\.githubusercontent\.com/Koimsurai/Arke/main/(README|docs/(?!architecture)[a-z0-9-]+)\.md$",
         "sSubjectPattern": "",
-        "sReadyPattern": r"(?i)arke",
+        "sReadyPattern": r"[A-Za-z]",   # docs/search.md never names Arke, and was kept out (16 December 2026)
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
@@ -4218,6 +4225,10 @@ lEstates = [
     # SLOWER (15 December 2026): it did not refuse Python. It answered 196 pages in 23 minutes and then 429, too many
     # requests, and kept saying so through three rests, so the run stopped with 422 addresses queued. The next build
     # resumes from those, one page every six seconds rather than every one and a half.
+    # RATIONED, NOT RUSHED (16 December 2026): at six seconds it gave 200 pages, then 429 through two rests until it was
+    # stopped by hand, with about 550 queued. Its ration is about 200 pages a run whatever the pace, so the pace goes back
+    # to three seconds and there are no rests: the first three refusals in a row end the run, and each build gathers
+    # about 200 more.
     {
         "sProduct": "Canva",
         "sScriptName": "getCanvaHelp.py",
@@ -4225,7 +4236,8 @@ lEstates = [
         "sFolder": "CanvaHelp",
         "sZipName": "CanvaHelp.zip",
         "iMaxPages": 1500,
-        "nDelay": 6.0,
+        "nDelay": 3.0,
+        "sRestMinutes": "",
         "sSeeds": ('"https://www.canva.com/help/",\n'
                    '              "https://www.canva.com/help/screen-reader-editor/",\n'
                    '              "https://www.canva.com/help/canva-accessibility-features/",\n'
@@ -4934,6 +4946,7 @@ def writeScripts(sOutputFolder):
         dFields.setdefault("sEdgePattern", "")
         dFields.setdefault("sKeepFields", "")
         dFields.setdefault("iBrowserWait", 30)
+        dFields.setdefault("sRestMinutes", "2, 4, 8")
         # A STATUS LIST OF ONE IS STILL A LIST (17 November 2026, the second time): "(200)" is the number 200, not a
         # tuple, and Wyzant's second harvester stopped at its first page with "argument of type 'int' is not a container".
         # A trailing comma makes every list a tuple, one value or many.

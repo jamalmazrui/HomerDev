@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.9 -- 16 December 2026, morning
+
+- **A site that rations pages ends the run instead of waiting.** Canva's help centre gives about 200 pages and then answers "too many requests", whatever the pace, and the rests of 2, 4 and 8 minutes only kept the run waiting quietly. A harvester may now name its own rests, or none: Canva's has none, so three refusals in a row end its run at once, the other guides are built, and the next build gathers about 200 more. This is makeHarvester version 13.
+
+- **Guides for Canva and Mozilla Thunderbird can be built.** Each article goes under the topic page that lists it: Mozilla's ten Thunderbird topics, and Canva's topic pages, told from its articles by their many links. The build log names the topics found and how many articles each holds.
+
+- **Arke's search page is kept.** It never names Arke, so the harvester had set it aside; any page with words is now kept.
+
 ## 1.469.8 -- 16 December 2026
 
 - **Help guides for ARC and JAWS Inspect.** The app-help-guide skill can now gather TPGi's public help for JAWS Inspect, Vispero's tool for testing how JAWS reads a page: its download and support page, its release notes, its Quick Start Guide and license server guide, and the transcripts of its six video tutorials. It can also gather the public pages of the ARC Platform and the free ARC Toolkit, TPGi's tools for testing web accessibility; the ARC Platform's own user guide is open only to account holders. A shared page reader, first written for Federal Mobile Apps, now reads all three, and a reader for plain-text transcripts marks each speaker.

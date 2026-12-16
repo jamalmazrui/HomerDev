@@ -5826,6 +5826,74 @@ def readArc(sFolder):
     return lArticles
 
 
+def categoriesFromHubs(sFolder, fIsHub, sArticlePattern):
+    """Which hub page lists each article (16 December 2026, for Mozilla Thunderbird and Canva): {article address: hub
+    title}. A hub is a page fIsHub(address, markup, links) accepts; its links matching sArticlePattern are its articles.
+    An article listed by several hubs goes to the one listing the fewest, the most particular topic. Also returns the
+    pages read, {address: markup}, so a reader reads each file once."""
+    dPages = {}
+    for sName, sUrl in readManifest(sFolder).items():
+        sPath = os.path.join(sFolder, sName)
+        if os.path.isfile(sPath): dPages[sUrl.rstrip("/")] = readText(sPath)
+    dBest = {}
+    for sUrl, sMarkup in dPages.items():
+        lLinks = sorted(set(urllib.parse.urljoin(sUrl + "/", h).split("#")[0].split("?")[0].rstrip("/")
+                            for h in re.findall(r'(?i)href="([^"]+)"', sMarkup)))
+        lArticles = [u for u in lLinks if re.search(sArticlePattern, u) and u != sUrl]
+        if not fIsHub(sUrl, sMarkup, lArticles): continue
+        oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup) or re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+        sTitle = re.sub(r"\s*[|]\s*.*$", "", stripTags(oTitle.group(1)).strip()) if oTitle else ""
+        if not sTitle: continue
+        for sArticle in lArticles:
+            if sArticle not in dBest or len(lArticles) < dBest[sArticle][0]: dBest[sArticle] = (len(lArticles), sTitle)
+    return dict((k, v[1]) for k, v in dBest.items()), dPages
+
+
+def readHubSite(sFolder, sProduct, fIsHub, sArticlePattern, sOther, sSkip=r"(?i)^(table of contents|on this page|related|related articles|was this (article|page) helpful\??|share this article)$"):
+    """A help site of topic pages and articles: each article under the topic page that lists it (categoriesFromHubs);
+    an article no topic lists goes under sOther, or is left out when sOther is empty. Each article is its page's main
+    region (pageParts), cut at its sections only past 2,500 words. The categories found are logged, so the next build
+    can be judged from the log."""
+    dCategory, dPages = categoriesFromHubs(sFolder, fIsHub, sArticlePattern)
+    lArticles, iLeftOut, setSeen = [], 0, set()
+    for sUrl in sorted(dPages):
+        if not re.search(sArticlePattern, sUrl) or sUrl in setSeen: continue
+        setSeen.add(sUrl)
+        sCategory = dCategory.get(sUrl, sOther)
+        if not sCategory:
+            iLeftOut += 1
+            continue
+        sTitle, lParts = pageParts(dPages[sUrl], sUrl, sProduct, 2500, sSkip)
+        if sTitle is None: continue
+        for sPart, lBody in lParts: lArticles.append((sCategory, sPart, lBody))
+    dCounts = {}
+    for sCategory, sTitle, lBody in lArticles: dCounts[sCategory] = dCounts.get(sCategory, 0) + 1
+    logging.info("%s: %d articles in %d categories (%s); %d articles no topic lists were left out", sProduct, len(lArticles),
+                 len(dCounts), "; ".join("%s %d" % t for t in sorted(dCounts.items())), iLeftOut)
+    return lArticles
+
+
+def readThunderbird(sFolder):
+    """MOZILLA THUNDERBIRD (16 December 2026): the articles of Mozilla's support site, each under the Thunderbird topic
+    page that lists it (the ten topic pages are the harvest's seeds); an article no Thunderbird topic lists, such as a
+    Firefox article a Thunderbird one links, is left out."""
+    return readHubSite(sFolder, "Mozilla Thunderbird",
+                       lambda u, m, l: re.search(r"/products/thunderbird/[a-z0-9-]+$", u) is not None and len(l) >= 1,
+                       r"^https://support\.mozilla\.org/en-US/kb/[A-Za-z0-9_%.-]+$", "")
+
+
+def readCanva(sFolder):
+    """CANVA (16 December 2026): the help centre's articles, each under the topic page that lists it. Canva writes a
+    topic and an article at the same kind of address, /help/<name>/, so a topic page is told by its links: one listing
+    eight or more other help pages, with fewer than 40 words of its own for each, is a topic. Articles no topic lists
+    are under Other articles. The home page of the help centre is not a topic, since it lists everything."""
+    def bIsHub(sUrl, sMarkup, lLinks):
+        if re.search(r"/help$", sUrl): return False
+        iWords = len(" ".join(stripTags(sMarkup).split()).split())
+        return len(lLinks) >= 8 and iWords < 40 * len(lLinks)
+    return readHubSite(sFolder, "Canva", bIsHub, r"^https://www\.canva\.com/help/(article/)?[a-z0-9-]+$", "Other articles")
+
+
 def readFederalAppsList():
     """The rows of federalApps.tsv beside this script: (app, agency, home, source)."""
     sPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "federalApps.tsv")
@@ -6899,6 +6967,10 @@ def main():
          "This guide holds the user guide for urlFido, which downloads the files of the types you choose, such as PDFs, from web pages, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nurlFido is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
         ("Federal Mobile Apps", "FederalMobileAppsHelp", readFederalApps, "FederalMobileApps.md", "Federal Mobile Apps help",
          "This guide holds what United States federal agencies publish about their free mobile apps, gathered from each agency's own pages in December 2026. Each app with more than one article is a category of its own; the rest are under Other apps. Each app's first article names its agency and links to the app's own page, where its download links are.\r\n\r\nThe apps include BARD Mobile from the Library of Congress's National Library Service for the Blind and Print Disabled, whose whole user guide is here, the IRS app (formerly IRS2Go), VA: Health and Benefits, Mobile Passport Control from U.S. Customs and Border Protection, and the NPS App from the National Park Service. USA.gov no longer keeps a directory of federal apps, so this list was made from the agencies' own pages. An app made only for an agency's staff is not here, and neither is a section only for Android."),
+        ("Canva", "CanvaHelp", readCanva, "Canva.md", "Canva help",
+         "This guide holds Canva's help centre, in its United States English edition, gathered from canva.com/help in December 2026, each article under the topic that lists it. Among them are Canva's own pages on using a screen reader in the editor, its accessibility features and its keyboard shortcuts.\r\n\r\nCanva lets a visitor read only so many help pages at a time, so the help was gathered over several days. Its policies, its developers' site and its editions for other countries and languages are not here."),
+        ("Mozilla Thunderbird", "MozillaThunderbirdHelp", readThunderbird, "MozillaThunderbird.md", "Mozilla Thunderbird help",
+         "This guide holds Mozilla's help for Thunderbird, its free email program for the desktop, gathered from Mozilla's support site in December 2026. Each of Mozilla's ten Thunderbird topics, such as Accounts, Accessibility and Email and messaging, is a category, and each article is under the topic that lists it.\r\n\r\nThunderbird for Android, the forums and the help in other languages are not here, and neither are Firefox articles that a Thunderbird article links."),
         ("ARC", "ArcHelp", readArc, "Arc.md", "ARC help",
          "This guide holds what TPGi, now part of Vispero, publishes openly about ARC, its platform for testing and monitoring the accessibility of websites, gathered in December 2026: the ARC Platform's pages on monitoring domains, user flows, the dashboard, the knowledge base, the tutor, integrations and support, with their questions and answers, and the page for the free ARC Toolkit, a browser extension that tests the page in front of you from the browser's developer tools.\r\n\r\nThe ARC Platform's own user guide is inside the platform, for people with an ARC account, so it is not here. The help for JAWS Inspect, TPGi's other testing tool, is a guide of its own in this collection."),
         ("JAWS Inspect", "JawsInspectHelp", readJawsInspect, "JawsInspect.md", "JAWS Inspect help",
