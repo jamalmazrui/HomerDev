@@ -314,6 +314,21 @@ lProducts = [
         "sCaution": "Linear is driven by keyboard shortcuts; its Documentation lists them, and Control+K (Command+K on a Mac) opens its command menu.",
         "sSiblings": "The Jira and Confluence guides in this collection cover Atlassian's tools for the same kind of work.",
     },
+    # MOTION (16 December 2026, Jamal: "something called Motion or Notion"; both are gathered). Motion's AI calendar,
+    # task and project tool publishes its help centre with GitBook, which gives an llms.txt index at
+    # usemotion.com/help/llms.txt and a Markdown copy of every page with .md added. Saved revisions of a page
+    # (/help/~/revisions/...) are left out, since the current page is the one to read.
+    {
+        "sKey": "motion", "sName": "Motion", "sTitle": "Motion help", "sProduct": "Motion",
+        "sIndexUrl": "https://www.usemotion.com/help/llms.txt", "sMode": "pages", "sCategoryMode": "headings", "bHtmlFallback": True,
+        "lExcludeSections": [],
+        "lExcludePatterns": [(r"/~/", "saved revisions and GitBook's own pages, not the current help")],
+        "sIntro": ("This guide holds the help centre Motion publishes for its AI calendar, task and project tool, gathered on "
+                   "{date} from the Markdown copy of each page its llms.txt index lists: {count} articles, in the publisher's "
+                   "own sections."),
+        "sCaution": "Motion's AI Chat opens with Alt+Space in its Windows desktop app and Control+Space in a browser, per its quick start article.",
+        "sSiblings": "The Notion guide in this collection covers another workspace for notes, tasks and projects.",
+    },
     # SAP CONCUR (10 December 2026, Jamal: "Concur (for receipts)"). A probe only: its community's robots.txt refuses
     # every crawler but named search engines and AI bots, SAP's Help Portal refused a fetch, and the help inside Concur
     # needs a company sign-in. The probe records what each likely address gives this computer, so the next step can

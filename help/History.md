@@ -7,6 +7,36 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.16 -- 16 December 2026, afternoon
+
+- **A help guide for OneCourt.** OneCourt's tactile broadcast device lets blind and low vision fans follow a pro game by touch. OneCourt has no help centre, so the guide gathers its pages on the at-home device, where to try it live and its preorder terms, with the questions the Detroit Pistons and Brooklyn Nets answer about the devices at their arenas.
+
+- **Three candidates judged for the directories.** Dice World and BrailleDoodle are excluded, since nothing says their makers are blind; Blind Agent is pending until its source is found.
+
+## 1.469.15 -- 16 December 2026, afternoon
+
+- **A help guide for Skydive.** OpenAI's new interface in the ChatGPT Mac app that works in your apps from what you say or type, from its help article and OpenAI's announcement, both drawn by Edge.
+
+## 1.469.14 -- 16 December 2026, afternoon
+
+- **Help guides for six braille device lines.** The Monarch, from HumanWare's support page; HumanWare's other braille devices (the BrailleNote evolve and BrailleNote Touch Plus notetakers, the Brailliant BI 20X and 40X, and the Mantis Q40); Dot Inc.'s Dot Pad X and Dot Pad 320; Blazie Technologies' BT Speak and BT Braille; Orbit Research's braille devices; and National Braille Press's B2G, from the archive of its documents kept by BRLTTY. Each comes from its maker's user guides, and only the newest English edition of each model's guide is used when a site keeps older ones too.
+
+- **Word manuals are gathered.** Most of these makers publish their user guides as Word files, so a harvested Word file is now kept as a .docx, as a PDF is kept as a .pdf, and the guide builder reads it through the kit's own conversion (makeHarvester version 15). Readers for other document-based guides can share the new helpers: documentMarkdownLines, newestDocuments, documentArticles and readDeviceManuals.
+
+## 1.469.13 -- 16 December 2026, afternoon
+
+- **Help guides for three AI devices.** Bee, Amazon's wearable that turns conversations into summaries and to-dos, from its help centre, a public Notion site drawn by Edge; Muse Charm, Meta's keychain-sized device for its Muse agent, from its topic in Meta's help centre, also drawn by Edge; and Plaud, whose devices record and transcribe conversations, from its Zendesk help centre, each article under its device and section. Plaud's reader uses the kit's shared Zendesk tree reader.
+
+## 1.469.12 -- 16 December 2026, afternoon
+
+- **Help guides for Motion and Notion.** Motion, an AI calendar, task and project tool, publishes its help centre with an llms.txt index and Markdown pages, so getLlmsGuide gathers and builds it in one run. Notion's help centre, its reference docs and its guides, is gathered by a new harvester, each article under the topic page that lists it.
+
+## 1.469.11 -- 16 December 2026, midday
+
+- **A harvest stopped by hand is resumed, not finished.** A harvester stopped from the keyboard caught the stop and ended normally, so its gathering was counted as finished: Canva's guide was built from 396 of its pages and the rest of the gathering was set aside. A keyboard stop now ends the harvester with code 130, which the queue leaves unfinished, so the next build carries on (makeHarvester version 14, harvestQueue version 12).
+
+- **JAWS Inspect's guide is rebuilt with its fixed reader.** The build leaves a guide alone when it is newer than its harvest, so the reader fix in 1.469.10 never reached it; the guide's reader is now listed as changed, which rebuilds it once.
+
 ## 1.469.10 -- 16 December 2026, late morning
 
 - **ARC's guide reads each page once.** Ten of TPGi's old ARC addresses now lead to Vispero's one ARC page, which the first build read ten times. Pages are now matched by their canonical address; JAWS Inspect's page, which has a guide of its own, and Vispero's general resources page are left out, and JAWS Connect, a free way to hear from JAWS users, is a category of its own.

@@ -2460,6 +2460,232 @@ def readEurobrailleBSuite(sFolder):
     return lArticles
 
 
+# BRAILLE DEVICES (16 December 2026, Jamal: "app help guides for braille devices including Monarch, Dotpad, the BT line,
+# the Humanware line, the Orbit line, and the NBP B2G line"). Their makers publish user guides as documents, mostly Word
+# files (makeHarvester version 15 keeps them as .docx), rather than as help centres. A maker's site often keeps older
+# editions beside the current one, so each model's newest document is chosen, by the year and month in its address
+# and then by the numbers in its name. The kit's own conversion, which runs Pandoc, turns a document into Markdown.
+
+def documentMarkdownLines(sPath):
+    """A Word or PDF document as Markdown lines by the kit's own conversion, with pictures left out (their alt text
+    is usually repeated as a caption) and the conversion's front matter removed; [] with the reason logged on failure."""
+    sExtension = os.path.splitext(sPath)[1].lower()
+    if sExtension == ".pdf": return pdfLayoutLines(sPath) or pdfMarkdownLines(sPath)
+    sKitPython = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "exec", "Python"))
+    try:
+        if sKitPython not in sys.path: sys.path.insert(0, sKitPython)
+        import conversion
+        sDir = tempfile.mkdtemp(prefix="buildGuide-doc-")
+        sSource = os.path.join(sDir, "source" + sExtension)
+        shutil.copyfile(sPath, sSource)
+        dResult = conversion.convert(sSource, os.path.join(sDir, "source.md"))
+        sText = io.open(dResult["path"], encoding="utf-8-sig").read()
+        shutil.rmtree(sDir, ignore_errors=True)
+        logging.info("document: %s read by %s, %d words", os.path.basename(sPath), dResult.get("route"), len(sText.split()))
+    except Exception as oError:
+        logging.warning("document: %s could not be read: %s", os.path.basename(sPath), oError)
+        return []
+    sText = re.sub(r"(?s)^\s*---\n.*?\n---\n", "", sText.replace("\r\n", "\n"))
+    sText = re.sub(r"!\[[^\]]*\]\([^)]*\)(\{[^}]*\})?", "", sText)   # pictures
+    sText = re.sub(r"\[\]\{[^}]*\}", "", sText)                       # empty bookmarks
+    return [s.rstrip() for s in sText.split("\n")]
+
+
+def newestDocuments(sFolder, lModels, sSkipPattern=""):
+    """Each model's newest document in a harvest: a list of (label, path) in the order of lModels. lModels holds
+    (pattern, label) pairs, tried in order against the document's address (decoded twice, since some sites encode
+    their file names twice) and then, when no address matches, against the start of its text. A label of None takes
+    the pattern's first group, hyphens made spaces."""
+    dManifest = readManifest(sFolder)
+    dBest = {}
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.lower().endswith((".docx", ".pdf")): continue
+        sPath = os.path.join(sFolder, sName)
+        sAddress = urllib.parse.unquote(urllib.parse.unquote(dManifest.get(sName, sName)))
+        if sSkipPattern and re.search(sSkipPattern, sAddress): continue
+        sLabel = ""
+        for sText in (sAddress, None):
+            if sText is None: sText = "\n".join(documentMarkdownLines(sPath)[:80])
+            for sPattern, sModel in lModels:
+                oMatch = re.search(sPattern, sText)
+                if oMatch:
+                    sLabel = sModel or oMatch.group(1).replace("-", " ").strip()
+                    break
+            if sLabel: break
+        if not sLabel:
+            logging.info("document %s (%s) names no model this guide keeps; left out", sName, sAddress)
+            continue
+        oDate = re.search(r"/(\d{4})/(\d{2})/", sAddress)
+        tRank = ((int(oDate.group(1)), int(oDate.group(2))) if oDate else (0, 0),
+                 tuple(int(s) for s in re.findall(r"\d+", sAddress.rsplit("/", 1)[-1].split("?")[0])),
+                 sName.lower().endswith(".docx"))
+        if sLabel not in dBest or tRank > dBest[sLabel][0]: dBest[sLabel] = (tRank, sPath, sAddress)
+    lOrder = [sModel for sPattern, sModel in lModels if sModel]
+    lLabels = sorted(dBest, key=lambda s: (lOrder.index(s) if s in lOrder else len(lOrder), s.lower()))
+    for sLabel in lLabels: logging.info("%s: newest document %s", sLabel, dBest[sLabel][2])
+    return [(sLabel, dBest[sLabel][1]) for sLabel in lLabels]
+
+
+def documentArticles(lLines, sCategory, sProduct):
+    """One document as articles under one category: its sections at the shallowest heading level used three times or
+    more, each an article, deeper headings kept inside it. The cover, copyright and contents before the first section,
+    and a section named contents, are left out. A document without such headings is cut about every 500 words."""
+    lsLevels = [m for m in ("#", "##", "###") if sum(1 for s in lLines if s.startswith(m + " ")) >= 3]
+    if not lsLevels: return pdfChapterArticles(lLines, "", sCategory, sProduct)
+    lArticles = []
+    lLead, lSections = splitMarkdown(lLines, lsLevels[0])
+    for sTitle, lBody in lSections:
+        sTitle = re.sub(r"^\d+(\.\d+)*\.?\s+", "", sTitle).strip() or sTitle
+        if re.match(r"(?i)^(table of )?contents$", sTitle): continue
+        if len(" ".join(lBody).split()) < 15: continue
+        lBody = [re.sub(r"^#{1,6} ", "#### ", s) if re.match(r"^#{1,6} ", s) else s for s in lBody]
+        lArticles.append((sCategory, sTitle, lBody))
+    return lArticles
+
+
+def readDeviceManuals(sFolder, sProduct, lModels, sSkipPattern=""):
+    """A maker's newest user guide for each model. With one model, the guide's chapters are the categories and its
+    sections the articles; with several, each model is a category and its document's sections the articles."""
+    lDocuments = newestDocuments(sFolder, lModels, sSkipPattern)
+    lArticles = []
+    for sLabel, sPath in lDocuments:
+        lLines = documentMarkdownLines(sPath)
+        if not lLines: continue
+        lFound = pdfChapterArticles(lLines, "", sLabel, sProduct) if len(lDocuments) == 1 else documentArticles(lLines, sLabel, sProduct)
+        logging.info("%s: %s, %d articles", sProduct, sLabel, len(lFound))
+        lArticles += lFound
+    if not lDocuments: logging.warning("%s: no user guide was found in the harvest", sProduct)
+    return lArticles
+
+
+def readMonarch(sFolder):
+    """THE MONARCH: the multiline braille and tactile graphics tablet from APH and HumanWare. HumanWare's support page
+    keeps the current user guide and older editions, all Word files named EN-UG-Monarch; the newest is read."""
+    return readDeviceManuals(sFolder, "Monarch", [(r"EN-UG-Monarch", "Monarch")])
+
+
+def readHumanWareBraille(sFolder):
+    """HUMANWARE'S BRAILLE LINE: the BrailleNote evolve and BrailleNote Touch Plus notetakers, the Brailliant BI 20X
+    and 40X displays (one user guide for both) and the Mantis Q40, each from its newest English user guide, with the
+    questions HumanWare answers for the evolve and the Mantis. The Monarch is a guide of its own."""
+    return readDeviceManuals(sFolder, "HumanWare braille devices", [
+        (r"EN-UG-BNE", "BrailleNote evolve"),
+        (r"(?i)BrailleNote-Evolve-FAQ", "BrailleNote evolve questions"),
+        (r"EN-UG-BNTouch", "BrailleNote Touch Plus"),
+        (r"Brailliant-EN-UG", "Brailliant BI 20X and 40X"),
+        (r"Mantis-Q40-EN-UG", "Mantis Q40"),
+        (r"(?i)Mantis-FAQs-EN", "Mantis Q40 questions")])
+
+
+def readDotPad(sFolder):
+    """DOT PAD: Dot Inc.'s tactile graphics displays. The Dot Pad X manual is an integrated one, holding the guides
+    for Dot Canvas, NVDA, JAWS and VoiceOver too; the Dot Pad 320 (also called Dot Pad A) has its own."""
+    return readDeviceManuals(sFolder, "Dot Pad", [(r"DPA320X", "Dot Pad X"), (r"DPA320A", "Dot Pad 320")])
+
+
+def readBlazie(sFolder):
+    """BLAZIE TECHNOLOGIES: the BT Speak and BT Braille notetakers, each from its user's manual, a Word file on the
+    site's manuals page. The site names its files by number, so the model comes from the name in the download address
+    or, failing that, from the manual's own title."""
+    return readDeviceManuals(sFolder, "BT Speak and BT Braille", [
+        (r"(?i)BT.{0,6}Braille.{0,12}User", "BT Braille"), (r"(?i)BT.{0,6}Speak.{0,12}User", "BT Speak")])
+
+
+def readOrbitBraille(sFolder):
+    """ORBIT RESEARCH'S BRAILLE LINE: each braille device's newest English user guide, a Word file on its download
+    page. Models are named from the file, so a new one needs no change here."""
+    return readDeviceManuals(sFolder, "Orbit Research braille devices", [
+        (r"(?i)Orbit-Reader-Q20-Q40", "Orbit Reader Q20 and Q40"),
+        (r"(?i)Orbit-Reader-20-Plus", "Orbit Reader 20 Plus"),
+        (r"(?i)Orbit-Reader-20", "Orbit Reader 20"),
+        (r"(?i)Orbit-Reader-40", "Orbit Reader 40"),
+        (r"(?i)Orbit-Flow-40", "Orbit Flow 40"),
+        (r"(?i)Orbit-Writer", "Orbit Writer"),
+        (r"(?i)/((?:Orbit-)?[A-Za-z0-9-]+?)-User-?Guide", None)],
+        r"(?i)(arabic|chinese|czech|danish|dutch|finnish|french|german|greek|hebrew|hindi|italian|japanese|korean|norwegian|polish|portuguese|russian|spanish|swedish|turkish)")
+
+
+def readB2G(sFolder):
+    """NBP B2G: National Braille Press's B2G (Braille to Go) notetaker, made with Deane Blazie's help. Its documents are
+    web pages kept in BRLTTY's archive of the B2G, whose maintainer wrote its user interface: each document a category,
+    its sections the articles. The archive's own listing is not an article."""
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+        sTitle = stripTags(oTitle.group(1)).strip() if oTitle else ""
+        if not sTitle or re.match(r"(?i)^index of", sTitle): continue
+        sBody = findBalanced(sMarkup, r"<body[^>]*>", "body")
+        if not sBody: continue
+        lLines = toMarkdown(sBody, 0)
+        if lLines and re.match(r"^#{1,6} ", lLines[0]) and stripTags(lLines[0].lstrip("# ")).strip().lower() == sTitle.lower(): lLines = lLines[1:]
+        lFound = documentArticles(lLines, sTitle, "B2G")
+        if not lFound and len(" ".join(lLines).split()) >= 30: lFound = [(sTitle, sTitle, lLines)]
+        logging.info("B2G: %s, %d articles", sTitle, len(lFound))
+        lArticles += lFound
+    return lArticles
+
+
+def readSkydive(sFolder):
+    """SKYDIVE (16 December 2026): OpenAI's help article, Using Skydive on your Mac, its sections the articles under
+    Using Skydive, and OpenAI's announcement, Meet Skydive, under About Skydive. Each page's body is its article or
+    main element, its own title heading left out."""
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        bHelp = "help.openai.com" in sName
+        sBody = (findBalanced(sMarkup, r"<article[^>]*>", "article") or findBalanced(sMarkup, r"<main[^>]*>", "main"))
+        if not sBody: continue
+        lLines = toMarkdown(sBody, 0)
+        while lLines and (not lLines[0].strip() or re.match(r"^# ", lLines[0])): lLines = lLines[1:]
+        sCategory = "Using Skydive" if bHelp else "About Skydive"
+        lFound = documentArticles(lLines, sCategory, "Skydive")
+        if not lFound and len(" ".join(lLines).split()) >= 30:
+            lFound = [(sCategory, "Using Skydive on your Mac" if bHelp else "Meet Skydive", lLines)]
+        logging.info("Skydive: %s, %d articles", sName, len(lFound))
+        lArticles += lFound
+    if not lArticles:
+        for sName in sorted(n for n in os.listdir(sFolder) if n.endswith(".html")):
+            sMarkup = readText(os.path.join(sFolder, sName))
+            logging.info("Skydive sample %s: %d bytes; article %s; main %s; headings %s", sName, len(sMarkup),
+                         "<article" in sMarkup, "<main" in sMarkup, re.findall(r"(?i)<h[1-3]", sMarkup)[:10])
+    return lArticles
+
+
+def readOneCourt(sFolder):
+    """ONECOURT (16 December 2026): no help centre, so its own pages and two NBA teams' pages. Each page is a category
+    named for what it is, its sections the articles (a page without three sections is one article); the team pages
+    are under At NBA arenas, each titled with its team."""
+    dPages = [(r"onecourt\.io_preorder-terms", "Preorder terms", "Preorder terms and conditions"),
+              (r"onecourt\.io_preorder", "The at-home device", "OneCourt at home"),
+              (r"onecourt\.io_experience", "Trying OneCourt live", "Where to try OneCourt"),
+              (r"onecourt\.io(\.html)?$", "About OneCourt", "OneCourt"),
+              (r"nba\.com_pistons", "At NBA arenas", "Detroit Pistons, Little Caesars Arena"),
+              (r"nba\.com_nets", "At NBA arenas", "Brooklyn Nets, Barclays Center")]
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sCategory = sTitle = ""
+        for sPattern, sThisCategory, sThisTitle in dPages:
+            if re.search(sPattern, sName.replace("www.", "")):
+                sCategory, sTitle = sThisCategory, sThisTitle
+                break
+        if not sCategory: continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        sBody = (findBalanced(sMarkup, r"<main[^>]*>", "main") or findBalanced(sMarkup, r"<article[^>]*>", "article")
+                 or findBalanced(sMarkup, r"<body[^>]*>", "body"))
+        if not sBody: continue
+        lLines = toMarkdown(sBody, 0)
+        lFound = [] if sCategory == "At NBA arenas" else documentArticles(lLines, sCategory, "OneCourt")
+        if not lFound and len(" ".join(lLines).split()) >= 30:
+            lFound = [(sCategory, sTitle, [re.sub(r"^#{1,6} ", "#### ", x) if re.match(r"^#{1,6} ", x) else x for x in lLines])]
+        logging.info("OneCourt: %s, %d articles", sName, len(lFound))
+        lArticles += lFound
+    return lArticles
+
+
 def readAngi(sFolder):
     """Angi answers its questions on one page, and publishes that page twice: once
     as prose and once as schema.org FAQPage data. The data is the better source,
@@ -3278,6 +3504,9 @@ def readWyzant(sFolder):
 # WHEN EACH READER LAST CHANGED, by guide file, in local time. Add a line when a reader changes in a way that should
 # reach guides already built; the build then rebuilds each listed guide that is older, without being asked.
 dReaderChanged = {
+    # 16 December 2026: JAWS Inspect's reader links its PDFs' written addresses, so the guide passes its gates; its guide
+    # was built at 09:52 and was otherwise left as it was, being newer than its harvest.
+    "JawsInspect.md": "2026-12-16 10:00",
     "ClaudeWeb.md": "2026-11-20 00:00", "ClaudeDesktop.md": "2026-11-20 00:00", "ClaudeIos.md": "2026-11-20 00:00",
     "ClaudeCowork.md": "2026-11-20 00:00", "ClaudeCode.md": "2026-11-20 00:00", "ClaudeDuet.md": "2026-11-20 00:00",
     # 5 December 2026: readmeLines now labels a readme's bare addresses, so Blind Apps passes its gate.
@@ -5942,6 +6171,80 @@ def readThunderbird(sFolder):
                        r"^https://support\.mozilla\.org/en-US/kb/[A-Za-z0-9_%.-]+$", "")
 
 
+def readNotion(sFolder):
+    """NOTION (16 December 2026): the help centre's reference docs and guides, each under the topic page that lists it
+    (/help/category/<name>/all for docs, /help/guides/category/<name> for guides), or the topic its breadcrumb names; an
+    article no topic lists is under Other articles. The help centre's front pages are not articles."""
+    return readHubSite(sFolder, "Notion",
+                       lambda u, m, l: re.search(r"/help/(guides/)?category/[a-z0-9-]+(/all)?$", u) is not None and len(l) >= 1,
+                       r"^https://www\.notion\.com/help/(guides/)?(?!(category|reference|guides)$)[a-z0-9-]+$", "Other articles")
+
+
+def readPlaud(sFolder):
+    """PLAUD (16 December 2026): Plaud's Zendesk centre by its listings, through buildFromTree, each article under its
+    device and section -- "Plaud NotePin: FAQ" -- since every device has sections of the same three names, which alone
+    would run five devices' answers together."""
+    return buildFromTree(sFolder, "Plaud", lambda sCategory, sTop, sSection, sTitle:
+                         ": ".join(s for s in (sCategory, sTop) if s and re.search(r"\w", s)) or sMiscellaneous)
+
+
+def readMuseCharm(sFolder):
+    """MUSE CHARM (16 December 2026): Meta's help articles for Muse Charm, drawn by Edge. Meta prints no trail above
+    them, so each goes under what its title is about: getting started, using it, or troubleshooting. Meta's topics
+    page, a list of links, is not an article."""
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", sMarkup)
+        sTitle = stripTags(oTitle.group(1)) if oTitle else ""
+        if not sTitle or re.search(r"(?i)help topics", sTitle): continue
+        sBody = findBalanced(sMarkup, r"<article[^>]*>", "article") or findBalanced(sMarkup, r"<main[^>]*>", "main")
+        if not sBody: continue
+        lBody = toMarkdown(afterFirstHeading(sBody) if re.search(r"(?is)<h1", sBody) else sBody, 0)
+        lBody = [s for s in lBody if not re.match(r"(?i)^(updated:.*|share|was this article helpful\??|yes|no)$", s.strip())]
+        if len(" ".join(lBody).split()) < 40: continue
+        sCategory = ("Troubleshooting" if re.search(r"(?i)troubleshoot|fix|isn.t working|can.t", sTitle)
+                     else "Getting started" if re.search(r"(?i)set up|unbox|controls|hardware|charg|pair", sTitle)
+                     else "Using Muse Charm")
+        lArticles.append((sCategory, sTitle, lBody))
+    logging.info("Muse Charm: %d articles", len(lArticles))
+    return lArticles
+
+
+def readBee(sFolder):
+    """BEE (16 December 2026): Bee's help centre, a public Notion site drawn by Edge. Each topic page is a category
+    named by its title, its headings the articles; a topic page without headings is one article under Bee help. The
+    help centre's front page, a list of topics, is not an article. Since a Notion page may show a question's answer
+    only when it is opened, the log describes the first page's structure when few words come through."""
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oTitle = re.search(r"(?is)<title[^>]*>(.*?)</title>", sMarkup)
+        sTitle = re.sub(r"\s*[|]\s*.*$", "", stripTags(oTitle.group(1))).strip() if oTitle else ""
+        if not sTitle or re.search(r"(?i)^help ?cent(er|re)$", sTitle): continue
+        sBody = (findBalanced(sMarkup, r'<div[^>]*class="[^"]*notion-page-content[^"]*"', "div")
+                 or findBalanced(sMarkup, r"<main[^>]*>", "main"))
+        if not sBody: continue
+        lBody = toMarkdown(sBody, 0)
+        lLead, lParts = splitMarkdown(lBody, "##")
+        if not lParts:
+            if len(" ".join(lBody).split()) >= 40: lArticles.append(("Bee help", sTitle, lBody))
+            continue
+        if len(" ".join(lLead).split()) >= 30: lArticles.append((sTitle, "About " + sTitle, lLead))
+        for sPart, lPart in lParts:
+            if len(" ".join(lPart).split()) >= 15: lArticles.append((sTitle, sPart, lPart))
+    logging.info("Bee: %d articles", len(lArticles))
+    if len(lArticles) < 5:
+        for sName in sorted(n for n in os.listdir(sFolder) if n.endswith(".html"))[:2]:
+            sMarkup = readText(os.path.join(sFolder, sName))
+            logging.info("Bee sample %s: %d bytes; notion-page-content %s; main %s; details %d; toggle %d; headings %s",
+                         sName, len(sMarkup), "notion-page-content" in sMarkup, "<main" in sMarkup,
+                         sMarkup.count("<details"), sMarkup.count("notion-toggle"), re.findall(r"(?i)<h[1-4]", sMarkup)[:10])
+    return lArticles
+
+
 def readCanva(sFolder):
     """CANVA (16 December 2026): the help centre's articles, each under the topic page that lists it. Canva writes a
     topic and an article at the same kind of address, /help/<name>/, so a topic page is told by its links: one listing
@@ -7027,6 +7330,31 @@ def main():
          "This guide holds the user guide for urlFido, which downloads the files of the types you choose, such as PDFs, from web pages, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nurlFido is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
         ("Federal Mobile Apps", "FederalMobileAppsHelp", readFederalApps, "FederalMobileApps.md", "Federal Mobile Apps help",
          "This guide holds what United States federal agencies publish about their free mobile apps, gathered from each agency's own pages in December 2026. Each app with more than one article is a category of its own; the rest are under Other apps. Each app's first article names its agency and links to the app's own page, where its download links are.\r\n\r\nThe apps include BARD Mobile from the Library of Congress's National Library Service for the Blind and Print Disabled, whose whole user guide is here, the IRS app (formerly IRS2Go), VA: Health and Benefits, Mobile Passport Control from U.S. Customs and Border Protection, and the NPS App from the National Park Service. USA.gov no longer keeps a directory of federal apps, so this list was made from the agencies' own pages. An app made only for an agency's staff is not here, and neither is a section only for Android."),
+        ("OneCourt", "OneCourtHelp", readOneCourt, "OneCourt.md", "OneCourt help",
+         "This guide holds what OneCourt publishes about its tactile broadcast device, gathered in December 2026: its pages on the at-home device, with its questions and answers, on where to try OneCourt live, and its preorder terms, with the pages two NBA teams, the Detroit Pistons and the Brooklyn Nets, keep about the devices at their arenas. OneCourt has no help centre of its own yet.\r\n\r\nOneCourt, a Seattle company, makes a tablet-sized device with a raised outline of the court or field that you follow with your fingertips: vibrations show where the ball is and what happens in the game, from the league's live data, with spoken play-by-play. Teams lend the devices free at their games; the at-home device needs OneCourt's app and a subscription."),
+        ("Skydive", "SkydiveHelp", readSkydive, "Skydive.md", "Skydive help",
+         "This guide holds OpenAI's help for Skydive, gathered in December 2026: its help article, Using Skydive on your Mac, each section an article under Using Skydive, and OpenAI's announcement, Meet Skydive, under About Skydive. Skydive, launched on 14 December 2026 in the ChatGPT desktop app for macOS, sees your screen and works in your apps from what you say or type, either guiding you through a task or doing it for you.\r\n\r\nSkydive uses the macOS Accessibility permission to click and type for you, and it can take the pointer while you work. It draws on your plan's ChatGPT and Codex usage, and OpenAI says a Windows version is coming."),
+        # BRAILLE DEVICES (16 December 2026): user guides, mostly Word files, read by readDeviceManuals.
+        ("Monarch", "MonarchHelp", readMonarch, "Monarch.md", "Monarch help",
+         "This guide holds the user guide for the Monarch, the tablet from APH and HumanWare that shows ten lines of braille and tactile graphics, gathered from HumanWare's support page in December 2026. HumanWare keeps older editions there too; only the newest English edition is here. Its chapters are the categories and their sections the articles.\r\n\r\nThe Monarch runs KeySoft, like HumanWare's BrailleNote notetakers, whose help is in the HumanWare braille devices guide. The user guide can also be read on the Monarch itself, in its User Guide app."),
+        ("HumanWare braille devices", "HumanWareBrailleHelp", readHumanWareBraille, "HumanWareBraille.md", "HumanWare braille devices help",
+         "This guide holds HumanWare's user guides for its braille devices, gathered from HumanWare's support pages in December 2026: the BrailleNote evolve and BrailleNote Touch Plus notetakers, the Brailliant BI 20X and 40X braille displays, which share one user guide, and the Mantis Q40, a braille display with a typing keyboard, with HumanWare's answers to common questions about the evolve and the Mantis. Each device is a category and each section of its user guide an article. Only the newest English edition of each guide is here.\r\n\r\nThe Monarch, from APH and HumanWare, has a guide of its own in this collection."),
+        ("Dot Pad", "DotPadHelp", readDotPad, "DotPad.md", "Dot Pad help",
+         "This guide holds Dot Inc.'s user manuals for its Dot Pad tactile displays, gathered from Dot's resources page in December 2026: the Dot Pad X, whose manual also holds Dot's guides to using a Dot Pad with Dot Canvas, NVDA, JAWS and VoiceOver, and the Dot Pad 320, which Dot also calls the Dot Pad A. Each device is a category and each section of its manual an article.\r\n\r\nA Dot Pad shows braille and tactile graphics on one surface of pins, so a picture or a chart can be felt by touch."),
+        ("BT Speak and BT Braille", "BlazieHelp", readBlazie, "BTSpeak.md", "BT Speak and BT Braille help",
+         "This guide holds the user's manuals for Blazie Technologies' BT Speak and BT Braille notetakers, gathered from the manuals page of the company's site in December 2026. Each device is a category and each section of its manual an article.\r\n\r\nBlazie Technologies was started by Deane Blazie, who made the Braille 'n Speak in the 1980s; the BT Speak is a pocket computer with a braille keyboard and speech, and the BT Braille adds a braille display. The company also offers audio tutorials, webinars and an email list for users on its site."),
+        ("Orbit Research braille devices", "OrbitBrailleHelp", readOrbitBraille, "OrbitResearch.md", "Orbit Research braille devices help",
+         "This guide holds Orbit Research's user guides for its braille devices, gathered from Orbit's support pages in December 2026, among them the Orbit Reader 20, Orbit Reader 40, Orbit Reader Q20 and Q40, Orbit Flow 40 and Orbit Writer. Each device is a category and each section of its user guide an article. Only the newest English edition of each guide is here.\r\n\r\nOrbit's quick start guides and command references repeat what the user guides say, so they are not here."),
+        ("B2G", "B2GHelp", readB2G, "B2G.md", "B2G help",
+         "This guide holds the documents for the B2G (Braille to Go), the braille notetaker from National Braille Press (NBP), made with help from Deane Blazie, gathered in December 2026 from the archive of its documents kept by BRLTTY, whose maintainer wrote the B2G's user interface. Each document, such as the quick start, the user interface manual and the guide to its editor, is a category, and its sections the articles."),
+        ("Bee", "BeeHelp", readBee, "Bee.md", "Bee help",
+         "This guide holds the help for Bee, the personal AI wearable that listens to conversations and turns them into summaries, reminders and to-dos, which Amazon bought in 2025 and sells as Bee Frontier, worn on the wrist or clipped on, and Bee Eclipse, attached to a phone. It was gathered in December 2026 from Bee's help centre, a public Notion site, each of its topics a category.\r\n\r\nBee records conversations, including other people's, so its privacy topic is worth reading before you wear it."),
+        ("Muse Charm", "MuseCharmHelp", readMuseCharm, "MuseCharm.md", "Muse Charm help",
+         "This guide holds Meta's help for Muse Charm, the keychain-sized device with a small touch screen, cameras and its own cellular connection that gives you Muse, Meta's personal AI agent, without your phone, gathered from Meta's help centre in December 2026: setting it up, using it, and troubleshooting.\r\n\r\nMuse Charm is set up with two apps signed in to the same Meta account: the Meta AI app pairs the device and handles its settings, and the Muse app sets up the agent and its connected apps. The help for Muse itself is a guide of its own in this collection."),
+        ("Plaud", "PlaudHelp", readPlaud, "Plaud.md", "Plaud help",
+         "This guide holds Plaud's help centre, gathered from support.plaud.ai in December 2026: its devices that record and transcribe conversations, Plaud Note, Plaud Note Pro, Plaud NotePin and Plaud NotePin S, and the Plaud app, each with its getting-started articles, questions and answers, and troubleshooting, under the device's name.\r\n\r\nPlaud's devices record what people say near them; where you are, the law may require everyone's consent to be recorded."),
+        ("Notion", "NotionHelp", readNotion, "Notion.md", "Notion help",
+         "This guide holds Notion's help centre, in its United States English edition, gathered from notion.com/help in December 2026: its reference docs and its step-by-step guides, each under the topic that lists it, such as Notion basics, Pages and blocks, Databases and Notion AI. Notion's own article on keyboard shortcuts is among them.\r\n\r\nNotion Academy's courses, the templates gallery, the developers' site and the editions for other countries and languages are not here."),
         ("Canva", "CanvaHelp", readCanva, "Canva.md", "Canva help",
          "This guide holds Canva's help centre, in its United States English edition, gathered from canva.com/help in December 2026, each article under the topic that lists it. Among them are Canva's own pages on using a screen reader in the editor, its accessibility features and its keyboard shortcuts.\r\n\r\nCanva lets a visitor read only so many help pages at a time, so the help was gathered over several days. Its policies, its developers' site and its editions for other countries and languages are not here."),
         ("Mozilla Thunderbird", "MozillaThunderbirdHelp", readThunderbird, "MozillaThunderbird.md", "Mozilla Thunderbird help",

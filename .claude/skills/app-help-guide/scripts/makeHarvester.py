@@ -1,4 +1,15 @@
-﻿r"""makeHarvester.py version 13
+﻿r"""makeHarvester.py version 15
+
+VERSION 15 (16 December 2026). A WORD MANUAL KEEPS ITS KIND. The braille devices Jamal asked for that day (HumanWare's
+line and the Monarch, Dot Pad, Blazie Technologies' BT Speak and BT Braille, and Orbit Research's line) publish their
+user guides as Word files more than as web pages. A body that is a Word file (a zip holding word/document.xml) is now
+saved as .docx, as a PDF is saved as .pdf, and no links are looked for inside it; the guide builder reads it through
+the kit's Pandoc conversion. As with a PDF, the estate's fence decides which Word files come in.
+
+VERSION 14 (16 December 2026). A RUN STOPPED FROM THE KEYBOARD SAYS SO. Jamal stopped Canva's harvest by hand while it
+rested; the harvester caught the stop and exited 0, harvestQueue read that as finished, the guide was built from 396 of
+about 950 pages, and the harvest folder was deleted as done. A keyboard stop now exits 130, which harvestQueue (version
+12) leaves unfinished, so the next build resumes.
 
 VERSION 13 (16 December 2026). A SITE THAT RATIONS PAGES IS NOT WAITED OUT. Canva's help centre gave 196 pages and then
 answered 429, too many requests, at one page every one and a half seconds; at one page every six it gave 200 and then
@@ -477,6 +488,8 @@ def savePage(sFolder, sUrl, binBody, lManifest):
     sName = makeFileName(sUrl)
     # A PDF keeps its kind (version 9), named .pdf once: an address already ending .pdf was saved as .pdf.pdf (version 10).
     if binBody[:5] == b"%PDF-": sName = re.sub(r"(\.pdf)?\.(html|json)$", "", sName, flags=re.I) + ".pdf"
+    # A Word file keeps its kind too (version 15): a zip that holds word/document.xml is saved as .docx.
+    if isWordFile(binBody): sName = re.sub(r"(\.docx)?\.(html|json)$", "", sName, flags=re.I) + ".docx"
     sPath = os.path.join(sFolder, sName)
     fHandle = io.open(sPath, "wb")
     fHandle.write(binBody)
@@ -484,6 +497,11 @@ def savePage(sFolder, sUrl, binBody, lManifest):
     g_dSeenFingerprints[sFingerprint] = sUrl
     lManifest.append(sUrl + "\t" + sName + "\t" + str(len(binBody)))
     return True
+
+
+def isWordFile(binBody):
+    """True for a Word file: a zip archive that holds word/document.xml (version 15)."""
+    return binBody[:4] == b"PK\x03\x04" and b"word/document.xml" in binBody
 
 
 def belongs(sUrl):
@@ -546,7 +564,8 @@ def gatherEstate(sFolder, lManifest):
             logCapped("outside", "outside the estate: " + sUrl)
             continue
         sName = makeFileName(sUrl)
-        for sPdfName in (re.sub(r"(\.pdf)?\.(html|json)$", "", sName, flags=re.I) + ".pdf", re.sub(r"\.(html|json)$", "", sName) + ".pdf"):
+        for sPdfName in (re.sub(r"(\.pdf)?\.(html|json)$", "", sName, flags=re.I) + ".pdf", re.sub(r"\.(html|json)$", "", sName) + ".pdf",
+                         re.sub(r"(\.docx)?\.(html|json)$", "", sName, flags=re.I) + ".docx"):
             if not os.path.isfile(os.path.join(sFolder, sName)) and os.path.isfile(os.path.join(sFolder, sPdfName)): sName = sPdfName
         if os.path.isfile(os.path.join(sFolder, sName)):
             logCapped("already", "already saved, skipping: " + sUrl)
@@ -687,7 +706,7 @@ def findLinks(sUrl, binBody):
     """Scans EVERY href on the page, not the last per anchor, and resolves it against this address, or against the
     page's <base href> when it names one (version 9)."""
     lFound = []
-    if binBody[:5] == b"%PDF-": return lFound
+    if binBody[:5] == b"%PDF-" or isWordFile(binBody): return lFound
     sText = binBody.decode("utf-8", "replace")
     oBase = re.search(r'<base[^>]*\shref\s*=\s*["\']([^"\']+)["\']', sText, re.I)
     if oBase: sUrl = urllib.parse.urljoin(sUrl, html.unescape(oBase.group(1)).strip())
@@ -765,7 +784,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 13) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 14) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -793,6 +812,7 @@ def main():
         # THE COUNT SURVIVES THE STOP (version 7): gatherEstate never returned, so its running count is read instead.
         iSaved = g_dRun["iSaved"]
         logging.warning("stopped from the keyboard after %d pages saved; what is on disk is still good and a later run resumes", iSaved)
+        iResult = 130   # not finished (version 14)
     except BaseException as oError:
         logging.exception("the crawl ended with an error: %s: %s", type(oError).__name__, oError)
         iResult = 1
@@ -4109,6 +4129,222 @@ lEstates = [
     },
     blindAppsEstate(),
     federalAppsEstate(),
+    # BRAILLE DEVICES (16 December 2026, Jamal: "app help guides for braille devices including Monarch, Dotpad, the
+    # BT line, the Humanware line, the Orbit line, and the NBP B2G line"). Their makers publish user guides as Word files
+    # on support pages (version 15 keeps them as .docx); each fence lets in the support pages and the English user guides
+    # they link, older editions included, and the guide builder keeps each model's newest.
+    {
+        "sProduct": "Monarch",
+        "sScriptName": "getMonarchHelp.py",
+        "sSystem": "HumanWare's Monarch support page and the English user guides it links",
+        "sFolder": "MonarchHelp",
+        "sZipName": "MonarchHelp.zip",
+        "iMaxPages": 15,
+        "nDelay": 2.0,
+        "sSeeds": '"https://www.humanware.com/support/monarch/"',
+        "sFencePattern": r"^https://(www\.)?humanware\.com/(support/monarch/?|wp-content/uploads/\d{4}/\d{2}/EN-UG-Monarch-[^/?#]+\.docx)$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)(monarch|PK)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    {
+        "sProduct": "HumanWare braille devices",
+        "sScriptName": "getHumanWareBrailleHelp.py",
+        "sSystem": "HumanWare's support pages for its braille notetakers and displays and the English user guides they link",
+        "sFolder": "HumanWareBrailleHelp",
+        "sZipName": "HumanWareBrailleHelp.zip",
+        "iMaxPages": 40,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"https://www.humanware.com/support/%s/"' % s for s in
+                                         ("braillenote-evolve", "braillenote_touch_plus", "brailliant-bi-40x", "brailliant-bi-20x", "mantis_q40")),
+        "sFencePattern": (r"^https://(www\.)?humanware\.com/(support/(braillenote-evolve|braillenote_touch_plus|brailliant-bi-[24]0x|mantis_q40)/?"
+                          r"|wp-content/uploads/\d{4}/\d{2}/(EN-UG-(BNTouch|BNE)|Brailliant-EN-UG|Mantis-Q40-EN-UG|BrailleNote-Evolve-FAQ|Mantis-FAQs-EN)[^/?#]*\.docx)$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)(humanware|PK)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    {
+        "sProduct": "Dot Pad",
+        "sScriptName": "getDotPadHelp.py",
+        "sSystem": "Dot Inc.'s resources page and its English user manuals for the Dot Pad X and Dot Pad 320",
+        "sFolder": "DotPadHelp",
+        "sZipName": "DotPadHelp.zip",
+        "iMaxPages": 10,
+        "nDelay": 2.0,
+        "sSeeds": ('"https://dotincorp.com/en/resources",\n'
+                   '              "https://www.dotincorp.com/guide/resources/products/DPA320X-UserManual-English.docx",\n'
+                   '              "https://www.dotincorp.com/guide/resources/products/DPA320A-UserManual-English.docx"'),
+        "sFencePattern": r"^https://(www\.)?dotincorp\.com/(en/resources/?|guide/resources/products/DPA320[AX]-UserManual-English\.docx)$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)(dot|PK)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    {
+        "sProduct": "BT Speak and BT Braille",
+        "sScriptName": "getBlazieHelp.py",
+        "sSystem": "Blazie Technologies' manuals page and the Word editions of its user's manuals",
+        "sFolder": "BlazieHelp",
+        "sZipName": "BlazieHelp.zip",
+        "iMaxPages": 10,
+        "nDelay": 2.0,
+        "sSeeds": '"https://www.blazietech.com/manual-collection"',
+        "sFencePattern": r"^https://(www\.)?blazietech\.com/(manual-collection|_files/ugd/[0-9a-f]+_[0-9a-f]+\.docx(\?.*)?)$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)(blazie|BT Speak|PK)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    {
+        "sProduct": "Orbit Research braille devices",
+        "sScriptName": "getOrbitBrailleHelp.py",
+        "sSystem": "Orbit Research's support pages for its braille devices, their user guide download pages and the Word user guides",
+        "sFolder": "OrbitBrailleHelp",
+        "sZipName": "OrbitBrailleHelp.zip",
+        "iMaxPages": 80,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"https://www.orbitresearch.com/support/%s/"' % s for s in
+                                         ("orbit-flow-40-support", "orbit-reader-20-support", "orbit-reader-20-plus-support", "orbit-reader-q20-support",
+                                          "orbit-reader-40-support", "orbit-reader-q40", "orbit-slate-520-support", "orbit-slate-340-support", "orbit-writer-support")),
+        "sFencePattern": (r"^https://(www\.)?orbitresearch\.com/(support/orbit-(flow-40|reader-20|reader-20-plus|reader-q20|reader-40|reader-q40|slate-520|slate-340|writer)(-support)?/([a-z0-9-]*user-guide[a-z0-9-]*/)?"
+                          r"|(wp-content/uploads/\d{4}/\d{2}|support_files)/[^?#]*User-?Guide[^/?#]*\.docx)$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)(orbit|PK)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    {
+        "sProduct": "B2G",
+        "sScriptName": "getB2GHelp.py",
+        "sSystem": "the B2G documents in BRLTTY's archive",
+        "sFolder": "B2GHelp",
+        "sZipName": "B2GHelp.zip",
+        "iMaxPages": 40,
+        "nDelay": 2.0,
+        "sSeeds": '"http://brltty.app/archive/B2G/"',
+        "sFencePattern": r"^https?://brltty\.app/archive/B2G/([A-Za-z0-9_-]+\.html)?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)B2G",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # SKYDIVE (16 December 2026, Jamal: "Also do Skydive by OpenAI"). OpenAI's interface in the ChatGPT desktop app for
+    # macOS that operates the computer from spoken or typed requests, launched 14 December 2026. Its help is one article
+    # in OpenAI's help centre, Using Skydive on your Mac; OpenAI's announcement, Meet Skydive, is gathered beside it.
+    # OpenAI's sites often refuse a plain request, so Edge draws each page, as for Meta's.
+    {
+        "sProduct": "Skydive",
+        "sScriptName": "getSkydiveHelp.py",
+        "sSystem": "OpenAI's help article on Skydive and its announcement",
+        "sFolder": "SkydiveHelp",
+        "sZipName": "SkydiveHelp.zip",
+        "sFetch": "edge",
+        "iBrowserWait": 15,
+        "iMaxPages": 5,
+        "nDelay": 3.0,
+        "sSeeds": ('"https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac",\n'
+                   '              "https://openai.com/index/meet-skydive/"'),
+        "sFencePattern": r"^https://(help\.openai\.com/en/articles/20001745(-using-skydive-on-your-mac)?|openai\.com/index/meet-skydive/?)$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)skydive",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # ONECOURT (16 December 2026, Jamal: "OneCourt (a device for nonvisual access to pro sports games)"). OneCourt has no
+    # help centre: its Squarespace site's pages on the at-home device (with its questions and answers), where to try one
+    # live, and its preorder terms are gathered, with the questions two NBA teams answer about the devices at their arenas.
+    {
+        "sProduct": "OneCourt",
+        "sScriptName": "getOneCourtHelp.py",
+        "sSystem": "OneCourt's own pages and two NBA teams' OneCourt pages",
+        "sFolder": "OneCourtHelp",
+        "sZipName": "OneCourtHelp.zip",
+        "iMaxPages": 12,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"%s"' % s for s in (
+            "https://www.onecourt.io/", "https://www.onecourt.io/preorder", "https://www.onecourt.io/experience-onecourt-live",
+            "https://www.onecourt.io/preorder-terms-and-conditions", "https://www.nba.com/pistons/onecourt",
+            "https://www.nba.com/nets/onecourt-tactile-broadcast")),
+        "sFencePattern": (r"^https://(www\.)?(onecourt\.io/(preorder|experience-onecourt-live|preorder-terms-and-conditions)?"
+                          r"|nba\.com/(pistons/onecourt|nets/onecourt-tactile-broadcast))/?$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)onecourt",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # PLAUD (16 December 2026, Jamal: "something called Plaud ... which records and transcribes conversations from your
+    # pocket"). Plaud's help centre is Zendesk at support.plaud.ai, one category for each device (Plaud Note, Note Pro,
+    # NotePin, NotePin S) and its app, each with Get Started, FAQ and Troubleshooting sections; the listing route reads it.
+    zendeskEstate("Plaud", "getPlaudHelp.py", "PlaudHelp", "support.plaud.ai", 600),
+    # MUSE CHARM (16 December 2026, Jamal: "a Meta wearable device that works with Muse"). Meta's keychain-sized device
+    # for its Muse agent, released in December 2026, with its own topic in Meta's help centre: the topics page and its
+    # articles at meta.com/help/muse-charm/<number>/. Meta refuses a plain request, so Edge draws each page, as for the
+    # Muse guide. Meta's other help is numbered the same way, so the subject gate keeps only pages that name Muse Charm.
+    {
+        "sProduct": "Muse Charm",
+        "sScriptName": "getMuseCharmHelp.py",
+        "sSystem": "Meta's help centre topic for Muse Charm",
+        "sFolder": "MuseCharmHelp",
+        "sZipName": "MuseCharmHelp.zip",
+        "sFetch": "edge",
+        "iBrowserWait": 15,
+        "iMaxPages": 120,
+        "nDelay": 3.0,
+        "sSeeds": ('"https://www.meta.com/help/1490848039599244/",\n'
+                   '              "https://www.meta.com/help/muse-charm/1400878372121018/",\n'
+                   '              "https://www.meta.com/help/muse-charm/26914740741556527/"'),
+        "sFencePattern": r"^https://www\.meta\.com/help/(muse-charm/)?\d+/?$",
+        "sSubjectPattern": r"(?i)muse charm",
+        "sReadyPattern": r"(?i)muse",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # BEE (16 December 2026, Jamal: "Amazon Bee"). The wearable Amazon bought in 2025 and relaunched in October 2026 as
+    # Bee Frontier and Bee Eclipse. Its help centre is a public Notion site, bee-computer.notion.site/help-center, whose
+    # topic pages hold its questions and answers. A Notion site is drawn by its script, so Edge draws each page.
+    {
+        "sProduct": "Bee",
+        "sScriptName": "getBeeHelp.py",
+        "sSystem": "Bee's help centre, a public Notion site",
+        "sFolder": "BeeHelp",
+        "sZipName": "BeeHelp.zip",
+        "sFetch": "edge",
+        "iBrowserWait": 20,
+        "iMaxPages": 150,
+        "nDelay": 3.0,
+        "sSeeds": '"https://bee-computer.notion.site/help-center"',
+        "sFencePattern": r"^https://bee-computer\.notion\.site/[A-Za-z0-9-]+/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)bee",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # NOTION (16 December 2026, Jamal: "something called Motion or Notion"; both are gathered, Motion from its
+    # llms.txt by getLlmsGuide). Notion's help centre, in its United States English edition at notion.com/help: its
+    # reference docs at /help/<name>, its guides at /help/guides/<name>, and the topic pages that list them at
+    # /help/category/<name>/all and /help/guides/category/<name>, from which the reader takes each article's topic.
+    # Editions for other countries and languages (/en-gb/help, /nb-no/help and so on) stay out, as do Notion Academy,
+    # the templates gallery and the developers' site.
+    {
+        "sProduct": "Notion",
+        "sScriptName": "getNotionHelp.py",
+        "sSystem": "Notion's help centre, its reference docs and its guides",
+        "sFolder": "NotionHelp",
+        "sZipName": "NotionHelp.zip",
+        "iMaxPages": 1500,
+        "nDelay": 2.0,
+        "sSeeds": ('"https://www.notion.com/help/reference",\n'
+                   '              "https://www.notion.com/help/guides",\n'
+                   '              "https://www.notion.com/help/category/new-to-notion/all",\n'
+                   '              "https://www.notion.com/help/category/write-edit-and-customize/all"'),
+        "sFencePattern": r"^https://www\.notion\.com/help/((guides/)?(category/[a-z0-9-]+(/all)?|[a-z0-9-]+)|reference|guides)/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)notion",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     # JAWS INSPECT (16 December 2026, Jamal: "Do app help guides for ARC Center by TPGI ... and JAWS Inspect by
     # Vispero"). Its help is public on TPGi's download page, read 16 December 2026: release notes from June 2023 to
     # November 2026, installation settings, a Quick Start Guide and a license server guide as PDFs, and six tutorial

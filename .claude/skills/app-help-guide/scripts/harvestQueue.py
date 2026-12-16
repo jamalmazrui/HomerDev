@@ -1,10 +1,15 @@
-﻿r"""harvestQueue.py version 11 -- gathers the help guides a collection has asked for, as the first part of its build.
+﻿r"""harvestQueue.py version 12 -- gathers the help guides a collection has asked for, as the first part of its build.
 
     harvestQueue <collection>       what the kit's projectCycle runs before buildGuide, in a guides collection
     harvestQueue                    the collection in the current folder, by hand
     harvestQueue <collection> --trim [Folder ...]
                                     trims the named harvests' archives now, or every harvest's when none is named;
                                     a collection's scripts\trimHarvest.cmd runs this for the current folder
+
+VERSION 12 (16 December 2026). A GATHERING STOPPED FROM THE KEYBOARD IS NOT FINISHED. A harvester stopped by hand
+saved pages and exited 0, so its gathering was marked finished, its guide built from part of the estate, and its folder
+deleted. A harvester now exits 130 when stopped from the keyboard (makeHarvester version 14), and 130, like 75, leaves
+the gathering unfinished, so the next build resumes it.
 
 VERSION 11 (6 December 2026). A SITE THAT REFUSES TWO BUILDS RUNNING IS LEFT ALONE. gnu.org stopped answering Jamal's
 computer on 3 December, after 481 pages of the Emacs manual, and every build since spent minutes asking it again for
@@ -453,7 +458,7 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="\r\n")
     iResult = 0
     try:
-        log("harvestQueue.py version 11; script %s" % os.path.abspath(__file__))
+        log("harvestQueue.py version 12; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s" % (platform.python_version(), sys.executable, platform.platform()))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
         if bTrim:
@@ -524,6 +529,7 @@ def main():
                 log("%s: the site refused this computer on two builds running and gave no new page, so it is marked finished with the %d pages saved (partial=yes); a later asked= day tries again" % (sGuide, iPages))
                 say("%s: the site still refuses this computer, so the guide is built from the %d pages already saved." % (sGuide, iPages))
             elif iCode == 75: log("%s: the site stopped answering, so it is not marked finished; the next build resumes it" % sGuide)
+            elif iCode in (130, 3221225786, -1073741510): log("%s: stopped from the keyboard, so it is not marked finished; the next build resumes it" % sGuide)
             elif iCode == 0 or iPages > 0: dRequest["finished"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             else: log("%s: ended with an error and saved nothing, so it is not marked finished; the next build tries again" % sGuide)
             writeRequest(sHarvest, dRequest)
