@@ -2488,7 +2488,14 @@ def documentMarkdownLines(sPath):
     sText = re.sub(r"(?s)^\s*---\n.*?\n---\n", "", sText.replace("\r\n", "\n"))
     sText = re.sub(r"!\[[^\]]*\]\([^)]*\)(\{[^}]*\})?", "", sText)   # pictures
     sText = re.sub(r"\[\]\{[^}]*\}", "", sText)                       # empty bookmarks
-    return [s.rstrip() for s in sText.split("\n")]
+    # A link to a bookmark inside the document becomes its text, since the document's headings are renamed and split
+    # into articles (Orbit's "the-editor" was a broken internal link), and an address in angle brackets becomes a link
+    # named by its host, as labelAddresses names a bare one (16 December 2026, the braille guides' first build).
+    sText = re.sub(r"\[([^\]]+)\]\(#[^)]*\)", r"\1", sText)
+    # A heading's Pandoc attributes, such as {#applications .unnumbered}, are not part of its title.
+    sText = re.sub(r"(?m)^(#{1,6} .*?)\s*\{[#.][^}\n]*\}\s*$", r"\1", sText)
+    sText = re.sub(r"<(https?://([^/>\s]+)[^>\s]*)>", lambda o: "[%s](%s)" % (re.sub(r"^www\.", "", o.group(2)), o.group(1)), sText)
+    return labelAddresses([parenAddress(s.rstrip()) for s in sText.split("\n")])
 
 
 def newestDocuments(sFolder, lModels, sSkipPattern=""):
@@ -2532,8 +2539,17 @@ def documentArticles(lLines, sCategory, sProduct):
     and a section named contents, are left out. A document without such headings is cut about every 500 words."""
     lsLevels = [m for m in ("#", "##", "###") if sum(1 for s in lLines if s.startswith(m + " ")) >= 3]
     if not lsLevels: return pdfChapterArticles(lLines, "", sCategory, sProduct)
+    # THE LEVEL THAT MAKES READABLE ARTICLES (16 December 2026): the Dot Pad X manual's top headings are its five parts,
+    # so its articles held 1,259 words at the median. The shallowest level whose sections hold 1,000 words or fewer at
+    # the median is used, or the deepest level found.
+    sLevel = lsLevels[-1]
+    for sTry in lsLevels:
+        lCounts = sorted(len(" ".join(l).split()) for t, l in splitMarkdown(lLines, sTry)[1])
+        if lCounts and lCounts[len(lCounts) // 2] <= 1000:
+            sLevel = sTry
+            break
     lArticles = []
-    lLead, lSections = splitMarkdown(lLines, lsLevels[0])
+    lLead, lSections = splitMarkdown(lLines, sLevel)
     for sTitle, lBody in lSections:
         sTitle = re.sub(r"^\d+(\.\d+)*\.?\s+", "", sTitle).strip() or sTitle
         if re.match(r"(?i)^(table of )?contents$", sTitle): continue
@@ -2601,6 +2617,10 @@ def readOrbitBraille(sFolder):
         (r"(?i)Orbit-Reader-40", "Orbit Reader 40"),
         (r"(?i)Orbit-Flow-40", "Orbit Flow 40"),
         (r"(?i)Orbit-Writer", "Orbit Writer"),
+        (r"(?i)Orbit-Speak", "Orbit Speak"),
+        (r"(?i)Orbit-Chat", "Orbit Chat"),
+        (r"(?i)Orbit-Teacher-Remote", "Orbit Teacher Remote"),
+        (r"(?i)Orbit-Teacher", "Orbit Teacher"),
         (r"(?i)/((?:Orbit-)?[A-Za-z0-9-]+?)-User-?Guide", None)],
         r"(?i)(arabic|chinese|czech|danish|dutch|finnish|french|german|greek|hebrew|hindi|italian|japanese|korean|norwegian|polish|portuguese|russian|spanish|swedish|turkish)")
 
@@ -3504,6 +3524,11 @@ def readWyzant(sFolder):
 # WHEN EACH READER LAST CHANGED, by guide file, in local time. Add a line when a reader changes in a way that should
 # reach guides already built; the build then rebuilds each listed guide that is older, without being asked.
 dReaderChanged = {
+    # 16 December 2026, afternoon: the braille device guides' reader now names a Word manual's addresses and drops its
+    # internal links and heading attributes, and cuts a manual at the level that makes readable articles, so the
+    # Monarch, HumanWare, Dot Pad and Orbit guides pass their gates.
+    "Monarch.md": "2026-12-16 15:00", "HumanWareBraille.md": "2026-12-16 15:00", "DotPad.md": "2026-12-16 15:00",
+    "OrbitResearch.md": "2026-12-16 15:00",
     # 16 December 2026: JAWS Inspect's reader links its PDFs' written addresses, so the guide passes its gates; its guide
     # was built at 09:52 and was otherwise left as it was, being newer than its harvest.
     "JawsInspect.md": "2026-12-16 10:00",
@@ -7475,8 +7500,8 @@ def main():
             nGone = readerChangedTime(sFile)
             sGuideGone = os.path.join(sOutput, sFile)
             if nGone and os.path.isfile(sGuideGone) and os.path.getmtime(sGuideGone) < nGone:
-                print("%s: its reader changed, but its harvest was deleted after it was built; ask for it again in an "
-                      "addGuides file with a later asked= day to rebuild it." % sFile, flush=True)
+                print("%s: its reader changed, but its harvest was deleted after it was built; harvestQueue gathers it "
+                      "again in the next cycle, and it is rebuilt then." % sFile, flush=True)
                 logging.info("%s: reader changed after its harvest was deleted; it needs a fresh gathering", sProduct)
             continue
         sGuide = os.path.join(sOutput, sFile)
@@ -7499,6 +7524,18 @@ def main():
         try:
             lArticles = functionRead(sHarvest)
             sPath = os.path.join(sOutput, sFile)
+            # A GATHERING THAT CAME BACK EMPTY DOES NOT REPLACE A GUIDE (16 December 2026): a guide gathered again,
+            # because its reader changed after its harvest was deleted, is kept as it was when the new gathering
+            # yields no article, such as when a site starts refusing the harvester.
+            # NOR IS A GUIDE WRITTEN FROM NO ARTICLE (16 December 2026, the 15:16 and 15:23 builds): Skydive's and
+            # Thunderbird's harvests hold only refusals, so each build wrote an empty guide, failed its gates, and moved
+            # it to notes\retired again (Skydive-3.md, Skydive-4.md). A harvest that gives no article now builds
+            # nothing, logged, and is not counted as a failure; the guide waits for a gathering that succeeds.
+            if not lArticles:
+                bKept = os.path.isfile(sPath) and re.search(r"^### ", io.open(sPath, encoding="utf-8-sig", errors="replace").read(), re.M)
+                logging.warning("%s: its harvest gave no article, so %s", sProduct, "%s is kept as it was" % sFile if bKept else "no guide is written")
+                print("  %s: its harvest gave no article, so %s." % (sProduct, "the guide is kept as it was" if bKept else "no guide is written"), flush=True)
+                continue
             sText = buildGuide(sProduct, sTitle, sPreamble, lArticles, sPath)
             lFailures = runGates(sProduct, sPath, sText)
             lResults.append((sProduct, len(re.findall(r"^### ", sText, re.M)), len(sText.split()), len(lFailures)))
@@ -7509,6 +7546,21 @@ def main():
         print("  %s: %d articles, %d words, %s, %d seconds" % (sProduct, iArticles, iWords,
               "all clean" if iFailures == 0 else ("failed to build" if iFailures < 0 else "%d gate failures" % iFailures),
               int(time.time() - nStarted)), flush=True)
+    # A GUIDE WITH NO ARTICLES IS NOT PUBLISHED (16 December 2026). OpenAI's help answered Skydive's gathering, even in
+    # Edge, with Cloudflare's check for a person, so its guide was written with a preamble and no article, failed its
+    # gates, and was still pushed as Skydive.htm. A planned guide that holds no article now moves, with its page, to
+    # notes\retired, logged, so the push drops it; when a later gathering succeeds, the guide is built afresh.
+    if bBuild:
+        for tEntry in lPlan:
+            sEmpty = os.path.join(sOutput, tEntry[3])
+            if not os.path.isfile(sEmpty): continue
+            if re.search(r"^### ", io.open(sEmpty, encoding="utf-8-sig", errors="replace").read(), re.M): continue
+            lRetiredNow = []
+            for sName in (tEntry[3], os.path.splitext(tEntry[3])[0] + ".htm"):
+                if os.path.isfile(os.path.join(sOutput, sName)):
+                    moveInto(os.path.join(sOutput, sName), os.path.join(sOutput, "notes", "retired"), lRetiredNow)
+            logging.info("retire %s: it holds no article; moved %s", tEntry[3], "; ".join("%s -> %s" % t for t in lRetiredNow))
+            print("%s holds no article, so it is not published; it is in notes\\retired until a gathering succeeds." % tEntry[3])
     # A GUIDE REPLACED BY OTHERS IS RETIRED BY THE BUILD (19 November 2026). Claude.md, one guide for all of Claude, gave
     # way that day to six guides, one a surface. Once every guide that replaces it is built and passes its gates, the old
     # guide and its page move to notes\retired, logged, so the push drops them and nothing is deleted.

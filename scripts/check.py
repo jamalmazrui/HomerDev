@@ -2604,8 +2604,13 @@ def cycleBuildCache():
         lsLocal = localNames()
         setInputs = set(gitCarriedFiles(sRoot) or [])
         if setInputs: setInputs.update(repoNamedFiles())
+        # A FILE THAT IS NOT ON DISK IS NOT A BUILD INPUT (1.469.20): DbDo's build retired the renamed BestBooks files
+        # (16 December), so git still listed data/BestBooks/*.tsv and scripts/makeBestBooks.* when the build recorded
+        # its fingerprint; tidy then dropped them from git's list, push's acceptance check saw them "gone", ran the build
+        # again and stopped at its 15-minute limit. Only files present are counted, on both sides, so a build that
+        # deletes or moves a carried file no longer forces a second build.
         lsInputs = sorted(s for s in setInputs
-                          if os.path.basename(s).lower() != ".gitignore" and not isLocalName(s, lsLocal)) or [sRoot]
+                          if os.path.isfile(s) and os.path.basename(s).lower() != ".gitignore" and not isLocalName(s, lsLocal)) or [sRoot]
         return oCache, oCache.fingerprint(lsInputs, ["cycle build", platform.python_version()])
     except Exception as oError:
         logLine("cycle build: no fingerprint, so the build runs: %s" % oError)

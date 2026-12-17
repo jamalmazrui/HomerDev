@@ -784,7 +784,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 14) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 15) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -4207,9 +4207,14 @@ lEstates = [
         "nDelay": 2.0,
         "sSeeds": ",\n              ".join('"https://www.orbitresearch.com/support/%s/"' % s for s in
                                          ("orbit-flow-40-support", "orbit-reader-20-support", "orbit-reader-20-plus-support", "orbit-reader-q20-support",
-                                          "orbit-reader-40-support", "orbit-reader-q40", "orbit-slate-520-support", "orbit-slate-340-support", "orbit-writer-support")),
-        "sFencePattern": (r"^https://(www\.)?orbitresearch\.com/(support/orbit-(flow-40|reader-20|reader-20-plus|reader-q20|reader-40|reader-q40|slate-520|slate-340|writer)(-support)?/([a-z0-9-]*user-guide[a-z0-9-]*/)?"
-                          r"|(wp-content/uploads/\d{4}/\d{2}|support_files)/[^?#]*User-?Guide[^/?#]*\.docx)$"),
+                                          "orbit-reader-40-support", "orbit-reader-q40", "orbit-slate-520-support", "orbit-slate-340-support", "orbit-writer-support",
+                                          "orbit-speak-support", "orbit-chat-support", "orbit-teacher-support", "orbit-teacher-remote-support")),
+        # Version 15's first run (16 December 2026) found no user guide for the Q20, Q40 and Writer: their download pages
+        # are at the site's top level or directly under support, not under the device's support page, so any
+        # orbit-...-user-guide... page is let in. The Speak, Chat, Teacher and Teacher Remote, braille devices too, joined.
+        "sFencePattern": (r"^https://(www\.)?orbitresearch\.com/(support/orbit-(flow-40|reader-20|reader-20-plus|reader-q20|reader-40|reader-q40|slate-520|slate-340|writer|speak|chat|teacher|teacher-remote)(-support)?/([a-z0-9-]*user-guide[a-z0-9-]*/)?"
+                          r"|(support/)?orbit-[a-z0-9-]*user-guide[a-z0-9-]*/"
+                          r"|(wp-content/uploads/\d{4}/\d{2}|support_files)/[^?#]*User-?[Gg]uide[^/?#]*\.docx)$"),
         "sSubjectPattern": "",
         "sReadyPattern": r"(?i)(orbit|PK)",
         "sOkStatuses": "200, 202",
@@ -4226,7 +4231,7 @@ lEstates = [
         "sSeeds": '"http://brltty.app/archive/B2G/"',
         "sFencePattern": r"^https?://brltty\.app/archive/B2G/([A-Za-z0-9_-]+\.html)?$",
         "sSubjectPattern": "",
-        "sReadyPattern": r"(?i)B2G",
+        "sReadyPattern": r"(?i)(B2G|NBP)",   # the Calculator page names only "The NBP Calculator" (16 December 2026)
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },

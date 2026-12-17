@@ -1,4 +1,4 @@
-﻿r"""harvestQueue.py version 12 -- gathers the help guides a collection has asked for, as the first part of its build.
+﻿r"""harvestQueue.py version 13 -- gathers the help guides a collection has asked for, as the first part of its build.
 
     harvestQueue <collection>       what the kit's projectCycle runs before buildGuide, in a guides collection
     harvestQueue                    the collection in the current folder, by hand
@@ -68,6 +68,12 @@ upload, because the build that trims had not yet run on it. --trim trims an arch
 says: each named folder of data\harvests (GoogleDocsEditorsHelp, or GoogleDocsEditors, or getGoogleDocsEditorsHelp),
 or every folder there when none is named. It writes results\<Folder>.zip and says how large it now is. Nothing is
 gathered and the pages in data\harvests are not changed.
+
+A READER CHANGED AFTER ITS HARVEST WAS DELETED (version 13, 16 December 2026). buildGuide rebuilds a guide once when its
+reader changes after the guide was built (its dReaderChanged), but only from a harvest; when the harvest had already
+been deleted as clean and finished, buildGuide could only print that the guide needed asking for again, a step Jamal
+would have to take by hand (Dolphin GuideConnect waited from 6 to 16 December). Now such a guide is gathered again in
+the same cycle, logged, though its asked= day is unchanged; buildGuide then rebuilds it from the fresh harvest.
 
 MORE THAN ONE QUEUE FILE (version 4, 17 November 2026). A guide asked for in a chat arrived as a whole new
 addGuides.inix, which would have replaced the sections already in the collection's copy, the record of every guide
@@ -381,6 +387,12 @@ def plan(sRoot, lSections):
         # A HARVEST DELETED AFTER ITS GUIDE WAS BUILT (version 6) is still known to be gathered, from data\harvested.inix.
         dRequest = requestOrRecord(os.path.join(sRoot, "data"), sHarvest, sFolder)
         if dRequest.get("asked") == sAsked and dRequest.get("finished"):
+            sStale = staleGuide(sRoot, sFolder) if not os.path.isdir(sHarvest) else ""
+            if sStale:
+                log("%s: gathered for %s, but its reader changed after %s was built and its harvest was deleted; gathering again" % (sGuide, sAsked, sStale))
+                say("%s: its reader changed after its harvest was deleted, so it is gathered again." % sGuide)
+                lToGather.append((sGuide, sHarvester, sFolder, sAsked, dKeys.get("product", "")))
+                continue
             log("%s: gathered for %s, finished %s; skipped" % (sGuide, sAsked, dRequest["finished"]))
             continue
         if dRequest.get("asked") == sAsked:
@@ -396,6 +408,25 @@ def plan(sRoot, lSections):
             log("%s: new; gathering for %s" % (sGuide, sAsked))
         lToGather.append((sGuide, sHarvester, sFolder, sAsked, dKeys.get("product", "")))
     return lToGather + lResumed
+
+
+def staleGuide(sRoot, sFolder):
+    """The guide file built from harvest folder sFolder when its reader changed after it was built (buildGuide's
+    dReaderChanged), else "". buildGuide's plan names each guide's folder and file; it is read from buildGuide.py's
+    text, so nothing of buildGuide runs here. Any trouble reading it gives "", and the guide is skipped as before."""
+    try:
+        sText = io.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "buildGuide.py"), encoding="utf-8-sig").read()
+        lFiles = re.findall(r'\(\s*"[^"\n]+",\s*"%s",\s*\w+,\s*"([^"\n]+\.md)"' % re.escape(sFolder), sText)
+        oChanged = re.search(r"(?s)\ndReaderChanged = \{(.*?)\n\}", sText)
+        if not lFiles or not oChanged: return ""
+        for sFile in lFiles:
+            oWhen = re.search(r'"%s":\s*"(\d{4}-\d{2}-\d{2} \d{2}:\d{2})"' % re.escape(sFile), oChanged.group(1))
+            sGuide = os.path.join(sRoot, sFile)
+            if oWhen and os.path.isfile(sGuide) and os.path.getmtime(sGuide) < time.mktime(time.strptime(oWhen.group(1), "%Y-%m-%d %H:%M")):
+                return sFile
+    except Exception as oError:
+        log("staleGuide %s: could not read buildGuide's plan: %s" % (sFolder, oError))
+    return ""
 
 
 def isLlms(sHarvester):
@@ -458,7 +489,7 @@ def main():
     dState["fLog"] = io.open(sLogPath, "w", encoding="utf-8-sig", newline="\r\n")
     iResult = 0
     try:
-        log("harvestQueue.py version 12; script %s" % os.path.abspath(__file__))
+        log("harvestQueue.py version 13; script %s" % os.path.abspath(__file__))
         log("Python %s at %s on %s" % (platform.python_version(), sys.executable, platform.platform()))
         log("working directory %s; command line %s" % (os.getcwd(), " ".join(sys.argv)))
         if bTrim:

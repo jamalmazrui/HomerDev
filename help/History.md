@@ -7,6 +7,28 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.20 -- 16 December 2026, evening
+
+- **A build that retires files no longer builds twice.** DbDo's build moved the old BestBooks files aside after they were renamed. Push's check then saw those files as "gone", ran the whole build again, and stopped at its 15-minute limit, so nothing was pushed. Files no longer on disk are now left out when the cycle records its build and when push checks it, so the cycle's own build counts.
+
+## 1.469.19 -- 16 December 2026, afternoon
+
+- **A harvest with no article builds nothing.** Skydive's and Thunderbird's harvests hold only the sites' refusals, so each build wrote an empty guide, failed its gates, and moved it to notes\retired again. Such a harvest now writes no guide and is not counted as a failure; a guide already built is kept as it was.
+
+## 1.469.18 -- 16 December 2026, afternoon
+
+- **A guide whose harvest was deleted is gathered again by itself.** When a guide's reader changes after its harvest was deleted as clean and finished, the build used to say only that the guide needed asking for again, a step taken by hand; Dolphin GuideConnect had waited that way since 6 December. harvestQueue (version 13) now gathers such a guide again in the same cycle, and buildGuide rebuilds it from the fresh harvest.
+
+- **An empty gathering keeps the old guide.** If a guide gathered again yields no article, as when a site starts refusing the harvester, the guide already built is kept as it was rather than replaced.
+
+## 1.469.17 -- 16 December 2026, afternoon
+
+- **The braille device guides pass their gates.** Their first build found addresses in angle brackets, a link to a bookmark inside an Orbit manual, and Pandoc's heading attributes in titles; Word manuals are now cleaned of all three. A manual is cut at the heading level that keeps articles to about 1,000 words or fewer, so the Dot Pad X manual's five parts became 22 articles.
+
+- **More of Orbit Research's line, and all of the B2G.** Orbit's download pages for the Orbit Reader Q20 and Q40 and the Orbit Writer sit outside the devices' support pages, so the first gathering missed them; the Orbit Speak, Chat, Teacher and Teacher Remote join too. The B2G's Calculator page, which names only "The NBP Calculator", is no longer set aside.
+
+- **A guide with no article is not published.** OpenAI's help answered Skydive's gathering with Cloudflare's check for a person, even in Edge, so Skydive.htm went out with no article. Such a guide now moves, with its page, to notes\retired, and the build says so. Skydive waits, like Thunderbird, and the check is not worked around.
+
 ## 1.469.16 -- 16 December 2026, afternoon
 
 - **A help guide for OneCourt.** OneCourt's tactile broadcast device lets blind and low vision fans follow a pro game by touch. OneCourt has no help centre, so the guide gathers its pages on the at-home device, where to try it live and its preorder terms, with the questions the Detroit Pistons and Brooklyn Nets answer about the devices at their arenas.

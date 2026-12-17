@@ -195,7 +195,61 @@
 <h1 id="history">History</h1>
 <p>Each version is a level-2 heading, newest first, so your screen
 reader’s heading keys move from one version to the next.</p>
-<h2 id="december-2026-afternoon">1.469.16 – 16 December 2026,
+<h2 id="december-2026-evening">1.469.20 – 16 December 2026, evening</h2>
+<ul>
+<li><strong>A build that retires files no longer builds twice.</strong>
+DbDo’s build moved the old BestBooks files aside after they were
+renamed. Push’s check then saw those files as “gone”, ran the whole
+build again, and stopped at its 15-minute limit, so nothing was pushed.
+Files no longer on disk are now left out when the cycle records its
+build and when push checks it, so the cycle’s own build counts.</li>
+</ul>
+<h2 id="december-2026-afternoon">1.469.19 – 16 December 2026,
+afternoon</h2>
+<ul>
+<li><strong>A harvest with no article builds nothing.</strong> Skydive’s
+and Thunderbird’s harvests hold only the sites’ refusals, so each build
+wrote an empty guide, failed its gates, and moved it to notesagain. Such
+a harvest now writes no guide and is not counted as a failure; a guide
+already built is kept as it was.</li>
+</ul>
+<h2 id="december-2026-afternoon-1">1.469.18 – 16 December 2026,
+afternoon</h2>
+<ul>
+<li><p><strong>A guide whose harvest was deleted is gathered again by
+itself.</strong> When a guide’s reader changes after its harvest was
+deleted as clean and finished, the build used to say only that the guide
+needed asking for again, a step taken by hand; Dolphin GuideConnect had
+waited that way since 6 December. harvestQueue (version 13) now gathers
+such a guide again in the same cycle, and buildGuide rebuilds it from
+the fresh harvest.</p></li>
+<li><p><strong>An empty gathering keeps the old guide.</strong> If a
+guide gathered again yields no article, as when a site starts refusing
+the harvester, the guide already built is kept as it was rather than
+replaced.</p></li>
+</ul>
+<h2 id="december-2026-afternoon-2">1.469.17 – 16 December 2026,
+afternoon</h2>
+<ul>
+<li><p><strong>The braille device guides pass their gates.</strong>
+Their first build found addresses in angle brackets, a link to a
+bookmark inside an Orbit manual, and Pandoc’s heading attributes in
+titles; Word manuals are now cleaned of all three. A manual is cut at
+the heading level that keeps articles to about 1,000 words or fewer, so
+the Dot Pad X manual’s five parts became 22 articles.</p></li>
+<li><p><strong>More of Orbit Research’s line, and all of the
+B2G.</strong> Orbit’s download pages for the Orbit Reader Q20 and Q40
+and the Orbit Writer sit outside the devices’ support pages, so the
+first gathering missed them; the Orbit Speak, Chat, Teacher and Teacher
+Remote join too. The B2G’s Calculator page, which names only “The NBP
+Calculator”, is no longer set aside.</p></li>
+<li><p><strong>A guide with no article is not published.</strong>
+OpenAI’s help answered Skydive’s gathering with Cloudflare’s check for a
+person, even in Edge, so Skydive.htm went out with no article. Such a
+guide now moves, with its page, to notes, and the build says so. Skydive
+waits, like Thunderbird, and the check is not worked around.</p></li>
+</ul>
+<h2 id="december-2026-afternoon-3">1.469.16 – 16 December 2026,
 afternoon</h2>
 <ul>
 <li><p><strong>A help guide for OneCourt.</strong> OneCourt’s tactile
@@ -209,7 +263,7 @@ Dice World and BrailleDoodle are excluded, since nothing says their
 makers are blind; Blind Agent is pending until its source is
 found.</p></li>
 </ul>
-<h2 id="december-2026-afternoon-1">1.469.15 – 16 December 2026,
+<h2 id="december-2026-afternoon-4">1.469.15 – 16 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A help guide for Skydive.</strong> OpenAI’s new interface in
@@ -217,7 +271,7 @@ the ChatGPT Mac app that works in your apps from what you say or type,
 from its help article and OpenAI’s announcement, both drawn by
 Edge.</li>
 </ul>
-<h2 id="december-2026-afternoon-2">1.469.14 – 16 December 2026,
+<h2 id="december-2026-afternoon-5">1.469.14 – 16 December 2026,
 afternoon</h2>
 <ul>
 <li><p><strong>Help guides for six braille device lines.</strong> The
@@ -237,7 +291,7 @@ for other document-based guides can share the new helpers:
 documentMarkdownLines, newestDocuments, documentArticles and
 readDeviceManuals.</p></li>
 </ul>
-<h2 id="december-2026-afternoon-3">1.469.13 – 16 December 2026,
+<h2 id="december-2026-afternoon-6">1.469.13 – 16 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Help guides for three AI devices.</strong> Bee, Amazon’s
@@ -249,7 +303,7 @@ transcribe conversations, from its Zendesk help centre, each article
 under its device and section. Plaud’s reader uses the kit’s shared
 Zendesk tree reader.</li>
 </ul>
-<h2 id="december-2026-afternoon-4">1.469.12 – 16 December 2026,
+<h2 id="december-2026-afternoon-7">1.469.12 – 16 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Help guides for Motion and Notion.</strong> Motion, an AI
@@ -334,7 +388,7 @@ blind-creators skill’s ledger now holds Arke, a Windows file manager
 that says it works with screen readers, as pending: nothing found says
 its developer is blind, and the line says what would settle it.</p></li>
 </ul>
-<h2 id="december-2026-afternoon-5">1.469.7 – 15 December 2026,
+<h2 id="december-2026-afternoon-8">1.469.7 – 15 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Federal Mobile Apps is built.</strong> The app-help-guide
@@ -976,7 +1030,8 @@ never a problem, for each one no walk presses. DbDo, EdSharp and FileDir
 now press all of them, walk 9 doing so with the Key Describer on so that
 each key says what it does and opens nothing.</li>
 </ul>
-<h2 id="december-2026-evening">1.442.0 – 10 December 2026, evening</h2>
+<h2 id="december-2026-evening-1">1.442.0 – 10 December 2026,
+evening</h2>
 <p>Two pushes unblocked, a fuller DbDo Library page, and the AI walk
 brought up to date.</p>
 <ul>
@@ -1070,7 +1125,7 @@ every file but the test itself was “gone” when deciding whether an older
 test should play. It took the test file’s own fingerprint last, which
 left the wrong file list behind; it now takes it first.</li>
 </ul>
-<h2 id="december-2026-evening-1">1.438.0 – 10 December 2026,
+<h2 id="december-2026-evening-2">1.438.0 – 10 December 2026,
 evening</h2>
 <p>The first gathering of the guides asked for at noon.</p>
 <ul>
@@ -1124,7 +1179,7 @@ or closes the app while the rest answer is named. Findings are said,
 logged, put in the ledger as needing a look (<code>finding=</code>), and
 listed first in the report.</li>
 </ul>
-<h2 id="december-2026-afternoon-6">1.436.0 – 10 December 2026,
+<h2 id="december-2026-afternoon-9">1.436.0 – 10 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Shift+F1 on an item of a pick list says one sentence about
@@ -1154,7 +1209,7 @@ names.</li>
 Control+Shift+F1 as History, as the apps have had them since 7 November,
 and says how to give a list item hints.</li>
 </ul>
-<h2 id="december-2026-afternoon-7">1.435.0 – 10 December 2026,
+<h2 id="december-2026-afternoon-10">1.435.0 – 10 December 2026,
 afternoon</h2>
 <p>More help guides asked for: Gusto, Linear and Cursor.</p>
 <ul>
@@ -1345,7 +1400,7 @@ logs each title it keeps, and writes nothing when none match. The Global
 Story’s AI week, which has no feed of its own, is the first show to use
 them.</li>
 </ul>
-<h2 id="december-2026-evening-2">1.427.0 – 9 December 2026, evening</h2>
+<h2 id="december-2026-evening-3">1.427.0 – 9 December 2026, evening</h2>
 <p>What the first run of the coding-agent guides and the day’s
 HomerReport taught.</p>
 <ul>
@@ -1397,7 +1452,7 @@ copy and notes the rename.</li>
 screenshot came out as “!image(https://…png)”; it now reads “(a
 picture)”.</li>
 </ul>
-<h2 id="december-2026-afternoon-8">1.426.0 – 9 December 2026,
+<h2 id="december-2026-afternoon-11">1.426.0 – 9 December 2026,
 afternoon</h2>
 <p>Learnings from the Community-Access accessibility-agents project’s
 Markdown and desktop skills, read beside homer-quality and
@@ -1467,7 +1522,7 @@ address other pages link to.</li>
 (“Getting started: Getting started”) now gives the section’s name
 once.</li>
 </ul>
-<h2 id="december-2026-evening-3">1.424.0 – 8 December 2026, evening</h2>
+<h2 id="december-2026-evening-4">1.424.0 – 8 December 2026, evening</h2>
 <ul>
 <li><strong>/default finishes in one run.</strong> An installer started
 with /default no longer tries to start itself again silently. On the
@@ -1486,7 +1541,7 @@ by full text, and how many views, reports and saved searches and scripts
 it carries, with its statistics and graphics examples. The line comes
 from the database itself, so the page never disagrees with it.</li>
 </ul>
-<h2 id="december-2026-afternoon-9">1.423.0 – 8 December 2026,
+<h2 id="december-2026-afternoon-12">1.423.0 – 8 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>CopyFile, not FileCopy.</strong> Inno Setup 6.5 renamed
@@ -1548,7 +1603,7 @@ plain SQLite only, opened read-only, and tested by the build. The
 retired views table is marked retired there, so the two are not
 confused.</li>
 </ul>
-<h2 id="december-2026-evening-4">1.420.0 – 7 December 2026, evening</h2>
+<h2 id="december-2026-evening-5">1.420.0 – 7 December 2026, evening</h2>
 <ul>
 <li><strong>recordWalk hears “1 of 4” in “104”.</strong> The JobTrail
 walk failed again at its seventh step: the reader said “Record 1 of 4”,
@@ -1598,7 +1653,7 @@ HomerView, a layer on a browser, reaches the same command with the
 screen reader’s key added where the browser owns the plain one
 (NVDA+F12).</li>
 </ul>
-<h2 id="december-2026-afternoon-10">1.418.0 – 7 December 2026,
+<h2 id="december-2026-afternoon-13">1.418.0 – 7 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A newsletter review, written down so it can be
@@ -1715,7 +1770,7 @@ caused major friction for people using assistive technology. List boxes
 are the best-supported control there is, so every kit picker is made of
 them.</li>
 </ul>
-<h2 id="december-2026-afternoon-11">1.414.0 – 7 December 2026,
+<h2 id="december-2026-afternoon-14">1.414.0 – 7 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A date and time picker for every app.</strong>
@@ -1764,7 +1819,7 @@ and Previous Chunk, never used, are retired, and Alt+RightArrow and
 Alt+LeftArrow go forward and back through the windows visited, as in
 DbDo and FileDir. The suite’s command list records both changes.</li>
 </ul>
-<h2 id="december-2026-afternoon-12">1.411.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-15">1.411.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Every Homer app tells you when a newer version is
@@ -1820,7 +1875,7 @@ still holds; copies from earlier runs are deleted first. And if no copy
 can be started, the finish page finishes itself under /default, with
 every box as marked by default, as Enter would.</li>
 </ul>
-<h2 id="december-2026-afternoon-13">1.409.0 – 6 December 2026,
+<h2 id="december-2026-afternoon-16">1.409.0 – 6 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>GuideConnect’s guide names its key card.</strong> Dolphin’s
@@ -2016,7 +2071,7 @@ have pressed License again every build. When the window that comes
 forward bears the command’s name, or the command’s description says it
 opens a web page, exploreUi learns not to press it again.</li>
 </ul>
-<h2 id="december-2026-evening-5">1.396.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-6">1.396.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>HomerReport reads issues again.</strong> On this computer gh
 is a .cmd file. Windows’ command processor split
@@ -2051,7 +2106,7 @@ said “0 matches”, and Enter ran Field Statistics, which was selected. A
 try now needs a look when the menu cannot find the command, or when the
 app names another command as it runs.</li>
 </ul>
-<h2 id="december-2026-evening-6">1.394.0 – 5 December 2026, evening</h2>
+<h2 id="december-2026-evening-7">1.394.0 – 5 December 2026, evening</h2>
 <ul>
 <li><strong>Typed text is read back.</strong> After each Type step,
 recordWalk asks the focused edit box for its text. When a letter is
@@ -2071,7 +2126,7 @@ box’s words, closes it and stops. Before, every later step went to the
 box, and its reports taught nothing. The report’s top says where and why
 the walk stopped.</li>
 </ul>
-<h2 id="december-2026-afternoon-14">1.393.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-17">1.393.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>kdpUpdate is retired.</strong> A run meant to be kdpReport
@@ -2089,7 +2144,7 @@ an upload receipt with no sources fingerprint records the sources and
 uploads nothing, as version 48 meant, stays in kdpSubmit (version 53),
 which release uses.</li>
 </ul>
-<h2 id="december-2026-afternoon-15">1.391.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-18">1.391.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>No window is opened when no code changed.</strong> Live
@@ -2112,7 +2167,7 @@ expected and what happened.</li>
 message box or error comes up, its words go into the report, so a test
 that stopped at one says why.</li>
 </ul>
-<h2 id="december-2026-afternoon-16">1.390.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-19">1.390.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The suite’s command list matches HomerView again.</strong>
@@ -2120,7 +2175,7 @@ HomerView’s History of Changes is on Control+Shift+F1, as in DbDo, not
 Shift+F1, and its Show Page Folder in FileDir is called Page Folder in
 FileDir, as its menu says.</li>
 </ul>
-<h2 id="december-2026-afternoon-17">1.389.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-20">1.389.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A live test can change things safely.</strong> A macro’s
@@ -2131,7 +2186,7 @@ step stands for the copy’s path, so a test can open a database, add a
 record and leave nothing changed that a person keeps or the app
 ships.</li>
 </ul>
-<h2 id="december-2026-afternoon-18">1.388.0 – 5 December 2026,
+<h2 id="december-2026-afternoon-21">1.388.0 – 5 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Help guides for the blind apps that had none.</strong> A
@@ -2226,7 +2281,7 @@ area cannot be found is read from its title on.</li>
 <li>Both guides are gathered again, since their pages were cleared once
 the first guides were built.</li>
 </ul>
-<h2 id="december-2026-afternoon-19">1.381.0 – 4 December 2026,
+<h2 id="december-2026-afternoon-22">1.381.0 – 4 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Guides for GuideConnect, LibreOffice Base and Eurobraille’s
@@ -2470,7 +2525,7 @@ and Continue read it as a refusal and stopped. It is now read as advice,
 as the upload check already did, so a confirmed save goes on to the
 Pricing tab.</li>
 </ul>
-<h2 id="december-2026-evening-7">1.372.0 – 3 December 2026, evening</h2>
+<h2 id="december-2026-evening-8">1.372.0 – 3 December 2026, evening</h2>
 <ul>
 <li><strong>The Homer Suite has ten walks of its own.</strong>
 help_0_Overview.inix to SuiteTutorial_9_Conclusion.inix take the
@@ -2495,7 +2550,7 @@ and the playlist. The installer is linked once it is known to be
 published: from suiteSetup’s record, or, on a computer without one, from
 the release itself.</li>
 </ul>
-<h2 id="december-2026-afternoon-20">1.371.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-23">1.371.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Each build tries something new.</strong> The new scriptsruns
@@ -2570,7 +2625,7 @@ already did. The first check after this update still counts them as new,
 since nothing has been kept yet; from the second on, only a finding that
 was not there before counts.</li>
 </ul>
-<h2 id="december-2026-afternoon-21">1.370.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-24">1.370.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>HomerSuite_setup.exe.</strong> One installer for DbDo,
@@ -2599,7 +2654,7 @@ once it is published.</li>
 <li>HomerDev_setup.exe no longer ships the work and results
 folders.</li>
 </ul>
-<h2 id="december-2026-afternoon-22">1.369.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-25">1.369.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Mail File in the suite catalog.</strong> EdSharp and FileDir
@@ -2607,7 +2662,7 @@ renamed Mail to Mail File, with their other one-word commands, by
 Homer’s rule of two words in a command’s name, so SuiteCatalog.inix
 names the shared command Mail File.</li>
 </ul>
-<h2 id="december-2026-afternoon-23">1.368.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-26">1.368.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>The Homer Suite page’s subtitle begins “A Directory of
@@ -2615,7 +2670,7 @@ afternoon</h2>
 Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and
 HomerView”. The first build of MyPages with the page stopped on it.</li>
 </ul>
-<h2 id="december-2026-afternoon-24">1.367.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-27">1.367.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>FileDir’s Forward Jump and Forward Keywords in the suite
@@ -2647,7 +2702,7 @@ Keywords (Control+K), and keeps Jump and Keywords for FileDir until it
 is renamed to match. DbDo’s release had stopped at the suite commands
 check, which still expected Jump and Keywords from DbDo.</li>
 </ul>
-<h2 id="december-2026-afternoon-25">1.364.0 – 3 December 2026,
+<h2 id="december-2026-afternoon-28">1.364.0 – 3 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>Homer.MenuSpeech</strong> says a menu item’s description
@@ -2693,7 +2748,7 @@ Keywords has no text yet.</li>
 section, so a dialog that offers the same buttons under another title,
 such as DbDo’s And Condition, finds its hints in one place.</li>
 </ul>
-<h2 id="december-2026-evening-8">1.362.0 – 2 December 2026, evening</h2>
+<h2 id="december-2026-evening-9">1.362.0 – 2 December 2026, evening</h2>
 <ul>
 <li><strong>The DbDo Library page says how to get a database, and gives
 one size.</strong> A new section, Getting a Database, gives the two
@@ -2789,7 +2844,8 @@ ordinal, descrip, pattern, src, as DbDo’s templates have it, with
 pattern watched by the edited trigger, rather than src first and no
 pattern.</li>
 </ul>
-<h2 id="december-2026-evening-9">1.358.0 – 1 December 2026, evening</h2>
+<h2 id="december-2026-evening-10">1.358.0 – 1 December 2026,
+evening</h2>
 <ul>
 <li><strong>Garbled text is refused as a document’s body.</strong>
 bestMarkdown.pick turned down nothing that converted, so DbDo’s
@@ -2881,7 +2937,7 @@ becomes one space; and a closing quote that lost its last byte is mended
 when its opening quote is on the same line. Every guide goes through
 version 2 once.</li>
 </ul>
-<h2 id="december-2026-evening-10">1.354.0 – 1 December 2026,
+<h2 id="december-2026-evening-11">1.354.0 – 1 December 2026,
 evening</h2>
 <ul>
 <li><strong>A link means the href attribute, not one ending in
@@ -2962,7 +3018,7 @@ property: name, expected types, meaning. From the 14 pages already
 gathered it built 13 articles, all gates clean; the regathering asked
 for on 1 December should bring all 31.</li>
 </ul>
-<h2 id="december-2026-afternoon-26">1.350.0 – 1 December 2026,
+<h2 id="december-2026-afternoon-29">1.350.0 – 1 December 2026,
 afternoon</h2>
 <ul>
 <li><strong>A resumed harvest keeps its page count.</strong> A harvester
