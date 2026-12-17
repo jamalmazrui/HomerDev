@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.26 -- 17 December 2026, afternoon, last
+
+- **Three new guides from publishers with no help centre:** The Ink, Anand Giridharadas's newsletter on Substack, from its About page; Persuasion, Yascha Mounk's publication and community, from its About page, founding manifesto, convictions, events and donate pages; and The Binge, Sony Music's true crime podcast channel, from its Apple Podcasts channel page. Each preamble points to the Substack or Patreon guide in the collection for accounts and paying.
+- **One reader for a Substack publication's own pages,** readSubstackPages, takes each page's body without the site's menus, subscribe forms and comments, so the next newsletter guide needs only its list of pages.
+- **The candidate ledger records George Kerscher, Curtis Chong and David Andrews, Charles Hiser and Ron Miller of NFB's Accessibility Excellence team, Debbie Hazelton of ACB Radio, and five more ACB leaders: Brian and Kim Charlson, Peter Altschul, Paul Edwards and Mitch Pomerantz.**
+
 ## 1.469.25 -- 17 December 2026, afternoon, latest
 
 - **A name ending in a note sorts by its surname.** The blind-creators scripts read "Brandon Cole (d. 2024)" as having the surname "2024)", so a new presenter, Robin Christopherson, was placed after him. A parenthetical at the end of a name is now set aside before the surname is taken.

@@ -4323,6 +4323,65 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
+    # THE INK (17 December 2026, Jamal: "Do app help guides for The Ink, and for Persuasion"). Anand Giridharadas's
+    # newsletter on Substack, at the.ink (not theink.news). It has no help centre: its About page says what subscribers
+    # get, live events, chat and comments; Substack's own guide covers accounts, payment and the app. So the fence is
+    # that one page.
+    {
+        "sProduct": "The Ink",
+        "sScriptName": "getTheInkHelp.py",
+        "sSystem": "The Ink's own About page: what the newsletter is, what subscribers get, and who writes it",
+        "sFolder": "TheInkHelp",
+        "sZipName": "TheInkHelp.zip",
+        "iMaxPages": 3,
+        "nDelay": 2.0,
+        "sSeeds": '"https://the.ink/about"',
+        "sFencePattern": r"^https://the\.ink/about/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)the ?\.?ink",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # PERSUASION (17 December 2026, the same request). Yascha Mounk's publication and community on Substack, at
+    # persuasion.community. No help centre either: its About page (what it is and does, why subscribe, its model, how to
+    # pitch), its founding manifesto, its convictions, its events and book clubs, and how to donate. Its articles are
+    # essays, not help, so the fence names each page.
+    {
+        "sProduct": "Persuasion",
+        "sScriptName": "getPersuasionHelp.py",
+        "sSystem": "Persuasion's own pages on what it is, its manifesto and convictions, its events, and donating",
+        "sFolder": "PersuasionHelp",
+        "sZipName": "PersuasionHelp.zip",
+        "iMaxPages": 8,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"https://www.persuasion.community/%s"' % s for s in (
+            "about", "p/the-purpose-of-persuasion", "p/about-persuasion-redefining-liberalism", "p/our-events",
+            "p/37285ed0-f7a0-45be-b15b-86c6a6ecf312", "p/donate")),
+        "sFencePattern": r"^https://www\.persuasion\.community/(about|p/(the-purpose-of-persuasion|about-persuasion-redefining-liberalism|our-events|37285ed0-f7a0-45be-b15b-86c6a6ecf312|donate))/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)persuasion",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # THE BINGE (17 December 2026, Jamal: "an app called something like 'The Bing' -- related to true crime"). Sony
+    # Music's true crime podcast channel: every episode of every show at once, ad-free, by subscribing on Apple Podcasts
+    # or on Patreon. GetTheBinge.com now only redirects to its Patreon page, and it has no help pages; its Apple
+    # Podcasts channel page is where it describes itself and lists its shows. Patreon has a guide of its own here.
+    {
+        "sProduct": "The Binge",
+        "sScriptName": "getTheBingeHelp.py",
+        "sSystem": "The Binge's Apple Podcasts channel page: what the subscription gives and the shows it holds",
+        "sFolder": "TheBingeHelp",
+        "sZipName": "TheBingeHelp.zip",
+        "iMaxPages": 3,
+        "nDelay": 2.0,
+        "sSeeds": '"https://podcasts.apple.com/us/channel/the-binge/id6442475215"',
+        "sFencePattern": r"^https://podcasts\.apple\.com/us/channel/the-binge/id6442475215/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)binge",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     # PLAUD (16 December 2026, Jamal: "something called Plaud ... which records and transcribes conversations from your
     # pocket"). Plaud's help centre is Zendesk at support.plaud.ai, one category for each device (Plaud Note, Note Pro,
     # NotePin, NotePin S) and its app, each with Get Started, FAQ and Troubleshooting sections; the listing route reads it.

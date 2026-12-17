@@ -2759,6 +2759,79 @@ def readMushroomFm(sFolder):
     return lArticles
 
 
+def substackBody(sMarkup):
+    """A Substack page's own text: the body markup of a post or the About page, without the site's menus, the
+    subscribe forms and the comments. Falls back to the main heading up to the Subscribe or People heading."""
+    oStart = re.search(r'(?is)<div[^>]*class="[^"]*\bbody markup\b[^"]*"[^>]*>', sMarkup)
+    if oStart:
+        iDepth, iAt = 1, oStart.end()
+        for oTag in re.finditer(r"(?i)<(/?)div\b[^>]*>", sMarkup[iAt:]):
+            iDepth += -1 if oTag.group(1) else 1
+            if iDepth == 0: return sMarkup[oStart.start():iAt + oTag.end()]
+        return sMarkup[oStart.start():]
+    oStart = re.search(r"(?is)<h1[^>]*>", sMarkup)
+    if not oStart: return ""
+    oEnd = re.search(r"(?is)<h[1-6][^>]*>\s*(<[^>]+>\s*)*(Subscribe to |People\s*<|Discussion about this)", sMarkup[oStart.end():])
+    return sMarkup[oStart.start():oStart.end() + (oEnd.start() if oEnd else len(sMarkup) - oStart.end())]
+
+
+def readSubstackPages(sFolder, sProduct, lPages):
+    """A Substack publication's own pages (17 December 2026, The Ink and Persuasion): no help centre, so each page,
+    named for what it is, is an article, or its sections are when it has three or more. lPages holds (name pattern,
+    category, title)."""
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sCategory = sTitle = ""
+        for sPattern, sThisCategory, sThisTitle in lPages:
+            if re.search(sPattern, sName):
+                sCategory, sTitle = sThisCategory, sThisTitle
+                break
+        if not sCategory: continue
+        sBody = substackBody(readText(os.path.join(sFolder, sName)))
+        lLines = toMarkdown(sBody, 0)
+        if lLines and re.match(r"^#{1,6} ", lLines[0]): lLines = lLines[1:]   # the page's own title
+        iHeadings = sum(1 for x in lLines if re.match(r"^#{1,6} ", x))
+        lFound = documentArticles(lLines, sCategory, sProduct) if iHeadings >= 3 else []
+        if not lFound and len(" ".join(lLines).split()) >= 15:
+            lFound = [(sCategory, sTitle, [re.sub(r"^#{1,6} ", "#### ", x) if re.match(r"^#{1,6} ", x) else x for x in lLines])]
+        logging.info("%s: %s, %d articles", sProduct, sName, len(lFound))
+        lArticles += lFound
+    return lArticles
+
+
+def readTheInk(sFolder):
+    return readSubstackPages(sFolder, "The Ink", [(r"_about", "About The Ink", "About The Ink")])
+
+
+def readPersuasion(sFolder):
+    return readSubstackPages(sFolder, "Persuasion", [
+        (r"_about\.html$", "About Persuasion", "About Persuasion"),
+        (r"the-purpose-of-persuasion", "What Persuasion Stands For", "The founding manifesto"),
+        (r"about-persuasion-redefining-liberalism", "What Persuasion Stands For", "Our convictions"),
+        (r"our-events", "Events and Support", "Events and media"),
+        (r"37285ed0", "Events and Support", "Live events and book clubs"),
+        (r"_donate", "Events and Support", "Donating")])
+
+
+def readTheBinge(sFolder):
+    """THE BINGE (17 December 2026): its Apple Podcasts channel page, read from the page's main region (or its body
+    when there is none) as one article: the channel's description and the shows it lists. Apple's own menus and
+    footer fall outside the main region."""
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html") or "the-binge" not in sName: continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oMain = re.search(r"(?is)<main\b[^>]*>(.*)</main>", sMarkup)
+        sBody = oMain.group(1) if oMain else (re.search(r"(?is)<body\b[^>]*>(.*)</body>", sMarkup) or re.search(r"(?s)(.*)", sMarkup)).group(1)
+        sBody = re.sub(r"(?is)<(script|style|svg|noscript)\b.*?</\1>", "", sBody)
+        lLines = toMarkdown(sBody, 0)
+        lLines = [re.sub(r"^#{1,6} ", "#### ", x) if re.match(r"^#{1,6} ", x) else x for x in lLines]
+        if len(" ".join(lLines).split()) >= 15: lArticles.append(("About The Binge", "The Binge and its shows", lLines))
+        logging.info("The Binge: %s, %d words", sName, len(" ".join(lLines).split()))
+    return lArticles
+
+
 def readAngi(sFolder):
     """Angi answers its questions on one page, and publishes that page twice: once
     as prose and once as schema.org FAQPage data. The data is the better source,
@@ -7414,6 +7487,12 @@ def main():
          "This guide holds Insidevision's English user guide for the insideSUPRA, gathered from the product page in December 2026, in both of its editions: the standard guide, and the guide for insideSUPRA with Home, Insidevision's simplified suite of apps. Each edition is a category and each section of its guide an article.\r\n\r\ninsideSUPRA, made in France by Insidevision, is a braille notetaker that is also a full Windows 11 computer, with a 32-cell braille display and a Perkins-style braille keyboard, read by touch, and the NVDA or JAWS screen reader by ear."),
         ("Mushroom FM", "MushroomFmHelp", readMushroomFm, "MushroomFm.md", "Mushroom FM help",
          "This guide holds what Mushroom FM publishes about listening to it, gathered in December 2026: its Ways to Listen page and its blog posts on how to listen, on a computer, a smart speaker, a phone or a stand-alone player, and its pages on Mushroom Escape, the schedule, the team, joining, and keeping up by email and on Mastodon. Mushroom FM has no help centre of its own.\r\n\r\nMushroom FM is a licensed internet radio station in New Zealand, run by volunteer presenters, playing music from the 1950s to the 1980s; Mushroom Escape, its second channel, plays old-time radio drama, comedy and science fiction."),
+        ("The Ink", "TheInkHelp", readTheInk, "TheInk.md", "The Ink help",
+         "This guide holds what The Ink publishes about itself, gathered in December 2026 from its About page: what the newsletter is, what subscribers get, including live events, chat and comments, and who writes it. The Ink has no help centre of its own.\r\n\r\nThe Ink is Anand Giridharadas's newsletter on politics and culture, money and power, published on Substack at the.ink. For signing in, paying, managing a subscription, and reading or listening in the Substack app, see the Substack guide in this collection."),
+        ("Persuasion", "PersuasionHelp", readPersuasion, "Persuasion.md", "Persuasion help",
+         "This guide holds what Persuasion publishes about itself, gathered in December 2026: its About page, on what it is and does, why to subscribe, its model and how to pitch it; its founding manifesto and its convictions; its events and book clubs; and how to donate. Persuasion has no help centre of its own.\r\n\r\nPersuasion is a publication and community led by Yascha Mounk, a project of the nonprofit Persuasion Institute, published on Substack at persuasion.community, with a podcast, The Good Fight, and a sister project, American Purpose. For signing in, paying, managing a subscription, and reading or listening in the Substack app, see the Substack guide in this collection."),
+        ("The Binge", "TheBingeHelp", readTheBinge, "TheBinge.md", "The Binge help",
+         "This guide holds what The Binge says about itself on its Apple Podcasts channel page, gathered in December 2026: what a subscription gives, and the shows it holds. The Binge has no help pages of its own.\r\n\r\nThe Binge is Sony Music Entertainment's true crime podcast channel, with a new series each month; subscribers hear every episode of every show at once, without ads. It is sold through Apple Podcasts subscriptions and through Patreon, where it also offers a free newsletter. For joining, paying and listening through Patreon, see the Patreon guide in this collection; in Apple Podcasts, a subscription is managed from your profile on the Listen Now tab."),
         ("Skydive", "SkydiveHelp", readSkydive, "Skydive.md", "Skydive help",
          "This guide holds OpenAI's help for Skydive, gathered in December 2026: its help article, Using Skydive on your Mac, each section an article under Using Skydive, and OpenAI's announcement, Meet Skydive, under About Skydive. Skydive, launched on 14 December 2026 in the ChatGPT desktop app for macOS, sees your screen and works in your apps from what you say or type, either guiding you through a task or doing it for you.\r\n\r\nSkydive uses the macOS Accessibility permission to click and type for you, and it can take the pointer while you work. It draws on your plan's ChatGPT and Codex usage, and OpenAI says a Windows version is coming."),
         # BRAILLE DEVICES (16 December 2026): user guides, mostly Word files, read by readDeviceManuals.
