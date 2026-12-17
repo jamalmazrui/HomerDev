@@ -7,6 +7,24 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.25 -- 17 December 2026, afternoon, latest
+
+- **A name ending in a note sorts by its surname.** The blind-creators scripts read "Brandon Cole (d. 2024)" as having the surname "2024)", so a new presenter, Robin Christopherson, was placed after him. A parenthetical at the end of a name is now set aside before the surname is taken.
+- **The Blind Creators check no longer counts its own headings.** checkDirectory counted the By the Numbers heading as a person, and read "2 people in all" from a sentence about creators in all three categories as a second total. Both false problems are gone.
+- **Three blind apps join the Blind Apps help guide:** AccessTerm and AVM by Allison Meloy, and StreamSift by Andre "Onj" Louis, each from its own GitHub readme.
+- **The candidate ledger records the creators found through NFB's Access On podcast,** with what is still needed for each pending one.
+
+## 1.469.24 -- 17 December 2026, afternoon, later
+
+- **Mushroom FM's guide reads each page once.** Its first harvest followed links to www.mushroomfm.com as well as mushroomfm.com, so the home and Mushroom Escape pages were saved twice and the run stopped at its page limit with addresses still waiting. The harvester now keeps to mushroomfm.com, and the reader skips a www copy of a page it already has, so the harvest already on disk reads correctly without being fetched again.
+
+## 1.469.23 -- 17 December 2026, afternoon
+
+- **Pictures can be described, with the words kept inside them.** A new class, Picture (exec\CSharp\Picture.cs), brings HomerScribe's picture descriptions into the kit. describeImage asks the best local vision model Ollama has for a short alternative text, at most 250 characters, and a longer description, with HomerScribe's rules: only what is visible, any words quoted, no person named from a face, and a person's own file name used where it fits. writeImageDescription writes both through ExifTool into the IPTC accessibility fields (AltTextAccessibility and ExtDescrAccessibility), XMP and IPTC title and caption, EXIF ImageDescription, and Windows' Title and Comments, and a PNG's own text chunks, keeping the file's date; a GIF gets a comment. readImageDescription reads back whatever any program wrote. FileDir's Describe Images is the first caller.
+- **Say What Content speaks a picture's description** in any app that compiles Picture, through a partial method in Conversion, so an app without it, such as BatCon, builds as before.
+- **Ollama chooses a vision model.** bestVisionModel takes the first installed of the media script's list (qwen2.5vl, gemma3, llama3.2-vision, llava, minicpm-v, moondream), and generateWithImage sends a prompt with a picture. Picture is a file of its own because it needs both Media and Ollama, and BatCon compiles Media without Ollama.
+- The kit's conversion compile now includes Ollama and Picture, so Picture.cs is compiled on every kit build.
+
 ## 1.469.22 -- 17 December 2026, noon
 
 - **Combining documents is shared.** Conversion.combineFiles joins several documents, in the order given, into one web page, Word document or Markdown file. Each becomes a section under its own title, a table of contents comes first, and the result keeps one level-one heading. FileDir's Export Type is the first to use it, bringing KeyLine's combine into the suite.

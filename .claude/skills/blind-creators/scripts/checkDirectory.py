@@ -111,7 +111,7 @@ def check(sPath):
     if lBare: lFail.append(str(len(lBare)) + " bare url(s), first: " + lBare[0])
 
     # entries
-    sPersonRe = r"^## (?!Introduction|Table of Contents|Conclusion|Developers|Presenters|Authors|Projects|Media|Books|Appendix)(.+?)\s*(\{#[^}]+\})?\s*$" if bCreators else r"^### (.+?)\s*(\{#[^}]+\})?\s*$"
+    sPersonRe = r"^## (?!Introduction|Table of Contents|Conclusion|By the Numbers|Developers|Presenters|Authors|Projects|Media|Books|Appendix)(.+?)\s*(\{#[^}]+\})?\s*$" if bCreators else r"^### (.+?)\s*(\{#[^}]+\})?\s*$"
     lPeople = []
     sPeopleText = sBody
     if not bCreators:
@@ -165,7 +165,7 @@ def check(sPath):
         lWrong = sorted(set(c for c in lCounts if c != iPeople))
         if lWrong and not bCreators: lFail.append("count claims " + ", ".join(str(c) for c in lWrong) + " but " + str(iPeople) + " entries found")
     if bCreators:
-        lTotals = [int(x) for x in re.findall(r"\b(\d+) (?:people in all|entries)\b", sBody)]
+        lTotals = [int(x) for x in re.findall(r"(?:holds|the) (\d+) (?:people in all|entries make)\b", sBody)]
         if len(set(lTotals)) > 1: lFail.append("intro and conclusion disagree on the total: " + ", ".join(str(t) for t in lTotals))
         if lTotals and lTotals[0] != iPeople: lFail.append("total claims " + str(lTotals[0]) + " but " + str(iPeople) + " entries found")
 

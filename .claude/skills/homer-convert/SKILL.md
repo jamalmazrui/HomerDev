@@ -102,6 +102,16 @@ In a program, prefer the kit to a shelled-out tool where it can do the job:
 `Inix` (C#) or `inix` (Python) converts tables, and the conversion engine
 reads a PDF's text, or its text with headings worked out from type sizes.
 
+## Describing pictures
+
+A picture is not converted; it is described, and the description is kept in the
+picture. Use the kit's Picture class (exec/CSharp/Picture.cs, which needs Media
+and Ollama): `Picture.describeImage` for a short alternative text and a longer
+description from the local vision model, `Picture.writeImageDescription` to
+write both into the file's accessibility, caption and Windows fields through
+ExifTool, and `Picture.readImageDescription` to read back what any program
+wrote. Never write an app's own ExifTool arguments or vision prompt.
+
 ## Encoding
 
 Read input with encoding detection (Ude in the kit), never assuming UTF-8.

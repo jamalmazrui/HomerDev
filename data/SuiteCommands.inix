@@ -3219,6 +3219,12 @@ name=Delete without Recycle
 keys=Shift+Delete
 status=current
 
+[FileDir describeImages]
+name=Describe Images
+keys=
+status=implemented
+change=new 17 December 2026: HomerScribe's picture descriptions, written into each picture by the kit's Picture class
+
 [FileDir documentation]
 name=Documentation
 keys=F1
@@ -3588,6 +3594,12 @@ keys=Alt+Shift+Period
 change=renamed from Tag Duplicate Files, was Alt+Shift+Period
 disposition=accepted
 status=implemented
+
+[FileDir markNamelessFiles]
+name=Mark Nameless Files
+keys=
+status=implemented
+change=new 17 December 2026: KeyLine's delNameless, marking only
 
 [FileDir markSimilarFiles]
 name=Mark Similar Files

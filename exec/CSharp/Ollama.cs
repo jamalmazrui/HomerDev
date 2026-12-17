@@ -105,6 +105,46 @@ foreach (string sModel in aTranslateModels) if (hasModel(sModel)) return sModel;
 return "";
 } // bestTranslateModel method
 
+// MODELS THAT SEE (kit 1.469.23, 17 December 2026, for FileDir's Describe Images). The same list, in the same order,
+// as the media script's lsVisionModels, so a film and a photograph are described by the same model. qwen2.5vl:7b is
+// HomerScribe's model and the one the installers offer; the others are taken when they are what is here.
+public static readonly string[] aVisionModels = {"qwen2.5vl", "gemma3", "llama3.2-vision", "llava", "minicpm-v", "moondream"};
+
+public static string bestVisionModel() {
+// The best installed model that sees pictures, or "" when none is. A family name matches any of its sizes
+// ("qwen2.5vl" matches "qwen2.5vl:7b"), but only as a whole name before the colon, so "gemma3" is never found
+// inside "gemma3n" and "llava" never inside "llava-phi3".
+foreach (string sWant in aVisionModels) {
+foreach (string sName in modelList(false).Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
+string sFamily = sName.IndexOf(':') >= 0 ? sName.Substring(0, sName.IndexOf(':')) : sName;
+if (string.Equals(sFamily, sWant, StringComparison.OrdinalIgnoreCase)) return sName;
+}
+}
+return "";
+} // bestVisionModel method
+
+public static string generateWithImage(string sModel, string sPrompt, string sImagePath, bool bJson, int iTimeoutMs, out string sError) {
+// One prompt and one picture in, one answer out. The picture travels as base64 in the "images" list, which is how
+// Ollama's generate call takes it. bJson asks for JSON back, which a model then keeps to the shape the prompt shows.
+// A low temperature: a description should say what is there, not vary from one asking to the next.
+sError = "";
+string sImage;
+try { sImage = Convert.ToBase64String(File.ReadAllBytes(sImagePath)); }
+catch (Exception ex) { sError = "the picture could not be read: " + ex.Message; return ""; }
+StringBuilder sbBody = new StringBuilder();
+sbBody.Append("{\"model\":\"").Append(jsonEncode(sModel));
+sbBody.Append("\",\"prompt\":\"").Append(jsonEncode(sPrompt));
+sbBody.Append("\",\"images\":[\"").Append(sImage).Append("\"]");
+if (bJson) sbBody.Append(",\"format\":\"json\"");
+// 900 tokens leave room to close the braces: at 500 one of HomerScribe's answers stopped mid-word.
+sbBody.Append(",\"stream\":false,\"keep_alive\":\"30m\",\"options\":{\"temperature\":0.4,\"top_p\":0.9,\"num_predict\":900}}");
+Homer.Log.line("Ollama: asking " + sModel + " about " + Path.GetFileName(sImagePath) + ".");
+string sReply = post("/api/generate", sbBody.ToString(), iTimeoutMs, out sError);
+if (sError.Length > 0) { Homer.Log.line("Ollama: " + sError); return ""; }
+Homer.Log.line("Ollama: answered.");
+return fieldOf(sReply, "response");
+} // generateWithImage method
+
 public static string generate(string sModel, string sPrompt, int iTimeoutMs, out string sError) {
 // One prompt in, one answer out, with streaming off so the reply arrives as a
 // single response rather than a sequence this would have to reassemble.

@@ -478,6 +478,11 @@ public static string toSpeech(string sPath, out string sError) {
 sError = "";
 if (!File.Exists(sPath)) { sError = "the file was not found"; return ""; }
 string sExt = Path.GetExtension(sPath).ToLowerInvariant();
+// A PICTURE IS ITS DESCRIPTION (kit 1.469.23, 17 December 2026): the short and long descriptions it holds, written by
+// FileDir's Describe Images, HomerScribe or any other program. In Picture.cs, which an app may leave out.
+string sPicture = "";
+pictureText(sPath, ref sPicture);
+if (sPicture.Trim().Length > 0) return sPicture;
 // A WEB PAGE IS ITS MAIN CONTENT (kit 1.455.0, 12 December 2026, from Jamal's mainly and mainer): the article, its
 // title first, without the menus, banners, sidebars and footers that come before it and take minutes to hear.
 if (sExt == ".htm" || sExt == ".html" || sExt == ".xhtml") {
@@ -1705,6 +1710,7 @@ static partial void readerState(ref bool bReader, ref bool bTesseract);
 static partial void pageState(ref bool bPage);
 static partial void pageConvert(string sEngine, string sSource, string sTarget, ref bool bMade, ref string sError);
 static partial void pageMainText(string sPath, ref string sText);
+static partial void pictureText(string sPath, ref string sText);
 static partial void pageFinish(string sPath, ref string sError);
 static partial void readerConvert(string sSource, string sTarget, bool bOcr, ref bool bMade, ref bool bScans, ref string sError);
 

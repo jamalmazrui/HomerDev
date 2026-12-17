@@ -2731,8 +2731,12 @@ def readMushroomFm(sFolder):
               (r"_hash", "Keeping up", "The Mastodon hashtag"),
               (r"_home", "About Mushroom FM", "Welcome to Mushroom FM")]
     lArticles = []
-    for sName in sorted(os.listdir(sFolder)):
+    # ONE COPY OF EACH PAGE (17 December 2026): the first harvest followed links to www.mushroomfm.com as well, so
+    # the home and Escape pages were read twice. The bare address is kept; a www copy is read only when it is alone.
+    setNames = set(os.listdir(sFolder))
+    for sName in sorted(setNames):
         if not sName.endswith(".html"): continue
+        if sName.startswith("www.") and sName[4:] in setNames: continue
         sCategory = sTitle = ""
         for sPattern, sThisCategory, sThisTitle in dPages:
             if re.search(sPattern, sName):

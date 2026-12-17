@@ -70,7 +70,7 @@ lsExpected = [
     ".claude/skills/homer-installer/references/components.md",
     ".claude/skills/homer-tutorial/SKILL.md", ".claude/skills/podcast-directory/SKILL.md",
     ".claude/skills/convention-walking-guide/SKILL.md",
-    ".claude/skills/homer-launch-dialog/SKILL.md", "exec/CSharp/Quality.cs", ".claude/skills/homer-launch-dialog/scripts/checkLaunch.cmd",
+    ".claude/skills/homer-launch-dialog/SKILL.md", "exec/CSharp/Quality.cs", "exec/CSharp/Picture.cs", ".claude/skills/homer-launch-dialog/scripts/checkLaunch.cmd",
     ".claude/skills/homer-launch-dialog/scripts/checkLaunch.py", "help/LaunchDialog.md", "help/Macro.md",
     ".claude/skills/homer-quality/SKILL.md", ".claude/skills/homer-quality/scripts/checkQuality.cmd", ".claude/skills/homer-quality/scripts/checkQuality.py",
     "templates/makeHotkeys.py",
@@ -808,7 +808,8 @@ def buildHomerDll():
 # and the conversion test ran the Python twin, so an error in the shared C# surfaced only in the next app's build.
 # They are now compiled as a library, as BatCon compiles them, with Quality, from exec\\CSharp; the PDF reader's
 # two files join when PdfPig is in exec. Nothing is kept: the library is written to the temporary folder.
-lsConversionClasses = ["Conversion", "ConversionMedia", "ConversionPage", "DataReport", "Elevate", "Inix", "KeyName", "Lbc", "Log", "Media",
+# Ollama and Picture join them (1.469.23), so Picture.cs, which FileDir compiles for Describe Images, is compiled here too.
+lsConversionClasses = ["Conversion", "ConversionMedia", "ConversionPage", "DataReport", "Elevate", "Inix", "KeyName", "Lbc", "Log", "Media", "Ollama", "Picture",
                        "Paths", "Quality", "Say", "Table", "Util", "Voice", "Web"]
 
 

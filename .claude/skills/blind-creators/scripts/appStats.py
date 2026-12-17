@@ -77,6 +77,9 @@ def slug(s):
 
 
 def surname(sName):
+    # A trailing parenthetical such as "(d. 2024)" is not part of the name (17 December 2026: Robin Christopherson was
+    # placed after "Brandon Cole (d. 2024)", whose surname had been read as "2024)").
+    sName = re.sub(r"\s*\([^)]*\)\s*$", "", sName)
     return re.sub(r'"[^"]*"\s*', "", sName).split()[-1].lower()
 
 

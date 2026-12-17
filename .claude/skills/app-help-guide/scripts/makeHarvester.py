@@ -4317,7 +4317,7 @@ lEstates = [
         "sSeeds": ",\n              ".join('"https://mushroomfm.com/%s"' % s for s in (
             "home", "listen", "escape", "schedule", "funguys", "hash", "announce", "join",
             "node/30", "node/2469", "node/2884", "node/3006")),
-        "sFencePattern": r"^https?://(www\.)?mushroomfm\.com/(home|listen|escape|schedule|funguys|hash|announce|join|node/(30|2469|2884|3006))/?$",
+        "sFencePattern": r"^https?://mushroomfm\.com/(home|listen|escape|schedule|funguys|hash|announce|join|node/(30|2469|2884|3006))/?$",
         "sSubjectPattern": "",
         "sReadyPattern": r"(?i)mushroom",
         "sOkStatuses": "200, 202",
