@@ -7,11 +7,18 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
-## 1.469.26 -- 17 December 2026, afternoon, last
+## 1.469.27 -- 17 December 2026, late afternoon
+
+- **The Ink's guide has three articles.** Its one harvested page, the About page, has only two headings, too few to split, so the guide was one article and failed the three-article gate. The page now splits at those headings: the welcome, what subscribers get, and the writer.
+- **The Binge's guide reads Apple's data.** The text of its Apple Podcasts channel page pairs each show's description with only its genre, never its name, and the guide was one article of episode titles. The guide now reads the JSON Apple serves inside the page: what The Binge is, what The Binge+ costs with a link to Apple's subscription FAQs, and an article for each of the 15 shows on The Binge+ shelf, with its name, genre, description and a link.
+- **The installer check knows a second model box.** The finish-page rule named a model box only when its check function was isModelInstall or isModelReinstall, so FileDir's new vision model, checked by isVisionModelInstall, failed push as a box without Install, Update or Reinstall. Any function named is...ModelInstall or is...ModelReinstall now counts.
+- **The candidate ledger records the living people in Mastery in Nonvisual Accomplishment,** with Geerat Vermeij, David Paterson and Sabriye Tenberken qualifying as authors and Ted Henter as a developer.
+
+## 1.469.26 -- 17 December 2026, afternoon
 
 - **Three new guides from publishers with no help centre:** The Ink, Anand Giridharadas's newsletter on Substack, from its About page; Persuasion, Yascha Mounk's publication and community, from its About page, founding manifesto, convictions, events and donate pages; and The Binge, Sony Music's true crime podcast channel, from its Apple Podcasts channel page. Each preamble points to the Substack or Patreon guide in the collection for accounts and paying.
 - **One reader for a Substack publication's own pages,** readSubstackPages, takes each page's body without the site's menus, subscribe forms and comments, so the next newsletter guide needs only its list of pages.
-- **The candidate ledger records George Kerscher, Curtis Chong and David Andrews, Charles Hiser and Ron Miller of NFB's Accessibility Excellence team, Debbie Hazelton of ACB Radio, and five more ACB leaders: Brian and Kim Charlson, Peter Altschul, Paul Edwards and Mitch Pomerantz.**
+- **The candidate ledger records George Kerscher, Curtis Chong and David Andrews, Charles Hiser and Ron Miller of NFB's Accessibility Excellence team, Debbie Hazelton of ACB Radio, five more ACB leaders (Brian and Kim Charlson, Peter Altschul, Paul Edwards and Mitch Pomerantz), and the hosts of every ACB Media show.**
 
 ## 1.469.25 -- 17 December 2026, afternoon, latest
 

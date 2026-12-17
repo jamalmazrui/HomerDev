@@ -852,7 +852,7 @@ def checkFinishPage():
                     return oMatch.group(1).strip().strip('"') if oMatch else ""
                 sCheck = field("Check"); sFlags = field("Flags").lower(); sDesc = field("Description"); sFile = field("Filename")
                 bUnmarked = "unchecked" in sFlags
-                oVerb = re.search(r"is(Install|Update|Reinstall)|(?:Needs?)(Install|Update)|(IsCurrent|AreCurrent)|isModel(Install|Reinstall)", sCheck)
+                oVerb = re.search(r"is(Install|Update|Reinstall)|(?:Needs?)(Install|Update)|(IsCurrent|AreCurrent)|is\w*?Model(Install|Reinstall)", sCheck)  # any model box: isModelInstall, isVisionModelInstall (FileDir 1.469.27)
                 sVerb = ""
                 if oVerb:
                     lsGroups = oVerb.groups()

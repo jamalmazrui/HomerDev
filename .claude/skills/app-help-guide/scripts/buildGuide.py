@@ -2800,8 +2800,36 @@ def readSubstackPages(sFolder, sProduct, lPages):
     return lArticles
 
 
+def splitAtHeadings(lLines, sCategory, sFirstTitle):
+    """Split one page's Markdown into articles at its headings (17 December 2026, The Ink): the text before the first
+    heading is an article named sFirstTitle, and each heading starts an article of its own. An article under 15 words
+    is dropped."""
+    lArticles, sTitle, lBody = [], sFirstTitle, []
+    for sLine in lLines + ["# end"]:
+        oHead = re.match(r"^#{1,6} (.+)$", sLine)
+        if not oHead:
+            lBody.append(sLine)
+            continue
+        while lBody and not lBody[0].strip(): lBody.pop(0)
+        while lBody and not lBody[-1].strip(): lBody.pop()
+        if len(" ".join(lBody).split()) >= 15: lArticles.append((sCategory, sTitle, lBody))
+        sTitle, lBody = oHead.group(1).strip(), []
+    return lArticles
+
+
 def readTheInk(sFolder):
-    return readSubstackPages(sFolder, "The Ink", [(r"_about", "About The Ink", "About The Ink")])
+    """THE INK (17 December 2026): its About page has only two headings, too few for documentArticles, and as one
+    article the guide failed the three-article gate. So the page splits at those headings: the welcome, what
+    subscribers get, and the writer."""
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html") or "_about" not in sName: continue
+        lLines = toMarkdown(substackBody(readText(os.path.join(sFolder, sName))), 0)
+        if lLines and re.match(r"^#{1,6} ", lLines[0]): lLines = lLines[1:]   # the page's own title
+        lFound = splitAtHeadings(lLines, "About The Ink", "Welcome to The Ink")
+        logging.info("The Ink: %s, %d articles", sName, len(lFound))
+        lArticles += lFound
+    return lArticles
 
 
 def readPersuasion(sFolder):
@@ -2814,21 +2842,77 @@ def readPersuasion(sFolder):
         (r"_donate", "Events and Support", "Donating")])
 
 
+def bingeShelves(sMarkup):
+    """The shelves of an Apple Podcasts channel page, from the JSON Apple serves inside it, or [] when it is absent."""
+    oData = re.search(r'(?s)<script[^>]*id="serialized-server-data"[^>]*>(.*?)</script>', sMarkup)
+    if not oData: return []
+    try:
+        dPage = json.loads(oData.group(1))
+        return dPage["data"][0]["data"]["shelves"]
+    except Exception as e:
+        logging.warning("The Binge: the page's JSON could not be read (%s)", e)
+        return []
+
+
 def readTheBinge(sFolder):
-    """THE BINGE (17 December 2026): its Apple Podcasts channel page, read from the page's main region (or its body
-    when there is none) as one article: the channel's description and the shows it lists. Apple's own menus and
-    footer fall outside the main region."""
+    """THE BINGE (17 December 2026, rewritten the same day): its Apple Podcasts channel page. The page's text pairs
+    each show's description with only its genre, never its name, so the guide reads the JSON Apple serves inside the
+    page instead: the channel's description and price make the About articles, and each show on The Binge+ shelf,
+    with its name, genre and description, is an article of its own. As one article the guide failed the three-article
+    gate. When the JSON is missing, the page's main region is read as one article, as before."""
     lArticles = []
     for sName in sorted(os.listdir(sFolder)):
         if not sName.endswith(".html") or "the-binge" not in sName: continue
         sMarkup = readText(os.path.join(sFolder, sName))
+        lShelves = bingeShelves(sMarkup)
+        if lShelves:
+            dUrls = {}
+            for dShelf in lShelves:
+                for dItem in dShelf.get("items") or []:
+                    dOffer = ((dItem.get("contextAction") or {}).get("podcastOffer") or {}) if isinstance(dItem.get("contextAction"), dict) else {}
+                    if dOffer.get("storeUrl"): dUrls[str(dOffer.get("adamId") or dItem.get("id"))] = dOffer["storeUrl"]
+            dHeader = next((d for x in lShelves if x.get("contentType") == "channelHeader" for d in x.get("items") or []), {})
+            dUpsell = next((d for x in lShelves if x.get("contentType") == "upsellBanner" for d in x.get("items") or []), {})
+            dFaq = next((d for x in lShelves if x.get("contentType") == "subscriptionLink" for d in x.get("items") or []), {})
+            lAbout = []
+            if dHeader.get("tagline"): lAbout += ["*%s*" % dHeader["tagline"].strip(), ""]
+            for sPara in re.split(r"\n\s*\n", (dHeader.get("description") or "").strip()):
+                if sPara.strip(): lAbout += [" ".join(sPara.split()), ""]
+            if dHeader.get("subtitle"): lAbout += ["The channel holds %s." % dHeader["subtitle"].strip().lower(), ""]
+            if len(" ".join(lAbout).split()) >= 15: lArticles.append(("About The Binge", "What The Binge is", lAbout))
+            lSub = []
+            dPageData = ((dUpsell.get("action") or {}).get("pageData") or {}) if isinstance(dUpsell.get("action"), dict) else {}
+            if dPageData.get("subtitle"): lSub += [" ".join(str(dPageData["subtitle"]).split()), ""]
+            sPrice = dHeader.get("offerDescription") or dUpsell.get("subtitle") or ""
+            if sPrice: lSub += ["The Binge+ costs %s through Apple Podcasts." % sPrice.strip(), ""]
+            if dUpsell.get("shortTitle"): lSub += [dUpsell["shortTitle"].strip(), ""]
+            sFaq = ((dFaq.get("segue") or {}).get("url") or "") if isinstance(dFaq.get("segue"), dict) else ""
+            if sFaq: lSub += ["Apple answers questions about subscriptions in its [subscription FAQs](%s)." % sFaq, ""]
+            if len(" ".join(lSub).split()) >= 15: lArticles.append(("About The Binge", "Subscribing to The Binge+", lSub))
+            iShows = 0
+            for dShelf in lShelves:
+                if dShelf.get("contentType") != "showHero": continue
+                for dShow in dShelf.get("items") or []:
+                    sTitle = (dShow.get("title") or "").strip()
+                    sDescription = " ".join((dShow.get("description") or "").split())
+                    if not sTitle or len(sDescription.split()) < 15: continue
+                    lBody = [sDescription, ""]
+                    lFacts = []
+                    if dShow.get("genreName"): lFacts.append("Genre: %s" % dShow["genreName"])
+                    sUrl = dUrls.get(str(dShow.get("adamId") or dShow.get("id")))
+                    if sUrl: lFacts.append("Listen: [%s on Apple Podcasts](%s)" % (sTitle, sUrl))
+                    lBody += ["- %s" % x for x in lFacts]
+                    lArticles.append(("Shows on The Binge+", sTitle, lBody))
+                    iShows += 1
+            logging.info("The Binge: %s, read from the page's JSON: %d articles, %d of them shows", sName, len(lArticles), iShows)
+            continue
         oMain = re.search(r"(?is)<main\b[^>]*>(.*)</main>", sMarkup)
         sBody = oMain.group(1) if oMain else (re.search(r"(?is)<body\b[^>]*>(.*)</body>", sMarkup) or re.search(r"(?s)(.*)", sMarkup)).group(1)
         sBody = re.sub(r"(?is)<(script|style|svg|noscript)\b.*?</\1>", "", sBody)
         lLines = toMarkdown(sBody, 0)
         lLines = [re.sub(r"^#{1,6} ", "#### ", x) if re.match(r"^#{1,6} ", x) else x for x in lLines]
         if len(" ".join(lLines).split()) >= 15: lArticles.append(("About The Binge", "The Binge and its shows", lLines))
-        logging.info("The Binge: %s, %d words", sName, len(" ".join(lLines).split()))
+        logging.info("The Binge: %s, no JSON, %d words as one article", sName, len(" ".join(lLines).split()))
     return lArticles
 
 
