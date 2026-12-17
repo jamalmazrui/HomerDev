@@ -2706,6 +2706,55 @@ def readOneCourt(sFolder):
     return lArticles
 
 
+def readInsideSupra(sFolder):
+    """INSIDESUPRA (17 December 2026): Insidevision's braille notetaker, from the newest English user guide in each of
+    its two editions, the standard one and the one with Home, Insidevision's simplified suite; each edition is a
+    category and each section of its guide an article."""
+    return readDeviceManuals(sFolder, "insideSUPRA", [
+        (r"(?i)insideSUPRA_manual_EN_HOME", "insideSUPRA with Home"), (r"(?i)insideSUPRA_manual_EN_V", "insideSUPRA")])
+
+
+def readMushroomFm(sFolder):
+    """MUSHROOM FM (17 December 2026): no help centre, so its own pages, each named for what it is. A page is read from
+    its main heading up to the site's list of recent blog posts, which every page carries; its sections are articles
+    when it has three or more, otherwise the page is one article."""
+    dPages = [(r"_listen", "Listening", "Ways to listen"),
+              (r"_node_30\b", "Listening", "The listener's tests"),
+              (r"_node_2469\b", "Listening", "Changes to how you listen"),
+              (r"_node_2884\b", "Listening", "Mushroom FM's own Alexa skill and Google action"),
+              (r"_node_3006\b", "Listening", "Updating a stand-alone player"),
+              (r"_escape", "Mushroom Escape", "Mushroom Escape, the old-time radio channel"),
+              (r"_schedule", "About Mushroom FM", "The schedule"),
+              (r"_funguys", "About Mushroom FM", "The team"),
+              (r"_join", "About Mushroom FM", "Joining the team"),
+              (r"_announce", "Keeping up", "The announcements email list"),
+              (r"_hash", "Keeping up", "The Mastodon hashtag"),
+              (r"_home", "About Mushroom FM", "Welcome to Mushroom FM")]
+    lArticles = []
+    for sName in sorted(os.listdir(sFolder)):
+        if not sName.endswith(".html"): continue
+        sCategory = sTitle = ""
+        for sPattern, sThisCategory, sThisTitle in dPages:
+            if re.search(sPattern, sName):
+                sCategory, sTitle = sThisCategory, sThisTitle
+                break
+        if not sCategory: continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        oStart = re.search(r"(?is)<h1[^>]*>", sMarkup)
+        if not oStart: continue
+        oEnd = re.search(r"(?is)<h[1-6][^>]*>\s*(<[^>]+>\s*)*Recent blog posts", sMarkup[oStart.end():])
+        sBody = sMarkup[oStart.start():oStart.end() + (oEnd.start() if oEnd else len(sMarkup) - oStart.end())]
+        lLines = toMarkdown(sBody, 0)
+        if lLines and re.match(r"^#{1,6} ", lLines[0]): lLines = lLines[1:]   # the page's own title
+        iHeadings = sum(1 for x in lLines if re.match(r"^#{1,6} ", x))
+        lFound = documentArticles(lLines, sCategory, "Mushroom FM") if iHeadings >= 3 else []
+        if not lFound and len(" ".join(lLines).split()) >= 30:
+            lFound = [(sCategory, sTitle, [re.sub(r"^#{1,6} ", "#### ", x) if re.match(r"^#{1,6} ", x) else x for x in lLines])]
+        logging.info("Mushroom FM: %s, %d articles", sName, len(lFound))
+        lArticles += lFound
+    return lArticles
+
+
 def readAngi(sFolder):
     """Angi answers its questions on one page, and publishes that page twice: once
     as prose and once as schema.org FAQPage data. The data is the better source,
@@ -7357,6 +7406,10 @@ def main():
          "This guide holds what United States federal agencies publish about their free mobile apps, gathered from each agency's own pages in December 2026. Each app with more than one article is a category of its own; the rest are under Other apps. Each app's first article names its agency and links to the app's own page, where its download links are.\r\n\r\nThe apps include BARD Mobile from the Library of Congress's National Library Service for the Blind and Print Disabled, whose whole user guide is here, the IRS app (formerly IRS2Go), VA: Health and Benefits, Mobile Passport Control from U.S. Customs and Border Protection, and the NPS App from the National Park Service. USA.gov no longer keeps a directory of federal apps, so this list was made from the agencies' own pages. An app made only for an agency's staff is not here, and neither is a section only for Android."),
         ("OneCourt", "OneCourtHelp", readOneCourt, "OneCourt.md", "OneCourt help",
          "This guide holds what OneCourt publishes about its tactile broadcast device, gathered in December 2026: its pages on the at-home device, with its questions and answers, on where to try OneCourt live, and its preorder terms, with the pages two NBA teams, the Detroit Pistons and the Brooklyn Nets, keep about the devices at their arenas. OneCourt has no help centre of its own yet.\r\n\r\nOneCourt, a Seattle company, makes a tablet-sized device with a raised outline of the court or field that you follow with your fingertips: vibrations show where the ball is and what happens in the game, from the league's live data, with spoken play-by-play. Teams lend the devices free at their games; the at-home device needs OneCourt's app and a subscription."),
+        ("insideSUPRA", "InsideSupraHelp", readInsideSupra, "InsideSupra.md", "insideSUPRA help",
+         "This guide holds Insidevision's English user guide for the insideSUPRA, gathered from the product page in December 2026, in both of its editions: the standard guide, and the guide for insideSUPRA with Home, Insidevision's simplified suite of apps. Each edition is a category and each section of its guide an article.\r\n\r\ninsideSUPRA, made in France by Insidevision, is a braille notetaker that is also a full Windows 11 computer, with a 32-cell braille display and a Perkins-style braille keyboard, read by touch, and the NVDA or JAWS screen reader by ear."),
+        ("Mushroom FM", "MushroomFmHelp", readMushroomFm, "MushroomFm.md", "Mushroom FM help",
+         "This guide holds what Mushroom FM publishes about listening to it, gathered in December 2026: its Ways to Listen page and its blog posts on how to listen, on a computer, a smart speaker, a phone or a stand-alone player, and its pages on Mushroom Escape, the schedule, the team, joining, and keeping up by email and on Mastodon. Mushroom FM has no help centre of its own.\r\n\r\nMushroom FM is a licensed internet radio station in New Zealand, run by volunteer presenters, playing music from the 1950s to the 1980s; Mushroom Escape, its second channel, plays old-time radio drama, comedy and science fiction."),
         ("Skydive", "SkydiveHelp", readSkydive, "Skydive.md", "Skydive help",
          "This guide holds OpenAI's help for Skydive, gathered in December 2026: its help article, Using Skydive on your Mac, each section an article under Using Skydive, and OpenAI's announcement, Meet Skydive, under About Skydive. Skydive, launched on 14 December 2026 in the ChatGPT desktop app for macOS, sees your screen and works in your apps from what you say or type, either guiding you through a task or doing it for you.\r\n\r\nSkydive uses the macOS Accessibility permission to click and type for you, and it can take the pointer while you work. It draws on your plan's ChatGPT and Codex usage, and OpenAI says a Windows version is coming."),
         # BRAILLE DEVICES (16 December 2026): user guides, mostly Word files, read by readDeviceManuals.

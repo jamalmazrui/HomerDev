@@ -4279,6 +4279,50 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
+    # INSIDESUPRA (17 December 2026, Jamal: "a braille device called Supra or Inside Supra"). Insidevision's Windows 11
+    # braille notetaker with a 32-cell display and a Perkins keyboard. Its product page lists the English user guide in
+    # PDF, Word and HTML, in two editions: the standard one and one "with Home", Insidevision's simplified home suite.
+    # The Word files are gathered, both editions of version 6 (25 November 2026) and whatever newer the page links.
+    {
+        "sProduct": "insideSUPRA",
+        "sScriptName": "getInsideSupraHelp.py",
+        "sSystem": "Insidevision's insideSUPRA product page and the Word editions of its English user guides",
+        "sFolder": "InsideSupraHelp",
+        "sZipName": "InsideSupraHelp.zip",
+        "iMaxPages": 10,
+        "nDelay": 2.0,
+        "sSeeds": ('"https://www.insidevision.fr/produits_braille_bloc_notes_insidesupra_EN_01.html",\n'
+                   '              "https://www.insidevision.fr/supports/2026/insideSUPRA_manual_EN_V6-25-11-2026.docx",\n'
+                   '              "https://www.insidevision.fr/supports/2026/insideSUPRA_manual_EN_HOME_V6-25-11-2026.docx"'),
+        "sFencePattern": (r"^https://(www\.)?insidevision\.fr/(produits_braille_bloc_notes_insidesupra_EN_01\.html"
+                          r"|supports/20\d\d/insideSUPRA_manual_EN_(HOME_)?V\d+-\d\d-\d\d-20\d\d\.docx)$"),
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)(insideSUPRA|PK)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # MUSHROOM FM (17 December 2026, Jamal: "MushRoomFM"). The New Zealand internet radio station for music from the 50s
+    # to the 80s, run by volunteers and popular with blind listeners, with an old-time radio channel, Mushroom Escape. It
+    # has no help centre: its own pages on ways to listen, the schedule, the team, joining and its Mastodon hashtag, and
+    # four blog posts on how to listen (the listener's tests, the new stream, its own Alexa skill and Google action, and
+    # updating stand-alone players). Its other blog posts are show news, not help, so the fence names each page.
+    {
+        "sProduct": "Mushroom FM",
+        "sScriptName": "getMushroomFmHelp.py",
+        "sSystem": "Mushroom FM's own pages on listening, its schedule and team, and its blog posts on how to listen",
+        "sFolder": "MushroomFmHelp",
+        "sZipName": "MushroomFmHelp.zip",
+        "iMaxPages": 16,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"https://mushroomfm.com/%s"' % s for s in (
+            "home", "listen", "escape", "schedule", "funguys", "hash", "announce", "join",
+            "node/30", "node/2469", "node/2884", "node/3006")),
+        "sFencePattern": r"^https?://(www\.)?mushroomfm\.com/(home|listen|escape|schedule|funguys|hash|announce|join|node/(30|2469|2884|3006))/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)mushroom",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     # PLAUD (16 December 2026, Jamal: "something called Plaud ... which records and transcribes conversations from your
     # pocket"). Plaud's help centre is Zendesk at support.plaud.ai, one category for each device (Plaud Note, Note Pro,
     # NotePin, NotePin S) and its app, each with Get Started, FAQ and Troubleshooting sections; the listing route reads it.

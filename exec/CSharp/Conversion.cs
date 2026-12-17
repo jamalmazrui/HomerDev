@@ -1155,6 +1155,109 @@ return Util.file2String(sTemp);
 finally { try { File.Delete(sTemp); } catch (Exception) { } }
 } // toHtmlFragment method
 
+// combineFiles: several documents joined into ONE, in the order given (kit 1.469.22, 17 December 2026, Jamal: KeyLine's
+// combine "integrated with a minimum of extra keys"; FileDir's Export Type is the first caller). Each source becomes
+// Markdown by the usual routes, its front matter dropped; its first level-one heading, or else its name, becomes the
+// part's level-two heading, and its other headings move down to fit beneath it. A table of contents of the parts comes
+// first and the title goes in the front matter, so the result has one level-one heading, as every Homer page must.
+// The whole is then written as sTarget's type by the usual routes; a Markdown target is written as it is. A source no
+// route can read is passed over and logged; with fewer than one part left, nothing is written.
+public static bool combineFiles(string[] aSources, string sTarget, string sTitle, out string sError) {
+sError = "";
+StringBuilder sbParts = new StringBuilder();
+StringBuilder sbContents = new StringBuilder();
+List<string> lsTemps = new List<string>();
+int iPart = 0;
+int iSkipped = 0;
+try {
+foreach (string sSource in aSources ?? new string[0]) {
+if (!File.Exists(sSource)) continue;
+string sMarkdown;
+if (typeOf(sSource) == "md") sMarkdown = Util.file2String(sSource);
+else {
+string sTemp = tempPath(sSource, ".md");
+lsTemps.Add(sTemp);
+string sPartError;
+if (!convert(sSource, sTemp, false, out sPartError) || !File.Exists(sTemp)) {
+Log.info("combineFiles: passed over " + sSource + ": " + sPartError);
+iSkipped++;
+continue;
+}
+sMarkdown = Util.file2String(sTemp);
+}
+sMarkdown = (sMarkdown ?? "").Replace("\r\n", "\n");
+string sPartTitle = "";
+Match oFront = Regex.Match(sMarkdown, @"\A\s*---\n(.*?)\n(---|\.\.\.)\n", RegexOptions.Singleline);
+if (oFront.Success) {
+Match oTitle = Regex.Match(oFront.Groups[1].Value, @"(?m)^title:\s*[""']?(.*?)[""']?\s*$");
+if (oTitle.Success) sPartTitle = oTitle.Groups[1].Value.Trim();
+sMarkdown = sMarkdown.Substring(oFront.Length);
+}
+string[] aLines = sMarkdown.Split('\n');
+// The headings, outside fenced code, with the first level-one heading taken as the part's title.
+bool bFence = false;
+int iTitleLine = -1;
+int iMinLevel = 7;
+for (int i = 0; i < aLines.Length; i++) {
+if (Regex.IsMatch(aLines[i], @"^\s*(```|~~~)")) { bFence = !bFence; continue; }
+if (bFence) continue;
+Match oHeading = Regex.Match(aLines[i], @"^(#{1,6})\s+(.*?)\s*#*\s*$");
+if (!oHeading.Success) continue;
+int iLevel = oHeading.Groups[1].Value.Length;
+if (iLevel == 1 && iTitleLine < 0) {
+iTitleLine = i;
+if (sPartTitle.Length == 0) sPartTitle = Regex.Replace(oHeading.Groups[2].Value, @"\s*\{[^}]*\}\s*$", "");
+continue;
+}
+if (iLevel < iMinLevel) iMinLevel = iLevel;
+}
+if (sPartTitle.Length == 0) sPartTitle = Regex.Replace(Path.GetFileNameWithoutExtension(sSource), @"[_]+", " ").Trim();
+int iShift = iMinLevel < 3 ? 3 - iMinLevel : 0;
+StringBuilder sbBody = new StringBuilder();
+bFence = false;
+for (int i = 0; i < aLines.Length; i++) {
+if (i == iTitleLine) continue;
+string sLine = aLines[i];
+if (Regex.IsMatch(sLine, @"^\s*(```|~~~)")) bFence = !bFence;
+else if (!bFence && iShift > 0) {
+Match oHeading = Regex.Match(sLine, @"^(#{1,6})(\s.*)$");
+if (oHeading.Success) sLine = new string('#', Math.Min(6, oHeading.Groups[1].Value.Length + iShift)) + oHeading.Groups[2].Value;
+}
+sbBody.Append(sLine).Append("\n");
+}
+iPart++;
+string sId = "part-" + iPart;
+string sLinkText = sPartTitle.Replace("[", "\\[").Replace("]", "\\]");
+sbContents.Append("- [" + sLinkText + "](#" + sId + ")\n");
+sbParts.Append("## " + sPartTitle + " {#" + sId + "}\n\n" + sbBody.ToString().Trim() + "\n\n");
+}
+if (iPart == 0) {
+sError = "none of the " + (aSources == null ? 0 : aSources.Length) + " files could be read";
+return false;
+}
+string sSafeTitle = (sTitle ?? "").Replace("\"", "\\\"");
+string sCombined = "---\ntitle: \"" + sSafeTitle + "\"\n---\n\n## Contents {#contents}\n\n" + sbContents.ToString() + "\n" + sbParts.ToString();
+sCombined = sCombined.TrimEnd() + "\n";
+Log.info("combineFiles: " + iPart + " parts" + (iSkipped > 0 ? ", " + iSkipped + " passed over" : "") + " into " + sTarget);
+if (typeOf(sTarget) == "md") {
+File.WriteAllText(sTarget, sCombined.Replace("\n", "\r\n"), new UTF8Encoding(true));
+return true;
+}
+string sJoined = tempPath(sTarget, ".md");
+lsTemps.Add(sJoined);
+File.WriteAllText(sJoined, sCombined.Replace("\n", "\r\n"), new UTF8Encoding(true));
+if (!convert(sJoined, sTarget, false, out sError)) return false;
+return File.Exists(sTarget);
+}
+catch (Exception ex) {
+sError = ex.Message;
+return false;
+}
+finally {
+foreach (string sTemp in lsTemps) { try { if (File.Exists(sTemp)) File.Delete(sTemp); } catch (Exception) { } }
+}
+} // combineFiles method
+
 // copyMarkdownAsRichText: Markdown put on the clipboard as formatted text -- HTML, which a mail message, Word or a web
 // editor pastes with its headings, lists, links and emphasis -- and as plain text beside it, for a program that takes
 // only text (kit 1.468.0, 13 December 2026). EdSharp's Copy Rich Text, Control+Shift+C, is the first caller, the partner

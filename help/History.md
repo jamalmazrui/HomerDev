@@ -7,6 +7,15 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.22 -- 17 December 2026, noon
+
+- **Combining documents is shared.** Conversion.combineFiles joins several documents, in the order given, into one web page, Word document or Markdown file. Each becomes a section under its own title, a table of contents comes first, and the result keeps one level-one heading. FileDir's Export Type is the first to use it, bringing KeyLine's combine into the suite.
+
+## 1.469.21 -- 17 December 2026
+
+- **Two new app help guides.** insideSUPRA, Insidevision's Windows braille notetaker, is built from both editions of its English user guide, the standard one and the one with Home. Mushroom FM, the volunteer internet radio station, is built from its own pages on how to listen, Mushroom Escape, the schedule and the team, since it has no help centre.
+- **Suno is gathered again.** Its help centre has new sections since September, such as Creating Visuals and Suno MCP.
+
 ## 1.469.20 -- 16 December 2026, evening
 
 - **A build that retires files no longer builds twice.** DbDo's build moved the old BestBooks files aside after they were renamed. Push's check then saw those files as "gone", ran the whole build again, and stopped at its 15-minute limit, so nothing was pushed. Files no longer on disk are now left out when the cycle records its build and when push checks it, so the cycle's own build counts.
