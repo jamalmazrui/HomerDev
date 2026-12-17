@@ -52,6 +52,8 @@ public sealed class LibraryEntry {
     public long iDbSize, iSize;
     public string sDbSha256 = "", sId = "", sKind = "", sLicense = "", sNeeds = "", sOffer = "", sSha256 = "", sShip = "",
         sSource = "", sSummary = "", sTitle = "", sUrl = "", sVersion = "";
+    // formerly: the names this database had before, comma separated (17 December 2026, BestBooks became BestBooks2026).
+    public string sFormerly = "";
 }
 
 // The outcome of one action, for the app's Results message and its log.
@@ -195,6 +197,9 @@ public sealed class LibraryRegistry {
             entry.sLicense = section.get("license") ?? "";
             entry.sSource = section.get("source") ?? "";
             entry.sNeeds = section.get("needs") ?? "";
+            entry.sFormerly = section.get("formerly") ?? "";
+            foreach (string sOld in entry.sFormerly.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                if (!Library.isSafeId(sOld.Trim())) { sProblem = sId + " names an unsafe former name, " + sOld.Trim(); return null; }
             entry.bAvailable = !string.Equals(section.get("available") ?? "", "no", StringComparison.OrdinalIgnoreCase);
             long.TryParse(section.get("size") ?? "", NumberStyles.Integer, CultureInfo.InvariantCulture, out entry.iSize);
             long.TryParse(section.get("dbSize") ?? "", NumberStyles.Integer, CultureInfo.InvariantCulture, out entry.iDbSize);
@@ -368,6 +373,7 @@ public sealed class Library {
                 LibraryRegistry fresh = LibraryRegistry.parse(File.ReadAllText(sFetched, Encoding.UTF8), sAllowedPrefix, out sProblemParsed);
                 if (fresh != null) {
                     File.Copy(sFetched, registryCachePath, true);
+                    adoptRenamed();
                     fresh.bFresh = true;
                     fresh.sReadAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
                     log("registry read fresh: " + fresh.lEntries.Count + " entries");
@@ -671,10 +677,73 @@ public sealed class Library {
         }
     }
 
+    // ---- a database that was renamed ------------------------------------------------------------------------------------
+
+    // A RENAMED DATABASE FOLLOWS ITS NAME (17 December 2026). BestBooks became BestBooks2026 on 16 December, but a copy
+    // the library had installed as BestBooks stayed in data\BestBooks, so DbDo still listed and spoke "BestBooks", and the
+    // library offered BestBooks2026 as new beside it. A registry entry now names its former names (formerly=BestBooks),
+    // and the library moves an installed former copy to the new name: its folder, its file and its record. The moved
+    // record's version is 0, so the library offers Update, which brings the database under its new name with its new
+    // content. Nothing moves when the new name is already here, when the old copy is open or has a journal beside it,
+    // or when the library did not install the old copy, since a person's own database is never touched.
+    // Done at the start of the app (recover) and whenever a fresh registry is read. Answers a line per move, for the log.
+    public List<string> adoptRenamed() {
+        List<string> lsDone = new List<string>();
+        if (!File.Exists(registryCachePath)) return lsDone;
+        List<InixCodec.Section> lsSections;
+        try { lsSections = InixCodec.read(registryCachePath); } catch (Exception oError) { log("adoptRenamed: the registry was not read: " + oError.Message); return lsDone; }
+        foreach (InixCodec.Section section in lsSections) {
+            string sNew = section.Name ?? "";
+            string sFormerly = section.get("formerly") ?? "";
+            if (sFormerly.Length == 0 || !isSafeId(sNew)) continue;
+            foreach (string sOldRaw in sFormerly.Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) {
+                string sOld = sOldRaw.Trim();
+                if (!isSafeId(sOld) || string.Equals(sOld, sNew, StringComparison.OrdinalIgnoreCase)) continue;
+                InixCodec.Section oldRecord = manifestEntry(sOld);
+                string sOldDb = databasePath(sOld), sNewDb = databasePath(sNew);
+                if (oldRecord == null || !File.Exists(sOldDb)) continue;
+                if (manifestEntry(sNew) != null || File.Exists(sNewDb)) { lsDone.Add(sOld + ": left where it is, since " + sNew + " is already here"); continue; }
+                if (fIsOpen != null && fIsOpen(sOldDb)) { lsDone.Add(sOld + ": not moved to " + sNew + " while it is open"); continue; }
+                string sJournal = journalBeside(sOldDb);
+                if (sJournal.Length > 0) { lsDone.Add(sOld + ": not moved to " + sNew + ", since " + sJournal + " is beside it"); continue; }
+                Mutex mutex = lockFor(sOld);
+                bool bHeld = false;
+                try {
+                    try { bHeld = mutex.WaitOne(0); } catch (AbandonedMutexException) { bHeld = true; }
+                    if (!bHeld) { lsDone.Add(sOld + ": not moved, since another " + sApp + " window is working on it"); continue; }
+                    string sOldFolder = Path.GetDirectoryName(sOldDb), sNewFolder = Path.GetDirectoryName(sNewDb);
+                    if (Directory.Exists(sNewFolder)) {
+                        File.Move(sOldDb, sNewDb);
+                        try { if (Directory.GetFileSystemEntries(sOldFolder).Length == 0) Directory.Delete(sOldFolder); } catch (IOException) { }
+                    } else {
+                        Directory.Move(sOldFolder, sNewFolder);
+                        File.Move(Path.Combine(sNewFolder, sOld + ".db"), sNewDb);
+                    }
+                    Dictionary<string, string> dValues = valuesOf(oldRecord);
+                    dValues["formerly"] = sOld;
+                    dValues["formerVersion"] = dValues.ContainsKey("version") ? dValues["version"] : "";
+                    dValues["version"] = "0";
+                    dValues["state"] = Installed;
+                    dValues["when"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                    writeManifestEntry(sNew, dValues);
+                    writeManifestEntry(sOld, null);
+                    lsDone.Add(sOld + ": moved to its new name, " + sNew + "; Update brings its new content");
+                } catch (Exception oError) {
+                    lsDone.Add(sOld + ": not moved to " + sNew + ": " + oError.Message);
+                } finally {
+                    if (bHeld) mutex.ReleaseMutex();
+                    mutex.Dispose();
+                }
+            }
+        }
+        foreach (string s in lsDone) log("adoptRenamed: " + s);
+        return lsDone;
+    }
+
     // recover: at the start of the app, any swap a crash interrupted is finished or undone, by the live file's hash.
     // Answers a line per database mended, for the log.
     public List<string> recover() {
-        List<string> lsDone = new List<string>();
+        List<string> lsDone = adoptRenamed();
         foreach (InixCodec.Section section in readManifest()) {
             Dictionary<string, string> d = valuesOf(section);
             if (!d.ContainsKey("state") || d["state"] != Swapping) continue;

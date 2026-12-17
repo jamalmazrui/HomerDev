@@ -3734,6 +3734,10 @@ def readWyzant(sFolder):
 # WHEN EACH READER LAST CHANGED, by guide file, in local time. Add a line when a reader changes in a way that should
 # reach guides already built; the build then rebuilds each listed guide that is older, without being asked.
 dReaderChanged = {
+    # 17 December 2026, late afternoon: The Ink's reader splits its About page at its headings, and The Binge's reads
+    # the JSON inside its Apple Podcasts page, so both guides pass the three-article gate; both were left as they were
+    # at 13:36 and 13:45, being newer than their harvests. A READER FIX IS NOT DONE UNTIL ITS GUIDE IS LISTED HERE.
+    "TheInk.md": "2026-12-17 13:55", "TheBinge.md": "2026-12-17 13:55",
     # 16 December 2026, afternoon: the braille device guides' reader now names a Word manual's addresses and drops its
     # internal links and heading attributes, and cuts a manual at the level that makes readable articles, so the
     # Monarch, HumanWare, Dot Pad and Orbit guides pass their gates.
@@ -3756,6 +3760,39 @@ def readerChangedTime(sFile):
     """The time a guide's reader last changed, as seconds since the epoch, or 0 when it is not listed."""
     sWhen = dReaderChanged.get(sFile, "")
     return time.mktime(time.strptime(sWhen, "%Y-%m-%d %H:%M")) if sWhen else 0
+
+# A RECORD, NOT A FILE TIME (1.469.32, 17 December 2026): The Ink and The Binge were listed above at 13:55, but each
+# guide had been written again after 13:55 by the cycle that was running when the fix was made, so the 13:58 and 14:12
+# builds still found each guide newer than its reader change and left it with its single article. A guide's file time
+# says when anything last wrote it, not which reader made it. readerRebuilt.txt, beside the harvests, now records for
+# each guide the reader change it was rebuilt for; a listed change that the record does not hold rebuilds the guide
+# once, whatever its file time. Changes listed before this record existed keep the file-time test, so the guides they
+# already brought up to date are not all rebuilt again.
+sRecordSince = "2026-12-17 00:00"
+sRebuiltRecord = "readerRebuilt.txt"
+
+def readRebuiltRecord(sParent):
+    """The reader change each guide was last rebuilt for, by lowercase guide file, from readerRebuilt.txt."""
+    dRecord, sPath = {}, os.path.join(sParent, sRebuiltRecord)
+    if os.path.isfile(sPath):
+        for sLine in io.open(sPath, encoding="utf-8-sig", errors="replace").read().splitlines():
+            lsParts = sLine.split("\t")
+            if len(lsParts) == 2: dRecord[lsParts[0].strip().lower()] = lsParts[1].strip()
+    return dRecord
+
+def writeRebuiltRecord(sParent, dRecord):
+    """Writes readerRebuilt.txt: one line per guide, its file name, a tab, and the reader change it was rebuilt for."""
+    sText = "".join("%s\t%s\r\n" % (sFile, dRecord[sFile]) for sFile in sorted(dRecord))
+    with io.open(os.path.join(sParent, sRebuiltRecord), "w", encoding="utf-8-sig", newline="") as oFile: oFile.write(sText)
+    return True
+
+def readerNeedsRebuild(sFile, sGuide, dRecord):
+    """True when the guide's listed reader change has not yet reached it: by the record for changes listed from
+    sRecordSince on, and by the guide's file time for older ones."""
+    sWhen = dReaderChanged.get(sFile, "")
+    if not sWhen or not os.path.isfile(sGuide): return False
+    if sWhen >= sRecordSince: return dRecord.get(sFile.lower(), "") != sWhen
+    return os.path.getmtime(sGuide) < readerChangedTime(sFile)
 
 def readShopFor(sFolder, bPay):
     """SHOP AND SHOP PAY (20 November 2026). Shopify's help centre at help.shop.app holds both: sections at
@@ -7706,6 +7743,7 @@ def main():
         lPlan = [t for t in lPlan if t[0].lower() in setOnly or os.path.splitext(t[3])[0].lower() in setOnly or t[3].lower() in setOnly]
     lResults = []
     iNoHarvest = iCurrent = 0
+    dRebuilt = readRebuiltRecord(sParent)
     # NEVER SILENT FOR MINUTES (15 November 2026): Excel's guide takes minutes to build, and this script said nothing
     # until every guide was done, so a build that was working looked hung and was stopped. Each guide is now named as it
     # starts and its result said as it ends.
@@ -7732,9 +7770,8 @@ def main():
         # kept duplicate articles and owners' pages after their reader was fixed, because their harvest was older than
         # they were, and naming them on a command line is a step outside build_release. dReaderChanged gives the time a
         # guide's reader last changed; a guide older than that is rebuilt by the ordinary build, once, and logged.
-        nReader = readerChangedTime(sFile)
-        if nReader and os.path.isfile(sGuide) and os.path.getmtime(sGuide) < nReader:
-            logging.info("%s: its reader changed after %s was built, so it is rebuilt", sProduct, sFile)
+        if readerNeedsRebuild(sFile, sGuide, dRebuilt):
+            logging.info("%s: its reader changed (%s) since %s was rebuilt for it, so it is rebuilt", sProduct, dReaderChanged[sFile], sFile)
         elif bChanged and not lOnly and os.path.isfile(sGuide) and os.path.getmtime(sGuide) >= newestTime(sHarvest):
             iCurrent += 1
             logging.info("%s: %s is newer than its harvest, so it is left as it is", sProduct, sFile)
@@ -7757,6 +7794,10 @@ def main():
                 print("  %s: its harvest gave no article, so %s." % (sProduct, "the guide is kept as it was" if bKept else "no guide is written"), flush=True)
                 continue
             sText = buildGuide(sProduct, sTitle, sPreamble, lArticles, sPath)
+            if dReaderChanged.get(sFile, "") >= sRecordSince:
+                dRebuilt[sFile.lower()] = dReaderChanged[sFile]
+                writeRebuiltRecord(sParent, dRebuilt)
+                logging.info("%s: recorded in %s as rebuilt for its reader change of %s", sProduct, sRebuiltRecord, dReaderChanged[sFile])
             lFailures = runGates(sProduct, sPath, sText)
             lResults.append((sProduct, len(re.findall(r"^### ", sText, re.M)), len(sText.split()), len(lFailures)))
         except Exception as oError:

@@ -298,6 +298,24 @@ internal static class TestLibrary
         same("and the shipped copy is what opens", Path.Combine(sFixture, "shipped", "Shipped.db"), library.resolvePath("Shipped"));
         check("the shipped copy itself is untouched", File.Exists(Path.Combine(sFixture, "shipped", "Shipped.db")), "present", "gone");
 
+        // ---- a renamed database (17 December 2026): an installed copy under its former name moves to the new name ----
+        string sOldBooks = release("OldBooks", "2026.12.12.1", "knowledge base", fakeDatabase("OldBooks", "2026.12.12.1", 800), null, false);
+        LibraryRegistry oldRegistry = readFresh(library, sHead + sOldBooks, transport);
+        check("OldBooks installed under its old name", oldRegistry != null && library.install(oldRegistry, oldRegistry.find("OldBooks"), transport, null, none).bDone, "installed", "not installed");
+        string sNewBooks = release("NewBooks", "2026.12.16.1", "knowledge base", fakeDatabase("NewBooks", "2026.12.16.1", 900), null, false).Replace("dbSha256=", "formerly=OldBooks\ndbSha256=");
+        check("a registry with an unsafe former name is refused", LibraryRegistry.parse(sHead + sNewBooks.Replace("formerly=OldBooks", "formerly=con"), sPrefix, out sProblem) == null && sProblem.Contains("former"), "refused: former", sProblem);
+        LibraryRegistry newRegistry = readFresh(library, sHead + sNewBooks, transport);
+        check("the new registry is read", newRegistry != null && newRegistry.find("NewBooks") != null && newRegistry.find("NewBooks").sFormerly == "OldBooks", "NewBooks formerly OldBooks", newRegistry == null ? "none" : "read");
+        check("the old copy is gone from its old name", !File.Exists(library.databasePath("OldBooks")) && library.manifestEntry("OldBooks") == null, "gone", "still there");
+        check("the old copy is under the new name", File.Exists(library.databasePath("NewBooks")) && Encoding.ASCII.GetString(File.ReadAllBytes(library.databasePath("NewBooks"))).Contains("id=OldBooks"), "moved", "missing");
+        same("the moved copy's version is 0", "0", library.installedVersion("NewBooks"));
+        if (newRegistry != null) {
+            same("the library offers Update for it", "Update", library.verbFor(newRegistry.find("NewBooks")));
+            result = library.install(newRegistry, newRegistry.find("NewBooks"), transport, null, none);
+            check("Update brings the new content", result.bDone && Encoding.ASCII.GetString(File.ReadAllBytes(library.databasePath("NewBooks"))).Contains("id=NewBooks"), "updated", result.sOutcome + " " + result.sProblem);
+        }
+        check("a second reading moves nothing", library.adoptRenamed().Count == 0, "nothing", "a move");
+
         // ---- share links from cloud drives (kit 1.343.0): Get Database takes the link as the service gives it ----
         same("Dropbox dl=0 becomes dl=1", "https://www.dropbox.com/scl/fi/abc/Recipes.db?rlkey=xyz&dl=1", Web.directDownloadUrl("https://www.dropbox.com/scl/fi/abc/Recipes.db?rlkey=xyz&dl=0"));
         same("Dropbox with no dl gets dl=1", "https://www.dropbox.com/s/abc/Recipes.db?dl=1", Web.directDownloadUrl("https://www.dropbox.com/s/abc/Recipes.db"));

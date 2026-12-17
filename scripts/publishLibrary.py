@@ -925,7 +925,10 @@ def main():
                                      ("license", dFacts.get("license", "")), ("licenseUrl", dFacts.get("licenseUrl", "")),
                                      ("source", dFacts.get("source", "")), ("sourceUrl", dFacts.get("sourceUrl", "")),
                                      ("notice", dFacts.get("notice", "")),
-                                     ("needs", dConfig.get("needs", ""))]))
+                                     ("needs", dConfig.get("needs", "")),
+                                     # FORMER NAMES (17 December 2026): DbDo moves an installed copy under a former name
+                                     # to the new one, so a renamed database is not listed twice under two names.
+                                     ("formerly", dConfig.get("formerly", ""))]))
             lCacheOut.append((sName, [("fingerprintFormat", sFingerprintFormat), ("fingerprint", sFingerprint), ("version", sVersion), ("size", str(iZipBytes)), ("sha256", sSha),
                                       ("dbSize", str(iDbBytes)), ("parts", partsText(dLastParts)), ("measured", datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"))]))
         sPreview = os.path.join(sRoot, "results", "%sLibrary-preview.inix" % sApp)
