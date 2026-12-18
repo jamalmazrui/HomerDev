@@ -309,6 +309,8 @@ internal static class TestLibrary
         check("the old copy is gone from its old name", !File.Exists(library.databasePath("OldBooks")) && library.manifestEntry("OldBooks") == null, "gone", "still there");
         check("the old copy is under the new name", File.Exists(library.databasePath("NewBooks")) && Encoding.ASCII.GetString(File.ReadAllBytes(library.databasePath("NewBooks"))).Contains("id=OldBooks"), "moved", "missing");
         same("the moved copy's version is 0", "0", library.installedVersion("NewBooks"));
+        same("the old path leads to the new one", library.databasePath("NewBooks"), library.renamedPath(library.databasePath("OldBooks")));
+        same("a path never moved leads nowhere", "", library.renamedPath(library.databasePath("Elsewhere")));
         if (newRegistry != null) {
             same("the library offers Update for it", "Update", library.verbFor(newRegistry.find("NewBooks")));
             result = library.install(newRegistry, newRegistry.find("NewBooks"), transport, null, none);

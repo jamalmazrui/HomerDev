@@ -700,7 +700,12 @@ def publish(sRoot, sApp, lPreview, dReady, dRecords, dGlobals):
             except (ValueError, TypeError) as oError:
                 log("the registry on GitHub could not be read: %s" % oError)
         log("registry on GitHub: %s" % (", ".join("%s %s" % (s, dict(l).get("version", "")) for s, l in sorted(dPublished.items())) or "none yet"))
-    lEntries = [(s, l) for s, l in dPublished.items()]
+    # A RENAMED DATABASE LEAVES THE LIST (17 December 2026): the registry kept every entry ever published, so BestBooks
+    # stayed listed beside BestBooks2026, its new name, and the library offered both. An entry another one names as
+    # formerly= is dropped from the list; its releases stay, so a copy installed under the old name still updates.
+    setFormer = {sOld.strip().lower() for _, lPairs in lPreview for sOld in dict(lPairs).get("formerly", "").split(",") if sOld.strip()}
+    for sGone in [s for s in dPublished if s.lower() in setFormer]: log("%s leaves the registry: a newer entry names it as its former name" % sGone)
+    lEntries = [(s, l) for s, l in dPublished.items() if s.lower() not in setFormer]
     sWork = os.path.join(sRoot, "work", "library", "publish")
     os.makedirs(sWork, exist_ok=True)
     iPublished = iKept = iSkipped = iFailed = 0

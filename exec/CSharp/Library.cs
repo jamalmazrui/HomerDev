@@ -740,6 +740,21 @@ public sealed class Library {
         return lsDone;
     }
 
+    // renamedPath: where a database the library moved to its new name now is, given its old path; "" when it was not
+    // moved. An app that remembers the old path -- DbDo's last session, Recent Files -- follows it (17 December 2026:
+    // DbDo reopened data\BestBooks\BestBooks.db at every start, so the old copy was always open and never moved).
+    public string renamedPath(string sOldPath) {
+        if (string.IsNullOrEmpty(sOldPath) || File.Exists(sOldPath)) return "";
+        string sOld = Path.GetFileNameWithoutExtension(sOldPath);
+        if (!string.Equals(Path.GetFullPath(sOldPath), Path.GetFullPath(databasePath(sOld)), StringComparison.OrdinalIgnoreCase)) return "";
+        foreach (InixCodec.Section section in readManifest()) {
+            if (!string.Equals(section.get("formerly") ?? "", sOld, StringComparison.OrdinalIgnoreCase)) continue;
+            string sNew = databasePath(section.Name);
+            if (File.Exists(sNew)) return sNew;
+        }
+        return "";
+    }
+
     // recover: at the start of the app, any swap a crash interrupted is finished or undone, by the live file's hash.
     // Answers a line per database mended, for the log.
     public List<string> recover() {

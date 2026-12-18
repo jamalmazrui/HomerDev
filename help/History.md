@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.36 -- 17 December 2026, night
+
+- **A renamed library database leaves the registry, and its old path leads to the new one.** The 18:04 DbDo release still listed BestBooks beside BestBooks2026, because publishLibrary kept every entry ever published; an entry another names as formerly= now leaves the list, its releases kept. The new Library.renamedPath gives the new path of a database moved to its new name, so an app that remembers the old path follows it; testLibrary checks it.
+- **Speech recognition may ask for a faster model.** Whisper's large turbo model took about a recording's own length to hear it; the media script, in conversion.py and ConversionMedia.cs alike, now takes HomerWhisperModel, a part of a model's file name (base, small), first when such a model is installed.
+
 ## 1.469.35 -- 17 December 2026, evening
 
 - **addEntries adds books and authors, and developers to apps already listed.** A `[book:]` section adds a book to Blind Books and, while it is among its author's three newest, to Blind Authors; an `[author:]` section adds a new author; a `[developer:]` section may name an app Blind Apps already lists, as Ted Henter's names JAWS, and the developer joins that app's entry. The new bookPages module rewrites Blind Books whole from its entries, so its counts, statistics, appendixes and references always agree; reading and writing the page back changed only orderings and one book listed under two years. The skill now states the rule: up to three works on each person's page, every qualifying work on Blind Apps, Blind Books and BlindCreations.db.
