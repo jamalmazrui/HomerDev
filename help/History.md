@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.37 -- 17 December 2026, late night
+
+- **An audit of the Homer skills.** Jamal asked whether any of the 24 skills should be added, changed, merged or dropped. None is dropped or merged: each covers work the others do not, and the near pairs (convention-database and convention-walking-guide, homer-new-app and homer-migrate, homer-installer and homer-elevate) serve different moments. homer-db gains what had no home: auditing the templates, and publishing or renaming a database in DbDo's Library (Library.inix, publishLibrary, formerly=). homer-library-source now says it is about bookFido's libraries, not DbDo's Library. homer-tutorial, the longest at 365 lines, stays whole: its rules are read together when a tutorial is written.
+- **auditTemplates, in homer-db.** It reads every template database and its .inix and notes a row of more than four shown fields, a table heard by one field, a first column that is not the sort, a repeated .inix section, and a full-text index that is missing by homerFts' rule, lacks notes or tags, or weighs every column alike. references/template-audit.md says how to weigh each note, and records the 17 December audit of DbDo's 36 templates.
+
 ## 1.469.36 -- 17 December 2026, night
 
 - **A renamed library database leaves the registry, and its old path leads to the new one.** The 18:04 DbDo release still listed BestBooks beside BestBooks2026, because publishLibrary kept every entry ever published; an entry another names as formerly= now leaves the list, its releases kept. The new Library.renamedPath gives the new path of a database moved to its new name, so an app that remembers the old path follows it; testLibrary checks it.

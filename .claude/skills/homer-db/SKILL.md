@@ -1,6 +1,6 @@
 ---
 name: homer-db
-description: "Designs, creates, reviews and checks SQLite .db files the Homer way, as DbDo opens them: plural lower-case table names, an integer key named for the singular, such as book_id, the standard fields added, edited, notes, tags, url, look, prime and marked in their fixed order, DbDo's field types (TEXTLINE, TEXTMEMO, TEXTMARKDOWN, TEXTDATE, TEXTTIME, TEXTDATETIME), the defs, maps and views tables, pick lists, a database's own folder with its .inix settings, reports and scripts, and a checkDb script that reports where a database departs from all of this. Use this skill whenever the user wants to design a database, add or change a table or field, build a Trail template, write SQL or a script against a DbDo database, import data into one, or asks why DbDo does not see or speak something in a .db file -- even if they only say “a table for my books”."
+description: "Designs, creates, reviews and checks SQLite .db files the Homer way, as DbDo opens them: plural lower-case table names, an integer key named for the singular, the standard fields added, edited, notes, tags, url, look, prime and marked in their fixed order, DbDo's field types (TEXTLINE, TEXTMEMO, TEXTMARKDOWN, TEXTDATE, TEXTTIME, TEXTDATETIME), the defs and maps tables, pick lists, a database's own folder with its .inix settings, reports and scripts, a checkDb script that reports where a database departs from all of this, an auditTemplates script for the shown columns, sort and full-text index of every template, and publishing to DbDo's Library. Use this skill whenever the user wants to design a database, add or change a table or field, build a Trail template, write SQL or a script against a DbDo database, import data into one, audit the templates, publish or rename a Library database, or asks why DbDo does not see or speak something in a .db file -- even if they only say “a table for my books”."
 license: MIT
 metadata:
   author: Jamal Mazrui
@@ -157,6 +157,25 @@ requires that name, never for its own settings.
 
 An empty value is **blank**; a value never set is **none**. Say both, never
 "null" or "empty", and never leave silence for either.
+
+## Auditing templates
+
+To audit DbDo's templates -- fields, shown columns, sort and full-text
+index -- run `scripts/auditTemplates <templates folder>` and weigh each note
+against [references/template-audit.md](references/template-audit.md). Make
+the fixes in the builder and the template's .inix, and an index's columns
+and weights in checkTemplates' dFtsWanted too, so the next build keeps them.
+
+## The Library
+
+A public database reaches other people through DbDo's Library: a section in
+DbDo's `configs/Library.inix` (title, kind, offer, ship, summary and the
+approval keys), which the kit's `publishLibrary` turns into the registry,
+library.inix, in the DbDoLibrary repository. The section name is the
+database's permanent identity. To rename one, give the new section
+`formerly=<old name>`: publishLibrary drops the old entry, and DbDo's
+library client moves an installed copy, its manifest record and the last
+session to the new name. Never mix ACB and NFB content in one database.
 
 ## Checking a database
 

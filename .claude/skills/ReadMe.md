@@ -58,9 +58,10 @@ HomerDev.md, under "Claude skills".
   toHomerEncoding script.
 - **homer-db**: design, create and review SQLite .db files the way DbDo opens
   them -- table and field names, the standard fields in their order, look and
-  prime, the defs, maps and views tables, pick lists, and a database's own
-  folder -- with a checkDb script that reports where a database departs from
-  the conventions.
+  prime, the defs and maps tables, pick lists, and a database's own folder --
+  with a checkDb script that reports where a database departs from the
+  conventions, an auditTemplates script that weighs every template's shown
+  columns, sort and full-text index, and how a database joins DbDo's Library.
 - **homer-docs**: the documentation set, reading level, headings, lists,
   links, key naming, History and Hotkeys, with a checkDocs script that reports
   missing documents, stale .htm files, heading problems, bare URLs and each
