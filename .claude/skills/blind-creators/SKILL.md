@@ -34,6 +34,12 @@ no cap, with Platform, Category, Tech and statistics), **Blind Books** and
 `scripts\buildBlindCreations.cmd C:\MyPages\pages` turns the pages into the
 library database BlindCreations.db; rebuild it whenever a page changes.
 
+**Three to a person, every one on the works pages** (Jamal, 17 December 2026):
+the people pages -- Blind Authors, Blind Developers, Blind Presenters -- show up
+to three works each, newest first; Blind Apps, Blind Books and
+BlindCreations.db hold every qualifying work. addEntries writes each work to its
+works page and to the person's page only while it is among their three newest.
+
 Read `references/inclusion-rules.md` before evaluating anyone. Read
 `references/entry-formats.md` before writing or editing an entry. The two
 scripts in `scripts/` do the mechanical work; each has a `.cmd` wrapper.
@@ -91,7 +97,10 @@ When the user hands over newsletter issues (saved .html pages in a temp.zip, or
 3. Record every verdict, with what is missing for a pending one, in
    `references/candidate-ledger.md`, and add any handle that stood for a
    listed person to its Aliases list. The next screen reads both.
-4. Write the verified additions as `additions.inix` and run
+4. Write the verified additions as `additions.inix` -- `[app:]`,
+   `[developer:]` (which may name an app already listed, such as JAWS),
+   `[presenter:]`, `[book:]` and `[author:]` sections, as addEntries' header
+   shows -- and run
    `addEntries.cmd C:\MyPages\pages additions.inix`, then
    `buildCreators.cmd --dir C:\MyPages\pages`, then DbDo's
    `scripts\buildBlindCreations.cmd C:\MyPages\pages`.

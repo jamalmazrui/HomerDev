@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.35 -- 17 December 2026, evening
+
+- **addEntries adds books and authors, and developers to apps already listed.** A `[book:]` section adds a book to Blind Books and, while it is among its author's three newest, to Blind Authors; an `[author:]` section adds a new author; a `[developer:]` section may name an app Blind Apps already lists, as Ted Henter's names JAWS, and the developer joins that app's entry. The new bookPages module rewrites Blind Books whole from its entries, so its counts, statistics, appendixes and references always agree; reading and writing the page back changed only orderings and one book listed under two years. The skill now states the rule: up to three works on each person's page, every qualifying work on Blind Apps, Blind Books and BlindCreations.db.
+
+## 1.469.34 -- 17 December 2026, evening
+
+- **The candidate ledger records Abbie Johnson Taylor's further books,** two of which qualify for BlindBooks beside the three already listed.
+
 ## 1.469.33 -- 17 December 2026, evening
 
 - **A renamed library database follows its new name.** BestBooks became BestBooks2026 on 16 December, but a copy the library had installed as BestBooks stayed under the old name, so DbDo still listed and spoke it. A registry entry may now name its former names (formerly=BestBooks), which publishLibrary writes from the app's Library.inix, and the library client moves an installed former copy, with its folder and record, to the new name when the app starts and whenever it reads a fresh registry. The moved record's version is 0, so the library offers Update. Nothing moves when the new name is already there, when the old copy is open or has a journal, or when the library did not install it. testLibrary proves the move, the Update after it, a refused unsafe former name, and that a second reading moves nothing.

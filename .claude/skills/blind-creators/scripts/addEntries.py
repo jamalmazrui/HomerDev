@@ -12,6 +12,17 @@ reference or count is missed:
                       project for a listed developer who shows fewer than three; then the count sentences.
   BlindPresenters.md  a new presenter's entry, table of contents line and Media by Type lines, or a further work;
                       then the counts.
+  BlindBooks.md       every book (17 December 2026), the whole page then rewritten from its entries by bookPages, so
+                      its counts, statistics, letter sections, appendixes and references always agree.
+  BlindAuthors.md     a new author's entry and table of contents line, or a listed author's newer book, showing up to
+                      three books, newest first, with their Books by Category lines; then the counts.
+
+AS MANY AS QUALIFY, THREE TO A PERSON (17 December 2026, Jamal: "BlindAuthors should highlight up to 3 books per
+author, but BlindCreations and BlindBooks should include all qualifying books"; "Similarly for BlindDevelopers,
+BlindApps, and BlindCreations"). The people pages -- BlindAuthors, BlindDevelopers, BlindPresenters -- show up to
+three works each, newest first; the works pages -- BlindApps and BlindBooks -- and BlindCreations.db hold every
+qualifying work. So a book or app is always written to its works page, and to the person's page only while it is
+among their three newest.
 
 BlindCreators.md is then rebuilt by buildCreators (never edited by hand), and BlindCreations.db by DbDo's
 scripts\\buildBlindCreations. Run with --dry to see what would change without writing.
@@ -45,16 +56,37 @@ THE SPEC FILE. One section per addition; keys are case-insensitive; lists are se
   work1 = Blind Gamer with Steve Saylor (2015) | https://youtube.com/@stevesaylor | work-blind-gamer | Video and online series | His own YouTube and Twitch series ...
   work2 = ...
 
+  [book: How to Build a Better Mousetrap: Recollections and Reflections of a Family Caregiver]
+  anchor = book-better-mousetrap
+  url = https://www.iuniverse.com/BookStore/BookDetails/379318-How-to-Build-a-Better-Mousetrap
+  summary = Poems about caring for her husband after his stroke, ... (one sentence)
+  author = Abbie Johnson Taylor
+  authorref = au-taylor
+  available = Publisher or author website
+  category = Poetry
+  format = Ebook
+  year = 2011
+
+  [author: Geerat Vermeij]
+  anchor = au-vermeij
+  bio = An evolutionary biologist and paleontologist, blind since age three, ...
+  profiles = Website | https://...
+  books = The Evolutionary World: How Adaptation Explains Everything from Seashells to Civilization
+
+A book section is enough for a listed author; a new author needs an author section too, naming its books. A
+developer section may name an app BlindApps already lists (such as JAWS): the developer is then added to that app's
+entry and its Apps by Developer appendix as well.
+
 A developer section's apps are app titles from [app:] sections in the same file (or already in BlindApps); the
 developer page shows each with its devdescription, or its summary when there is none. A new developer's apps must
 also be added as [app:] sections, since BlindApps lists every app. Up to three works show per person.
 
 Written 7 December 2026 from the edits a three-newsletter review needed. Pages keep UTF-8 with a BOM and CRLF.
 """
-import argparse, configparser, datetime, os, re, sys
+import argparse, collections, configparser, datetime, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import appStats
+import appStats, bookPages
 
 iMaxWorks = 3
 sArticles = r"^(the|a|an) "
@@ -147,6 +179,29 @@ def addApp(sText, d):
     return sText
 
 
+def addDeveloperToApp(sText, sTitle, sName, sRef):
+    """Names one more developer on an app BlindApps already lists, with its Apps by Developer line."""
+    m = re.search(r"(?m)^### \[%s\]\[([^\]]+)\] \{#([^}]+)\}" % re.escape(sTitle), sText)
+    if not m: return sText
+    sAnchor = m.group(2)
+    i = m.end()
+    j = sText.index("\n### ", i) if "\n### " in sText[i:] else sText.index("\n## ", i)
+    sEntry = sText[i:j]
+    if ("[%s]" % sRef) in sEntry: return sText
+    mDev = re.search(r"(?m)^- Developers?: (.+)$", sEntry)
+    lDevs = re.findall(r"\[[^\]]+\]\[[^\]]+\]", mDev.group(1)) + ["[%s][%s]" % (sName, sRef)]
+    sLine = ("- Developers: " + " and ".join(lDevs)) if len(lDevs) == 2 else ("- Developers: " + ", ".join(lDevs[:-1]) + " and " + lDevs[-1])
+    sEntry = sEntry.replace(mDev.group(0), sLine)
+    sText = sText[:i] + sEntry + sText[j:]
+    mHead = re.search(r"(?m)^### \[%s\]\[%s\] \(\d+ apps?\) \{#by-%s\}" % (re.escape(sName), sRef, sRef), sText)
+    if not mHead:
+        sText = addAppsDeveloper(sText, sName, sRef)
+        mHead = re.search(r"(?m)^### \[%s\]\[%s\] \(\d+ apps?\) \{#by-%s\}" % (re.escape(sName), sRef, sRef), sText)
+    sText = insertSorted(sText, mHead.group(0), "- [%s](#%s)" % (sTitle, sAnchor), bulletTitle)
+    note("BlindApps: " + sName + " added as a developer of " + sTitle + ".")
+    return sText
+
+
 def addAppsDeveloper(sText, sName, sRef):
     iStart = sText.index("## Apps by Developer {#apps-by-developer}")
     lHeads = list(re.finditer(r"(?m)^### \[(.+?)\]\[(dev-[^\]]+)\] \(\d+ apps?\) \{#by-", sText[iStart:]))
@@ -194,6 +249,10 @@ def devWork(dApp):
 def addDeveloper(sText, sName, d, dApps):
     sAnchor = d["anchor"]
     lWorks = [dApps[t] for t in splitList(d.get("apps"))]
+    # ONE ANCHOR PER PAGE (17 December 2026, Ted Henter beside Glen Gordon): an app another developer's entry already
+    # shows gets an anchor of its own here, the app's with the developer's surname after it.
+    sSurnameSlug = re.sub(r"[^a-z0-9]+", "-", re.sub(r'"[^"]*"\s*', "", sName).split()[-1].lower())
+    lWorks = [dict(w, ref=w["ref"] + "-" + sSurnameSlug) if ("{#%s}" % w["ref"]) in sText and ("{#%s}" % sAnchor) not in sText else w for w in lWorks]
     if ("{#%s}" % sAnchor) in sText:
         i = sText.index("{#%s}" % sAnchor)
         j = sText.index("\n### ", i)
@@ -318,7 +377,7 @@ def main():
     oSpec.read(oArgs.spec, encoding="utf-8-sig")
     appStats.logLine("spec %s: sections %s" % (oArgs.spec, oSpec.sections()))
     sDate = datetime.date.today().strftime("%B %Y")
-    dPaths = {p: os.path.join(oArgs.pages, p, p + ".md") for p in ("BlindApps", "BlindDevelopers", "BlindPresenters")}
+    dPaths = {p: os.path.join(oArgs.pages, p, p + ".md") for p in ("BlindApps", "BlindDevelopers", "BlindPresenters", "BlindAuthors", "BlindBooks")}
     dText, dCrlf, dOld = {}, {}, {}
     for p, sPath in dPaths.items():
         dText[p], dCrlf[p] = appStats.readPage(sPath); dOld[p] = dText[p]
@@ -331,13 +390,42 @@ def main():
         dApps[d["title"]] = d
         dText["BlindApps"] = addApp(dText["BlindApps"], d)
     for a in appStats.loadApps(dText["BlindApps"]):
-        dApps.setdefault(a["title"], {"title": a["title"], "ref": a["anchor"], "summary": "", "platforms": a["platforms"], "url": re.search(r"(?m)^\[%s\]: (\S+)" % re.escape(a["ref"]), dText["BlindApps"]).group(1)})
+        mSummary = re.search(r"\{#%s\}\n\n([^\n]+)" % re.escape(a["anchor"]), dText["BlindApps"])
+        dApps.setdefault(a["title"], {"title": a["title"], "ref": a["anchor"], "summary": mSummary.group(1) if mSummary else "", "platforms": a["platforms"], "url": re.search(r"(?m)^\[%s\]: (\S+)" % re.escape(a["ref"]), dText["BlindApps"]).group(1)})
+    dBookPage, lBooks = bookPages.readBooks(dText["BlindBooks"])
+    dNewBooks, dAuthorSections = collections.OrderedDict(), {}
     for sSection in oSpec.sections():
         sKind, _, sName = sSection.partition(":")
         d = dict(oSpec[sSection])
-        if sKind.strip().lower() == "developer": dText["BlindDevelopers"] = addDeveloper(dText["BlindDevelopers"], sName.strip(), d, dApps)
-        elif sKind.strip().lower() == "presenter": dText["BlindPresenters"] = addPresenter(dText["BlindPresenters"], sName.strip(), d)
-        elif sKind.strip().lower() != "app": note("Unknown section kind: " + sSection)
+        sKind = sKind.strip().lower()
+        if sKind == "developer":
+            # devdescription here describes the developer's part in an app BlindApps already lists (17 December 2026).
+            for sTitle in splitList(d.get("apps")):
+                if d.get("devdescription") and sTitle in dApps and sTitle not in [t for t in dApps if dApps[t].get("developers")]:
+                    dApps[sTitle] = dict(dApps[sTitle], devdescription=d["devdescription"])
+                if re.search(r"(?m)^### \[%s\]\[" % re.escape(sTitle), dText["BlindApps"]):
+                    dText["BlindApps"] = addDeveloperToApp(dText["BlindApps"], sTitle, sName.strip(), d["anchor"])
+            dText["BlindDevelopers"] = addDeveloper(dText["BlindDevelopers"], sName.strip(), d, dApps)
+        elif sKind == "presenter": dText["BlindPresenters"] = addPresenter(dText["BlindPresenters"], sName.strip(), d)
+        elif sKind == "book":
+            d["title"] = sName.strip()
+            if bookPages.addBook(lBooks, dBookPage, d): note("BlindBooks: added " + d["title"] + ".")
+            else: note("BlindBooks already lists " + d["title"] + "; skipped.")
+            dNewBooks[d["title"]] = d
+        elif sKind == "author": d["name"] = sName.strip(); dAuthorSections[d["anchor"]] = d
+        elif sKind != "app": note("Unknown section kind: " + sSection)
+    # Each author's new books go to BlindAuthors together, so the three newest are chosen from all of them at once.
+    dByAuthor = collections.OrderedDict()
+    for d in dNewBooks.values(): dByAuthor.setdefault(d["authorref"], []).append(d)
+    for sRef, lMine in dByAuthor.items():
+        dAuthor = dAuthorSections.get(sRef) or {"name": lMine[0]["author"], "anchor": sRef}
+        if "bio" not in dAuthor and ("{#%s}" % sRef) not in dText["BlindAuthors"]:
+            raise SystemExit(lMine[0]["author"] + " is not in BlindAuthors; add an [author:] section with a bio.")
+        dText["BlindAuthors"], lShown = bookPages.addToAuthors(dText["BlindAuthors"], dAuthor, lMine, bookPages.authorsCategoryHeads(dText["BlindAuthors"]))
+        note("BlindAuthors: %s shows %s." % (dAuthor["name"], ", ".join(d["title"] for d in lShown) or "no new book (three newer ones are shown; Blind Books has them all)"))
+    if dNewBooks:
+        dText["BlindBooks"] = bookPages.writeBooks(dBookPage, lBooks)
+        dText["BlindAuthors"] = bookPages.authorsCounts(dText["BlindAuthors"], bookPages.readBooks(dText["BlindBooks"])[1])
     dText["BlindApps"] = tidyAppsCounts(dText["BlindApps"])
     dText["BlindApps"], iApps, iDevs = appStats.refresh(dText["BlindApps"])
     dText["BlindDevelopers"] = devCounts(dText["BlindDevelopers"], appStats.loadApps(dText["BlindApps"]))
