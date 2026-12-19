@@ -7,6 +7,24 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.40 -- 18 December 2026, afternoon
+
+- **QualityCheck.reportMarkdown and canCheck, new.** Jamal asked that FileDir check marked files as extCheck does. extCheck's rules were already here; the report now is too: a summary, a heading for each file with problems, one list item to a problem with its fix, then the files with none and the files of a kind the rules do not read. Any Homer app can use it; FileDir's Check Accessibility is the first.
+- **makeHarvester version 16: Apple's guides keep their locale.** Every page of Apple Music's guide answered 404 when asked for without /en-us/, though the guide links its pages that way; an address on support.apple.com/guide/ now gets en-us, and Apple Music's seed and fence follow. AppHelpGuides asks for Apple Music again.
+- **Expedia, FlixBus and Virgin Atlantic are dropped, with the evidence.** Edge drew every Expedia help address as the same page, FlixBus's page held no help address, and Virgin Atlantic gave one article, below a guide's three, whose failed gate stopped the 18 December build. Their estates, readers and list entries are gone.
+- **Arby's page is read by the manifest,** not by a file name ending in .html, which no harvester writes; that is why its build found "no article".
+
+## 1.469.39 -- 18 December 2026, late morning
+
+- **Reference databases from the library follow it.** Jamal still heard "BestBooks" after 1.469.36. The library had moved its own copy of the template, but DbDo reopens the person's working copy in its data folder, which nothing renamed; and a database the library downloads comes without the .inix that says FollowTemplate, so its working copy never took a newer download either. Library gains kindOf, isReference and newNameFor, which read the last good registry, and updateReferences, which installs every knowledgebase here with a newer version from a freshly read registry. A trail or a sample, and a database never installed, are left to the person. testLibrary proves each: the kind, the former name, a knowledgebase updated, a trail and an uninstalled database left alone, and nothing done from a registry not read fresh.
+- **ComputerReport, new.** A report on the computer in use, as Markdown with one heading per subject: a summary, then accessibility (screen readers and magnifiers installed and running, high contrast, scaling), drives, hardware, network, printers, security (antivirus, User Account Control, every installed Windows update), software, startup programs, user accounts and Windows. It gathers what KeyLine's listDrives, listInstalledPrograms and listStartupCommands did and what Belarc Advisor's profile holds, reads installed programs from the uninstall lists rather than KeyLine's slow Win32_Product, and leaves out license keys and passwords. WMI is read by late binding, so an app needs no new reference. FileDir is the first app to offer it.
+- **homer-db** says how the library's reference databases update themselves.
+
+## 1.469.38 -- 18 December 2026, morning
+
+- **Thirteen help guides for services that work with Alexa+.** Jamal asked for guides to the apps in his AlexaSkills directory, skipping hardware. Fourteen already had one (among them Alexa, Spotify, Uber and OpenTable). New in makeHarvester and buildGuide: Amazon Fresh and Whole Foods Market, Apple Music, Arby's, Cengage, Expedia, Fandango, FlixBus, Headspace, Ticketmaster, Vagaro, Virgin Atlantic, Yahoo Sports and Yelp. Each estate was seen answering that day. Expedia, Fandango, FlixBus and Virgin Atlantic draw their help by script, so Edge draws each page, a first try whose log will show what came through; Ticketmaster's many tour pages go under a heading of their own.
+- **Refused, with the evidence:** Priceline (its help now leads to Penny, a chat assistant, with no articles), Tripadvisor and Viator (their robots.txt refuses other crawlers), Thumbtack (refused before: drawn by script), Atom Tickets and Brightline (no answer), Square (help for sellers), and Crystal Dynamics, Fodor's and Weekend (no product help).
+
 ## 1.469.37 -- 17 December 2026, late night
 
 - **An audit of the Homer skills.** Jamal asked whether any of the 24 skills should be added, changed, merged or dropped. None is dropped or merged: each covers work the others do not, and the near pairs (convention-database and convention-walking-guide, homer-new-app and homer-migrate, homer-installer and homer-elevate) serve different moments. homer-db gains what had no home: auditing the templates, and publishing or renaming a database in DbDo's Library (Library.inix, publishLibrary, formerly=). homer-library-source now says it is about bookFido's libraries, not DbDo's Library. homer-tutorial, the longest at 365 lines, stays whole: its rules are read together when a tutorial is written.

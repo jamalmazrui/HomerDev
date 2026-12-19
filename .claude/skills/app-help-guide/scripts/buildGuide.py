@@ -6460,6 +6460,90 @@ def readPlaud(sFolder):
                          ": ".join(s for s in (sCategory, sTop) if s and re.search(r"\w", s)) or sMiscellaneous)
 
 
+# THE ALEXA+ SERVICES (18 December 2026): thirteen guides from Jamal's AlexaSkills directory. Most are read by the
+# shared readers -- Amazon's help tree, the Zendesk listings, and readHubSite for a site of topic pages and articles --
+# and each says only what keeps a page and where it goes. The first run (18 December) gave ten guides; Expedia, FlixBus
+# and Virgin Atlantic drew no articles through Edge and were dropped, as History records.
+def readAmazonFresh(sFolder):
+    """AMAZON FRESH AND WHOLE FOODS MARKET: Amazon's help tree, as for the Echo Show and Fire TV, keeping the pages
+    whose title or trail names Amazon Fresh, Whole Foods Market or groceries."""
+    return readAmazonHelp(sFolder, "Amazon Fresh and Whole Foods Market", r"(amazon fresh|whole foods|grocer)")
+
+
+def readAppleMusic(sFolder):
+    """APPLE MUSIC: Apple's user guide for Apple Music on the web, one page to a task, all under one heading, since
+    the guide's own contents page is a single list."""
+    return readHubSite(sFolder, "Apple Music", lambda sUrl, sMarkup, lLinks: False,
+                       r"^https://support\.apple\.com/(?:en-us/)?guide/music-web/[a-z0-9-]+/web$", "Apple Music on the web")
+
+
+def readArbys(sFolder):
+    """ARBY'S: its one Contact Us and FAQ page, split at its headings, as The Ink's About page was, so each question
+    or topic is an article of its own."""
+    lArticles = []
+    # BY THE MANIFEST (18 December 2026): the first build looked for a page named .html and found none, since the
+    # harvester names its pages its own way; the manifest says which file holds which address.
+    for sName in sorted(readManifest(sFolder)):
+        if not os.path.isfile(os.path.join(sFolder, sName)): continue
+        sMarkup = readText(os.path.join(sFolder, sName))
+        sBody = findBalanced(sMarkup, r"<main[^>]*>", "main") or findBalanced(sMarkup, r"<article[^>]*>", "article") or sMarkup
+        lLines = toMarkdown(sBody, 0, "https://arbys.com/faq/")
+        if lLines and re.match(r"^#{1,6} ", lLines[0]): lLines = lLines[1:]   # the page's own title
+        lFound = splitAtHeadings(lLines, "Arby's app, ordering and rewards", "Contact Arby's")
+        logging.info("Arby's: %s, %d articles", sName, len(lFound))
+        lArticles += lFound
+    return lArticles
+
+
+def readCengage(sFolder):
+    """CENGAGE: each article (a page named .html) under the topic or platform page that lists it."""
+    return readHubSite(sFolder, "Cengage", lambda sUrl, sMarkup, lLinks: not sUrl.endswith(".html") and len(lLinks) >= 2,
+                       r"^https://help\.cengage\.com/.+\.html$", "Other articles")
+
+
+def readSalesforceHelp(sFolder, sProduct, sHost):
+    """A Salesforce help site drawn by Edge (Fandango): articles at /s/article/, each under the topic page at
+    /s/topic/ that lists it, or its breadcrumb."""
+    sBase = re.escape(sHost)
+    return readHubSite(sFolder, sProduct, lambda sUrl, sMarkup, lLinks: "/s/topic/" in sUrl and len(lLinks) >= 2,
+                       r"^https://%s/.*s/article/[^?#]+$" % sBase, "Other articles")
+
+
+def readFandango(sFolder): return readSalesforceHelp(sFolder, "Fandango", "support.fandango.com")
+
+
+def readHeadspace(sFolder):
+    return buildFromTree(sFolder, "Headspace", placeZendeskPlain)
+
+
+def placeTicketmaster(sCategory, sTop, sSection, sTitle):
+    """Ticketmaster keeps an article of ticket help for many tours beside its general help; those go under one heading
+    of their own, so the general help is not lost among them."""
+    if re.search(r"(?i)(\btour\b|ticket help|\blive at\b|\bworld tour\b)", sTitle): return "Tour and show ticket help"
+    return placeZendeskPlain(sCategory, sTop, sSection, sTitle)
+
+
+def readTicketmaster(sFolder):
+    return buildFromTree(sFolder, "Ticketmaster", placeTicketmaster)
+
+
+def readVagaro(sFolder):
+    return buildFromTree(sFolder, "Vagaro", placeZendeskPlain)
+
+
+def readYahooSports(sFolder):
+    """YAHOO SPORTS: each article under the Sports or Fantasy topic page that lists it."""
+    return readHubSite(sFolder, "Yahoo Sports",
+                       lambda sUrl, sMarkup, lLinks: re.search(r"/kb/(sports|fantasy-[a-z-]+)$", sUrl) is not None,
+                       r"-sln\d+\.html$", "Other articles")
+
+
+def readYelp(sFolder):
+    """YELP: each article under its breadcrumb, Yelp's own topic, where the page prints one."""
+    return readHubSite(sFolder, "Yelp", lambda sUrl, sMarkup, lLinks: "/article/" not in sUrl,
+                       r"/article/[^?#]+", "Yelp help")
+
+
 def readMuseCharm(sFolder):
     """MUSE CHARM (16 December 2026): Meta's help articles for Muse Charm, drawn by Edge. Meta prints no trail above
     them, so each goes under what its title is about: getting started, using it, or troubleshooting. Meta's topics
@@ -7635,6 +7719,27 @@ def main():
          "This guide holds Meta's help for Muse Charm, the keychain-sized device with a small touch screen, cameras and its own cellular connection that gives you Muse, Meta's personal AI agent, without your phone, gathered from Meta's help centre in December 2026: setting it up, using it, and troubleshooting.\r\n\r\nMuse Charm is set up with two apps signed in to the same Meta account: the Meta AI app pairs the device and handles its settings, and the Muse app sets up the agent and its connected apps. The help for Muse itself is a guide of its own in this collection."),
         ("Plaud", "PlaudHelp", readPlaud, "Plaud.md", "Plaud help",
          "This guide holds Plaud's help centre, gathered from support.plaud.ai in December 2026: its devices that record and transcribe conversations, Plaud Note, Plaud Note Pro, Plaud NotePin and Plaud NotePin S, and the Plaud app, each with its getting-started articles, questions and answers, and troubleshooting, under the device's name.\r\n\r\nPlaud's devices record what people say near them; where you are, the law may require everyone's consent to be recorded."),
+        # THE ALEXA+ SERVICES (18 December 2026): thirteen guides from the AlexaSkills directory.
+        ('Amazon Fresh and Whole Foods Market', 'AmazonFreshHelp', readAmazonFresh, 'AmazonFresh.md', 'Amazon Fresh and Whole Foods Market help',
+         "This guide holds Amazon's own help for grocery shopping with Amazon Fresh and Whole Foods Market on Amazon, gathered from Amazon's help pages in December 2026: getting started, delivery and pickup, changing an upcoming order, and items that arrive wrong, damaged or missing. Alexa+ can order from both for you."),
+        ('Apple Music', 'AppleMusicHelp', readAppleMusic, 'AppleMusic.md', 'Apple Music help',
+         "This guide holds Apple's user guide for Apple Music on the web, gathered from support.apple.com in December 2026: subscribing, searching for music, playing your library and radio, favorites and lyrics. The Music app on the iPhone and the Mac is covered in Apple's guides to those devices. Alexa+ can play Apple Music once your account is linked."),
+        ("Arby's", 'ArbysHelp', readArbys, 'Arbys.md', "Arby's help",
+         "This guide holds Arby's own Contact Us and FAQ page, gathered from arbys.com in December 2026: the Arby's app, ordering online and paying, delivery, the rewards program, promo codes, coupons and gift cards. Amazon has named Arby's as a partner for Alexa+."),
+        ('Cengage', 'CengageHelp', readCengage, 'Cengage.md', 'Cengage help',
+         "This guide holds Cengage's help for students and instructors, gathered from help.cengage.com in December 2026: signing in, joining a course, course keys and access codes, and the help for each of its learning platforms, such as MindTap and WebAssign, each article under the topic or platform that lists it."),
+        ('Fandango', 'FandangoHelp', readFandango, 'Fandango.md', 'Fandango help',
+         "This guide holds Fandango's help site, gathered from support.fandango.com in December 2026: its answers to questions from people who buy movie tickets. Amazon has said Alexa+ will buy movie tickets through Fandango."),
+        ('Headspace', 'HeadspaceHelp', readHeadspace, 'Headspace.md', 'Headspace help',
+         "This guide holds Headspace's help centre, gathered from help.headspace.com in December 2026: help for its meditation and mindfulness app, each article under Headspace's own category."),
+        ('Ticketmaster', 'TicketmasterHelp', readTicketmaster, 'Ticketmaster.md', 'Ticketmaster help',
+         "This guide holds Ticketmaster's help centre, gathered from help.ticketmaster.com in December 2026: presales, accessible tickets, mobile tickets, VIP packages and the Face Value Exchange, among its general help. Ticketmaster also keeps ticket help for many tours, gathered under a heading of their own. Alexa+ can remind you when tickets go on sale."),
+        ('Vagaro', 'VagaroHelp', readVagaro, 'Vagaro.md', 'Vagaro help',
+         "This guide holds Vagaro's help centre, gathered from support.vagaro.com in December 2026. Vagaro books appointments with salons, spas and fitness studios. Most of its help is written for the businesses that use it. Alexa+ can book appointments through Vagaro."),
+        ('Yahoo Sports', 'YahooSportsHelp', readYahooSports, 'YahooSports.md', 'Yahoo Sports help',
+         "This guide holds Yahoo's help for Yahoo Sports and Yahoo Fantasy, gathered from help.yahoo.com in December 2026: mostly playing Yahoo Fantasy football and its other fantasy games, each article under the topic that lists it."),
+        ('Yelp', 'YelpHelp', readYelp, 'Yelp.md', 'Yelp help',
+         "This guide holds Yelp's support site, in its United States English edition, gathered from yelp-support.com in December 2026: Yelp for Consumers, reviews and photos, claiming a business page, advertising on Yelp, and legal questions. Amazon has said Alexa+ will find local businesses and home services through Yelp."),
         ("Notion", "NotionHelp", readNotion, "Notion.md", "Notion help",
          "This guide holds Notion's help centre, in its United States English edition, gathered from notion.com/help in December 2026: its reference docs and its step-by-step guides, each under the topic that lists it, such as Notion basics, Pages and blocks, Databases and Notion AI. Notion's own article on keyboard shortcuts is among them.\r\n\r\nNotion Academy's courses, the templates gallery, the developers' site and the editions for other countries and languages are not here."),
         ("Canva", "CanvaHelp", readCanva, "Canva.md", "Canva help",

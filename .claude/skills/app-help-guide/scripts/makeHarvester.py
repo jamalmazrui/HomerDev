@@ -1,4 +1,4 @@
-﻿r"""makeHarvester.py version 15
+﻿r"""makeHarvester.py version 16
 
 VERSION 15 (16 December 2026). A WORD MANUAL KEEPS ITS KIND. The braille devices Jamal asked for that day (HumanWare's
 line and the Monarch, Dot Pad, Blazie Technologies' BT Speak and BT Braille, and Orbit Research's line) publish their
@@ -459,6 +459,10 @@ def cleanAddress(sUrl):
     # EVERY PATH PERCENT-ENCODED (version 11): a space or other unsafe character becomes its %XX form; an address already
     # encoded comes out the same, since it is decoded first.
     sPath = urllib.parse.quote(urllib.parse.unquote(oParts.path), safe="/:@!$&'()*+,;=-._~")
+    # APPLE'S GUIDES KEEP THEIR LOCALE (version 16, 18 December 2026): Apple Music's guide links its pages as
+    # support.apple.com/guide/..., and every such page answered a plain request with 404, while the same page under
+    # /en-us/guide/ answered with its text. A guide address on support.apple.com without a locale gets en-us.
+    if oParts.netloc.lower() == "support.apple.com" and sPath.startswith("/guide/"): sPath = "/en-us" + sPath
     return urllib.parse.urlunsplit((oParts.scheme, oParts.netloc, sPath, urllib.parse.urlencode(lKeep), ""))
 
 
@@ -784,7 +788,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 15) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 16) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -4379,6 +4383,152 @@ lEstates = [
         "sFencePattern": r"^https://podcasts\.apple\.com/us/channel/the-binge/id6442475215/?$",
         "sSubjectPattern": "",
         "sReadyPattern": r"(?i)binge",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # THE ALEXA+ SERVICES (18 December 2026, Jamal, from his AlexaSkills directory: "Search this doc for apps for which
+    # you can build help guides, e.g., Fandango and Ticket Master. Skip hardware devices."). Of the directory's 70
+    # services, the cars, appliances, speakers and other devices were skipped; Alexa, Amazon Music, Angi, Canva,
+    # Greyhound, GrubHub, iHeartRadio, Lyft, OpenTable, Spotify, Suno, TaskRabbit, Uber and Uber Eats already had a
+    # guide. Each estate below was seen answering on 18 December 2026, by the web fetcher here. Three are Zendesk
+    # centres read by the listing route; six are ordinary pages; four draw their help by script and so are drawn by Edge
+    # with its default 30 seconds for the page's script, which OpenTable's Salesforce pages needed, a first try whose
+    # logs will show what came through. Refused that day, with the evidence: Priceline (help.priceline.com now leads to
+    # Penny, its chat assistant, with no articles), Tripadvisor and Viator (both refuse other crawlers in robots.txt),
+    # Thumbtack (refused before: browser-drawn), Atom Tickets and Brightline (no answer to the fetcher), Square (help
+    # for sellers, not for people booking), and Crystal Dynamics, Fodor's and Weekend (no product help).
+    #
+    # AMAZON FRESH AND WHOLE FOODS MARKET: Amazon's one help tree, as for the Echo Show, held to groceries by a subject
+    # gate. The seeds were seen in Amazon's help that day: Getting Started with Amazon Fresh and Whole Foods Market on
+    # Amazon (GXHUK2VG7YUMY86P), Information about Amazon Fresh and Groceries on Amazon (GB4P4BZ9FYDGRV6X), Incorrect,
+    # Damaged, or Missing items (GE79HVELF4QARL5X), and Modify your upcoming delivery (G4UTCUKAQHK57KKX).
+    {
+        "sProduct": "Amazon Fresh and Whole Foods Market",
+        "sScriptName": "getAmazonFreshHelp.py",
+        "sSystem": "Amazon's one help tree, held to Amazon Fresh and Whole Foods Market by a subject gate",
+        "sFolder": "AmazonFreshHelp",
+        "sZipName": "AmazonFreshHelp.zip",
+        "iMaxPages": 300,
+        "nDelay": 2.0,
+        "sSeeds": ",\n              ".join('"https://www.amazon.com/gp/help/customer/display.html?nodeId=%s"' % s for s in (
+            "GXHUK2VG7YUMY86P", "GB4P4BZ9FYDGRV6X", "GE79HVELF4QARL5X", "G4UTCUKAQHK57KKX")),
+        "sFencePattern": r"^https://www\.amazon\.com/gp/help/customer/display\.html\?nodeId=[A-Za-z0-9]+$",
+        "sSubjectPattern": r"(amazon fresh|whole foods|grocer)",
+        "sReadyPattern": r"(help|amazon)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # APPLE MUSIC: Apple's user guide for Apple Music on the web, support.apple.com/guide/music-web, whose pages hold
+    # their text; the Music app on the iPhone and the Mac has its own chapters in those devices' guides.
+    {
+        "sProduct": "Apple Music",
+        "sScriptName": "getAppleMusicHelp.py",
+        "sSystem": "Apple's user guide for Apple Music on the web",
+        "sFolder": "AppleMusicHelp",
+        "sZipName": "AppleMusicHelp.zip",
+        "iMaxPages": 200,
+        "nDelay": 2.0,
+        "sSeeds": '"https://support.apple.com/en-us/guide/music-web/welcome/web"',
+        "sFencePattern": r"^https://support\.apple\.com/en-us/guide/music-web/[a-z0-9-]+/web$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)music",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # ARBY'S: one page, Contact Us & FAQ, of some 2,000 words on the app, ordering, delivery, rewards and gift cards.
+    {
+        "sProduct": "Arby's",
+        "sScriptName": "getArbysHelp.py",
+        "sSystem": "Arby's own Contact Us and FAQ page",
+        "sFolder": "ArbysHelp",
+        "sZipName": "ArbysHelp.zip",
+        "iMaxPages": 3,
+        "nDelay": 2.0,
+        "sSeeds": '"https://arbys.com/faq/"',
+        "sFencePattern": r"^https://arbys\.com/faq/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)arby",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # CENGAGE: help.cengage.com, topic pages for students and instructors and a page for each learning platform
+    # (MindTap, WebAssign and the rest), leading to short articles named .html; its text is in the page.
+    {
+        "sProduct": "Cengage",
+        "sScriptName": "getCengageHelp.py",
+        "sSystem": "Cengage Help, its topic pages and articles for each learning platform",
+        "sFolder": "CengageHelp",
+        "sZipName": "CengageHelp.zip",
+        "iMaxPages": 1500,
+        "nDelay": 1.5,
+        "sSeeds": '"https://help.cengage.com/"',
+        "sFencePattern": r"^https://help\.cengage\.com/[A-Za-z0-9_./-]*$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)cengage",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # REFUSED AFTER THE FIRST RUN (18 December 2026), with the evidence in that morning's logs: Expedia (Edge drew
+    # every help-centre address as the same page, 100% alike, so no article reached the harvest), FlixBus (Edge drew
+    # a 2.5 MB page with no help address in it) and Virgin Atlantic (each category page was 91 to 94% the same as
+    # the help centre's front page, and one article came through, below the guide's three). Their estates are gone.
+    # FANDANGO: fandango.com/help leads to support.fandango.com/fandangosupport/s/, a Salesforce site that sends only
+    # "Loading" to a plain request, so Edge draws it; its articles are at /s/article/ and its topics at /s/topic/.
+    {
+        "sProduct": "Fandango",
+        "sScriptName": "getFandangoHelp.py",
+        "sSystem": "Fandango's Salesforce help site, drawn by Edge",
+        "sFolder": "FandangoHelp",
+        "sZipName": "FandangoHelp.zip",
+        "sFetch": "edge",
+        "iMaxPages": 400,
+        "nDelay": 3.0,
+        "sSeeds": '"https://support.fandango.com/fandangosupport/s/"',
+        "sFencePattern": r"^https://support\.fandango\.com/fandangosupport/s/((article|topic)/[^?#]+)?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)fandango",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # HEADSPACE, TICKETMASTER, VAGARO: Zendesk centres. Headspace's listing named 470 articles and Vagaro's 810, most of
+    # Vagaro's for the businesses that use it; Ticketmaster's centre at help.ticketmaster.com draws Zendesk's pages, and
+    # beside its general help it keeps a ticket-help article for many tours.
+    zendeskEstate("Headspace", "getHeadspaceHelp.py", "HeadspaceHelp", "help.headspace.com", 700),
+    zendeskEstate("Ticketmaster", "getTicketmasterHelp.py", "TicketmasterHelp", "help.ticketmaster.com", 3000),
+    zendeskEstate("Vagaro", "getVagaroHelp.py", "VagaroHelp", "support.vagaro.com", 1200),
+    # YAHOO SPORTS: Yahoo's help pages for Sports and Fantasy, help.yahoo.com/kb/sports and its fantasy topics, each
+    # article named -sln<number>.html with its text in the page.
+    {
+        "sProduct": "Yahoo Sports",
+        "sScriptName": "getYahooSportsHelp.py",
+        "sSystem": "Yahoo's help pages for Sports and Fantasy",
+        "sFolder": "YahooSportsHelp",
+        "sZipName": "YahooSportsHelp.zip",
+        "iMaxPages": 600,
+        "nDelay": 1.5,
+        "sSeeds": '"https://help.yahoo.com/kb/sports",\n              "https://help.yahoo.com/kb/SLN37174.html"',
+        "sFencePattern": r"^https://help\.yahoo\.com/kb/((sports|fantasy-[a-z-]+)(/[a-z0-9-]+-sln\d+\.html)?|SLN37174\.html)/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)yahoo",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # YELP: yelp-support.com, its category pages (Yelp for Consumers, Reviews and Photos and the rest) and articles at
+    # /article/, each with its text in the page and the language field l=en_US, which the cleaner keeps.
+    {
+        "sProduct": "Yelp",
+        "sScriptName": "getYelpHelp.py",
+        "sSystem": "Yelp Support, its categories and articles in United States English",
+        "sFolder": "YelpHelp",
+        "sZipName": "YelpHelp.zip",
+        "iMaxPages": 900,
+        "nDelay": 1.5,
+        "sSeeds": ",\n              ".join('"https://www.yelp-support.com/%s?l=en_US"' % s for s in (
+            "Consumers", "Reviews_Photos", "Yelp_for_Business", "Claiming_your_Business_Page")),
+        "sKeepFields": "l",
+        "sFencePattern": r"^https://www\.yelp-support\.com/(article/[A-Za-z0-9_%-]+|[A-Z][A-Za-z_]+)\?l=en_US$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)yelp",
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },

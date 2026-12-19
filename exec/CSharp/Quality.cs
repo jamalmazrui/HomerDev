@@ -1157,6 +1157,70 @@ public static class QualityCheck {
         if (sExt == ".docx" || sExt == ".xlsx" || sExt == ".pptx") return OfficeCheck.check(sPath);
         return new List<string[]>();
     }
+
+    // canCheck: whether extCheck's rules in the kit can judge a file, by its extension (kit 1.469.40).
+    public static bool canCheck(string sPath) {
+        string sExt = Path.GetExtension(sPath).ToLowerInvariant();
+        return sExt == ".md" || sExt == ".markdown" || sExt == ".docx" || sExt == ".xlsx" || sExt == ".pptx";
+    }
+
+    // reportMarkdown (kit 1.469.40, 18 December 2026). Jamal: "FileDir should support an extCheck type of analysis on
+    // marked files." The report is made here, so any Homer app can check files the same way: a summary first, then a
+    // level-2 heading for each file with problems, its problems in the order extCheck lists them, and one list
+    // item to a problem -- the rule and category, where, the message, and the fix -- so a screen reader user moves by
+    // heading from file to file and by list item from problem to problem. Files with no problem are named together
+    // after them, and files of a kind no rule reads are named last. fProgress hears each file's name as it is read.
+    public static string reportMarkdown(IList<string> lsPaths, string sApp, Action<string> fProgress) {
+        List<string> lsClean = new List<string>(), lsOther = new List<string>(), lsFailed = new List<string>();
+        StringBuilder sbFiles = new StringBuilder();
+        int iProblems = 0, iWithProblems = 0;
+        foreach (string sPath in lsPaths) {
+            string sName = Path.GetFileName(sPath);
+            if (!canCheck(sPath)) { lsOther.Add(sName); continue; }
+            if (fProgress != null) fProgress(sName);
+            List<string[]> lsRows;
+            try { lsRows = check(sPath); }
+            catch (Exception ex) { lsFailed.Add(sName + " (" + ex.Message + ")"); continue; }
+            if (lsRows.Count == 0) { lsClean.Add(sName); continue; }
+            iWithProblems++;
+            iProblems += lsRows.Count;
+            sbFiles.Append("## " + sName + " (" + count(lsRows.Count, "problem") + ")\r\n\r\n");
+            foreach (string[] aRow in lsRows) {
+                string sWhere = aRow[3].Trim();
+                string sContext = aRow[4].Trim();
+                sbFiles.Append("- **" + aRow[0] + "** (" + aRow[2] + ")" + (sWhere.Length > 0 ? ", " + escape(sWhere) : "") + ": "
+                    + escape(aRow[5].Trim()) + (sContext.Length > 0 ? " Text: \"" + escape(sContext) + "\"." : "")
+                    + (aRow[6].Trim().Length > 0 ? " Fix: " + escape(aRow[6].Trim()) : "") + "\r\n");
+            }
+            sbFiles.Append("\r\n");
+        }
+        int iChecked = lsPaths.Count - lsOther.Count - lsFailed.Count;
+        StringBuilder sb = new StringBuilder();
+        sb.Append("---\r\ntitle: \"Accessibility Check\"\r\ndate: \"" + DateTime.Now.ToString("d MMMM yyyy, h:mm tt") + "\"\r\n---\r\n\r\n");
+        sb.Append("# Accessibility Check\r\n\r\n");
+        sb.Append("## Summary\r\n\r\n");
+        sb.Append("- " + count(iChecked, "file") + " checked by " + sApp + " with extCheck's rules for Markdown, Word, Excel and PowerPoint.\r\n");
+        sb.Append("- " + count(iProblems, "problem") + " in " + count(iWithProblems, "file") + "; " + count(lsClean.Count, "file") + " with none.\r\n");
+        if (lsOther.Count > 0) sb.Append("- " + count(lsOther.Count, "file") + " of a kind these rules do not read.\r\n");
+        if (lsFailed.Count > 0) sb.Append("- " + count(lsFailed.Count, "file") + " could not be read.\r\n");
+        sb.Append("\r\n");
+        sb.Append(sbFiles.ToString());
+        if (lsClean.Count > 0) sb.Append("## No Problem Found\r\n\r\n" + nameList(lsClean) + "\r\n");
+        if (lsFailed.Count > 0) sb.Append("## Not Read\r\n\r\n" + nameList(lsFailed) + "\r\n");
+        if (lsOther.Count > 0) sb.Append("## Not Checked\r\n\r\nThese rules read Markdown (.md), Word (.docx), Excel (.xlsx) and PowerPoint (.pptx) files. Export Type can turn many other documents into one of them first.\r\n\r\n" + nameList(lsOther) + "\r\n");
+        return sb.ToString();
+    }
+
+    static string count(int i, string sNoun) { return i + " " + sNoun + (i == 1 ? "" : "s"); }
+
+    static string nameList(List<string> lsNames) {
+        StringBuilder sb = new StringBuilder();
+        foreach (string s in lsNames) sb.Append("- " + escape(s) + "\r\n");
+        return sb.ToString();
+    }
+
+    // escape: Markdown's own marks in a file name or message are read as text, not as formatting.
+    static string escape(string s) { return Regex.Replace(s.Replace("\r", " ").Replace("\n", " "), @"([\\`*_\[\]<>#|])", @"\$1"); }
 }
 
 
