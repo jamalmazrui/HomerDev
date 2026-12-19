@@ -792,7 +792,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 16) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 17) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -4457,7 +4457,10 @@ lEstates = [
         "iMaxPages": 200,
         "nDelay": 2.0,
         "sSeeds": '"https://support.apple.com/en-us/guide/apple-homeview/toc"',
-        "sFencePattern": r"^https://support\.apple\.com/(?:en-us/)?guide/apple-homeview/[a-z0-9-]+(?:/[a-z0-9.]+){0,3}$",
+        # ONE ADDRESS A PAGE (19 December 2026, first harvest): the open fence took each page three times, plain, with
+        # its version (/27/homeview/27) and as its language chooser (/localeselector); 155 pages made 51 articles. Each
+        # page is now taken once, as <topic>/homeview, beside the contents page.
+        "sFencePattern": r"^https://support\.apple\.com/(?:en-us/)?guide/apple-homeview/(?:toc|[a-z0-9-]+/homeview)$",
         "sSubjectPattern": "",
         "sReadyPattern": r"(?i)homeview",
         "sOkStatuses": "200, 202",
@@ -4476,7 +4479,9 @@ lEstates = [
         "iMaxPages": 200,
         "nDelay": 2.0,
         "sSeeds": '"https://support.apple.com/en-us/guide/homepod/toc"',
-        "sFencePattern": r"^https://support\.apple\.com/(?:en-us/)?guide/homepod/[a-z0-9-]+(?:/[0-9.]+)?/homepod(?:/[0-9.]+)?$",
+        # THE CONTENTS PAGE INSIDE ITS OWN FENCE (19 December 2026, first harvest): the seed, .../guide/homepod/toc, has
+        # no /homepod ending, so the harvester refused it and gathered nothing, as it should when a fence is wrong.
+        "sFencePattern": r"^https://support\.apple\.com/(?:en-us/)?guide/homepod/(?:toc|[a-z0-9-]+/homepod)$",
         "sSubjectPattern": "",
         "sReadyPattern": r"(?i)homepod",
         "sOkStatuses": "200, 202",

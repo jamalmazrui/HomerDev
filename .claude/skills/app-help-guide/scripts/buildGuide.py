@@ -6505,13 +6505,13 @@ def readHomePod(sFolder):
     """HOMEPOD: Apple's HomePod User Guide, one page to a task, all under one heading, as for Apple Music; the contents
     page itself is not an article."""
     return readHubSite(sFolder, "HomePod", lambda sUrl, sMarkup, lLinks: False,
-                       r"^https://support\.apple\.com/(?:en-us/)?guide/homepod/(?!toc(?:/|$))[a-z0-9-]+(?:/[0-9.]+)?/homepod(?:/[0-9.]+)?$", "HomePod and HomePod mini")
+                       r"^https://support\.apple\.com/(?:en-us/)?guide/homepod/[a-z0-9-]+/homepod$", "HomePod and HomePod mini")
 
 
 def readAppleHomeView(sFolder):
     """APPLE HOMEVIEW: Apple's HomeView User Guide, read as the HomePod guide is."""
     return readHubSite(sFolder, "Apple HomeView", lambda sUrl, sMarkup, lLinks: False,
-                       r"^https://support\.apple\.com/(?:en-us/)?guide/apple-homeview/(?!toc(?:/|$))[a-z0-9-]+(?:/[a-z0-9.]+){0,3}$", "Apple HomeView")
+                       r"^https://support\.apple\.com/(?:en-us/)?guide/apple-homeview/[a-z0-9-]+/homeview$", "Apple HomeView")
 
 
 def readFaqPage(sFolder, sProduct, sBaseUrl, sCategory, sFirstTitle):

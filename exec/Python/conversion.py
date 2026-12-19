@@ -1864,6 +1864,31 @@ def ffmpegProgram():
         return shutil.which("ffmpeg") or ""
 
 
+def mediaSeconds(sPath):
+    """A recording's length in seconds, read from its own header by ffprobe (or ffmpeg when ffprobe is not beside it)
+    in about a second, without playing it; 0.0 when it cannot be told (kit 1.469.47, 19 December 2026). DbDo's
+    TechTraining build began hearing a recording its directory gave no length for, an hour or more of sound, with a
+    minute of its time left, and said nothing for minutes. A job that knows the length can decide, and say, first."""
+    sFfmpeg = ffmpegProgram()
+    if not sFfmpeg or not os.path.isfile(sPath): return 0.0
+    iNoWindow = 0x08000000 if os.name == "nt" else 0
+    sProbe = os.path.join(os.path.dirname(sFfmpeg), "ffprobe" + (".exe" if sFfmpeg.lower().endswith(".exe") else ""))
+    try:
+        if os.path.isfile(sProbe):
+            oDone = subprocess.run([sProbe, "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", sPath],
+                                   capture_output=True, text=True, errors="replace", timeout=60, creationflags=iNoWindow)
+            return max(0.0, float((oDone.stdout or "").strip().splitlines()[0]))
+    except Exception:
+        pass
+    try:
+        oDone = subprocess.run([sFfmpeg, "-hide_banner", "-nostdin", "-i", sPath], capture_output=True, text=True, errors="replace", timeout=60, creationflags=iNoWindow)
+        oMatch = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", oDone.stderr or "")
+        if oMatch: return int(oMatch.group(1)) * 3600 + int(oMatch.group(2)) * 60 + float(oMatch.group(3))
+    except Exception:
+        pass
+    return 0.0
+
+
 def whisperProgram():
     sPath = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Whisper", "whisper-cli.exe")
     return sPath if os.path.isfile(sPath) else (shutil.which("whisper-cli") or "")

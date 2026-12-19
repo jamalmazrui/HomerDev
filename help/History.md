@@ -7,6 +7,15 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.47 -- 19 December 2026
+
+- **mediaSeconds tells a recording's length before it is heard.** The conversion module reads the length from the file's own header with ffprobe, or with ffmpeg when ffprobe is not beside it, in about a second. DbDo's TechTraining build began an hour-long recording with a minute and a half of its time left and said nothing for minutes, so it looked hung. A job that knows the length first can decide whether to begin, and say how long it will take.
+
+## 1.469.46 -- 19 December 2026
+
+- **HomePod's harvest can start.** Its fence refused its own first page, the guide's contents page, so the first run gathered nothing; the harvester stopped and said so, as it should. The contents page is now inside the fence.
+- **Apple HomeView's harvest takes each page once.** Its first run took every page three times, plain, with a version number and as a language chooser: 155 pages for 51 articles. Only the plain address is taken now. Its guide, built from that run with 51 articles, stands.
+
 ## 1.469.45 -- 19 December 2026
 
 - **A Whisper model asked for is fetched when missing.** DbDo's TechTraining build asked for Whisper's fast base model, but only the large and small models were installed, in Program Files, where adding one needs administrator rights. So the large model was used, four recordings were heard an hour, and 530 waited. When a job names a whole model, such as base.en, and none installed matches, the media script now fetches it once into the person's own app data (Homer\Whisper under LOCALAPPDATA), which needs no administrator rights, and every Homer tool finds models there too. When the fetch fails, the usual model is used, as before.
