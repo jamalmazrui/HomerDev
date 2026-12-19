@@ -7,6 +7,16 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.45 -- 19 December 2026
+
+- **A Whisper model asked for is fetched when missing.** DbDo's TechTraining build asked for Whisper's fast base model, but only the large and small models were installed, in Program Files, where adding one needs administrator rights. So the large model was used, four recordings were heard an hour, and 530 waited. When a job names a whole model, such as base.en, and none installed matches, the media script now fetches it once into the person's own app data (Homer\Whisper under LOCALAPPDATA), which needs no administrator rights, and every Homer tool finds models there too. When the fetch fails, the usual model is used, as before.
+- **Three new help guides: Gemini for Home, HomePod and Apple HomeView,** Google's and Apple's answers to the Echo and Alexa. Gemini for Home covers Google's speakers and displays, from the Google Home Speaker of 2026 to the Nest Mini, Audio and Hub, and their voice assistant, which replaced Google Assistant; its harvest keeps to them with a subject gate, since Google's help centre also holds its cameras, thermostats and locks. HomePod covers HomePod and HomePod mini, and Apple HomeView covers Apple's smart display of November 2026, each from Apple's user guide, drawn by Edge.
+
+## 1.469.44 -- 19 December 2026
+
+- **An issue kept under a repository's old name joins its new one.** IssueReplies.inix still held HomerDescribe#1 beside HomerScribe#1, the same issue, from before the repository was renamed. replyIssues offered both, and posting to the old name failed with GitHub's "Moved Permanently", since gh follows a rename only when reading. replyIssues now asks GitHub each repository's current name first and folds the old entry into the new one, keeping any draft or approval; HomerReport does the same when it gathers issues.
+- **recordWalk checks the window in front at the moment of each key.** DbDo's walk 9 of 19 December got an Alt+F4 the walk never sent, during a narration step. DbDo was still closing when step 6 began, so its Control+Shift+O went to Firefox, which opened its Library window. Now the window is checked again just before any key, and anything but the app stops the walk there.
+
 ## 1.469.43 -- 19 December 2026
 
 - **replyIssues reviews each issue in a dialog.** Jamal finds replying on github.com with a screen reader stressful and tedious. With no argument, replyIssues now opens one dialog per issue waiting for his reply, oldest first, titled with its place in the queue: the whole discussion, read only, with each comment numbered ("Comment 2 of 3, by ..."); the draft reply, ready to edit; and a Close the issue after posting check box. Post (Alt+P) posts it, checking first that no one has commented since; Later (the default, so Enter never posts) keeps any edit; Ignore stops asking until someone comments again; Cancel stops. The old way, posting every reply marked approved=yes, is replyIssues --batch.

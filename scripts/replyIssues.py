@@ -72,6 +72,7 @@ def main(lsArgs):
     if iTaken:
         homerIssues.writeReplies(sPath, dAll)
         say("%d %s from a chat taken into %s." % (iTaken, "draft" if iTaken == 1 else "drafts", os.path.basename(sPath)))
+    if homerIssues.findGh() and homerIssues.settleRenamed(dAll): homerIssues.writeReplies(sPath, dAll)
     if not bBatch: return review(homerIssues, sPath, dAll)
     lsDue = [s for s, d in sorted(dAll.items()) if d.get("approved", "").lower() == "yes" and not d.get("posted")]
     lsStale = [s for s in lsDue if dAll[s].get("stale", "") == "yes"]

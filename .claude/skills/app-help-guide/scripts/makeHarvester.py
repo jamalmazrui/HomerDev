@@ -1,4 +1,8 @@
-﻿r"""makeHarvester.py version 16
+﻿r"""makeHarvester.py version 17
+
+VERSION 17 (19 December 2026). THE ECHO'S RIVALS. Gemini for Home (Google's speakers and displays, from the Google Home
+help centre, held to them by a subject gate), HomePod and Apple HomeView (Apple's user guides, drawn by Edge from their
+contents pages).
 
 VERSION 15 (16 December 2026). A WORD MANUAL KEEPS ITS KIND. The braille devices Jamal asked for that day (HumanWare's
 line and the Monarch, Dot Pad, Blazie Technologies' BT Speak and BT Braille, and Orbit Research's line) publish their
@@ -4439,6 +4443,45 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
+    # APPLE HOMEVIEW (19 December 2026): Apple's smart display of November 2026, its answer to the Echo Show, with
+    # Siri; its user guide is at support.apple.com/guide/apple-homeview. Drawn by Edge from its contents page, as Apple
+    # Music had to be, and its pages' last parts are allowed any form, since the guide was new and none had been seen.
+    {
+        "sProduct": "Apple HomeView",
+        "sScriptName": "getAppleHomeViewHelp.py",
+        "sSystem": "Apple's HomeView User Guide",
+        "sFolder": "AppleHomeViewHelp",
+        "sZipName": "AppleHomeViewHelp.zip",
+        "sFetch": "edge",
+        "iBrowserWait": 10,
+        "iMaxPages": 200,
+        "nDelay": 2.0,
+        "sSeeds": '"https://support.apple.com/en-us/guide/apple-homeview/toc"',
+        "sFencePattern": r"^https://support\.apple\.com/(?:en-us/)?guide/apple-homeview/[a-z0-9-]+(?:/[a-z0-9.]+){0,3}$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)homeview",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # HOMEPOD (19 December 2026): Apple's smart speakers, HomePod and HomePod mini, its answer to the Echo, with Siri;
+    # one user guide covers both, at support.apple.com/guide/homepod, drawn by Edge from its contents page.
+    {
+        "sProduct": "HomePod",
+        "sScriptName": "getHomePodHelp.py",
+        "sSystem": "Apple's HomePod User Guide",
+        "sFolder": "HomePodHelp",
+        "sZipName": "HomePodHelp.zip",
+        "sFetch": "edge",
+        "iBrowserWait": 10,
+        "iMaxPages": 200,
+        "nDelay": 2.0,
+        "sSeeds": '"https://support.apple.com/en-us/guide/homepod/toc"',
+        "sFencePattern": r"^https://support\.apple\.com/(?:en-us/)?guide/homepod/[a-z0-9-]+(?:/[0-9.]+)?/homepod(?:/[0-9.]+)?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)homepod",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     # ARBY'S: one page, Contact Us & FAQ, of some 2,000 words on the app, ordering, delivery, rewards and gift cards.
     {
         "sProduct": "Arby's",
@@ -4878,6 +4921,14 @@ lEstates = [
                  ["?hl=en", "answer/6372878?hl=en", "answer/98216"], 800),
     googleEstate("Google Tasks", "getGoogleTasksHelp.py", "GoogleTasksHelp", "tasks",
                  ["?hl=en", "answer/7675772", "answer/7675838", "answer/9901136"], 300),
+    # GEMINI FOR HOME (19 December 2026, Jamal: guides for "the Google and Apple equivalents of the Amazon Echo/Alexa
+    # device"). Google's answer to the Echo is its speakers and displays -- the Google Home Speaker of June 2026 and the
+    # Nest Mini, Audio and Hub -- whose voice assistant is now Gemini for Home, the successor to Google Assistant. Their
+    # help lives in the Google Home help centre, beside cameras, thermostats and locks, so a subject gate keeps the
+    # crawl to speakers, displays and the voice assistant: a page off that subject is kept, but its links not followed.
+    dict(googleEstate("Gemini for Home", "getGeminiForHomeHelp.py", "GeminiForHomeHelp", "googlehome",
+                      ["?hl=en", "answer/16618650?hl=en", "answer/16613534?hl=en", "topic/7196250?hl=en", "answer/7029485?hl=en"], 900),
+         sSubjectPattern=r"(speaker|display|gemini|hey google|nest (hub|mini|audio)|home mini|voice|assistant|alarm|timer|music|broadcast|routine|call)"),
     # KICKSTARTER (17 November 2026): an Intercom centre at help.kickstarter.com/hc/en-us, which counts its own
     # collections -- basics 54, backers 64, creators 177, creators' educational resources 14 -- so about 309 articles.
     # Intercom publishes no listing, so the crawl follows the collections to the articles.

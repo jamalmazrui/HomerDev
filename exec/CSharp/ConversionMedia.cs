@@ -160,16 +160,56 @@ def ffmpegPath():
     return findProgram('ffmpeg', [os.path.join(sFiles, 'ffmpeg', 'bin', 'ffmpeg.exe'), os.path.join(sLocal, 'Microsoft', 'WinGet', 'Links', 'ffmpeg.exe')])
 
 
+def userWhisperDir():
+    """"""WHISPER MODELS WITHOUT ADMINISTRATOR RIGHTS (kit 1.469.45, 19 December 2026). Whisper itself lives in Program
+    Files, where a model can be added only with administrator rights, so a bulk job's faster model never arrived: DbDo's
+    TechTraining build asked for base and found only large-v3-turbo and small, and heard four recordings an hour while
+    530 waited. A model may also live here, in the person's own app data, where any Homer script may put one.""""""
+    return os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')), 'Homer', 'Whisper')
+
+
+def ensureWhisperModel(sName, fnLog=None):
+    """"""The path of ggml-<sName>.bin, fetched from whisper.cpp's own model collection into userWhisperDir when no copy
+    is installed; '' when it could not be had. sName as whisper.cpp names it: base.en, small, large-v3-turbo-q5_0.""""""
+    fnLog = fnLog or (lambda sText: None)
+    sFile = 'ggml-%s.bin' % sName
+    for sDir in (os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'), 'Whisper'), userWhisperDir()):
+        if os.path.isfile(os.path.join(sDir, sFile)) and os.path.getsize(os.path.join(sDir, sFile)) > 1000000:
+            return os.path.join(sDir, sFile)
+    sDir = userWhisperDir()
+    sPath, sUrl = os.path.join(sDir, sFile), 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/' + sFile
+    try:
+        os.makedirs(sDir, exist_ok=True)
+        fnLog('Whisper model %s: not installed; fetching %s into %s' % (sName, sUrl, sDir))
+        oRequest = urllib.request.Request(sUrl, headers={'User-Agent': 'HomerDev conversion'})
+        with urllib.request.urlopen(oRequest, timeout=120) as oResponse, open(sPath + '.part', 'wb') as fOut: shutil.copyfileobj(oResponse, fOut, 1024 * 1024)
+        if os.path.getsize(sPath + '.part') < 1000000: raise RuntimeError('only %d bytes came' % os.path.getsize(sPath + '.part'))
+        os.replace(sPath + '.part', sPath)
+        fnLog('Whisper model %s: %s bytes, in %s' % (sName, '{:,}'.format(os.path.getsize(sPath)), sPath))
+        return sPath
+    except Exception as oError:
+        fnLog('Whisper model %s could not be fetched: %s' % (sName, oError))
+        try: os.remove(sPath + '.part')
+        except OSError: pass
+        return ''
+
+
 def whisperPaths():
     sProgram = findProgram('whisper-cli', [os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'), 'Whisper', 'whisper-cli.exe')])
     if not sProgram: return '', ''
-    lsModels = [s for s in sorted(glob.glob(os.path.join(os.path.dirname(sProgram), 'ggml-*.bin'))) if 'silero' not in os.path.basename(s).lower()]
+    lsModels = [s for s in sorted(glob.glob(os.path.join(os.path.dirname(sProgram), 'ggml-*.bin'))) + sorted(glob.glob(os.path.join(userWhisperDir(), 'ggml-*.bin')))
+                if 'silero' not in os.path.basename(s).lower()]
     lsModels.sort(key=lambda s: (0 if 'large-v3-turbo' in s else 1 if 'large' in s else 2 if 'medium' in s else 3))
     # A FASTER MODEL ON REQUEST (17 December 2026): the large turbo model heard TechTraining's recordings at about their
     # own length, so hundreds of hours were waiting. HomerWhisperModel names a part of a model's file name (base.en,
     # small) that a bulk job may ask for first; when no installed model matches, the usual choice stands.
     sPrefer = os.environ.get('HomerWhisperModel', '').strip().lower()
     lsPreferred = [s for s in lsModels if sPrefer and sPrefer in os.path.basename(s).lower()]
+    # A MODEL ASKED FOR AND MISSING IS FETCHED (kit 1.469.45): when HomerWhisperModel names a whole model, such as
+    # base.en, and none installed matches, it is fetched once into userWhisperDir; when that fails, the usual choice stands.
+    if sPrefer and not lsPreferred and re.fullmatch(r'(tiny|base|small|medium|large)[a-z0-9.\-]*', sPrefer):
+        sGot = ensureWhisperModel(sPrefer, note)
+        if sGot: lsPreferred = [sGot]
     return sProgram, (lsPreferred[0] if lsPreferred else lsModels[0] if lsModels else '')
 
 

@@ -182,11 +182,60 @@ def writeReplies(sPath, dAll):
     with open(sPath, "w", encoding="utf-8-sig", newline="\r\n") as fOut: fOut.write("\n".join(lsLines))
 
 
+def foldRenamed(dAll, sOldKey, sNewKey):
+    """ONE ENTRY PER ISSUE AFTER A RENAME (1.469.44, 19 December 2026). IssueReplies.inix still held HomerDescribe#1
+    from before the repository became HomerScribe, beside HomerScribe#1, the same issue. replyIssues offered both,
+    and posting to the old name failed with GitHub's 307, "Moved Permanently", since gh follows a redirect only for
+    a read. The old entry's draft and Jamal's own lines go to the new key where it has none, and the old key goes."""
+    if sOldKey == sNewKey or sOldKey not in dAll: return False
+    dOld, dNew = dAll.pop(sOldKey), dAll.setdefault(sNewKey, {})
+    for sField in ("draft", "drafter", "drafted", "edited", "approved", "ignored", "close", "posted", "postedurl"):
+        if dOld.get(sField) and not dNew.get(sField): dNew[sField] = dOld[sField]
+    logLine("%s is the same issue as %s, under the repository's new name; folded into it" % (sOldKey, sNewKey))
+    return True
+
+
+dRepoNames = {}
+
+
+def currentRepo(sRepo):
+    """owner/repo as GitHub names it now: a read of a renamed repository is redirected, and its full_name is the new
+    name. Asked once per repository a run; the name given when GitHub cannot be reached."""
+    if not sRepo: return sRepo
+    if sRepo.lower() not in dRepoNames:
+        iCode, oJson, sText = gh(["api", "-X", "GET", "repos/%s" % sRepo])
+        dRepoNames[sRepo.lower()] = oJson.get("full_name", sRepo) if iCode == 0 and isinstance(oJson, dict) else sRepo
+    return dRepoNames[sRepo.lower()]
+
+
+def settleRenamed(dAll):
+    """Folds every entry kept under a repository's old name into its new name. Answers how many were folded."""
+    iFolded = 0
+    for sKey in list(dAll):
+        dEntry = dAll.get(sKey)
+        if dEntry is None or dEntry.get("posted"): continue
+        sRepo, sNumber = dEntry.get("repo", ""), dEntry.get("number", "")
+        if not sRepo or not sNumber.isdigit(): continue
+        sNow = currentRepo(sRepo)
+        if sNow.lower() == sRepo.lower(): continue
+        sNewKey = "%s#%s" % (sNow.split("/")[1], sNumber)
+        if sNewKey in dAll:
+            foldRenamed(dAll, sKey, sNewKey)
+        else:
+            dAll[sNewKey] = dAll.pop(sKey)
+            logLine("%s is now %s, the repository's new name" % (sKey, sNewKey))
+        dAll[sNewKey]["repo"] = sNow
+        iFolded += 1
+    return iFolded
+
+
 def mergeIssues(dAll, lIssues):
     """Brings each issue's facts up to date, keeping its draft and Jamal's own lines. A draft written before the
     issue's latest comment becomes stale, and its approval is taken back."""
     for dIssue in lIssues:
         sKey = "%s#%d" % (dIssue["repo"].split("/")[1], dIssue["number"])
+        if dIssue.get("askedAs") and dIssue["askedAs"].lower() != dIssue["repo"].lower():
+            foldRenamed(dAll, "%s#%d" % (dIssue["askedAs"].split("/")[1], dIssue["number"]), sKey)
         dEntry = dAll.setdefault(sKey, {})
         dEntry.update({"repo": dIssue["repo"], "number": str(dIssue["number"]), "title": dIssue["title"], "url": dIssue["url"],
                        "state": dIssue["state"], "by": dIssue["by"], "opened": dIssue["opened"], "updated": dIssue["updated"],

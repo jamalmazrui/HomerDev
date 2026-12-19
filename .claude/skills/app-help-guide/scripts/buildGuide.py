@@ -6501,6 +6501,19 @@ def readAppleMusic(sFolder):
                        r"^https://support\.apple\.com/(?:en-us/)?guide/music-web/[a-z0-9-]+/web$", "Apple Music on the web")
 
 
+def readHomePod(sFolder):
+    """HOMEPOD: Apple's HomePod User Guide, one page to a task, all under one heading, as for Apple Music; the contents
+    page itself is not an article."""
+    return readHubSite(sFolder, "HomePod", lambda sUrl, sMarkup, lLinks: False,
+                       r"^https://support\.apple\.com/(?:en-us/)?guide/homepod/(?!toc(?:/|$))[a-z0-9-]+(?:/[0-9.]+)?/homepod(?:/[0-9.]+)?$", "HomePod and HomePod mini")
+
+
+def readAppleHomeView(sFolder):
+    """APPLE HOMEVIEW: Apple's HomeView User Guide, read as the HomePod guide is."""
+    return readHubSite(sFolder, "Apple HomeView", lambda sUrl, sMarkup, lLinks: False,
+                       r"^https://support\.apple\.com/(?:en-us/)?guide/apple-homeview/(?!toc(?:/|$))[a-z0-9-]+(?:/[a-z0-9.]+){0,3}$", "Apple HomeView")
+
+
 def readFaqPage(sFolder, sProduct, sBaseUrl, sCategory, sFirstTitle):
     """One FAQ page (Arby's, Belarc Advisor), split at its headings, as The Ink's About page was, so each question
     or topic is an article of its own; the text before the first question is an article named sFirstTitle."""
@@ -7788,10 +7801,17 @@ def main():
          "This guide holds Amazon's own help for grocery shopping with Amazon Fresh and Whole Foods Market on Amazon, gathered from Amazon's help pages in December 2026: getting started, delivery and pickup, changing an upcoming order, and items that arrive wrong, damaged or missing. Alexa+ can order from both for you."),
         ('Apple Music', 'AppleMusicHelp', readAppleMusic, 'AppleMusic.md', 'Apple Music help',
          "This guide holds Apple's user guide for Apple Music on the web, gathered from support.apple.com in December 2026: subscribing, searching for music, playing your library and radio, favorites and lyrics. The Music app on the iPhone and the Mac is covered in Apple's guides to those devices. Alexa+ can play Apple Music once your account is linked."),
+        # THE ECHO'S RIVALS (19 December 2026): Google's and Apple's speakers and displays.
+        ('Apple HomeView', 'AppleHomeViewHelp', readAppleHomeView, 'AppleHomeView.md', 'Apple HomeView help',
+         "This guide holds Apple's HomeView User Guide, gathered from support.apple.com in December 2026. HomeView is Apple's smart display, its answer to Amazon's Echo Show: a small screen with speakers and a camera, set on a speaker base or mounted on a wall, run by Siri. The guide covers setting it up, Siri, its faces, apps and widgets, Control Center, settings, user profiles, smart home control, updates and resetting."),
         ("Arby's", 'ArbysHelp', readArbys, 'Arbys.md', "Arby's help",
          "This guide holds Arby's own Contact Us and FAQ page, gathered from arbys.com in December 2026: the Arby's app, ordering online and paying, delivery, the rewards program, promo codes, coupons and gift cards. Amazon has named Arby's as a partner for Alexa+."),
         ('Cengage', 'CengageHelp', readCengage, 'Cengage.md', 'Cengage help',
          "This guide holds Cengage's help for students and instructors, gathered from help.cengage.com in December 2026: signing in, joining a course, course keys and access codes, and the help for each of its learning platforms, such as MindTap and WebAssign, each article under the topic or platform that lists it."),
+        ('Gemini for Home', 'GeminiForHomeHelp', readGoogleTopics, 'GeminiForHome.md', 'Gemini for Home help',
+         "This guide holds Google's own help for its smart speakers and displays and their voice assistant, Gemini for Home, gathered from the Google Home help centre at support.google.com in December 2026. These are Google's answer to Amazon's Echo and Alexa: the Google Home Speaker of 2026 and the Nest Mini, Nest Audio and Nest Hub before it. Gemini for Home replaced Google Assistant on them, and you still wake it by saying \"Hey Google.\" The guide covers setting up a speaker or display, talking with Gemini, music and media, alarms and timers, calls and broadcasts, routines and smart home control, and fixing problems.\r\n\r\nGoogle keeps this help in one centre with its cameras, doorbells, thermostats and locks, so the gathering kept to the speakers, displays and the voice assistant; an article it reached on another device is kept under its own topic. The categories are Google's own topics."),
+        ('HomePod', 'HomePodHelp', readHomePod, 'HomePod.md', 'HomePod help',
+         "This guide holds Apple's HomePod User Guide, gathered from support.apple.com in December 2026. HomePod and HomePod mini are Apple's smart speakers, its answer to Amazon's Echo, run by Siri. The guide covers setting up a HomePod or a stereo pair, touch controls, Siri, playing music, podcasts and radio, calls, alarms and timers, Intercom, controlling your home, profiles for each person in it, and using HomePod with an iPhone, Apple TV or Mac. Using HomePod with VoiceOver is under Accessibility."),
         ('Belarc Advisor', 'BelarcAdvisorHelp', readBelarcAdvisor, 'BelarcAdvisor.md', 'Belarc Advisor help',
          "This guide holds what Belarc publishes about its free Belarc Advisor, gathered from belarc.com in December 2026: what the Advisor reports about a computer, and its frequently asked questions -- privacy, installing and removing it, security definitions and errors. Belarc publishes no help centre for it. Each question is a section of its own."),
         ('TripIt', 'TripItHelp', readTripIt, 'TripIt.md', 'TripIt help',
