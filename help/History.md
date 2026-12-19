@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.48 -- 19 December 2026
+
+- **Two new help guides: GitHub Copilot and Visual Studio Code,** for the AI coding tools talked over on a mailing list for blind technology users: GitHub Copilot, from GitHub's own documentation with its accessibility guides beside it, and Visual Studio Code, from Microsoft's documentation. Claude Code already had one.
+- **Each page sits under its section,** named as the site's own contents name it, such as How-tos for Copilot and AI in VS Code for the editor.
+
 ## 1.469.47 -- 19 December 2026
 
 - **mediaSeconds tells a recording's length before it is heard.** The conversion module reads the length from the file's own header with ffprobe, or with ffmpeg when ffprobe is not beside it, in about a second. DbDo's TechTraining build began an hour-long recording with a minute and a half of its time left and said nothing for minutes, so it looked hung. A job that knows the length first can decide whether to begin, and say how long it will take.

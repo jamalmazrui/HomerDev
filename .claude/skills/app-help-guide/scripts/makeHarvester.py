@@ -1,4 +1,10 @@
-﻿r"""makeHarvester.py version 17
+﻿r"""makeHarvester.py version 18
+
+VERSION 18 (19 December 2026). AI CODING HELPERS. Jamal forwarded a BITS Development thread about GitHub Copilot's
+command-line tool, Copilot in Visual Studio Code and Claude Code. Claude Code already had a guide. GitHub Copilot comes
+from docs.github.com/en/copilot, with GitHub's own accessibility guides for Copilot and VS Code beside it, and Visual
+Studio Code from its documentation at code.visualstudio.com/docs. Both sites serve their pages whole, so no browser is
+needed. Groups.io, where the thread was posted, is not gathered: its robots.txt says AI crawlers need a licence.
 
 VERSION 17 (19 December 2026). THE ECHO'S RIVALS. Gemini for Home (Google's speakers and displays, from the Google Home
 help centre, held to them by a subject gate), HomePod and Apple HomeView (Apple's user guides, drawn by Edge from their
@@ -792,7 +798,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 17) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 18) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -4484,6 +4490,43 @@ lEstates = [
         "sFencePattern": r"^https://support\.apple\.com/(?:en-us/)?guide/homepod/(?:toc|[a-z0-9-]+/homepod)$",
         "sSubjectPattern": "",
         "sReadyPattern": r"(?i)homepod",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # GITHUB COPILOT (19 December 2026): GitHub's documentation for Copilot -- in the editor, on the command line and on
+    # github.com, its plans and free access for students and teachers -- plus GitHub's accessibility guides, such as the
+    # one on making Copilot's command-line tool work well with a screen reader. Only English pages without a version
+    # prefix or a query are inside the fence, so each page is taken once.
+    {
+        "sProduct": "GitHub Copilot",
+        "sScriptName": "getGitHubCopilotHelp.py",
+        "sSystem": "GitHub's own documentation",
+        "sFolder": "GitHubCopilotHelp",
+        "sZipName": "GitHubCopilotHelp.zip",
+        "iMaxPages": 700,
+        "nDelay": 1.5,
+        "sSeeds": ('"https://docs.github.com/en/copilot",\n'
+                   '              "https://accessibility.github.com/documentation/guide/cli/"'),
+        "sFencePattern": r"^https://(?:docs\.github\.com/en/copilot(?:/[a-z0-9-]+)*|accessibility\.github\.com/documentation/guide/[a-z0-9-]+/?)$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)(copilot|accessib)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # VISUAL STUDIO CODE (19 December 2026): Microsoft's documentation for the editor, including its accessibility
+    # chapter and its Copilot chapters; the extension API, outside /docs, is for developers of extensions and stays out.
+    {
+        "sProduct": "Visual Studio Code",
+        "sScriptName": "getVisualStudioCodeHelp.py",
+        "sSystem": "Microsoft's own documentation",
+        "sFolder": "VisualStudioCodeHelp",
+        "sZipName": "VisualStudioCodeHelp.zip",
+        "iMaxPages": 700,
+        "nDelay": 1.5,
+        "sSeeds": '"https://code.visualstudio.com/docs"',
+        "sFencePattern": r"^https://code\.visualstudio\.com/docs(?:/[a-z0-9-]+)*$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)(visual studio code|vs code)",
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
