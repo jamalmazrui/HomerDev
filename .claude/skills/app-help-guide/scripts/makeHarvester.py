@@ -4446,6 +4446,10 @@ lEstates = [
         "sSystem": "Arby's own Contact Us and FAQ page",
         "sFolder": "ArbysHelp",
         "sZipName": "ArbysHelp.zip",
+        # EDGE (18 December 2026, second build): the page as served holds 345 KB with 0 words in its main region and no
+        # structured FAQ, so its questions are drawn by script; Edge reads the page once it is drawn.
+        "sFetch": "edge",
+        "iBrowserWait": 12,
         "iMaxPages": 3,
         "nDelay": 2.0,
         "sSeeds": '"https://arbys.com/faq/"',
@@ -4503,11 +4507,13 @@ lEstates = [
         "sSystem": "Freshdesk",
         "sFolder": "TripItHelp",
         "sZipName": "TripItHelp.zip",
-        "iMaxPages": 300,
+        "iMaxPages": 600,
         "nDelay": 1.0,
         "sSeeds": ('"https://help.tripit.com/en/support/solutions",\n'
                    '              "https://help.tripit.com/en/support/home"'),
-        "sFencePattern": r"^https://help\.tripit\.com/en/support/(home|solutions)",
+        # THUMBS PAGES LEFT OUT (18 December 2026, first run): each article's thumbs_up and thumbs_down feedback
+        # addresses were saved as pages, two in three of the 299, so the cap ran out before every article came.
+        "sFencePattern": r"^https://help\.tripit\.com/en/support/(home|solutions)(?!.*/thumbs_(up|down)$)",
         "sSubjectPattern": "",
         "sReadyPattern": r"(?i)(support/solutions|freshdesk|tripit)",
         "sOkStatuses": "200, 202",

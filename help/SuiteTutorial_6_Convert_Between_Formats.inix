@@ -91,6 +91,11 @@ Key=
 Hear=
 
 [step]
+Say=Before a document goes out, Check Accessibility looks for what would trouble a reader: in FileDir, on the Context Menu's Misc group, for the marked documents, by extCheck's rules; in HomerView, Alt plus Shift plus A, for the page in front of you. The same name for the same job, in both.
+Key=
+Hear=
+
+[step]
 Say=What you did not have to do: open Word to save as a web page, or install a converter for each format.
 Key=
 Hear=

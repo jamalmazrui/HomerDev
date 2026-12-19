@@ -4938,16 +4938,27 @@ def readFreshdeskDesk(sFolder, lSiteNames):
         for oLink in re.finditer(r'href="([^"]*/solutions/articles/(\d+)[^"]*)"', sMarkup):
             dFolders[oLink.group(2)] = sFolderName
     lArticles = []
+    setSeen = set()
     for sName in sorted(os.listdir(sFolder)):
-        if "_solutions_articles_" not in sName or not sName.endswith(".html"): continue
+        if "_solutions_articles_" not in sName or not sName.endswith(".html") or "_thumbs_" in sName: continue
         sMarkup = readText(os.path.join(sFolder, sName))
         lTitles = [stripTags(s) for s in re.findall(r"(?is)<h[12][^>]*>(.*?)</h[12]>", sMarkup)]
         lTitles = [re.sub(r"\s*Print\s*$", "", s).strip() for s in lTitles]
         lTitles = [s for s in lTitles if s and s.lower() not in ["support"] + list(lSiteNames)]
+        # FRESHWORKS' NEWER THEME (TripIt, 18 December 2026): search-widget headings (Recent Searches, Popular Articles)
+        # come before the article's own, which is an h1 of class fw-page-title, and the body is the fw-content
+        # single-article division rather than article-body. The marked title wins when there is one.
+        oPageTitle = re.search(r'(?is)<h1[^>]*class="[^"]*fw-page-title[^"]*"[^>]*>(.*?)</h1>', sMarkup)
+        if oPageTitle: lTitles = [stripTags(oPageTitle.group(1)).strip()] + lTitles
         if not lTitles: continue
         oId = re.search(r"_articles_(\d+)", sName)
+        # ONE ARTICLE, ONE SECTION: the same article is saved under more than one address (with and without its name,
+        # with a locale field), so each article id is read once.
+        if oId and oId.group(1) in setSeen: continue
+        if oId: setSeen.add(oId.group(1))
         sCategory = dFolders.get(oId.group(1) if oId else "", sMiscellaneous)
-        sBody = findBalanced(sMarkup, r'<[a-z]+[^>]*id="article-body"', "div") or findBalanced(sMarkup, r"<article[^>]*>", "article")
+        sBody = findBalanced(sMarkup, r'<[a-z]+[^>]*id="article-body"', "div") or findBalanced(sMarkup, r"<article[^>]*>", "article") \
+            or findBalanced(sMarkup, r'<div[^>]*class="[^"]*fw-content--single-article[^"]*"', "div")
         if not sBody: continue
         lArticles.append((sCategory, lTitles[0], toMarkdown(sBody, 0)))
     return lArticles

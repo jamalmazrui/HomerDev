@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.42 -- 18 December 2026, night
+
+- **TripIt's articles are read.** Its help centre uses Freshworks' newer theme: search headings come before the article's own title, which is an h1 marked fw-page-title, and the text sits in a division marked fw-content--single-article. readFreshdeskDesk now looks for both, reads each article once though it was saved under several addresses, and skips the thumbs-up and thumbs-down pages, which the TripIt harvest no longer fetches. On the saved harvest it gives 123 articles in 8 folders. The TripIt guide already on disk was kept by the build and is unchanged.
+- **Arby's is drawn by Edge.** The page as served had 345 KB and no words in its main region and no FAQ data, so its questions come from a script.
+- **The Homer Suite page describes HomerView as working with JAWS and NVDA alike,** as its ReadMe does, in place of "JAWS support in progress".
+- **Suite walk 6 names Check Accessibility** in FileDir and HomerView, the same name for the same job.
+
 ## 1.469.41 -- 18 December 2026, evening
 
 - **Help guides for TripIt and Belarc Advisor.** TripIt's help centre is a Freshdesk desk at help.tripit.com, read by readTripIt under its own folders; the Freshdesk reader Sword and Scale used is now readFreshdeskDesk, shared by both. Belarc has no help centre for the free Advisor, so its product page and FAQ are gathered and split at each question.

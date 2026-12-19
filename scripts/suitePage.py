@@ -38,7 +38,7 @@ lApps = [
     ("DbDo", "dbdo", "Manages SQLite, Access, Excel and other databases from the keyboard, as Windows lists you move through cell by cell, or at a dot prompt for commands and SQL. Template databases start you off, and the [DbDo Library](https://JamalMazrui.github.io/DbDoLibrary/) offers more to download.", "DbDo_setup.exe"),
     ("EdSharp", "edsharp", "An editor for text and program code, in use since 2007, that speaks the result of each command, with snippets, structured text, math and scripting add-ins.", "EdSharp_Setup.exe"),
     ("FileDir", "filedir", "Manages files and folders by typed command rather than by mouse, in use since 2006: marking, copying, renaming, zipping, converting and playing them.", "FileDir_setup.exe"),
-    ("HomerView", "homerview", "An NVDA add-on, with JAWS support in progress, that asks Microsoft Edge directly what is on a web page: counts of headings and links, accessibility problems, where a link really goes, and the main article without the clutter.", "HomerView_setup.exe"),
+    ("HomerView", "homerview", "A companion for reading the web with JAWS or NVDA alike, driving its own copy of Microsoft Edge to answer what a screen reader alone cannot: counts of headings and links, accessibility problems, where a link really goes, the main article without the clutter, and every document a page offers.", "HomerView_setup.exe"),
 ]
 
 # What they share: same-shaped items, in alphabetical order, each with one example only where it helps.
