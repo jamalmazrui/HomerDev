@@ -318,6 +318,29 @@ internal static class TestLibrary
         }
         check("a second reading moves nothing", library.adoptRenamed().Count == 0, "nothing", "a move");
 
+        // ---- reference databases follow the library (kit 1.469.39, 18 December 2026) ----
+        same("a knowledgebase's kind is read from the registry", "knowledgebase", library.kindOf("NewBooks"));
+        check("a knowledgebase is a reference", library.isReference("NewBooks"), "reference", "not");
+        same("a former name leads to the new one", "NewBooks", library.newNameFor("OldBooks"));
+        same("a name never used leads nowhere", "", library.newNameFor("Elsewhere"));
+        same("an unsafe name leads nowhere", "", library.newNameFor("con"));
+        {
+            string sNewer = release("NewBooks", "2026.12.18.1", "knowledge base", fakeDatabase("NewBooks", "2026.12.18.1", 950), null, false).Replace("dbSha256=", "formerly=OldBooks\ndbSha256=");
+            string sTrailHere = release("MyTrail", "2026.12.1.1", "trail", fakeDatabase("MyTrail", "2026.12.1.1", 700), null, false);
+            LibraryRegistry trailRegistry = readFresh(library, sHead + sNewer + sTrailHere, transport);
+            if (trailRegistry != null) library.install(trailRegistry, trailRegistry.find("MyTrail"), transport, null, none);
+            string sTrailNewer = release("MyTrail", "2026.12.18.1", "trail", fakeDatabase("MyTrail", "2026.12.18.1", 720), null, false);
+            string sNotHere = release("NotHere", "2026.12.18.1", "knowledge base", fakeDatabase("NotHere", "2026.12.18.1", 600), null, false);
+            LibraryRegistry laterRegistry = readFresh(library, sHead + sNewer + sTrailNewer + sNotHere, transport);
+            List<LibraryResult> lUpdated = library.updateReferences(laterRegistry, transport, none);
+            check("a newer knowledgebase updates itself", lUpdated.Count == 1 && lUpdated[0].sId == "NewBooks" && lUpdated[0].bDone && library.installedVersion("NewBooks") == "2026.12.18.1", "NewBooks 2026.12.18.1", lUpdated.Count + " results, NewBooks " + library.installedVersion("NewBooks"));
+            same("a trail waits for the person's choice", "2026.12.1.1", library.installedVersion("MyTrail"));
+            check("a knowledgebase never installed is not fetched", !File.Exists(library.databasePath("NotHere")), "not fetched", "fetched");
+            LibraryRegistry staleRegistry = laterRegistry;
+            if (staleRegistry != null) staleRegistry.bFresh = false;
+            check("a registry not read fresh updates nothing", library.updateReferences(staleRegistry, transport, none).Count == 0, "nothing", "something");
+        }
+
         // ---- share links from cloud drives (kit 1.343.0): Get Database takes the link as the service gives it ----
         same("Dropbox dl=0 becomes dl=1", "https://www.dropbox.com/scl/fi/abc/Recipes.db?rlkey=xyz&dl=1", Web.directDownloadUrl("https://www.dropbox.com/scl/fi/abc/Recipes.db?rlkey=xyz&dl=0"));
         same("Dropbox with no dl gets dl=1", "https://www.dropbox.com/s/abc/Recipes.db?dl=1", Web.directDownloadUrl("https://www.dropbox.com/s/abc/Recipes.db"));

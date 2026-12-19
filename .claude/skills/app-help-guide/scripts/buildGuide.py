@@ -4922,10 +4922,12 @@ def readFreedomScientific(sFolder):
     return lArticles
 
 
-def readSwordAndScale(sFolder):
-    """Sword and Scale runs a Freshdesk help desk, the same shape as Slate's and
-    Nature's: the first heading on the page is the site's name rather than the
-    article's, and the folder the article sits in is its category."""
+def readFreshdeskDesk(sFolder, lSiteNames):
+    """A Freshdesk help desk (Sword and Scale, TripIt), the same shape as Slate's and
+    Nature's: the first heading on the page may be the site's name rather than the
+    article's, so lSiteNames (lowercase) are passed over, and the folder the article
+    sits in is its category. A folder of many pages (/page/2) lists its articles on
+    each, under the same folder name."""
     dFolders = {}
     for sName in sorted(os.listdir(sFolder)):
         if "_solutions_folders_" not in sName or not sName.endswith(".html"): continue
@@ -4941,7 +4943,7 @@ def readSwordAndScale(sFolder):
         sMarkup = readText(os.path.join(sFolder, sName))
         lTitles = [stripTags(s) for s in re.findall(r"(?is)<h[12][^>]*>(.*?)</h[12]>", sMarkup)]
         lTitles = [re.sub(r"\s*Print\s*$", "", s).strip() for s in lTitles]
-        lTitles = [s for s in lTitles if s and s.lower() not in ("support", "sword and scale")]
+        lTitles = [s for s in lTitles if s and s.lower() not in ["support"] + list(lSiteNames)]
         if not lTitles: continue
         oId = re.search(r"_articles_(\d+)", sName)
         sCategory = dFolders.get(oId.group(1) if oId else "", sMiscellaneous)
@@ -4950,6 +4952,17 @@ def readSwordAndScale(sFolder):
         lArticles.append((sCategory, lTitles[0], toMarkdown(sBody, 0)))
     return lArticles
 
+
+
+def readSwordAndScale(sFolder):
+    """Sword and Scale's Freshdesk help desk; see readFreshdeskDesk."""
+    return readFreshdeskDesk(sFolder, ["sword and scale"])
+
+
+def readTripIt(sFolder):
+    """TRIPIT (18 December 2026, Jamal's request): its Freshdesk help centre, help.tripit.com, each article under the
+    folder that lists it -- Travel Itinerary, TripIt Pro, TripIt Apps, Inbox Sync and the rest."""
+    return readFreshdeskDesk(sFolder, ["tripit", "tripit help center", "tripit support"])
 
 def readRiskShow(sFolder):
     """RISK! publishes no help centre. What it does publish for a listener is a
@@ -6477,9 +6490,9 @@ def readAppleMusic(sFolder):
                        r"^https://support\.apple\.com/(?:en-us/)?guide/music-web/[a-z0-9-]+/web$", "Apple Music on the web")
 
 
-def readArbys(sFolder):
-    """ARBY'S: its one Contact Us and FAQ page, split at its headings, as The Ink's About page was, so each question
-    or topic is an article of its own."""
+def readFaqPage(sFolder, sProduct, sBaseUrl, sCategory, sFirstTitle):
+    """One FAQ page (Arby's, Belarc Advisor), split at its headings, as The Ink's About page was, so each question
+    or topic is an article of its own; the text before the first question is an article named sFirstTitle."""
     lArticles = []
     # BY THE MANIFEST (18 December 2026): the first build looked for a page named .html and found none, since the
     # harvester names its pages its own way; the manifest says which file holds which address.
@@ -6487,13 +6500,53 @@ def readArbys(sFolder):
         if not os.path.isfile(os.path.join(sFolder, sName)): continue
         sMarkup = readText(os.path.join(sFolder, sName))
         sBody = findBalanced(sMarkup, r"<main[^>]*>", "main") or findBalanced(sMarkup, r"<article[^>]*>", "article") or sMarkup
-        lLines = toMarkdown(sBody, 0, "https://arbys.com/faq/")
+        # QUESTIONS ON BUTTONS (18 December 2026, second build): the page has one heading, its title, and each question
+        # is the button that opens its answer, so splitting at headings found 0 articles. A question on a button, a
+        # summary, a dt, or anything marked aria-expanded becomes a level-3 heading before the page is read, so each
+        # answer is an article under its question. The counts are logged, so the next build shows what the page held.
+        reTrigger = re.compile(r'(?is)<(button|summary|dt)\b([^>]*)>(.*?)</\1>|<(\w+)\b([^>]*\baria-expanded=[^>]*)>(.*?)</\4>')
+        iTriggers = [0]
+        def toHeading(oMatch):
+            sInner = oMatch.group(3) if oMatch.group(1) else oMatch.group(6)
+            sText = re.sub(r"\s+", " ", re.sub(r"(?s)<[^>]+>", " ", sInner or "")).strip()
+            if len(sText) < 8 or len(sText) > 200 or re.match(r"(?i)^(close|open|menu|search|sign in|sign up|submit|order now|back)$", sText):
+                return oMatch.group(0)
+            iTriggers[0] += 1
+            return "<h3>" + html.escape(html.unescape(sText)) + "</h3>"
+        sBody = reTrigger.sub(toHeading, sBody)
+        lLines = toMarkdown(sBody, 0, sBaseUrl)
         if lLines and re.match(r"^#{1,6} ", lLines[0]): lLines = lLines[1:]   # the page's own title
-        lFound = splitAtHeadings(lLines, "Arby's app, ordering and rewards", "Contact Arby's")
-        logging.info("Arby's: %s, %d articles", sName, len(lFound))
+        lFound = splitAtHeadings(lLines, sCategory, sFirstTitle)
+        logging.info("%s: %s, %d questions on buttons made headings, %d headings in all, %d articles", sProduct, sName, iTriggers[0],
+                     sum(1 for s in lLines if re.match(r"^#{1,6} ", s)), len(lFound))
+        # A PAGE WHOSE TEXT IS IN ITS DATA: when the markup gives nothing, the questions may be in the page's structured
+        # data (schema.org FAQPage, name and acceptedAnswer) or in a script's JSON; each pair found is an article. What the
+        # page held is logged either way: its size, the words in its main region, and which kinds of data it carries.
+        if not lFound:
+            for sQuestion, sAnswer in re.findall(r'(?s)"@type"\s*:\s*"Question"\s*,\s*"name"\s*:\s*"((?:[^"\\]|\\.)*)".*?"text"\s*:\s*"((?:[^"\\]|\\.)*)"', sMarkup):
+                try: sQuestion, sAnswer = json.loads('"' + sQuestion + '"'), json.loads('"' + sAnswer + '"')
+                except ValueError: continue
+                lBody = toMarkdown(sAnswer, 0, sBaseUrl)
+                if len(" ".join(lBody).split()) >= 5: lFound.append((sCategory, html.unescape(sQuestion), lBody))
+            logging.info("%s: %s holds %d bytes; its main region %d words; structured FAQ %s; __NEXT_DATA__ %s; %d articles from the data",
+                         sProduct, sName, len(sMarkup), len(re.sub(r"(?s)<[^>]+>", " ", sBody).split()), '"Question"' in sMarkup,
+                         "__NEXT_DATA__" in sMarkup, len(lFound))
         lArticles += lFound
     return lArticles
 
+
+
+def readArbys(sFolder):
+    """ARBY'S: its one Contact Us and FAQ page; see readFaqPage."""
+    return readFaqPage(sFolder, "Arby's", "https://arbys.com/faq/", "Arby's app, ordering and rewards", "Contact Arby's")
+
+
+def readBelarcAdvisor(sFolder):
+    """BELARC ADVISOR (18 December 2026, Jamal's request, beside FileDir's Computer Report): Belarc publishes no help
+    centre for its free Advisor; its product page carries the description and the Frequently Asked Questions, split here
+    at each question."""
+    return readFaqPage(sFolder, "Belarc Advisor", "https://www.belarc.com/products/belarc-advisor", "Belarc Advisor questions",
+                       "About Belarc Advisor")
 
 def readCengage(sFolder):
     """CENGAGE: each article (a page named .html) under the topic or platform page that lists it."""
@@ -7728,6 +7781,10 @@ def main():
          "This guide holds Arby's own Contact Us and FAQ page, gathered from arbys.com in December 2026: the Arby's app, ordering online and paying, delivery, the rewards program, promo codes, coupons and gift cards. Amazon has named Arby's as a partner for Alexa+."),
         ('Cengage', 'CengageHelp', readCengage, 'Cengage.md', 'Cengage help',
          "This guide holds Cengage's help for students and instructors, gathered from help.cengage.com in December 2026: signing in, joining a course, course keys and access codes, and the help for each of its learning platforms, such as MindTap and WebAssign, each article under the topic or platform that lists it."),
+        ('Belarc Advisor', 'BelarcAdvisorHelp', readBelarcAdvisor, 'BelarcAdvisor.md', 'Belarc Advisor help',
+         "This guide holds what Belarc publishes about its free Belarc Advisor, gathered from belarc.com in December 2026: what the Advisor reports about a computer, and its frequently asked questions -- privacy, installing and removing it, security definitions and errors. Belarc publishes no help centre for it. Each question is a section of its own."),
+        ('TripIt', 'TripItHelp', readTripIt, 'TripIt.md', 'TripIt help',
+         "This guide holds TripIt's help centre, gathered from help.tripit.com in December 2026: adding and editing travel plans, sharing trips, TripIt Pro, the apps, Inbox Sync, calendars and account settings. The categories are TripIt's own folders."),
         ('Fandango', 'FandangoHelp', readFandango, 'Fandango.md', 'Fandango help',
          "This guide holds Fandango's help site, gathered from support.fandango.com in December 2026: its answers to questions from people who buy movie tickets. Amazon has said Alexa+ will buy movie tickets through Fandango."),
         ('Headspace', 'HeadspaceHelp', readHeadspace, 'Headspace.md', 'Headspace help',

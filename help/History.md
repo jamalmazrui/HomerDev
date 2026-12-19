@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.41 -- 18 December 2026, evening
+
+- **Help guides for TripIt and Belarc Advisor.** TripIt's help centre is a Freshdesk desk at help.tripit.com, read by readTripIt under its own folders; the Freshdesk reader Sword and Scale used is now readFreshdeskDesk, shared by both. Belarc has no help centre for the free Advisor, so its product page and FAQ are gathered and split at each question.
+- **Tripadvisor is still refused.** Its help centre has its own host, www.tripadvisorsupport.com, and that host's robots.txt refuses other crawlers too.
+- **Apple Music is fetched by Edge.** With /en-us/ added, Python was still answered 404 for every guide page but the first, while the same addresses read as articles elsewhere.
+- **One FAQ page, split at its questions: readFaqPage.** Arby's second build still found 0 articles. 1.469.40 blamed the file's name, wrongly: the page was found, but its questions are buttons that open each answer, not headings. A question on a button, a summary, a dt or anything marked aria-expanded now becomes a heading first; failing that, a page's structured FAQ data is read; and the log says what the page held. Arby's and Belarc Advisor both use it.
+
 ## 1.469.40 -- 18 December 2026, afternoon
 
 - **QualityCheck.reportMarkdown and canCheck, new.** Jamal asked that FileDir check marked files as extCheck does. extCheck's rules were already here; the report now is too: a summary, a heading for each file with problems, one list item to a problem with its fix, then the files with none and the files of a kind the rules do not read. Any Homer app can use it; FileDir's Check Accessibility is the first.

@@ -755,6 +755,65 @@ public sealed class Library {
         return "";
     }
 
+    // ---- reference databases follow the library (18 December 2026) ------------------------------------------------------
+
+    // REFERENCE DATABASES UPDATE THEMSELVES. Jamal, 18 December 2026: "Certainly do what is needed to correct this type
+    // of problem. Obviously, the user would not be adding to, or editing, the best books of 2026." A shipped reference
+    // database (FollowTemplate = yes) already followed each newer install, but one from the library waited for Get
+    // Database's Update, and its working copy, with no .inix beside the downloaded template to say FollowTemplate, never
+    // took the new download. Now the library's own kind says it: a knowledgebase is a reference, its newer versions are
+    // downloaded by the app in the background (updateReferences), and the app's copy follows the template (isReference).
+    // A trail or a sample is the person's to change, and still waits for their choice.
+
+    // registryEntries: the last good registry, read from the cache with no address check, for questions about names
+    // and kinds only; nothing is ever downloaded from it.
+    private List<InixCodec.Section> registryEntries() {
+        try { return File.Exists(registryCachePath) ? InixCodec.read(registryCachePath) : new List<InixCodec.Section>(); }
+        catch (Exception oError) { log("the cached registry was not read: " + oError.Message); return new List<InixCodec.Section>(); }
+    }
+
+    // kindOf: the registry's kind for a database, as kindWord gives it, or "" when the library does not list it.
+    public string kindOf(string sId) {
+        foreach (InixCodec.Section section in registryEntries())
+            if (string.Equals(section.Name, sId, StringComparison.OrdinalIgnoreCase)) return kindWord(section.get("kind") ?? "");
+        return "";
+    }
+
+    // isReference: whether the library lists a database as a knowledgebase, whose copy follows each newer version.
+    public bool isReference(string sId) { return kindOf(sId) == "knowledgebase"; }
+
+    // newNameFor: the name a database has now, when the library lists sOld as a former name; "" when it does not. The
+    // registry's formerly= answers first, then the record of a copy the library moved, so a name renamed twice is found.
+    public string newNameFor(string sOld) {
+        if (!isSafeId(sOld ?? "")) return "";
+        foreach (InixCodec.Section section in registryEntries()) {
+            foreach (string sName in (section.get("formerly") ?? "").Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                if (string.Equals(sName.Trim(), sOld, StringComparison.OrdinalIgnoreCase) && isSafeId(section.Name)) return section.Name;
+        }
+        foreach (InixCodec.Section section in readManifest())
+            if (string.Equals(section.get("formerly") ?? "", sOld, StringComparison.OrdinalIgnoreCase)) return section.Name;
+        return "";
+    }
+
+    // updateReferences: every knowledgebase with a newer version in a freshly read registry, installed in turn, when a copy
+    // is already here (the library's, or one the app shipped); a database never installed is not fetched unasked. One
+    // that is open, or busy in another window, is deferred by install's own rules and tried at the next start. Answers
+    // the result of each attempt, for the app to log and to say what was updated.
+    public List<LibraryResult> updateReferences(LibraryRegistry registry, ILibraryTransport transport, CancellationToken token) {
+        List<LibraryResult> lResults = new List<LibraryResult>();
+        if (registry == null || !registry.bFresh) { log("updateReferences: the registry was not read fresh, so nothing is updated"); return lResults; }
+        foreach (LibraryEntry entry in registry.lEntries) {
+            if (token.IsCancellationRequested) break;
+            if (kindWord(entry.sKind) != "knowledgebase") continue;
+            if (verbFor(entry) != "Update") continue;
+            log("updateReferences: " + entry.sId + " " + installedVersion(entry.sId) + " to " + entry.sVersion);
+            LibraryResult result = install(registry, entry, transport, null, token);
+            log("updateReferences: " + entry.sId + ": " + result.sOutcome + (result.bDone ? "" : " (" + result.sProblem + ")"));
+            lResults.Add(result);
+        }
+        return lResults;
+    }
+
     // recover: at the start of the app, any swap a crash interrupted is finished or undone, by the live file's hash.
     // Answers a line per database mended, for the log.
     public List<string> recover() {

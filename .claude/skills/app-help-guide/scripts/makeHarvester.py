@@ -4426,6 +4426,10 @@ lEstates = [
         "sSystem": "Apple's user guide for Apple Music on the web",
         "sFolder": "AppleMusicHelp",
         "sZipName": "AppleMusicHelp.zip",
+        # EDGE, AFTER TWO PLAIN RUNS (18 December 2026): with and without /en-us/, every guide page but the first answered
+        # Python with 404, while the same addresses read as articles from elsewhere; Edge asks as a browser does.
+        "sFetch": "edge",
+        "iBrowserWait": 10,
         "iMaxPages": 200,
         "nDelay": 2.0,
         "sSeeds": '"https://support.apple.com/en-us/guide/music-web/welcome/web"',
@@ -4468,10 +4472,47 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
+    # TRIPADVISOR, ASKED AGAIN (18 December 2026, evening): still refused. Its help centre is on its own host,
+    # www.tripadvisorsupport.com, and that host's robots.txt refuses other crawlers too, so no estate is written.
     # REFUSED AFTER THE FIRST RUN (18 December 2026), with the evidence in that morning's logs: Expedia (Edge drew
     # every help-centre address as the same page, 100% alike, so no article reached the harvest), FlixBus (Edge drew
     # a 2.5 MB page with no help address in it) and Virgin Atlantic (each category page was 91 to 94% the same as
     # the help centre's front page, and one article came through, below the guide's three). Their estates are gone.
+    # BELARC ADVISOR (18 December 2026, Jamal's request, with FileDir's Computer Report modelled on it): Belarc has no
+    # help centre for the free Advisor; its product page holds the description and the Frequently Asked Questions.
+    {
+        "sProduct": "Belarc Advisor",
+        "sScriptName": "getBelarcAdvisorHelp.py",
+        "sSystem": "Belarc's product page for the Advisor, with its FAQ",
+        "sFolder": "BelarcAdvisorHelp",
+        "sZipName": "BelarcAdvisorHelp.zip",
+        "iMaxPages": 3,
+        "nDelay": 2.0,
+        "sSeeds": '"https://www.belarc.com/products/belarc-advisor"',
+        "sFencePattern": r"^https://(www\.)?belarc\.com/products/belarc-advisor/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)belarc",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # TRIPIT (18 December 2026, Jamal's request): a Freshdesk help centre at help.tripit.com/en/support -- nine folders,
+    # about 150 articles, each folder paged ten articles at a time (/page/2). Read by readTripIt in buildGuide.
+    {
+        "sProduct": "TripIt",
+        "sScriptName": "getTripItHelp.py",
+        "sSystem": "Freshdesk",
+        "sFolder": "TripItHelp",
+        "sZipName": "TripItHelp.zip",
+        "iMaxPages": 300,
+        "nDelay": 1.0,
+        "sSeeds": ('"https://help.tripit.com/en/support/solutions",\n'
+                   '              "https://help.tripit.com/en/support/home"'),
+        "sFencePattern": r"^https://help\.tripit\.com/en/support/(home|solutions)",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)(support/solutions|freshdesk|tripit)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
     # FANDANGO: fandango.com/help leads to support.fandango.com/fandangosupport/s/, a Salesforce site that sends only
     # "Loading" to a plain request, so Edge draws it; its articles are at /s/article/ and its topics at /s/topic/.
     {

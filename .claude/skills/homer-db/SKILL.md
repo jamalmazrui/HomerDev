@@ -175,7 +175,10 @@ library.inix, in the DbDoLibrary repository. The section name is the
 database's permanent identity. To rename one, give the new section
 `formerly=<old name>`: publishLibrary drops the old entry, and DbDo's
 library client moves an installed copy, its manifest record and the last
-session to the new name. Never mix ACB and NFB content in one database.
+session to the new name. A knowledgebase is a reference: the
+app downloads its newer versions in the background (updateReferences) and
+its working copy follows each one, while a trail or a sample waits for the
+person's choice. Never mix ACB and NFB content in one database.
 
 ## Checking a database
 
