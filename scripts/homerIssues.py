@@ -162,7 +162,7 @@ def readReplies(sPath):
 
 
 lsOrder = ["repo", "number", "title", "url", "state", "by", "opened", "updated", "lastby", "lastat", "comments", "needsreply",
-             "summary", "drafter", "drafted", "stale", "approved", "close", "posted", "postedurl", "closedbyreply", "draft"]
+             "summary", "drafter", "drafted", "edited", "stale", "approved", "ignored", "close", "posted", "postedurl", "closedbyreply", "draft"]
 
 
 def writeReplies(sPath, dAll):
@@ -306,6 +306,67 @@ def draftMissing(dAll, lIssues, dRoots, oNow, iLimit=None):
 
 
 # ---- posting ----
+
+def threadText(dEntry):
+    """The issue as a person reads it: title, who opened it and when, its text, and every comment, fetched fresh
+    through gh; the stored summary when GitHub cannot be reached. For the review dialog (1.469.43)."""
+    sRepo, sNumber = dEntry.get("repo", ""), dEntry.get("number", "")
+    lsLines = ["%s #%s: %s" % (sRepo.split("/")[-1], sNumber, dEntry.get("title", "")),
+               "Opened %s by %s. %s" % (dEntry.get("opened", "")[:10], dEntry.get("by", ""), dEntry.get("url", "")), ""]
+    if sRepo and sNumber.isdigit():
+        iCode, oIssue, sText = gh(["api", "-X", "GET", "repos/%s/issues/%s" % (sRepo, sNumber)])
+        if iCode == 0 and isinstance(oIssue, dict):
+            lsLines.append((oIssue.get("body") or "(no text)").strip())
+            iCode, oJson, sText = gh(["api", "-X", "GET", "repos/%s/issues/%s/comments" % (sRepo, sNumber), "-f", "per_page=100"])
+            # EACH COMMENT NUMBERED: "Comment 2 of 3, by ..." starts each one, so a screen reader's find, or a line
+            # at a time, lands on a comment's start and says where it is in the thread.
+            lComments = oJson if iCode == 0 and isinstance(oJson, list) else []
+            for iComment, dComment in enumerate(lComments):
+                lsLines += ["", "Comment %d of %d, by %s on %s:" % (iComment + 1, len(lComments), dComment["user"]["login"],
+                                                                   dComment.get("created_at", "")[:10]),
+                            (dComment.get("body") or "").strip()]
+            return "\r\n".join(s.replace("\r\n", "\n").replace("\n", "\r\n") for s in lsLines)
+    lsLines.append(dEntry.get("summary", "") + " (GitHub could not be reached, so this is the saved summary.)")
+    return "\r\n".join(lsLines)
+
+
+def withFooter(sDraft):
+    """A draft ends with the line saying AI helped and Jamal reviewed it; added when missing."""
+    sDraft = (sDraft or "").rstrip()
+    if sFooter in sDraft: return sDraft
+    return (sDraft + "\n\n" if sDraft else "") + sFooter
+
+
+def mergeDraftFiles(sKit, dAll):
+    """DRAFTS FROM A CHAT (1.469.43). Claude in a chat cannot write notes\\IssueReplies.inix, which lives only on
+    Jamal's computer, so it delivers notes\\IssueDrafts-<date>.inix: the same [Repo#Number] sections with draft= and,
+    where wanted, close=. Each draft fills an issue that has none, or replaces a draft not yet approved or posted; a
+    draft Jamal has approved, edited or posted is never overwritten. The file is then renamed .merged. Answers how
+    many drafts were taken."""
+    sNotes = os.path.join(sKit, "notes")
+    iTaken = 0
+    if not os.path.isdir(sNotes): return 0
+    for sName in sorted(os.listdir(sNotes)):
+        if not (sName.lower().startswith("issuedrafts") and sName.lower().endswith(".inix")): continue
+        sPath = os.path.join(sNotes, sName)
+        for sKey, dNew in readReplies(sPath).items():
+            dEntry = dAll.get(sKey)
+            if dEntry is None:
+                logLine("%s: %s names an issue the report has not listed; kept for later" % (sName, sKey)); continue
+            if dEntry.get("posted") or dEntry.get("approved", "").lower() == "yes" or dEntry.get("edited"):
+                logLine("%s: %s already approved, edited or posted; its draft is kept" % (sName, sKey)); continue
+            if not dNew.get("draft"): continue
+            dEntry["draft"] = withFooter(dNew["draft"])
+            dEntry["drafter"] = dNew.get("drafter", "Claude in a chat")
+            dEntry["drafted"] = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+            dEntry.pop("stale", None)
+            if dNew.get("close"): dEntry["close"] = dNew["close"]
+            iTaken += 1
+            logLine("%s: draft for %s taken" % (sName, sKey))
+        try: os.replace(sPath, sPath + ".merged")
+        except OSError as oError: logLine("%s could not be renamed: %s" % (sName, oError))
+    return iTaken
+
 
 def postReply(sKey, dEntry, oNow):
     """Posts one approved reply, then closes the issue when close=yes. Answers a one-line result."""

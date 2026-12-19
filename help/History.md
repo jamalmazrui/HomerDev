@@ -7,6 +7,12 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.43 -- 19 December 2026
+
+- **replyIssues reviews each issue in a dialog.** Jamal finds replying on github.com with a screen reader stressful and tedious. With no argument, replyIssues now opens one dialog per issue waiting for his reply, oldest first, titled with its place in the queue: the whole discussion, read only, with each comment numbered ("Comment 2 of 3, by ..."); the draft reply, ready to edit; and a Close the issue after posting check box. Post (Alt+P) posts it, checking first that no one has commented since; Later (the default, so Enter never posts) keeps any edit; Ignore stops asking until someone comments again; Cancel stops. The old way, posting every reply marked approved=yes, is replyIssues --batch.
+- **Drafts from a chat.** Claude in a chat cannot write notes\IssueReplies.inix, so it delivers notes\IssueDrafts-<date>.inix; replyIssues takes each draft for an issue with no approved, edited or posted one, then renames the file .merged. Every reply ends with the line saying AI helped draft it and Jamal reviewed it, added when missing.
+- **This delivery carries drafts for six issues:** EdSharp 7 (fixed on 28 November) and 8 (Linux), HomerScribe 1, and PDF2TXT 1 to 3, which close the issues and point to BatCon and the Homer Suite, since PDF2TXT is retired.
+
 ## 1.469.42 -- 18 December 2026, night
 
 - **TripIt's articles are read.** Its help centre uses Freshworks' newer theme: search headings come before the article's own title, which is an h1 marked fw-page-title, and the text sits in a division marked fw-content--single-article. readFreshdeskDesk now looks for both, reads each article once though it was saved under several addresses, and skips the thumbs-up and thumbs-down pages, which the TripIt harvest no longer fetches. On the saved harvest it gives 123 articles in 8 folders. The TripIt guide already on disk was kept by the build and is unchanged.
