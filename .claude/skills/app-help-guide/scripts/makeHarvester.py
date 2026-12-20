@@ -1,4 +1,10 @@
-﻿r"""makeHarvester.py version 18
+﻿r"""makeHarvester.py version 19
+
+VERSION 19 (19 December 2026). INDEED FOR JOB SEEKERS. Jamal asked for help guides for job seekers, not employers.
+Indeed's guide of July held 116 employer articles and 28 for job seekers. Indeed's Job Seeker Help Center, a Zendesk
+at support.indeed.com, is gathered again on its own: its site map names every article, and only English (United
+States) articles, sections and categories are inside the fence. Its employer help is a separate site, never entered.
+Visual Studio Code, added in version 18, is taken back out: a guide to it has been in the collection since July.
 
 VERSION 18 (19 December 2026). AI CODING HELPERS. Jamal forwarded a BITS Development thread about GitHub Copilot's
 command-line tool, Copilot in Visual Studio Code and Claude Code. Claude Code already had a guide. GitHub Copilot comes
@@ -798,7 +804,7 @@ def main():
     logging.getLogger().setLevel(logging.INFO)
     sys.excepthook = lambda oType, oValue, oTrace: logging.error(
         "UNCAUGHT %s: %s", oType.__name__, oValue, exc_info=(oType, oValue, oTrace))
-    logging.info("{sScriptName} (makeHarvester version 18) for %s", sProduct)
+    logging.info("{sScriptName} (makeHarvester version 19) for %s", sProduct)
     logging.info("script %s", os.path.abspath(__file__))
     logging.info("Python %s on %s", platform.python_version(), platform.platform())
     logging.info("working directory %s; command line %s", os.getcwd(), " ".join(sys.argv))
@@ -4513,20 +4519,25 @@ lEstates = [
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },
-    # VISUAL STUDIO CODE (19 December 2026): Microsoft's documentation for the editor, including its accessibility
-    # chapter and its Copilot chapters; the extension API, outside /docs, is for developers of extensions and stays out.
+    # INDEED, FOR JOB SEEKERS (19 December 2026): the Job Seeker Help Center, a Zendesk at support.indeed.com. Its
+    # listing data answered 403 in July, so its site map names the articles; only en-us pages pass the fence. An
+    # article can come with its name in the address or without it; buildGuide keeps one copy. Indeed's employer help
+    # lives elsewhere and is never entered.
+    # REFUSED (19 December 2026, first run): the site map and the Help Center's front page both answered 403, where in
+    # July they answered. That is a refusal, and it stands; the guide stays the job seeker edition of July's harvest.
     {
-        "sProduct": "Visual Studio Code",
-        "sScriptName": "getVisualStudioCodeHelp.py",
-        "sSystem": "Microsoft's own documentation",
-        "sFolder": "VisualStudioCodeHelp",
-        "sZipName": "VisualStudioCodeHelp.zip",
-        "iMaxPages": 700,
-        "nDelay": 1.5,
-        "sSeeds": '"https://code.visualstudio.com/docs"',
-        "sFencePattern": r"^https://code\.visualstudio\.com/docs(?:/[a-z0-9-]+)*$",
+        "sProduct": "Indeed",
+        "sScriptName": "getIndeedHelp.py",
+        "sSystem": "Indeed's Job Seeker Help Center, a Zendesk, by its site map",
+        "sFolder": "IndeedHelp",
+        "sZipName": "IndeedHelp.zip",
+        "iMaxPages": 500,
+        "nDelay": 2.0,
+        "sSeeds": ('"https://support.indeed.com/sitemap.xml",\n'
+                   '              "https://support.indeed.com/hc/en-us"'),
+        "sFencePattern": r"^https://support\.indeed\.com/(?:sitemap\.xml|hc/en-us(?:/(?:articles|sections|categories)/\d+(?:-[A-Za-z0-9-]+)?)?)$",
         "sSubjectPattern": "",
-        "sReadyPattern": r"(?i)(visual studio code|vs code)",
+        "sReadyPattern": r"(?i)(<urlset|<sitemapindex|job seeker help|indeed)",
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },

@@ -7,6 +7,25 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.52 -- 19 December 2026
+
+- **The job email reader passes the C# 5 check.** Its patterns held "https?://", and the check, which sets comments aside before it scans, took the "//" for the start of one and misread the rest of the line as an interpolated string, so the build stopped. The patterns now write ":/{2}", which matches the same addresses. The reader itself passed all 46 of its tests in that build.
+
+## 1.469.51 -- 19 December 2026
+
+- **A job email saved as a web page reads as well as one saved as text.** Jamal saves his email as .htm when Outlook offers it. In a web page each header is one paragraph, so a subject is no longer run on into the line after it, which had put "Original Source" into the place of work; a link's words may wrap ("Original" and "Source" on two lines); and a list item, whether an HTML list or a line Word starts with its own bullet character, stays an item. testStructuredData proves an Outlook web page save of a forwarded listing beside the text one.
+
+## 1.469.50 -- 19 December 2026
+
+- **JobPostingReader.fromEmail reads a job from an email about it.** Many job leads arrive as emails, such as a match from Indeed or a listing forwarded from a mailing list, and they carry no JobPosting data. The title and employer come from the subject, in the shapes job emails use ("Title @ Employer", "Title; Employer; kind; place", "Title at Employer"), then the labeled facts in the text, the first range of pay, the job's own address behind its View job or Original Source link, with Outlook's Safe Links wrapper opened, and the description from its Overview or Job description section, its wrapped lines joined again. An email about no one job, such as "hired near you", gives nothing. testStructuredData proves it on a made-up Indeed email and a made-up forwarded listing, and logs any saved email in notes\pages.
+- **A saved page or email is read in its own encoding.** Outlook saves an email as a web page in UTF-16 and as text in Windows-1252, and both came out as nonsense read as UTF-8. StructuredData.pageText now goes by the byte order mark, then by the bytes themselves.
+- **The help guides' gate honors a heading's own id.** Indeed's job seeker guide failed 33 contents links because the gate turned only article titles into anchors, while the guides of July name each heading's id and link their categories.
+
+## 1.469.49 -- 19 December 2026
+
+- **Indeed's help guide is for job seekers.** The guide gathered in July held 116 articles for employers and 28 for job seekers. Indeed's Job Seeker Help Center is now gathered on its own, from its site map, and its employer help is left out.
+- **Visual Studio Code is taken back out of 1.469.48.** A guide to it has been in the collection since July, so a second would only repeat it.
+
 ## 1.469.48 -- 19 December 2026
 
 - **Two new help guides: GitHub Copilot and Visual Studio Code,** for the AI coding tools talked over on a mailing list for blind technology users: GitHub Copilot, from GitHub's own documentation with its accessibility guides beside it, and Visual Studio Code, from Microsoft's documentation. Claude Code already had one.

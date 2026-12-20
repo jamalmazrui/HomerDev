@@ -5648,7 +5648,14 @@ def runGates(sProduct, sPath, sText, bQuiet=False):
         # gave only the count, so the line could not be found without the guide's Markdown. The first five are logged,
         # as getLlmsGuide already does.
         for sLine in lBare[:5]: logging.info("bare address: %s", sLine.strip()[:200])
-    lAnchors = {makeAnchor(s) for s in re.findall(r"^### (.+)$", sBare, re.M)}
+    # AN ID A HEADING NAMES ITSELF (19 December 2026): the guides of July give each heading its own id, "### Title
+    # {#title}", and link their categories, "## Topic {#cat-topic}", from the contents list. Indeed's guide, made for job
+    # seekers from its July edition and now in the build's list, failed 33 links here because only article titles
+    # were turned into anchors. A heading's own id counts, and so does a category's.
+    lAnchors = set()
+    for sHeading in re.findall(r"^#{2,3} (.+)$", sBare, re.M):
+        oId = re.search(r"\s*\{#([^}\s]+)[^}]*\}\s*$", sHeading)
+        lAnchors.add(oId.group(1) if oId else makeAnchor(sHeading))
     # ONLY the contents list is checked. The builder writes internal links there
     # and nowhere else, and a publisher writing about Markdown puts example
     # links in its prose — Reddit's wiki guide does exactly that.
@@ -6533,21 +6540,19 @@ def readGitHubCopilot(sFolder):
     return readSimplePages(sFolder, "GitHub Copilot", category)
 
 
-def readVisualStudioCode(sFolder):
-    """VISUAL STUDIO CODE (19 December 2026): Microsoft's documentation for the editor, each page under the section its
-    address names, by the names in the site's own contents (AI in VS Code is /docs/agents); a section whose address
-    runs two words together gets its name spelled out."""
-    dNames = {"getstarted": "Get started", "sourcecontrol": "Source control", "remote": "Remote development",
-              "devcontainers": "Dev containers", "nodejs": "Node.js", "csharp": "C#", "cpp": "C++", "java": "Java",
-              "datascience": "Data science", "intelligentapps": "Intelligent apps", "debugtest": "Debugging and testing",
-              "agents": "AI in VS Code", "copilot": "AI in VS Code", "editing": "Editor", "setup": "Advanced setup",
-              "extension-docs": "Extension docs", "supporting": "Support", "configure": "Configure",
-              "enterprise": "Enterprise", "containers": "Containers", "azure": "Azure", "python": "Python",
-              "typescript": "TypeScript", "terminal": "Terminal", "editor": "Editor", "languages": "Languages and runtimes"}
-    def category(sName):
-        oSection = re.match(r"code\.visualstudio\.com_docs_([a-z0-9-]+)", sName)
-        return sectionName(oSection.group(1), dNames) if oSection else "Visual Studio Code"
-    return readSimplePages(sFolder, "Visual Studio Code", category)
+def readIndeed(sFolder):
+    """INDEED, FOR JOB SEEKERS (19 December 2026): the articles of Indeed's Job Seeker Help Center, each under the topic
+    its breadcrumb names, else under the section page that lists it, else General. Zendesk answers an article's address
+    with or without its name on the end, so a second copy of an article, the same title and text, is left out."""
+    lArticles, setSeen = [], set()
+    for tArticle in readHubSite(sFolder, "Indeed", lambda sUrl, sMarkup, lLinks: "/sections/" in sUrl or "/categories/" in sUrl,
+                                r"^https://support\.indeed\.com/hc/en-us/articles/\d+(?:-[A-Za-z0-9-]+)?$", "General"):
+        sKey = tArticle[1] + "\n" + "\n".join(tArticle[2])
+        if sKey in setSeen: continue
+        setSeen.add(sKey)
+        lArticles.append(tArticle)
+    logging.info("Indeed: %d articles once each", len(lArticles))
+    return lArticles
 
 
 def readFaqPage(sFolder, sProduct, sBaseUrl, sCategory, sFirstTitle):
@@ -7848,11 +7853,12 @@ def main():
          "This guide holds Google's own help for its smart speakers and displays and their voice assistant, Gemini for Home, gathered from the Google Home help centre at support.google.com in December 2026. These are Google's answer to Amazon's Echo and Alexa: the Google Home Speaker of 2026 and the Nest Mini, Nest Audio and Nest Hub before it. Gemini for Home replaced Google Assistant on them, and you still wake it by saying \"Hey Google.\" The guide covers setting up a speaker or display, talking with Gemini, music and media, alarms and timers, calls and broadcasts, routines and smart home control, and fixing problems.\r\n\r\nGoogle keeps this help in one centre with its cameras, doorbells, thermostats and locks, so the gathering kept to the speakers, displays and the voice assistant; an article it reached on another device is kept under its own topic. The categories are Google's own topics."),
         ('HomePod', 'HomePodHelp', readHomePod, 'HomePod.md', 'HomePod help',
          "This guide holds Apple's HomePod User Guide, gathered from support.apple.com in December 2026. HomePod and HomePod mini are Apple's smart speakers, its answer to Amazon's Echo, run by Siri. The guide covers setting up a HomePod or a stereo pair, touch controls, Siri, playing music, podcasts and radio, calls, alarms and timers, Intercom, controlling your home, profiles for each person in it, and using HomePod with an iPhone, Apple TV or Mac. Using HomePod with VoiceOver is under Accessibility."),
-        # AI CODING HELPERS (19 December 2026): the tools in a BITS Development thread; Claude Code has its own guide.
+        # AI CODING HELPERS (19 December 2026): the tools in a BITS Development thread; Claude Code and Visual Studio
+        # Code have guides of their own.
         ('GitHub Copilot', 'GitHubCopilotHelp', readGitHubCopilot, 'GitHubCopilot.md', 'GitHub Copilot help',
          "This guide holds GitHub's own documentation for GitHub Copilot, its AI coding assistant, gathered from docs.github.com in December 2026: Copilot in your editor, in GitHub's command-line tool and on github.com, its plans, and setting it up for students and teachers. It also holds GitHub's accessibility guides, such as the one on setting up Copilot's command-line tool for a screen reader. The categories are the sections of GitHub's documentation."),
-        ('Visual Studio Code', 'VisualStudioCodeHelp', readVisualStudioCode, 'VisualStudioCode.md', 'Visual Studio Code help',
-         "This guide holds Microsoft's documentation for Visual Studio Code, often called VS Code, its free code editor, gathered from code.visualstudio.com in December 2026: setting it up, the editor, source control, the terminal, debugging, languages such as Python and JavaScript, and its AI features, GitHub Copilot among them. Using VS Code with a screen reader is under Configure, in its accessibility chapter. The categories are the sections of the documentation."),
+        ('Indeed', 'IndeedHelp', readIndeed, 'Indeed.md', 'Indeed help',
+         "This guide holds Indeed's Job Seeker Help Center, gathered from support.indeed.com in December 2026: your account, searching and applying for jobs, your resume and profile, messages with employers, company pages and reviews, staying safe, and fixing problems. It is for job seekers; Indeed's help for employers is left out. The categories are the Help Center's own topics."),
         ('Belarc Advisor', 'BelarcAdvisorHelp', readBelarcAdvisor, 'BelarcAdvisor.md', 'Belarc Advisor help',
          "This guide holds what Belarc publishes about its free Belarc Advisor, gathered from belarc.com in December 2026: what the Advisor reports about a computer, and its frequently asked questions -- privacy, installing and removing it, security definitions and errors. Belarc publishes no help centre for it. Each question is a section of its own."),
         ('TripIt', 'TripItHelp', readTripIt, 'TripIt.md', 'TripIt help',
