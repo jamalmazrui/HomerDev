@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.3 -- 20 December 2026
+
+- **Whisper hears faster.** It used at most four threads; it now uses the computer's real cores (half its logical ones, from 4 to 16), and English for an English-only model such as base.en. A bulk job can also ask for greedy decoding by setting HomerWhisperFast=1, which is two to three times faster for a small cost in accuracy; DbDo's TechTraining build does.
+- **Whisper's command and timings are logged.** A caller can set conversion.fnMediaLog to receive the media script's notes, including how long Whisper itself took.
+
 ## 1.470.2 -- 20 December 2026
 
 - **A help guide for CodeRoad.** CodeRoad is a free Visual Studio Code extension that plays interactive coding tutorials in the editor, and freeCodeCamp uses it for some courses. The guide gathers its 16 documentation pages from coderoad.github.io and files each under the section of the site's own sidebar: Intro, Build, Development or More.

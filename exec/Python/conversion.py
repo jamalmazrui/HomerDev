@@ -2065,6 +2065,25 @@ def clock(nSeconds):
     return '%d:%02d:%02d' % (h, m, s) if h else '%d:%02d' % (m, s)
 
 
+# HEARING IN BULK (kit 1.470.3, 20 December 2026, Jamal: are the transcripts being added in the most efficient manner?).
+# whisper-cli on its own uses at most 4 threads and a beam search of 5, so a laptop with more cores sat partly idle and
+# each piece of speech was decoded five ways. whisperOptions gives Whisper the computer's real cores (half its logical
+# ones, at least 4, at most 16), English for an English-only model, and, when a bulk job sets HomerWhisperFast=1, plain
+# greedy decoding, which is two to three times faster for a small cost in accuracy that a searchable transcript can bear.
+def whisperOptions(sModel):
+    iLogical = os.cpu_count() or 4
+    lsOptions = ['-t', str(max(4, min(16, iLogical // 2 if iLogical >= 8 else iLogical)))]
+    lsOptions += ['-l', 'en' if re.search(r'[.]en[.]bin$', os.path.basename(sModel).lower()) else 'auto']
+    if os.environ.get('HomerWhisperFast', '').strip() == '1': lsOptions += ['-bs', '1', '-bo', '1']
+    return lsOptions
+
+
+# speechLog: speech()'s technical lines, written where the script's other notes go; the kit hands them to a caller that
+# asks for them (conversion.fnMediaLog), so a bulk job keeps them in its log and the console stays succinct.
+def speechLog(sText):
+    note(sText)
+
+
 def speech(sSource, sWork):
     """[(start, end, words)] for what is said, by Whisper; [] when nothing is said."""
     sFfmpeg = ffmpegPath()
@@ -2077,7 +2096,12 @@ def speech(sSource, sWork):
     tool([sFfmpeg, '-nostdin', '-y', '-i', sSource, '-vn', '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', sWav], 240)
     note('Listening with Whisper; a long recording takes a while.')
     sBase = os.path.join(sWork, 'words')
-    tool([sProgram, '-m', sModel, '-f', sWav, '-l', 'auto', '-osrt', '-of', sBase, '-np'], 600)
+    lsCommand = [sProgram, '-m', sModel, '-f', sWav] + whisperOptions(sModel) + ['-osrt', '-of', sBase, '-np']
+    speechLog('Whisper: ' + ' '.join(lsCommand))
+    nStarted = time.time()
+    sOutput = tool(lsCommand, 600)
+    # WHISPER'S OWN TIMINGS (kit 1.470.3) go to the caller's log, so a slow hearing can be told apart from a slow download.
+    speechLog('Whisper took %d seconds; %s' % (time.time() - nStarted, ' '.join(re.findall(r'(?m)^whisper_print_timings:\s*(total time\s*=\s*[\d.]+ ms)', sOutput)) or 'no timings printed'))
     sSrt = open(sBase + '.srt', encoding='utf-8', errors='replace').read() if os.path.isfile(sBase + '.srt') else ''
     lOut = []
     for oCue in re.finditer(r'(\d+:\d+:\d+[,.]\d+)\s*-->\s*(\d+:\d+:\d+[,.]\d+)\s*\n(.*?)(?:\n\s*\n|\Z)', sSrt.replace('\r\n', '\n'), re.S):
@@ -2333,10 +2357,18 @@ def runSharedScript(sCode, lsArgs, iMinutes):
         except OSError: pass
 
 
+# fnMediaLog: a caller's log for the media script's notes (kit 1.470.3); None keeps them out of sight, as before.
+fnMediaLog = None
+
+
 def mediaScriptTo(sSource, sOut, sTo, sDir):
     """The media script's way: a text target is made as Markdown, then by the kit's own conversion."""
     sMade = os.path.join(sDir, "made.md") if sTo in lsTranscriptTargets else sOut
     iCode, sText, sMessages = runSharedScript(sMediaScript, [sSource, sMade], 600)
+    # THE SCRIPT'S NOTES TO A CALLER THAT ASKS (kit 1.470.3): Whisper's command and timings among them, for a bulk job's log.
+    if fnMediaLog:
+        for sLine in (sMessages or "").splitlines():
+            if sLine.strip(): fnMediaLog(sLine.rstrip())
     if iCode != 0: raise RuntimeError(sMessages.splitlines()[-1] if sMessages else "the media script failed")
     if sTo in lsTranscriptTargets:
         if sTo in ("md", "txt"): shutil.copyfile(sMade, sOut)
