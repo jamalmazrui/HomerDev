@@ -2663,7 +2663,7 @@ def readSkydive(sFolder):
         sCategory = "Using Skydive" if bHelp else "About Skydive"
         lFound = documentArticles(lLines, sCategory, "Skydive")
         if not lFound and len(" ".join(lLines).split()) >= 30:
-            lFound = [(sCategory, "Using Skydive on your Mac" if bHelp else "Meet Skydive", lLines)]
+            lFound = [(sCategory, "Using Skydive on Mac and Windows" if bHelp else "Meet Skydive", lLines)]
         logging.info("Skydive: %s, %d articles", sName, len(lFound))
         lArticles += lFound
     if not lArticles:
@@ -6540,6 +6540,21 @@ def readGitHubCopilot(sFolder):
     return readSimplePages(sFolder, "GitHub Copilot", category)
 
 
+def readCodeRoad(sFolder):
+    """CODEROAD (20 December 2026): CodeRoad's documentation, each page under the sidebar section that lists it on
+    coderoad.github.io: Intro, Build, Development and More. A page the sidebar did not list on 20 December is under
+    More."""
+    dSections = {"overview": "Intro", "setup": "Intro", "how-coderoad-works": "Intro",
+                 "build-tutorial": "Build", "create-a-practice-tutorial": "Build", "config-docs": "Build",
+                 "hooks-actions": "Build", "test-runner": "Build", "init-commit": "Build", "test-examples": "Build",
+                 "edit-tutorial": "Build", "examples": "Build", "starters": "Build",
+                 "development": "Development", "env-vars": "Development", "inspiration": "More"}
+    def category(sName):
+        oPage = re.search(r"_docs_([a-z0-9-]+)", sName)
+        return dSections.get(oPage.group(1), "More") if oPage else "More"
+    return readSimplePages(sFolder, "CodeRoad", category)
+
+
 def readIndeed(sFolder):
     """INDEED, FOR JOB SEEKERS (19 December 2026): the articles of Indeed's Job Seeker Help Center, each under the topic
     its breadcrumb names, else under the section page that lists it, else General. Zendesk answers an article's address
@@ -7817,7 +7832,7 @@ def main():
         ("The Binge", "TheBingeHelp", readTheBinge, "TheBinge.md", "The Binge help",
          "This guide holds what The Binge says about itself on its Apple Podcasts channel page, gathered in December 2026: what a subscription gives, and the shows it holds. The Binge has no help pages of its own.\r\n\r\nThe Binge is Sony Music Entertainment's true crime podcast channel, with a new series each month; subscribers hear every episode of every show at once, without ads. It is sold through Apple Podcasts subscriptions and through Patreon, where it also offers a free newsletter. For joining, paying and listening through Patreon, see the Patreon guide in this collection; in Apple Podcasts, a subscription is managed from your profile on the Listen Now tab."),
         ("Skydive", "SkydiveHelp", readSkydive, "Skydive.md", "Skydive help",
-         "This guide holds OpenAI's help for Skydive, gathered in December 2026: its help article, Using Skydive on your Mac, each section an article under Using Skydive, and OpenAI's announcement, Meet Skydive, under About Skydive. Skydive, launched on 14 December 2026 in the ChatGPT desktop app for macOS, sees your screen and works in your apps from what you say or type, either guiding you through a task or doing it for you.\r\n\r\nSkydive uses the macOS Accessibility permission to click and type for you, and it can take the pointer while you work. It draws on your plan's ChatGPT and Codex usage, and OpenAI says a Windows version is coming."),
+         "This guide holds OpenAI's help for Skydive, gathered in December 2026: its help article, Using Skydive on Mac and Windows, each section an article under Using Skydive, and OpenAI's announcement, Meet Skydive, under About Skydive. Skydive, launched on 14 December 2026 in the ChatGPT desktop app for macOS and since offered on Windows too, sees your screen and works in your apps from what you say or type, either guiding you through a task or doing it for you.\r\n\r\nOn a Mac, Skydive uses the Accessibility permission to click and type for you, and it can take the pointer while you work. It draws on your plan's ChatGPT and Codex usage."),
         # BRAILLE DEVICES (16 December 2026): user guides, mostly Word files, read by readDeviceManuals.
         ("Monarch", "MonarchHelp", readMonarch, "Monarch.md", "Monarch help",
          "This guide holds the user guide for the Monarch, the tablet from APH and HumanWare that shows ten lines of braille and tactile graphics, gathered from HumanWare's support page in December 2026. HumanWare keeps older editions there too; only the newest English edition is here. Its chapters are the categories and their sections the articles.\r\n\r\nThe Monarch runs KeySoft, like HumanWare's BrailleNote notetakers, whose help is in the HumanWare braille devices guide. The user guide can also be read on the Monarch itself, in its User Guide app."),
@@ -7857,6 +7872,8 @@ def main():
         # Code have guides of their own.
         ('GitHub Copilot', 'GitHubCopilotHelp', readGitHubCopilot, 'GitHubCopilot.md', 'GitHub Copilot help',
          "This guide holds GitHub's own documentation for GitHub Copilot, its AI coding assistant, gathered from docs.github.com in December 2026: Copilot in your editor, in GitHub's command-line tool and on github.com, its plans, and setting it up for students and teachers. It also holds GitHub's accessibility guides, such as the one on setting up Copilot's command-line tool for a screen reader. The categories are the sections of GitHub's documentation."),
+        ('CodeRoad', 'CodeRoadHelp', readCodeRoad, 'CodeRoad.md', 'CodeRoad help',
+         "This guide holds CodeRoad's own documentation, gathered from coderoad.github.io in December 2026. CodeRoad is a free extension for Visual Studio Code that plays interactive coding tutorials inside the editor: you read each step, write the code, and its tests check your work as you go. freeCodeCamp uses it for some of its courses. The documentation covers setting it up, how it works, and building, testing and editing a tutorial of your own. The categories are the sections of CodeRoad's own sidebar."),
         ('Indeed', 'IndeedHelp', readIndeed, 'Indeed.md', 'Indeed help',
          "This guide holds Indeed's Job Seeker Help Center, gathered from support.indeed.com in December 2026: your account, searching and applying for jobs, your resume and profile, messages with employers, company pages and reviews, staying safe, and fixing problems. It is for job seekers; Indeed's help for employers is left out. The categories are the Help Center's own topics."),
         ('Belarc Advisor', 'BelarcAdvisorHelp', readBelarcAdvisor, 'BelarcAdvisor.md', 'Belarc Advisor help',

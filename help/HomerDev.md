@@ -599,6 +599,17 @@ Magazine, November 2026), adapted from web pages to Homer's direct speech.
   starts with who spoke, "You:" or "AI:", in a read-only text box, and F6 moves
   between the prompt and that text, as F6 moves between panes in every Homer app.
 
+### Searches go one way
+
+A forward search (Control+J, Control+K, F3) looks from just after the cursor to the end, and a backward one
+(Control+Shift+J, Control+Shift+K, Shift+F3) from just before it to the start. Neither goes round. When nothing
+matches in that direction, the cursor stays where it was and the program says `Search.NoMatch`, "No match", through
+`Search.sayNoMatch()`, the same two words in every Homer program and in every list, the Alternate Menu's included.
+Having two directions is what makes each one mean something: "No match" after F3 tells the reader there is nothing
+further down, and Shift+F3 is how to look above. `Search.directionalOrder(iCursor, iCount, bForward)` gives the
+positions to look at, nearest first. First-letter navigation in a list is the control's own behavior, not a search
+command, and still goes round as Windows does (kit 1.470.0, 20 December 2026).
+
 ### Separators: Homer.Delimited
 
 `Homer.Delimited` (in Lbc.cs, kit 1.364.0) writes rows of values as text for

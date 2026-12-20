@@ -7,6 +7,19 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.2 -- 20 December 2026
+
+- **A help guide for CodeRoad.** CodeRoad is a free Visual Studio Code extension that plays interactive coding tutorials in the editor, and freeCodeCamp uses it for some courses. The guide gathers its 16 documentation pages from coderoad.github.io and files each under the section of the site's own sidebar: Intro, Build, Development or More.
+
+## 1.470.1 -- 20 December 2026
+
+- **Skydive's help guide can be gathered again.** OpenAI renamed its help article to Using Skydive on Mac and Windows, and on 20 December the article answered an ordinary request instead of a check for a person. The harvester now looks for the new address and accepts any name after the article's number. If a check for a person answers again, the guide waits, as before; nothing works around it.
+
+## 1.470.0 -- 20 December 2026
+
+- **A search goes one way, and says "No match" when it is done.** In every Lbc list, the Alternate Menu and the Homer Player's queue included, Control+J, Control+K and F3 look from the item after the cursor to the last one, and Control+Shift+J, Control+Shift+K and Shift+F3 from the item before it to the first. They no longer go round to the other end. When nothing matches that way, the cursor stays put and you hear "No match", the same two words in every Homer program. The Python dialogs follow the same rule. Typing a letter to move in a list still goes round, as Windows lists always do.
+- **For developers:** `Search.NoMatch`, `Search.sayNoMatch()` and `Search.directionalOrder()` give every app the same rule; the UI guide's "Searches go one way" says why.
+
 ## 1.469.53 -- 19 December 2026
 
 - **A form feed now separates records when a copy keeps its values whole.** When a value holds a tab or a line break, Homer.Delimited writes the unit separator (character 31) between values and, new in this version, a form feed and a line break between records: the section break EdSharp moves by with Control+PageDown and Control+PageUp, so each copied record is a section there. A value that holds a form feed itself, as text from Word can for a page break, makes that copy use the record separator (character 30) instead, so nothing is split or changed. Reading takes all three forms.

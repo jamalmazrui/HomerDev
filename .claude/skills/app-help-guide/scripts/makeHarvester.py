@@ -1,5 +1,14 @@
 ﻿r"""makeHarvester.py version 19
 
+VERSION 21 (20 December 2026). CODEROAD. Jamal asked for a guide to CodeRoad, the Visual Studio Code extension that
+plays interactive coding tutorials in the editor (freeCodeCamp uses it). Its documentation is a small Docusaurus site at
+coderoad.github.io/docs, drawn on the server, so a plain request reads it.
+
+VERSION 20 (20 December 2026). SKYDIVE AGAIN, ON MAC AND WINDOWS. OpenAI's article is now Using Skydive on Mac and
+Windows, and on 20 December it answered an ordinary request rather than a check for a person. Its fence takes any name
+after the article's number, so the renamed address is gathered too. Nothing works around a check: if one answers again,
+the guide waits as before.
+
 VERSION 19 (19 December 2026). INDEED FOR JOB SEEKERS. Jamal asked for help guides for job seekers, not employers.
 Indeed's guide of July held 116 employer articles and 28 for job seekers. Indeed's Job Seeker Help Center, a Zendesk
 at support.indeed.com, is gathered again on its own: its site map names every article, and only English (United
@@ -4269,9 +4278,10 @@ lEstates = [
         "iBrowserWait": 15,
         "iMaxPages": 5,
         "nDelay": 3.0,
-        "sSeeds": ('"https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac",\n'
+        "sSeeds": ('"https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows",\n'
                    '              "https://openai.com/index/meet-skydive/"'),
-        "sFencePattern": r"^https://(help\.openai\.com/en/articles/20001745(-using-skydive-on-your-mac)?|openai\.com/index/meet-skydive/?)$",
+        # ANY NAME AFTER THE NUMBER (version 20): the article was renamed from "on your Mac" to "on Mac and Windows".
+        "sFencePattern": r"^https://(help\.openai\.com/en/articles/20001745(-[a-z0-9-]+)?|openai\.com/index/meet-skydive/?)$",
         "sSubjectPattern": "",
         "sReadyPattern": r"(?i)skydive",
         "sOkStatuses": "200, 202",
@@ -4516,6 +4526,24 @@ lEstates = [
         "sFencePattern": r"^https://(?:docs\.github\.com/en/copilot(?:/[a-z0-9-]+)*|accessibility\.github\.com/documentation/guide/[a-z0-9-]+/?)$",
         "sSubjectPattern": "",
         "sReadyPattern": r"(?i)(copilot|accessib)",
+        "sOkStatuses": "200, 202",
+        "sExtraLinks": "",
+    },
+    # CODEROAD (20 December 2026, Jamal: "I also want one for Code Road", meaning CodeRoad). The Visual Studio Code
+    # extension that plays interactive coding tutorials in the editor. Its documentation is a Docusaurus site of 16
+    # pages under coderoad.github.io/docs, in four sidebar sections: Intro, Build, Development and More.
+    {
+        "sProduct": "CodeRoad",
+        "sScriptName": "getCodeRoadHelp.py",
+        "sSystem": "CodeRoad's own documentation",
+        "sFolder": "CodeRoadHelp",
+        "sZipName": "CodeRoadHelp.zip",
+        "iMaxPages": 40,
+        "nDelay": 1.5,
+        "sSeeds": ('"https://coderoad.github.io/docs/overview"'),
+        "sFencePattern": r"^https://coderoad\.github\.io/docs/[a-z0-9-]+/?$",
+        "sSubjectPattern": "",
+        "sReadyPattern": r"(?i)coderoad",
         "sOkStatuses": "200, 202",
         "sExtraLinks": "",
     },

@@ -2352,12 +2352,10 @@ public class LbcDialog : IDisposable
     private void goToMatch(ListBox lb, bool bForward, bool bOverEverything, string sTerm, bool bFirst)
     {
         // From where the cursor is, not from the top: the answer wanted is
-        // nearly always the next one, and wrapping means nothing is missed.
-        int iFrom = lb.SelectedIndex + (bForward ? 1 : -1);
-        if (iFrom < 0) iFrom = lb.Items.Count - 1;
-        if (iFrom >= lb.Items.Count) iFrom = 0;
-        int iFound = findInListBoxFrom(lb, iFrom, bForward, sTerm, bOverEverything);
-        if (iFound < 0) Say.say((bFirst ? "0 matches for " : "0 more matches for ") + sTerm);
+        // nearly always the next one. NO WRAPPING (kit 1.470.0): past the last
+        // item, or before the first, is "No match", and the cursor stays put.
+        int iFound = findInListBoxFrom(lb, lb.SelectedIndex, bForward, sTerm, bOverEverything);
+        if (iFound < 0) { Log.info("Lbc: no match for " + sTerm + (bForward ? " below" : " above") + " item " + lb.SelectedIndex); Search.sayNoMatch(); }
         else moveTo(lb, iFound);
     }
 
@@ -2398,19 +2396,14 @@ public class LbcDialog : IDisposable
         if (!bHasFocus) Say.say((lb.Items[iRow] ?? "").ToString());
     }
 
-    private int findInListBoxFrom(ListBox lb, int iFrom, bool bForward, string sNeedle, bool bOverEverything)
+    // findInListBoxFrom: the nearest match after (or before) iCursor, never going round; -1 for none.
+    private int findInListBoxFrom(ListBox lb, int iCursor, bool bForward, string sNeedle, bool bOverEverything)
     {
         int n = lb.Items.Count;
         if (n == 0 || string.IsNullOrEmpty(sNeedle)) return -1;
-        if (iFrom < 0) iFrom = 0;
-        if (iFrom >= n) iFrom = n - 1;
         ListState state = stateFor(lb);
-        string sLowerNeedle = sNeedle.ToLowerInvariant();
-        for (int i = 0; i < n; i++)
+        foreach (int j in Search.directionalOrder(iCursor, n, bForward))
         {
-            int j = bForward
-                ? (iFrom + i) % n
-                : ((iFrom - i) % n + n) % n;
             // Jump reads the line as shown; Keywords reads everything known
             // about the item, which is a different string and usually a longer
             // one, and reads it with the keyword syntax rather than as one
@@ -6555,6 +6548,29 @@ public static class Search
     // FieldSyntax: what a Homer pattern adds where there are fields, as in a DbDo table (26 November 2026). Each reuses a
     // symbol of DbDo's filter form: % contains, = is.
     public const string FieldSyntax = "% letters anywhere, field: whole word, field% letters, field= exactly";
+
+    // NO WRAPPING (kit 1.470.0, 20 December 2026, Jamal: "The purpose of having separate commands for a forward and
+    // reverse search is so that they are meaningful. If no match is found, e.g., with F3 to search for the next match
+    // forward, then I should just hear the direct speech message 'No Match'. I want this behavior in all forward and
+    // backward searches, including in listboxes such as alternate-menu."). A forward search looks from just after the
+    // cursor to the end, a backward one from just before it to the start, and neither goes round; finding nothing
+    // leaves the cursor where it was and says NoMatch, the same two words in every Homer program. First-letter
+    // navigation in a list is the control's own behavior, not a search command, and keeps going round as Windows does.
+    public const string NoMatch = "No match";
+
+    // sayNoMatch: what every Homer forward or backward search says when it finds nothing.
+    public static void sayNoMatch() { Say.say(NoMatch); }
+
+    // directionalOrder: the positions a forward or backward search looks at, from iCursor (the current position, or -1
+    // for none) in a list of iCount, nearest first and never going round. Forward from -1 starts at the top; backward
+    // from -1 starts at the bottom.
+    public static List<int> directionalOrder(int iCursor, int iCount, bool bForward) {
+        List<int> li = new List<int>();
+        if (iCount <= 0) return li;
+        if (bForward) { for (int i = Math.Max(iCursor + 1, 0); i < iCount; i++) li.Add(i); }
+        else { int iFrom = iCursor < 0 ? iCount - 1 : Math.Min(iCursor - 1, iCount - 1); for (int i = iFrom; i >= 0; i--) li.Add(i); }
+        return li;
+    }
 
     // A term: its text, with * and ? outside quotes held as the two marker
     // characters below so a quoted * stays a star.
