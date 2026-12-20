@@ -827,14 +827,15 @@ back. <code>join(rows, field, record, out bFellBack)</code> uses the
 separators given, Tab and Newline by default. When any value holds the
 field separator or a line break the records would split on, the whole
 text uses the ASCII <strong>unit separator</strong> (31) between values
-and the ASCII <strong>record separator</strong> (30, then a line break)
-between records instead, and <code>bFellBack</code> is true. Nothing is
-escaped or changed, in the inix spirit, so values with several lines,
-Markdown, urls or Say commands go in whole.
-<code>split(text, field, record)</code> reads either form.
+and a <strong>form feed</strong> (12, then a line break) between records
+instead (the record separator, 30, when a value itself holds a form
+feed), and <code>bFellBack</code> is true. Nothing is escaped or
+changed, in the inix spirit, so values with several lines, Markdown,
+urls or Say commands go in whole.
+<code>split(text, field, record)</code> reads every form.
 <code>fromName</code> turns a setting’s name (Tab, Newline, Blank line,
-Unit separator, Record separator, Pipe, Comma, Semicolon) or any literal
-text into a separator, <code>nameOf</code> the reverse, and
+Form feed, Unit separator, Record separator, Pipe, Comma, Semicolon) or
+any literal text into a separator, <code>nameOf</code> the reverse, and
 <code>fellBackWords()</code> is the sentence to say after a copy that
 fell back. Standard files keep their own rules: a <code>.csv</code> or
 <code>.tsv</code> is still written to RFC 4180.</p>

@@ -8437,11 +8437,22 @@ return (iAt >= 0) ? lsDirs[iAt] : "";
 // changed. split() reads either form: text holding a Unit or Record Separator is read by them, other text by the
 // separators given. Both are settings an app offers (DbDo: FieldSeparator and RecordSeparator in [General], Edit
 // Settings); fromName takes a name from aNames or any literal text.
+//
+// THE FORM FEED BETWEEN RECORDS (kit 1.469.53, 19 December 2026; Jamal asked for the pros and cons of the vertical tab
+// between fields and the form feed between records, then for the recommendation Homer-wide). The fallback now puts a
+// form feed and a line break between records -- the section break EdSharp's Control+PageDown and Control+PageUp
+// already move by, so a copied record is a section there -- and keeps the unit separator between fields. The vertical
+// tab was not chosen: Word writes it for a manual line break (Shift+Enter), so text pasted from Word could split a
+// field without a word said. A value that itself holds a form feed (Word writes one for a page break) makes that copy
+// use the record separator instead, so nothing is ever split or changed. split() reads all three forms, and
+// "Form feed" is a choice for the record separator setting. Neither control character survives XML, so .docx, .xlsx
+// and .htm conversions are never handed this text; .csv and .tsv keep RFC 4180.
 public static class Delimited
 {
     public const string sUnitSeparator = "\u001F";
     public const string sRecordSeparator = "\u001E";
-    public static readonly string[] aNames = { "Tab", "Newline", "Blank line", "Unit separator", "Record separator", "Pipe", "Comma", "Semicolon" };
+    public const string sFormFeedRecord = "\f\r\n";
+    public static readonly string[] aNames = { "Tab", "Newline", "Blank line", "Form feed", "Unit separator", "Record separator", "Pipe", "Comma", "Semicolon" };
 
     // fromName: the separator a setting names; a value not in aNames is taken literally, \t and \n spelled as such.
     public static string fromName(string sName, string sDefault)
@@ -8453,6 +8464,7 @@ public static class Delimited
             case "tab": return "\t";
             case "newline": case "linebreak": case "crlf": return "\r\n";
             case "blankline": return "\r\n\r\n";
+            case "formfeed": case "ff": case "pagebreak": return sFormFeedRecord;
             case "unitseparator": case "us": return sUnitSeparator;
             case "recordseparator": case "rs": return sRecordSeparator + "\r\n";
             case "pipe": return "|";
@@ -8497,8 +8509,14 @@ public static class Delimited
                 if (sValue != null && collides(sValue, lRow.Count > 1 ? sField : "", sRecord)) { bFellBack = true; break; }
             if (bFellBack) break;
         }
+        // The form feed between records, unless a value holds one; then the record separator, as before.
+        bool bValueHasFormFeed = false;
+        if (bFellBack)
+            foreach (IList<string> lRow in lRows)
+                foreach (string sValue in lRow)
+                    if (sValue != null && sValue.IndexOf('\f') >= 0) bValueHasFormFeed = true;
         string sUseField = bFellBack ? sUnitSeparator : sField;
-        string sUseRecord = bFellBack ? sRecordSeparator + "\r\n" : sRecord;
+        string sUseRecord = bFellBack ? (bValueHasFormFeed ? sRecordSeparator + "\r\n" : sFormFeedRecord) : sRecord;
         StringBuilder sb = new StringBuilder();
         for (int iRow = 0; iRow < lRows.Count; iRow++)
         {
@@ -8535,9 +8553,14 @@ public static class Delimited
         if (sAll.StartsWith("﻿")) sAll = sAll.Substring(1);
         string[] aRecords;
         string sSplitField;
-        if (sAll.IndexOf('\u001E') >= 0 || sAll.IndexOf('\u001F') >= 0)
+        // ASCII FORM: a unit or record separator anywhere, or a form feed in text without the field separator given
+        // (text with tabs and a stray page break from Word is still read by the separators given).
+        string sFieldGiven = lf(string.IsNullOrEmpty(sField) ? "\t" : sField);
+        bool bAscii = sAll.IndexOf('\u001E') >= 0 || sAll.IndexOf('\u001F') >= 0
+            || (sAll.IndexOf('\f') >= 0 && lf(sAll).IndexOf(sFieldGiven) < 0);
+        if (bAscii)
         {
-            aRecords = sAll.Split('\u001E');
+            aRecords = sAll.IndexOf('\u001E') >= 0 ? sAll.Split('\u001E') : sAll.Split('\f');
             for (int i = 1; i < aRecords.Length; i++)
             {
                 if (aRecords[i].StartsWith("\r\n")) aRecords[i] = aRecords[i].Substring(2);
@@ -8561,7 +8584,7 @@ public static class Delimited
     // fellBackWords: the sentence an app says after a copy that fell back, the same in every app.
     public static string fellBackWords()
     {
-        return "Some values hold tabs or line breaks, so they are kept whole, with the ASCII unit and record separators between them.";
+        return "Some values hold tabs or line breaks, so they are kept whole, with the unit separator between values and a form feed between records.";
     }
 }
 

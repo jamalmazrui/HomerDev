@@ -606,11 +606,12 @@ the clipboard or a plain text file, and reads them back. `join(rows, field,
 record, out bFellBack)` uses the separators given, Tab and Newline by
 default. When any value holds the field separator or a line break the records
 would split on, the whole text uses the ASCII **unit separator** (31) between
-values and the ASCII **record separator** (30, then a line break) between
-records instead, and `bFellBack` is true. Nothing is escaped or changed, in
+values and a **form feed** (12, then a line break) between
+records instead (the record separator, 30, when a value itself holds a form
+feed), and `bFellBack` is true. Nothing is escaped or changed, in
 the inix spirit, so values with several lines, Markdown, urls or Say commands
-go in whole. `split(text, field, record)` reads either form. `fromName` turns
-a setting's name (Tab, Newline, Blank line, Unit separator, Record separator,
+go in whole. `split(text, field, record)` reads every form. `fromName` turns
+a setting's name (Tab, Newline, Blank line, Form feed, Unit separator, Record separator,
 Pipe, Comma, Semicolon) or any literal text into a separator, `nameOf` the
 reverse, and `fellBackWords()` is the sentence to say after a copy that fell
 back. Standard files keep their own rules: a `.csv` or `.tsv` is still

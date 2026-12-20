@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.469.53 -- 19 December 2026
+
+- **A form feed now separates records when a copy keeps its values whole.** When a value holds a tab or a line break, Homer.Delimited writes the unit separator (character 31) between values and, new in this version, a form feed and a line break between records: the section break EdSharp moves by with Control+PageDown and Control+PageUp, so each copied record is a section there. A value that holds a form feed itself, as text from Word can for a page break, makes that copy use the record separator (character 30) instead, so nothing is split or changed. Reading takes all three forms.
+- **Form feed is a choice for the record separator** wherever an app offers the setting, such as DbDo's Edit Settings.
+- **Python programs have the same routines,** delimitedJoin and delimitedSplit in the kit's util.py, so HomerView and the kit's scripts write and read what DbDo does.
+- **Why not the vertical tab between fields:** Word writes it for a manual line break, Shift+Enter, so text pasted from Word could split a field without a word said. The unit separator never appears in typed or pasted text.
+
 ## 1.469.52 -- 19 December 2026
 
 - **The job email reader passes the C# 5 check.** Its patterns held "https?://", and the check, which sets comments aside before it scans, took the "//" for the start of one and misread the rest of the line as an interpolated string, so the build stopped. The patterns now write ":/{2}", which matches the same addresses. The reader itself passed all 46 of its tests in that build.
