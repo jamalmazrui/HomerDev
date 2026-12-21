@@ -200,8 +200,12 @@ beside itself.
 - **Every new blind app gets a guide.** When an app joins the BlindApps
   directory, give it help here too (15 December 2026): a row in
   `blindApps.tsv` when its help is its readme or user guide on GitHub
-  (Perspective Meetings for Windows was the first by a user guide), else a
-  block of its own. The blind-creators skill's workflow ends with this step.
+  (Perspective Meetings for Windows was the first by a user guide), or when it
+  has no repository and its maker's own pages are its help -- one row for each
+  page, a .txt read as a transcript (Paper Secretary, 21 December 2026, the
+  first: its product page, its demo's transcript and its privacy policy) --
+  else a block of its own. The home column is where the app is obtained,
+  such as its App Store listing. The blind-creators skill's workflow ends with this step.
 - **A volume of many small publishers.** When no one site holds a family of
   apps' help, name the pages in a list beside the scripts and build one
   volume, as Blind Apps does with `blindApps.tsv`. Federal Mobile Apps

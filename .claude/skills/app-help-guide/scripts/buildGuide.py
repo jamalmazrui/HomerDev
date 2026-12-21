@@ -6202,13 +6202,45 @@ def readBlindApps(sFolder):
     # The harvest records an address as fetched, %27 read as an apostrophe (Time Zone Teller, 15 December 2026).
     dByUrl.update(dict((urllib.parse.unquote(t[3]), t) for t in list(dByUrl.values())))
     dCount = {}
-    for t in set(dByUrl.values()): dCount[t[1]] = dCount.get(t[1], 0) + 1
+    # A maker counts once for each app, not each page: Paper Secretary's three pages are one app (21 December 2026).
+    for t in set((t[0], t[1]) for t in dByUrl.values()): dCount[t[1]] = dCount.get(t[1], 0) + 1
     lArticles, lThin, setSeen = [], [], set()
-    for sName, sUrl in sorted(readManifest(sFolder).items(), key=lambda t: t[1]):
+    # The rows' own order, so an app's pages keep the order they were listed in, its main page first.
+    # Each app's pages sort together, under its first address, in the order its rows list them; an app of one row sorts
+    # by its address, as every app did before.
+    lList = readBlindAppsList()
+    dFirst = {}
+    for t in lList: dFirst[t[0]] = min(dFirst.get(t[0], t[3]), t[3])
+    dOrder = dict((t[3], (dFirst[t[0]], i)) for i, t in enumerate(lList))
+    dOrder.update(dict((urllib.parse.unquote(k), v) for k, v in list(dOrder.items())))
+    for sName, sUrl in sorted(readManifest(sFolder).items(), key=lambda t: dOrder.get(t[1], (t[1], 0))):
         tRow = dByUrl.get(sUrl)
         sPath = os.path.join(sFolder, sName)
         if not tRow or not os.path.isfile(sPath): continue
         sApp, sMaker, sHome, sSource = tRow
+        sCategory = sMaker if dCount.get(sMaker, 0) > 1 else "Other makers"
+        # AN APP WITH NO REPOSITORY (21 December 2026, Jamal: "Do a help guide for this app", Paper Secretary). An app
+        # sold in the App Store keeps its help on its maker's own pages, not in a readme, and may need several of them:
+        # the product page, a demo's transcript, the privacy policy. A row whose source is not raw.githubusercontent.com
+        # is read as a page (pageParts) or, for a .txt, a transcript (transcriptLines), as TPGi's are; an app may have
+        # several such rows. Its first page's article carries the app's name and the line naming its maker; each part
+        # after that is "App: part". A page with no main region is read from its body.
+        if not sSource.startswith("https://raw.githubusercontent.com/"):
+            sKind, oRead = tpgiPage(sFolder, sName, sUrl, sApp)
+            if sKind == "text": lParts = [("Demo video transcript" if re.search(r"(?i)video|demo", sUrl) else "Transcript", oRead)]
+            elif sKind == "page":
+                lParts = oRead[1] or pageParts("<main>%s</main>" % findBalanced(readText(sPath), r"<body[^>]*>", "body"), sUrl, sApp, 600)[1]
+            else: lParts = []
+            for sPart, lBody in lParts:
+                if re.match(r"(?i)^(keep reading|related|share this|subscribe|contact us)", sPart): continue
+                if sApp not in setSeen:
+                    setSeen.add(sApp)
+                    lLead = ["Made by %s. [Its home page](%s) has its downloads and the latest version." % (sMaker, sHome), ""]
+                    lArticles.append((sCategory, sApp, lLead + lBody))
+                else:
+                    lArticles.append((sCategory, sPart if sPart.startswith(sApp) else "%s: %s" % (sApp, sPart), lBody))
+            if not lParts: logging.info("Blind Apps: %s, %s: no words found on the page", sApp, sUrl)
+            continue
         if sApp in setSeen: continue
         setSeen.add(sApp)
         oRaw = re.match(r"^https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.*?)[^/]*$", sSource)
@@ -6218,7 +6250,6 @@ def readBlindApps(sFolder):
         if len(" ".join(lBody).split()) < 80:
             lThin.append(sApp)
             continue
-        sCategory = sMaker if dCount.get(sMaker, 0) > 1 else "Other makers"
         lLead = ["Made by %s. [Its home page](%s) has its downloads and the latest version." % (sMaker, sHome), ""]
         lArticles.append((sCategory, sApp, lLead + lBody))
     lMissing = sorted(set(t[0] for t in dByUrl.values() if t[0] not in setSeen))
@@ -7905,7 +7936,7 @@ def main():
         ("Arke", "ArkeHelp", readArke, "Arke.md", "Arke help",
          "This guide holds the help for Arke, a free, open source file manager for Windows by the developer known as Koimsurai, gathered in December 2026 from the readme and documentation pages in its public repository on GitHub. Arke says every command can be reached from the keyboard and that it works with screen readers, checked with NVDA. The readme's parts are under About Arke; each documentation page, such as the keyboard guide, is a category of its own.\r\n\r\nArke is published only on GitHub, in its Scoop bucket and in a mirror on SourceForge; its developer warns that other download sites serve files that do not match, some of them malware. Its history of changes, its notes for contributors and its code layout are not here, and neither are its pictures."),
         ("Blind Apps", "BlindAppsHelp", readBlindApps, "BlindApps.md", "Blind Apps help",
-         "This guide holds the help for about seventy small programs made by blind developers, gathered in December 2026 from each program's own readme in its public repository on GitHub. Most run on Windows or with the NVDA or JAWS screen readers; a few are for the web or for iPhone. Each program is one article, under the name of the person who made it. A maker with one program here is under Other makers. Each article opens with a link to the program's home page, where its downloads and latest version are.\r\n\r\nThe programs come from the BlindCreations directory. Programs with a guide of their own in this collection are not repeated here; neither are programs made only for a Mac, for Android or for a device, nor those whose only page is a shop or an app store listing. Pictures in the readmes, such as badges and screenshots, are left out."),
+         "This guide holds the help for about seventy small programs made by blind developers, gathered in December 2026 from each program's own readme in its public repository on GitHub, or, for a program with no repository, its maker's own pages about it. Most run on Windows or with the NVDA or JAWS screen readers; a few are for the web or for iPhone. Each program is one article, under the name of the person who made it. A maker with one program here is under Other makers. Each article opens with a link to the program's home page, where its downloads and latest version are.\r\n\r\nThe programs come from the BlindCreations directory. Programs with a guide of their own in this collection are not repeated here; neither are programs made only for a Mac, for Android or for a device, nor those whose only page is a shop or an app store listing. Pictures in the readmes, such as badges and screenshots, are left out."),
         ("TTCom", "TtcomHelp", readDougLee, "Ttcom.md", "TTCom and Doug Lee's scripts",
          "This guide holds Doug Lee's own documentation, gathered from dlee.org in December 2026: TTCom, his text-based TeamTalk client, and the JAWS scripts and NVDA add-ons he publishes for programs made by others, including his scripts for ham radio programs. Each page of his is one article. One publisher, several programs, as with Hartgen Consultancy elsewhere in this collection.\r\n\r\nThe help for many of the programs his scripts work with has a guide of its own here, among them Discord, MicroSIP, TeamSpeak, TeamTalk, TeamViewer, 3CX, Virtual Audio Cable, Winlink and Wireshark."),
         # EMACS AND EMACSPEAK (4 December 2026): Texinfo manuals, read by readTexinfo.
