@@ -358,6 +358,13 @@ installer script: a fresh AppId, and the desktop hotkey.</p>
 <p>Then:</p>
 <pre><code>cd \JobDo
 buildJobDo</code></pre>
+<h3 id="run-a-long-build-overnight">Run a long build overnight</h3>
+<pre><code>build_release overnight</code></pre>
+<p>The word <code>overnight</code> sets <code>HomerOvernight=1</code>
+for that cycle only. A project whose build has slow work to finish, such
+as DbDo’s transcripts, gives that work hours instead of minutes when it
+sees it; every other step runs as usual, and a project with no such work
+builds as it always does.</p>
 <h2 id="the-homerdev-dialog">The HomerDev dialog</h2>
 <p>Press <strong>Alt+Control+Shift+D</strong> from anywhere in Windows,
 after setup, or run <code>exec\HomerDev.exe</code> in the kit. The

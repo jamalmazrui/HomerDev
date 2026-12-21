@@ -151,7 +151,15 @@ Then:
 
     cd \JobDo
     buildJobDo
+
+### Run a long build overnight
 
+    build_release overnight
+
+The word `overnight` sets `HomerOvernight=1` for that cycle only. A project whose build has slow work to finish, such as
+DbDo's transcripts, gives that work hours instead of minutes when it sees it; every other step runs as usual, and a
+project with no such work builds as it always does.
+
 ## The HomerDev dialog
 
 Press **Alt+Control+Shift+D** from anywhere in Windows, after setup, or run

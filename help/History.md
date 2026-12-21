@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.4 -- 20 December 2026
+
+- **build_release overnight.** The word sets HomerOvernight=1 for that cycle, so a project's build can give slow work, such as DbDo's transcripts, hours instead of minutes. Every other step runs as usual.
+
 ## 1.470.3 -- 20 December 2026
 
 - **Whisper hears faster.** It used at most four threads; it now uses the computer's real cores (half its logical ones, from 4 to 16), and English for an English-only model such as base.en. A bulk job can also ask for greedy decoding by setting HomerWhisperFast=1, which is two to three times faster for a small cost in accuracy; DbDo's TechTraining build does.

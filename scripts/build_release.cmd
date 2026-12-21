@@ -63,6 +63,17 @@ for /f "tokens=*" %%v in ('ver') do set "sWindows=%%v"
 >> "%sLog%" echo User: %USERNAME% on %COMPUTERNAME%
 >> "%sLog%" echo Windows: !sWindows!
 >> "%sLog%" echo Arguments: %*
+rem build_release overnight: A LONG RUN WHILE YOU SLEEP (kit 1.470.4, 20 December 2026, Jamal: "Give me a DbDo
+rem build_release process now that I can run overnight to complete the transcripts"). The word sets HomerOvernight=1 for
+rem this cycle alone; a project's build.cmd that has slow work to finish, such as DbDo's transcripts, gives that work
+rem hours instead of minutes when it sees it. Every other step runs as usual, and a project that knows no overnight work
+rem builds as it always does.
+set "HomerOvernight="
+if /i "%~1"=="overnight" (
+  set "HomerOvernight=1"
+  >> "%sLog%" echo Overnight: HomerOvernight=1, so the build may give slow work hours
+  echo Overnight: slow work, such as transcripts, gets hours this time.
+)
 
 rem The project's own steps: its build.cmd, and the kit's tidy, push and release in its scripts folder.
 rem ONE CHECK, ONE PUSH (1.65.28). For the kit, release was releaseHomerDev, which runs checkHomerDev and push again
