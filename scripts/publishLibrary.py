@@ -916,7 +916,9 @@ def main():
                 sName, "{:,}".format(iDbBytes), "{:,}".format(iRows), sFingerprint, "{:,}".format(iZipBytes), sSha,
                 ", ".join("%s=%s" % t for t in sorted(dFacts.items())) or "none", "; ".join(lsLacking) or "nothing", sOutcome, time.time() - nOne))
             if iZipBytes > iMaxAssetBytes: say("  %s: its zip is 2 GiB or more, over GitHub's limit for one file; it cannot be published." % sName)
-            say("  %d of %d, %s: %.1f MB, zip %.1f MB, %s%s." % (iNumber, len(lSections), sName, iDbBytes / 1e6, iZipBytes / 1e6, sOutcome,
+            # NO SIZES ON THE CONSOLE (21 December 2026, Jamal: "I am still hearing both the source and zipped byte size").
+            # The sizes stay in the log line above; the console says only which database and what happened to it.
+            say("  %d of %d, %s: %s%s." % (iNumber, len(lSections), sName, sOutcome,
                 "; not ready: " + "; ".join(lsLacking) if lsLacking else ""))
             sTag = "%s-%s" % (sName, sVersion)
             lPreview.append((sName, [("title", dConfig.get("title", sName)), ("kind", dConfig.get("kind", "")),

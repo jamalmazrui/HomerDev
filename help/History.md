@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.11 -- 21 December 2026
+
+- **A quieter library step.** While publishing a library, the console names each database and what happened to it, without its size or its download's size. Both sizes stay in the log.
+
 ## 1.470.10 -- 21 December 2026
 
 - **The words about a picture sit beside it.** The homer-db skill, its conventions and the Checklists add image's two optional companions: image_summary (TEXTLINE), the one-line alt text, and image_details (TEXTINIX), the long description, author, license and source as inix keys, read by the new Picture.imageDetailsText and imageDetailsMarkdown. image itself stays TEXTURL; Markdown or inix inside it was weighed and rejected, since every filter, export and outside tool would have to parse it.
