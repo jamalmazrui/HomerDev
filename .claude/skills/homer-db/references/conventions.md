@@ -99,6 +99,25 @@ when a template is next rebuilt.
   the file leaves it stale.
 - **defs and maps have no index on prime** in most templates, and JobTrail's
   tables have a plain, not unique, prime index.
+- **The optional image field, and how it differs from url** (20 December 2026).
+  Two fields of the same type, TEXTURL, with different jobs:
+  - **url** is standard. It is the web page most about the record -- its home page, its
+    Wikipedia article, its catalog entry -- and nearly every table may have one. A person
+    opens it to read; Open url (Control+Shift+U) and Say url (Shift+U) serve it.
+  - **image** is optional. It is the address of one picture of the record -- a cover, an
+    album's art, a logo, a public figure's portrait -- and a table has it only when every
+    record is one thing with such a picture. It is the last of the data fields, before the
+    foreign keys and notes. It holds an address, never the picture's bytes, so a .db stays
+    small, and only a picture its rights allow showing (Open Library covers, Wikimedia
+    Commons files, a publisher's publicity images); a private person's photo never goes in
+    a shared template. Its defs sentence says what the picture shows ("the book's cover").
+  - **How DbDo uses image:** Open url lists it with the record's other addresses, so it
+    opens in the browser; Browse HTML (Control+Shift+H) shows it at the top of the page; a
+    report shows it inside the record's heading link with empty alt text, since the title
+    beside it names it (WCAG technique H2), or with the record's look as its alt text where
+    it stands alone. No field named cover_url, picture, photo or logo: the name is image.
+  - **Filled by** a builder from its source, or for any table with Wikidata ids by DbDo's
+    addImages build step, from Wikidata's image property (Wikimedia Commons files only).
 - **url is not always just before notes** (CellarTrail's wines, SchoolTrail's
   students and teachers).
 - **No template carries the maps triggers above**, and DbDo re-points links

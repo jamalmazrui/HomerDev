@@ -265,6 +265,15 @@ build runs over the project's own files.
   words that vary go in tags one per line, and free-form text goes in notes.
 - **Checked by** DbDo's retypeText build step, which warns of a Markdown field
   other than notes that is short and plain.
+- **Tell url and image apart.** url is a standard field: the web page most
+  about the record, for reading. image is optional: the address of one picture
+  of the record, such as a book's cover, in a table only when every record is a
+  thing with such a picture. Both are TEXTURL; image is the last data field.
+- **Name a picture's field image,** never cover_url, picture, photo or logo,
+  and fill it only with a picture its rights allow showing. Never a private
+  person's photo in a shared database.
+- **Give an image field a sentence saying what the picture shows,** such as
+  "The book's cover", so Shift+F1 explains it.
 
 ## Writing a line in a list
 

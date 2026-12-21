@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.6 -- 20 December 2026
+
+- **image is not url.** The homer-db skill, its conventions and the Checklists now tell the two apart: url is the standard field, the web page most about a record, for reading; image is an optional field, the address of one picture of the record, for looking at, only in a table whose every record is one thing with such a picture, named image and never cover_url or photo, holding an address and never the picture's bytes, and only a picture its rights allow showing.
+
 ## 1.470.5 -- 20 December 2026
 
 - **buildBooks reads any citation style Pandoc 3.15 accepts.** Blind Vibe Coding stopped building with "CiteprocXMLError: '--' is not allowed inside a comment": its citation style file has a double hyphen in a comment, which XML forbids and Pandoc's citation reader now refuses. The book's own .csl stays as it is; the build hands Pandoc a copy in the work folder with those hyphens spaced apart, which changes nothing about how citations look, and logs that it did.

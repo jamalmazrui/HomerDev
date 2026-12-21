@@ -38,6 +38,14 @@ before the design and again before the first full build.
    `job_id` points at `jobs`.
 5. `notes TEXTMARKDOWN`, then `tags TEXTMEMO`.
 6. `url TEXTURL`, where a record can point at something on the web.
+   **image is not url** (20 December 2026, Jamal: "Clearly distinguish ... the optional, image field, and the
+   standard, url field"). url is a standard field: the page most about the record, which a table offers wherever a
+   record can point at the web. `image TEXTURL` is an optional field, the last of the data fields (step 3), only in a
+   table whose every record is one thing with a picture a reader would want to see -- a book's cover, an album's art,
+   a station's logo, a public figure's portrait -- never on events, links, text or private people. It holds the
+   address of the picture itself, never its bytes, and only a picture the rights allow showing: Open Library covers,
+   Wikimedia Commons files, a publisher's own publicity images. Its defs sentence says what the picture shows. See
+   references/conventions.md, "The optional image field".
 7. `look TEXT GENERATED ALWAYS AS (...) STORED` -- how the record reads when
    mentioned elsewhere: the identifying fields joined with " | " (space, bar,
    space), so a screen reader pauses between them.
