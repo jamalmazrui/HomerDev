@@ -111,13 +111,29 @@ when a template is next rebuilt.
     small, and only a picture its rights allow showing (Open Library covers, Wikimedia
     Commons files, a publisher's publicity images); a private person's photo never goes in
     a shared template. Its defs sentence says what the picture shows ("the book's cover").
-  - **How DbDo uses image:** Open url lists it with the record's other addresses, so it
-    opens in the browser; Browse HTML (Control+Shift+H) shows it at the top of the page; a
-    report shows it inside the record's heading link with empty alt text, since the title
-    beside it names it (WCAG technique H2), or with the record's look as its alt text where
-    it stands alone. No field named cover_url, picture, photo or logo: the name is image.
+  - **Its two optional companions** (21 December 2026, Jamal approved): the words about
+    the picture go beside it, never inside it, so image stays a plain address every tool
+    can use. **image_summary** TEXTLINE is the alt text, one line of at most 250
+    characters; **image_details** TEXTINIX holds the long description, the author, license
+    and source a license such as CC BY-SA asks to be shown, as inix keys (description,
+    author, license, license_url, source, source_url). Inix, not Markdown: they are
+    key/value facts, and a second Markdown field would make Browse HTML and Hear Text
+    ask which field to use; Picture.imageDetailsText and imageDetailsMarkdown read it. Both come right after
+    image, both are optional, and neither appears without image. Markdown or inix inside
+    image itself was weighed and rejected: every filter, export and outside SQLite tool
+    would have to parse it, and the declared type would no longer name what the field is.
+  - **How DbDo uses image:** Image Actions (Alt+I) describes it (image_summary and
+    image_details first, then the publisher's words, the picture file's own, and a local
+    vision model's last), opens it in Windows' viewer, or copies its address; Open url
+    lists it with the record's other addresses; Browse HTML (Control+Shift+H) shows it at
+    the top of the page with image_summary as its alt text and image_details after the
+    heading. A report shows it inside the record's heading link with empty alt text when
+    the title beside it names it (WCAG technique H2), or with image_summary or the record's
+    look as its alt text where it stands alone. No field named cover_url, picture, photo or
+    logo: the name is image.
   - **Filled by** a builder from its source, or for any table with Wikidata ids by DbDo's
-    addImages build step, from Wikidata's image property (Wikimedia Commons files only).
+    addImages build step, from Wikidata's image property (Wikimedia Commons files only),
+    which also fills image_summary and image_details from Commons' own record of the file.
 - **url is not always just before notes** (CellarTrail's wines, SchoolTrail's
   students and teachers).
 - **No template carries the maps triggers above**, and DbDo re-points links

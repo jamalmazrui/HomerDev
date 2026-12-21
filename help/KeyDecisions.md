@@ -185,6 +185,14 @@ Jamal's rule of 19 October says to decide a pending question by best judgment, j
 9. **The rulings summaries above stay labeled "Summary, to confirm."** Only Jamal can confirm his own words.
 10. **The agreed renames wait for Phase 1,** when the command record keeps old names searchable. Timer Toggle is the one rename made now, because the timer change (A15) names it.
 
+## One image key: Image Actions on Alt+I (21 December 2026)
+
+Jamal asked for keys for the optional image field, weighing I for image and P for picture, with related commands in one dialog. **I** won: the field is named image, so the command's name echoes it, and every P key in DbDo is taken (Play Media, Record Playback, Say Path, Say Prime; Alt+Shift+P is the suite's Path to Clipboard). Alt+I was free in DbDo. **Image Actions** (Alt+I) is a button dialog, as Macro Actions is: **D** Describe Image, **O** Open Image, **C** Copy Image url, for the current record or the marked ones. It follows the record's other address keys: Control+P plays media, Control+Shift+H browses Markdown, Control+Shift+U opens a url. Describe asks the picture's publisher first (Wikimedia Commons' description), then the picture file's own description, and only then a local vision model, so no wheel is reinvented; the kit's Picture.describeImageAt does it, beside FileDir's Describe Images. To roll back, unbind it in DbDo.cs and configs\DbDo.inix.
+
+## One macro key: Macro Actions on Alt+Shift+M (21 December 2026)
+
+Jamal could not tie Control+Shift+F9 (Record Macro) or Alt+Shift+F12 (Play Macro) to macros: neither key says anything about them. M is the macro letter, and across DbDo, EdSharp and FileDir every M key but Alt+Shift+M is taken (Mail, Merge or Move, Say Marked, Say Metadata). So one command, **Macro Actions** (Alt+Shift+M), opens a button dialog with a letter for each choice: **R** Record This View, **A** Record Any View, **P** Play Macro, **S** Save Macro. While a macro records or plays, Alt+Shift+M stops it at once, with no dialog. Record Macro, Play Macro and Save Macro stay on the Tools menu, unbound, so nothing is lost. Control+Shift+F9 and Alt+Shift+F12 are free again. HomerView has no recorder. EdSharp's Make Endnote holds Alt+Shift+M today and moves when EdSharp gains the recorder. To roll back, restore the two keys in DbDo.cs, configs\DbDo.inix and data\SuiteCatalog.inix.
+
 ## Fewer commands, and Marked or Current (17 November 2026)
 
 Jamal asked to drop or combine commands that were new twenty years ago and now only add noise, and to give FileDir and DbDo one way to choose between the marked items and the current one. Each choice is in data\SuiteCommands.inix with the key it replaced; the rollback zip of the day restores every file.

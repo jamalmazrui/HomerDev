@@ -151,7 +151,7 @@ The groups are in lower-case alphabetical order, except the function keys, which
 ### f9 readable view
 
 - **Shares:** F9 shows a more readable view.
-- **Found:** Preview Markdown (Control+F9) and HomerView's Extract Main Content (Shift+F9) fit. Check Markdown, Run Code Blocks and Record Macro sit here by earlier decisions.
+- **Found:** Preview Markdown (Control+F9) and HomerView's Extract Main Content (Shift+F9) fit. Check Markdown and Run Code Blocks sit here by earlier decisions; Record Macro left for Alt+Shift+M on 21 December 2026.
 - **Open:** none.
 
 ### f10 menus
@@ -168,7 +168,7 @@ The groups are in lower-case alphabetical order, except the function keys, which
 
 ### f12 ai, logs, media and macros
 
-- **Shares:** F12 asks the local AI, Shift+F12 asks about the current thing, Control+F12 copies the log, Alt+F12 plays the tutorials, Alt+Shift+F12 plays a macro.
+- **Shares:** F12 asks the local AI, Shift+F12 asks about the current thing, Control+F12 copies the log, Alt+F12 plays the tutorials.
 - **Found:** all three MDI apps. HomerView leaves F12 to Edge.
 - **Open:** none.
 

@@ -7,6 +7,18 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.10 -- 21 December 2026
+
+- **The words about a picture sit beside it.** The homer-db skill, its conventions and the Checklists add image's two optional companions: image_summary (TEXTLINE), the one-line alt text, and image_details (TEXTINIX), the long description, author, license and source as inix keys, read by the new Picture.imageDetailsText and imageDetailsMarkdown. image itself stays TEXTURL; Markdown or inix inside it was weighed and rejected, since every filter, export and outside tool would have to parse it.
+
+## 1.470.9 -- 21 December 2026
+
+- **A picture at a web address, described.** Picture.describeImageAt asks the publisher first (a Wikimedia Commons file's own description, through Commons' open API), then the picture file's description fields, and only then the best local vision model, and says whose words it returns. DbDo's Image Actions (Alt+I) is its first caller; the suite catalog and KeyDecisions record why I, not P.
+
+## 1.470.8 -- 21 December 2026
+
+- **One macro key, M for Macro.** Macro Actions (Alt+Shift+M) records, plays and saves a macro from one button dialog: R records in this view, A in any view, P plays, S saves. While a macro records or plays, the same key stops it. Control+Shift+F9 and Alt+Shift+F12 told nothing about macros and are free again; Record, Play and Save Macro stay on the menu, unbound. The suite catalog and KeyDecisions say why.
+
 ## 1.470.7 -- 21 December 2026
 
 - The library page no longer says how a database is packed for download. Its headings are still direct downloads, its sizes are the databases' own, and Getting a Database speaks of downloading a database and picking the file. The library repository's own introduction drops the same detail.

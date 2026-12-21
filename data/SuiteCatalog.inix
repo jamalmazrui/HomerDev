@@ -490,11 +490,28 @@ apps=EdSharp
 key=Alt+Shift+P
 description=Copy the full path of {current} to the clipboard
 
-[command Play Macro]
-; THE MACRO KEYS ARE THE SUITE'S (15 November 2026, the keyboard audit's A10 and questions 1 and 2): DbDo has the
-; recorder now; an app that gains it takes these keys and words. Alt with F12 plays, beside Play Tutorials.
+[command Image Actions]
+; I for image, the optional field (21 December 2026). A button dialog: D Describe Image (publisher's words, then the
+; picture's own, then a local vision model's, by Picture.describeImageAt), O Open Image (Windows' viewer for the type),
+; C Copy Image url. Marked or Current. FileDir's Alt+I is Iterate Processes; its Describe Images stays unbound.
 apps=DbDo
-key=Alt+Shift+F12
+key=Alt+I
+description=Describe the record's picture, open it in Windows' viewer, or copy its web address
+
+[command Macro Actions]
+; M for Macro, the only M key free in every MDI app. A button dialog: R Record This View, A Record Any View, P Play
+; Macro, S Save Macro; while a macro records or plays, the key stops it. EdSharp's Make Endnote holds Alt+Shift+M
+; today and must move when EdSharp gains the recorder.
+apps=DbDo
+key=Alt+Shift+M
+description=Record, play or save a macro of record moves, or stop one that is recording or playing
+
+[command Play Macro]
+; ONE MACRO KEY (21 December 2026, Jamal: no association could be inferred between Control+Shift+F9 or Alt+Shift+F12
+; and macros). Macro Actions on Alt+Shift+M, M for Macro, now records, plays and saves; Play Macro stays on the menu
+; unbound. An app that gains the recorder takes these words and Alt+Shift+M.
+apps=DbDo
+key=
 description=Play the macro you recorded or loaded last
 
 [command Play Tutorials]
@@ -528,10 +545,9 @@ key=Alt+Shift+F1
 description=Open the quick start
 
 [command Record Macro]
-; Control+Shift+F9: no Homer app, Windows or screen reader claims it, and EdSharp keeps Control+Shift+F12 for Go to
-; Environment (A10, question 1).
+; Unbound on the menu since 21 December 2026; Macro Actions (Alt+Shift+M) is the key.
 apps=DbDo
-key=Control+Shift+F9
+key=
 description=Start recording a macro of {thing} moves, or stop and save it, or stop one that is playing
 
 [command Rename]

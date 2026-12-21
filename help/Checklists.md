@@ -274,6 +274,10 @@ build runs over the project's own files.
   person's photo in a shared database.
 - **Give an image field a sentence saying what the picture shows,** such as
   "The book's cover", so Shift+F1 explains it.
+- **Put the words about a picture beside it, not in it.** image stays a plain
+  address. Its optional companions come right after it: image_summary
+  (TEXTLINE), the one-line alt text, and image_details (TEXTINIX), the long
+  description, author, license and source a license asks to be shown, as inix keys.
 
 ## Writing a line in a list
 

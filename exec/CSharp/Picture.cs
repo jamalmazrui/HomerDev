@@ -255,6 +255,118 @@ if (sShort.Length == 0) return sLong;
 return sShort + "\r\n" + sLong;
 } // imageSpeech method
 
+// ------- a picture at a web address: its publisher's words first, then its own, then a local model's (kit 1.470.9) -------
+//
+// WHY (21 December 2026, Jamal: describe "the image via local AI available, if we could not get such info from the
+// publisher of the image (no need to reinvent the wheel)"). DbDo's Image Actions is the first caller: a record's image
+// field holds a web address, often a Wikimedia Commons file. describeImageAt asks, in order:
+//   1. the publisher -- for a Commons file, the description its uploader wrote (Commons' extmetadata ImageDescription);
+//   2. the picture itself -- the description fields any program wrote into the file (readImageDescription);
+//   3. the best vision model Ollama has, on this computer (describeImage).
+// sSource names which one answered, so the reader knows whose words they hear.
+
+// commonsFileName: "Some file.jpg" from https://commons.wikimedia.org/wiki/Special:FilePath/Some_file.jpg?width=400, or
+// from a /wiki/File: page or an upload.wikimedia.org address; "" for any other address.
+public static string commonsFileName(string sUrl) {
+Match m = Regex.Match(sUrl ?? "", @"^https?://commons\.wikimedia\.org/wiki/(?:Special:FilePath/|File:)([^?#]+)", RegexOptions.IgnoreCase);
+if (!m.Success) m = Regex.Match(sUrl ?? "", @"^https?://upload\.wikimedia\.org/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^/?#]+)", RegexOptions.IgnoreCase);
+if (!m.Success) return "";
+return Uri.UnescapeDataString(m.Groups[1].Value).Replace('_', ' ').Trim();
+} // commonsFileName method
+
+// publisherDescription: the words the picture's publisher gave it, as plain text; "" when the publisher is not one this
+// knows how to ask, or gave none. Commons only, for now: its API is open and asks for no key.
+public static string publisherDescription(string sUrl, out string sPublisher) {
+sPublisher = "";
+string sFile = commonsFileName(sUrl);
+if (sFile.Length == 0) return "";
+string sApi = "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata"
+  + "&iiextmetadatafilter=ImageDescription%7CObjectName&iiextmetadatalanguage=en&titles=" + Uri.EscapeDataString("File:" + sFile);
+string sFinal, sJson;
+try { sJson = Web.getPage(sApi, out sFinal) ?? ""; } catch (Exception) { return ""; }
+Match m = Regex.Match(sJson, "\"ImageDescription\"\\s*:\\s*\\{\\s*\"value\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+if (!m.Success) return "";
+string sText = Ollama.jsonDecode(m.Groups[1].Value);
+sText = Regex.Replace(sText, @"<[^>]+>", " ");
+sText = System.Net.WebUtility.HtmlDecode(sText);
+sText = Regex.Replace(sText, @"\s+", " ").Trim();
+if (sText.Length == 0) return "";
+sPublisher = "Wikimedia Commons";
+return sText;
+} // publisherDescription method
+
+// describeImageAt: the best description of the picture at sUrl, downloaded into sWorkDir only when the publisher had
+// none. sSource is "Wikimedia Commons", "the picture's own description" or "a local AI model, <name>".
+public static bool describeImageAt(string sUrl, string sWorkDir, out string sText, out string sSource, out string sError) {
+sText = "";
+sSource = "";
+sError = "";
+string sPublisher;
+string sFromPublisher = publisherDescription(sUrl, out sPublisher);
+if (sFromPublisher.Length > 0) { sText = sFromPublisher; sSource = sPublisher; return true; }
+string sPath;
+try { Directory.CreateDirectory(sWorkDir); sPath = Web.download(sUrl, sWorkDir, "image"); }
+catch (Exception ex) { sError = "the picture could not be downloaded: " + ex.Message; return false; }
+if (string.IsNullOrEmpty(sPath) || !File.Exists(sPath)) { sError = "the picture could not be downloaded"; return false; }
+string sOwn = imageSpeech(sPath);
+if (sOwn.Length > 0) { sText = sOwn; sSource = "the picture's own description"; return true; }
+string sShort, sLong;
+if (!describeImage(sPath, out sShort, out sLong, out sError)) return false;
+sText = (sLong.Length == 0 || sLong == sShort) ? sShort : (sShort.Length == 0 ? sLong : sShort + "\r\n\r\n" + sLong);
+sSource = "a local AI model, " + Ollama.bestVisionModel();
+return sText.Length > 0;
+} // describeImageAt method
+
+// ------- a record's image_details, kept as inix (kit 1.470.10, 21 December 2026) -------
+//
+// A DbDo table with an image field may keep the words about the picture beside it: image_summary (TEXTLINE), the alt
+// text, and image_details (TEXTINIX), these keys -- description, author, license, license_url, source, source_url.
+// Inix, not Markdown, because they are key/value facts (Jamal: "inix content is easy to parse"). These turn the inix
+// into what a reader hears or a page shows.
+
+// imageDetails: the keys of an image_details value, lowercased; empty when there is nothing.
+public static Dictionary<string, string> imageDetails(string sInix) {
+Dictionary<string, string> dOut = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+if (string.IsNullOrEmpty(sInix) || sInix.Trim().Length == 0) return dOut;
+string sText = sInix.TrimStart().StartsWith("[") ? sInix : "[image]\n" + sInix;
+foreach (InixCodec.Section sec in InixCodec.parseLines(sText.Replace("\r\n", "\n").Split('\n')))
+foreach (InixCodec.Pair pair in sec.Pairs)
+if (!string.IsNullOrEmpty(pair.Key) && (pair.Value ?? "").Trim().Length > 0 && !dOut.ContainsKey(pair.Key)) dOut[pair.Key.Trim()] = pair.Value.Trim();
+return dOut;
+} // imageDetails method
+
+private static string detailOf(Dictionary<string, string> d, string sKey) {
+string s;
+return d.TryGetValue(sKey, out s) ? s : "";
+} // detailOf method
+
+// imageDetailsText: the details as plain lines for a screen reader -- the description, then "Author: ...",
+// "License: ... (address)" and "Source: ... (address)", each only when it holds something.
+public static string imageDetailsText(string sInix) {
+Dictionary<string, string> d = imageDetails(sInix);
+List<string> ls = new List<string>();
+if (detailOf(d, "description").Length > 0) ls.Add(detailOf(d, "description"));
+if (detailOf(d, "author").Length > 0) ls.Add("Author: " + detailOf(d, "author"));
+if (detailOf(d, "license").Length > 0) ls.Add("License: " + detailOf(d, "license") + (detailOf(d, "license_url").Length > 0 ? " (" + detailOf(d, "license_url") + ")" : ""));
+if (detailOf(d, "source").Length > 0 || detailOf(d, "source_url").Length > 0)
+ls.Add("Source: " + (detailOf(d, "source").Length > 0 ? detailOf(d, "source") : detailOf(d, "source_url")) + (detailOf(d, "source").Length > 0 && detailOf(d, "source_url").Length > 0 ? " (" + detailOf(d, "source_url") + ")" : ""));
+return string.Join("\r\n", ls.ToArray());
+} // imageDetailsText method
+
+// imageDetailsMarkdown: the details for a page -- the description as a paragraph, then the credit lines, each a link
+// where it has an address, joined by hard line breaks.
+public static string imageDetailsMarkdown(string sInix) {
+Dictionary<string, string> d = imageDetails(sInix);
+List<string> lsCredit = new List<string>();
+if (detailOf(d, "author").Length > 0) lsCredit.Add("**Author:** " + detailOf(d, "author"));
+if (detailOf(d, "license").Length > 0) lsCredit.Add("**License:** " + (detailOf(d, "license_url").Length > 0 ? "[" + detailOf(d, "license") + "](" + detailOf(d, "license_url") + ")" : detailOf(d, "license")));
+if (detailOf(d, "source_url").Length > 0) lsCredit.Add("**Source:** [" + (detailOf(d, "source").Length > 0 ? detailOf(d, "source") : "the picture's page") + "](" + detailOf(d, "source_url") + ")");
+else if (detailOf(d, "source").Length > 0) lsCredit.Add("**Source:** " + detailOf(d, "source"));
+string sOut = detailOf(d, "description");
+if (lsCredit.Count > 0) sOut += (sOut.Length > 0 ? "\r\n\r\n" : "") + string.Join("\\\r\n", lsCredit.ToArray());
+return sOut;
+} // imageDetailsMarkdown method
+
 } // Picture class
 
 // toSpeech's hook: a picture is spoken as the description it holds.

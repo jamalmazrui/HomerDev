@@ -44,8 +44,10 @@ before the design and again before the first full build.
    table whose every record is one thing with a picture a reader would want to see -- a book's cover, an album's art,
    a station's logo, a public figure's portrait -- never on events, links, text or private people. It holds the
    address of the picture itself, never its bytes, and only a picture the rights allow showing: Open Library covers,
-   Wikimedia Commons files, a publisher's own publicity images. Its defs sentence says what the picture shows. See
-   references/conventions.md, "The optional image field".
+   Wikimedia Commons files, a publisher's own publicity images. Its defs sentence says what the picture shows. The
+   words about the picture sit beside it in two optional fields right after it: `image_summary TEXTLINE`, the alt
+   text, and `image_details TEXTINIX`, the long description and credit as inix keys. See references/conventions.md, "The
+   optional image field".
 7. `look TEXT GENERATED ALWAYS AS (...) STORED` -- how the record reads when
    mentioned elsewhere: the identifying fields joined with " | " (space, bar,
    space), so a screen reader pauses between them.

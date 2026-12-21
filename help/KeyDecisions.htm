@@ -673,6 +673,40 @@ confirm.”</strong> Only Jamal can confirm his own words.</li>
 command record keeps old names searchable. Timer Toggle is the one
 rename made now, because the timer change (A15) names it.</li>
 </ol>
+<h2 id="one-image-key-image-actions-on-alti-21-december-2026">One image
+key: Image Actions on Alt+I (21 December 2026)</h2>
+<p>Jamal asked for keys for the optional image field, weighing I for
+image and P for picture, with related commands in one dialog.
+<strong>I</strong> won: the field is named image, so the command’s name
+echoes it, and every P key in DbDo is taken (Play Media, Record
+Playback, Say Path, Say Prime; Alt+Shift+P is the suite’s Path to
+Clipboard). Alt+I was free in DbDo. <strong>Image Actions</strong>
+(Alt+I) is a button dialog, as Macro Actions is: <strong>D</strong>
+Describe Image, <strong>O</strong> Open Image, <strong>C</strong> Copy
+Image url, for the current record or the marked ones. It follows the
+record’s other address keys: Control+P plays media, Control+Shift+H
+browses Markdown, Control+Shift+U opens a url. Describe asks the
+picture’s publisher first (Wikimedia Commons’ description), then the
+picture file’s own description, and only then a local vision model, so
+no wheel is reinvented; the kit’s Picture.describeImageAt does it,
+beside FileDir’s Describe Images. To roll back, unbind it in DbDo.cs and
+configs.inix.</p>
+<h2 id="one-macro-key-macro-actions-on-altshiftm-21-december-2026">One
+macro key: Macro Actions on Alt+Shift+M (21 December 2026)</h2>
+<p>Jamal could not tie Control+Shift+F9 (Record Macro) or Alt+Shift+F12
+(Play Macro) to macros: neither key says anything about them. M is the
+macro letter, and across DbDo, EdSharp and FileDir every M key but
+Alt+Shift+M is taken (Mail, Merge or Move, Say Marked, Say Metadata). So
+one command, <strong>Macro Actions</strong> (Alt+Shift+M), opens a
+button dialog with a letter for each choice: <strong>R</strong> Record
+This View, <strong>A</strong> Record Any View, <strong>P</strong> Play
+Macro, <strong>S</strong> Save Macro. While a macro records or plays,
+Alt+Shift+M stops it at once, with no dialog. Record Macro, Play Macro
+and Save Macro stay on the Tools menu, unbound, so nothing is lost.
+Control+Shift+F9 and Alt+Shift+F12 are free again. HomerView has no
+recorder. EdSharp’s Make Endnote holds Alt+Shift+M today and moves when
+EdSharp gains the recorder. To roll back, restore the two keys in
+DbDo.cs, configs.inix and data.inix.</p>
 <h2 id="fewer-commands-and-marked-or-current-17-november-2026">Fewer
 commands, and Marked or Current (17 November 2026)</h2>
 <p>Jamal asked to drop or combine commands that were new twenty years
