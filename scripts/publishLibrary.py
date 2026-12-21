@@ -611,7 +611,7 @@ def readmeText(sApp, lEntries, dGlobals, sRoot=""):
         elif dEntry.get("offer", "").lower() == "extra": lExtra.append(item(sName, dEntry))
         else: lRecommended.append(item(sName, dEntry))
     lsLines = ["# %s Library" % sApp, "",
-               dGlobals.get("readmeintro", "") or ("The public databases %s can install from its library. Each is one SQLite file in a zip, published as a release of this repository and listed in library.inix, which %s reads." % (sApp, sApp)),
+               dGlobals.get("readmeintro", "") or ("The public databases %s can install from its library. Each is one SQLite file, published as a release of this repository and listed in library.inix, which %s reads." % (sApp, sApp)),
                ""]
     for sHeading, lItems in (("Comes with %s" % sApp, lShip), ("Recommended", lRecommended), ("Extras", lExtra)):
         if not lItems: continue

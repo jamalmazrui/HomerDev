@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.7 -- 21 December 2026
+
+- The library page no longer says how a database is packed for download. Its headings are still direct downloads, its sizes are the databases' own, and Getting a Database speaks of downloading a database and picking the file. The library repository's own introduction drops the same detail.
+
 ## 1.470.6 -- 20 December 2026
 
 - **image is not url.** The homer-db skill, its conventions and the Checklists now tell the two apart: url is the standard field, the web page most about a record, for reading; image is an optional field, the address of one picture of the record, for looking at, only in a table whose every record is one thing with such a picture, named image and never cover_url or photo, holding an address and never the picture's bytes, and only a picture its rights allow showing.

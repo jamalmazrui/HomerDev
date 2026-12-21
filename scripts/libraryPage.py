@@ -251,14 +251,14 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
     sIntro = re.sub(r"\[%s\]\([^)]*\)" % re.escape(sAppName), sAppName, dSettings.get("readmeIntro", ""))
     sIntro = sIntro.replace("The public databases %s can install, each with a sentence on what it holds. " % sAppName, "")
     # Where the downloads live is said in the notes; the page keeps only how to get a database from inside the app.
-    sIntro = re.sub(r"\s*Each database is one SQLite file in a zip.*$", "", sIntro, flags=re.S)
+    sIntro = re.sub(r"\s*Each database is one SQLite file.*$", "", sIntro, flags=re.S)
     lsOut += ["## Introduction {#introduction}", "",
               "%s is a directory of %d free databases for %s, a database program for Windows designed for people who "
               "use a screen reader, by ear through speech or by touch through braille. Some are knowledgebases, collections to search and read "
               "such as talking books, accessibility guidelines and audio-described films. Others are ready-made databases for your "
               "own records, such as a job search, books you read and internet radio stations to play." % (sPage, iDbs, sAppName), "",
               "Each database is one file that carries everything it needs: its tables, its saved searches and reports, and the "
-              "notices its sources ask for. Every heading below is a direct download of that file, zipped. Under it comes a "
+              "notices its sources ask for. Every heading below is a direct download of that file. Under it comes a "
               "sentence on what it holds, then its facts in alphabetical order, among them what it holds and does: its "
               "records and tables, and the views, reports and saved searches it carries. %d of them come with %s itself; the rest are "
               "a download away." % (len(lShipped), sAppName), ""]
@@ -286,8 +286,8 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
     lsOut.append("- %s with %s; the other %d %s downloaded from inside it or from this page." % (
         countNoun(len(lShipped), "database") + (" comes" if len(lShipped) == 1 else " come"), sAppName, iDbs - len(lShipped), "is" if iDbs - len(lShipped) == 1 else "are"))
     if dLargest:
-        lsOut.append("- Together they are a %s download that unzips to %s; the largest, [%s](#%s), unzips to %s." % (
-            sizeText(sum(d["size"] for d in lDbs)), sizeText(sum(d["dbSize"] for d in lDbs)), dLargest["title"], anchorOf(dLargest), sizeText(dLargest["dbSize"])))
+        lsOut.append("- Together they come to %s; the largest, [%s](#%s), is %s." % (
+            sizeText(sum(d["dbSize"] for d in lDbs)), dLargest["title"], anchorOf(dLargest), sizeText(dLargest["dbSize"])))
     if iFullText: lsOut.append("- %s searched by whole words with full-text search." % (countNoun(iFullText, "database") + (" is" if iFullText == 1 else " are")))
     lCaps = [d["caps"] for d in lDbs if d.get("caps")]
     if lCaps:
@@ -305,16 +305,16 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
               "A database here is a SQLite file, so any program that reads SQLite can open it too; %s is the one built for a "
               "screen reader." % sAppName, ""]
     # Getting a database (2 December 2026, as Jamal asked): the two ways from this page into the app, in alphabetical
-    # order. Get Database (Control+Shift+G) takes a zip on this computer or at a web address, so a listener can either
+    # order. Get Database (Control+Shift+G) takes a database on this computer or at a web address, so a listener can either
     # download a database or copy its link from the browser's context menu and paste it there.
     lsOut += ["## Getting a Database {#getting-a-database}", "",
-              "Each heading below links to a database's zip file. There are two ways to bring one into %s:" % sAppName, "",
+              "Each heading below links to a database's download. There are two ways to bring one into %s:" % sAppName, "",
               "- **Copy its address, then paste it.** On a database's heading, press Shift+F10 for the browser's context "
               "menu and choose Copy link (in Chrome, Copy link address). In %s, press Control+Shift+G for Get Database, paste "
               "the address into Source path or url with Control+V, and press Control+Enter. %s downloads the database, "
               "checks it and opens it." % (sAppName, sAppName),
-              "- **Download it, then install it.** Press Enter on a database's heading to download its zip file. In %s, "
-              "press Control+Shift+G for Get Database, choose Browse local file, and pick the zip you downloaded. %s "
+              "- **Download it, then install it.** Press Enter on a database's heading to download it. In %s, "
+              "press Control+Shift+G for Get Database, choose Browse local file, and pick the file you downloaded. %s "
               "checks the database, copies it into its own folder and opens it." % (sAppName, sAppName), ""]
     # The databases
     def entry(d):
@@ -324,7 +324,7 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
         if d.get("holds"): dFields["Holds"] = d["holds"][:1].upper() + d["holds"][1:] + "."
         if d.get("license"): dFields["License"] = linked(d["license"], d.get("licenseUrl", ""))
         # One size, the database's own (2 December 2026: no Download field, as Jamal asked; the heading is the download).
-        if d["dbSize"]: dFields["Size"] = "%s unzipped" % sizeText(d["dbSize"])
+        if d["dbSize"]: dFields["Size"] = sizeText(d["dbSize"])
         if d.get("source"): dFields["Source"] = linked(d["source"], d.get("sourceUrl", ""))
         if d.get("version"): dFields["Version"] = d["version"]
         for sKey in sorted(dFields, key=str.lower): ls += ["**%s:** %s" % (sKey, dFields[sKey]), ""]
@@ -358,7 +358,7 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
     # Appendixes
     lsOut += ["## Appendix A: Databases by Title {#appendix-a-databases-by-title}", ""]
     lsOut += ["- [%s](#%s)" % (d["title"], anchorOf(d)) for d in sorted(lDbs, key=lambda d: titleKey(d["title"]))] + [""]
-    lsOut += ["## Appendix B: Databases by Size {#appendix-b-databases-by-size}", "", "Largest first, by size unzipped.", ""]
+    lsOut += ["## Appendix B: Databases by Size {#appendix-b-databases-by-size}", "", "Largest first.", ""]
     lsOut += ["- [%s](#%s) (%s)" % (d["title"], anchorOf(d), sizeText(d["dbSize"])) for d in sorted(lDbs, key=lambda d: (-d["dbSize"], titleKey(d["title"])))] + [""]
     return "\n".join(lsOut)
 
