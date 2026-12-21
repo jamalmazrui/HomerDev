@@ -3738,7 +3738,7 @@ dReaderChanged = {
     # from C:\AppHelpGuides"). 1.470.12 taught Blind Apps to read an app's own pages but never listed the change here,
     # so the guide, newer than its harvest, was left as it was: the very lapse the line below warns of. Listed now, it is
     # rebuilt once, and Paper Secretary joins it as soon as its pages are gathered.
-    "BlindApps.md": "2026-12-21 15:00",
+    "BlindApps.md": "2026-12-21 15:30",   # 15:30: a later page, such as a privacy policy, is one article
     # 17 December 2026, late afternoon: The Ink's reader splits its About page at its headings, and The Binge's reads
     # the JSON inside its Apple Podcasts page, so both guides pass the three-article gate; both were left as they were
     # at 13:36 and 13:45, being newer than their harvests. A READER FIX IS NOT DONE UNTIL ITS GUIDE IS LISTED HERE.
@@ -6235,7 +6235,15 @@ def readBlindApps(sFolder):
             sKind, oRead = tpgiPage(sFolder, sName, sUrl, sApp)
             if sKind == "text": lParts = [("Demo video transcript" if re.search(r"(?i)video|demo", sUrl) else "Transcript", oRead)]
             elif sKind == "page":
-                lParts = oRead[1] or pageParts("<main>%s</main>" % findBalanced(readText(sPath), r"<body[^>]*>", "body"), sUrl, sApp, 600)[1]
+                # ONE ARTICLE FOR A LATER PAGE (21 December 2026, 1.470.14). Paper Secretary's privacy policy was cut at
+                # its eleven headings, so "Paper Secretary: Children" ran to 47 words, and the policy's sections for
+                # its maker's other apps came out titled "Paper Secretary: Makeup" and "Paper Secretary: Shootaround:
+                # Basketball". Only an app's first page, its own page, is cut at its headings; each later page, a
+                # policy or a notice, is one article under its own title, its headings kept inside it.
+                iSplit = 600 if sApp not in setSeen else 10 ** 9
+                sMarkup = readText(sPath)
+                oPage = pageParts(sMarkup, sUrl, sApp, iSplit) if iSplit != 600 else oRead
+                lParts = oPage[1] or pageParts("<main>%s</main>" % findBalanced(sMarkup, r"<body[^>]*>", "body"), sUrl, sApp, iSplit)[1]
             else: lParts = []
             for sPart, lBody in lParts:
                 if re.match(r"(?i)^(keep reading|related|share this|subscribe|contact us)", sPart): continue

@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.14 -- 21 December 2026
+
+- **A later page is one article.** In Blind Apps, only an app's own page is cut at its headings. A later page, such as a privacy policy, is now one article under its own title. Paper Secretary's policy had come out as eleven small articles, two of them about its maker's other apps.
+
 ## 1.470.13 -- 21 December 2026
 
 - **The Blind Apps guide is rebuilt.** The reader change in 1.470.12 was never listed as a change, so the guide, newer than its harvest, was left as it was, and Paper Secretary did not appear. It is listed now, so the guide is rebuilt once.
