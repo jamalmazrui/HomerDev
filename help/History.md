@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.13 -- 21 December 2026
+
+- **The Blind Apps guide is rebuilt.** The reader change in 1.470.12 was never listed as a change, so the guide, newer than its harvest, was left as it was, and Paper Secretary did not appear. It is listed now, so the guide is rebuilt once.
+
 ## 1.470.12 -- 21 December 2026
 
 - **Blind Apps reads an app's own pages, not only its readme.** An app with no repository, such as one sold in the App Store, now joins the Blind Apps guide from its maker's own pages: each page is a row in blindApps.tsv, a page is read for its main text, and a .txt is read as a transcript. Paper Secretary, VaShaun Jones's iPhone app that reads paper mail aloud, is the first, from its product page, its demo video's transcript and its privacy policy. A maker is now counted once for each app rather than each page.

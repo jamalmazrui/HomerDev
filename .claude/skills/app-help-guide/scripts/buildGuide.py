@@ -3734,6 +3734,11 @@ def readWyzant(sFolder):
 # WHEN EACH READER LAST CHANGED, by guide file, in local time. Add a line when a reader changes in a way that should
 # reach guides already built; the build then rebuilds each listed guide that is older, without being asked.
 dReaderChanged = {
+    # 21 December 2026 (1.470.13, Jamal: "I did not find Paper Secretary as a help guide even though I ran build_release
+    # from C:\AppHelpGuides"). 1.470.12 taught Blind Apps to read an app's own pages but never listed the change here,
+    # so the guide, newer than its harvest, was left as it was: the very lapse the line below warns of. Listed now, it is
+    # rebuilt once, and Paper Secretary joins it as soon as its pages are gathered.
+    "BlindApps.md": "2026-12-21 15:00",
     # 17 December 2026, late afternoon: The Ink's reader splits its About page at its headings, and The Binge's reads
     # the JSON inside its Apple Podcasts page, so both guides pass the three-article gate; both were left as they were
     # at 13:36 and 13:45, being newer than their harvests. A READER FIX IS NOT DONE UNTIL ITS GUIDE IS LISTED HERE.
@@ -3748,8 +3753,9 @@ dReaderChanged = {
     "JawsInspect.md": "2026-12-16 10:00",
     "ClaudeWeb.md": "2026-11-20 00:00", "ClaudeDesktop.md": "2026-11-20 00:00", "ClaudeIos.md": "2026-11-20 00:00",
     "ClaudeCowork.md": "2026-11-20 00:00", "ClaudeCode.md": "2026-11-20 00:00", "ClaudeDuet.md": "2026-11-20 00:00",
-    # 5 December 2026: readmeLines now labels a readme's bare addresses, so Blind Apps passes its gate.
-    "BlindApps.md": "2026-12-05 12:00", "2htm.md": "2026-12-05 12:00", "extCheck.md": "2026-12-05 12:00",
+    # 5 December 2026: readmeLines now labels a readme's bare addresses, so Blind Apps passes its gate (Blind Apps'
+    # own entry is now the later one above).
+    "2htm.md": "2026-12-05 12:00", "extCheck.md": "2026-12-05 12:00",
     "urlCheck.md": "2026-12-05 12:00",
     # 6 December 2026: GuideConnect's quick reference card is one article named for what it is, not "Part 1".
     "GuideConnect.md": "2026-12-06 12:00",
