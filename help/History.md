@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.5 -- 20 December 2026
+
+- **buildBooks reads any citation style Pandoc 3.15 accepts.** Blind Vibe Coding stopped building with "CiteprocXMLError: '--' is not allowed inside a comment": its citation style file has a double hyphen in a comment, which XML forbids and Pandoc's citation reader now refuses. The book's own .csl stays as it is; the build hands Pandoc a copy in the work folder with those hyphens spaced apart, which changes nothing about how citations look, and logs that it did.
+
 ## 1.470.4 -- 20 December 2026
 
 - **build_release overnight.** The word sets HomerOvernight=1 for that cycle, so a project's build can give slow work, such as DbDo's transcripts, hours instead of minutes. Every other step runs as usual.

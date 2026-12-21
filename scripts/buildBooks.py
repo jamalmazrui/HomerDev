@@ -85,6 +85,30 @@ paths = None
 
 # ---------------------------------------------------------------- logging, inix, commands
 
+def cleanCsl(sCsl, sWork, sRoot):
+    """A CITATION STYLE PANDOC WILL READ (20 December 2026: Blind Vibe Coding's build stopped with "CiteprocXMLError: 3:30:
+    '--' is not allowed inside a comment"). XML forbids a double hyphen inside a comment, and Pandoc 3.15's citeproc
+    enforces it, though older Pandocs let it pass. Styles copied from the web often break the rule in their license note.
+    The book's own .csl is left as it is; the build gives Pandoc a copy in the work folder with each "--" inside a comment
+    spaced to "- -", which changes nothing about how citations look. Returns the path to hand Pandoc."""
+    sText = open(sCsl, "r", encoding="utf-8-sig").read()
+    iFixed = [0]
+    def fixComment(oMatch):
+        sBody = oMatch.group(1)
+        sNew = sBody
+        while "--" in sNew: sNew = sNew.replace("--", "- -")
+        if sNew.endswith("-"): sNew += " "
+        if sNew != sBody: iFixed[0] += 1
+        return "<!--" + sNew + "-->"
+    sClean = re.sub(r"<!--(.*?)-->", fixComment, sText, flags=re.S)
+    if not iFixed[0]: return sCsl
+    sOut = os.path.join(sWork, sRoot + ".csl")
+    open(sOut, "w", encoding="utf-8", newline="").write(sClean)
+    log("%s: %s in %s had a double hyphen, which Pandoc's citation reader refuses; the build uses a copy with them spaced, %s"
+        % (sRoot, "1 comment" if iFixed[0] == 1 else "%d comments" % iFixed[0], os.path.basename(sCsl), sOut))
+    return sOut
+
+
 def log(sText):
     """Adds a timed line to the log and writes the log file as it goes, so a crash loses nothing."""
     sLine = datetime.datetime.now().strftime("%H:%M:%S") + " " + sText
@@ -1781,7 +1805,7 @@ def buildEpub(dBook, dKdp, dAudit, dEdition=None):
     if os.path.exists(sBib):
         lCommand += ["--citeproc", "--bibliography", sBib, "--reference-location=document", "--metadata", "link-citations=true", "--metadata", "link-bibliography=true", "--metadata", "notes-after-punctuation=true"]
         sCsl = os.path.join(sBookDir, sRoot + ".csl")
-        if os.path.exists(sCsl): lCommand += ["--csl", sCsl]
+        if os.path.exists(sCsl): lCommand += ["--csl", cleanCsl(sCsl, sWork, sRoot)]
         log(sRoot + ": citations from " + os.path.basename(sBib) + (" in the style of " + os.path.basename(sCsl) if os.path.exists(sCsl) else ""))
     lCovers = [os.path.join(sBookDir, sRoot + s) for s in lCoverExtensions if os.path.exists(os.path.join(sBookDir, sRoot + s))]
     if lCovers:
