@@ -7016,7 +7016,7 @@ def readFederalAppsList():
     return lRows
 
 
-def readFederalApps(sFolder, sOnly=None):
+def readFederalApps(sFolder, sOnly=None, iSplit=1500):
     """FEDERAL MOBILE APPS: each app's pages under the app's name. A page's body is its main region. A page of more than
     1,500 words is cut at its second-level headings, each part an article -- BARD Mobile's whole user guide is one page of
     25,000 words, cut at its eight sections -- and a shorter page, such as a page of questions and answers, is one article
@@ -7035,7 +7035,7 @@ def readFederalApps(sFolder, sOnly=None):
         if not sPath or not os.path.isfile(sPath):
             lMissing.append(sSource)
             continue
-        sTitle, lParts = pageParts(readText(sPath), sSource, sApp, 1500,
+        sTitle, lParts = pageParts(readText(sPath), sSource, sApp, iSplit,
                                    r"(?i)^(table of contents|on this page|jump to page content|related|provide app feedback)$|\bandroid\b(?!.*\b(ios|iphone)\b)")
         if sTitle is None: continue
         if sApp not in dPerApp:
@@ -7066,8 +7066,16 @@ setUngatheredApps = set()
 
 
 def readFederalApp(sFolder, sApp):
-    """ONE FEDERAL APP: its own guide, from the FederalMobileAppsHelp harvest's pages for that app alone."""
-    lArticles = readFederalApps(sFolder, sApp)
+    """ONE FEDERAL APP: its own guide, from the FederalMobileAppsHelp harvest's pages for that app alone.
+
+    CUT AT HEADINGS WHEN NEEDED (21 December 2026, 1.470.16). The build of 16:19 left FEMA, Mobile Passport Control,
+    the NPS App and VA: Health and Benefits without guides, though their pages hold 491 to 1,449 words, because a page
+    under 1,500 words was one article. A page is now cut at its headings when its app would otherwise have fewer than
+    three articles: first at 300 words, then at 150. Tested on that build's harvest: FEMA 3, Mobile Passport Control 6,
+    the NPS App 5, VA: Health and Benefits 3."""
+    for iSplit in (1500, 300, 150):
+        lArticles = readFederalApps(sFolder, sApp, iSplit)
+        if len(lArticles) >= 3: break
     iWords = sum(len(" ".join(t[2]).split()) for t in lArticles)
     if not lArticles:
         logging.info("%s: none of its pages is in the harvest, so it waits for a gathering", sApp)

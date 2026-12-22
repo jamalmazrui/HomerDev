@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.16 -- 21 December 2026, late evening
+
+- **Short federal pages are cut at their headings.** The first build with separate federal guides left FEMA, Mobile Passport Control, the NPS App, and VA: Health and Benefits without guides, though each page holds 491 to 1,449 words, because a page under 1,500 words was kept as one article. When an app would have fewer than three articles, its pages are now cut at their headings, first above 300 words and then above 150. Tested on that build's gathering, all six federal apps now have guides, all clean: BARD Mobile, FEMA, the IRS app, Mobile Passport Control, the NPS App, and VA: Health and Benefits.
+
 ## 1.470.15 -- 21 December 2026, evening
 
 - **Separate guides, unless one maker's apps are small.** Since early December, the Blind Apps guide held about seventy apps by blind makers, and Federal Mobile Apps held six agencies' apps. Now each app gets its own guide, named for the app, such as PaperSecretary.md or BARDMobile.md. The one exception: a maker's apps whose help is small, under 3,000 words each, share one guide named for the maker, such as KellyFordApps.md, with each app a category. Nothing is gathered twice; each family is still built from its one gathering.
