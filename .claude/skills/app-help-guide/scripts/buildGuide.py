@@ -34,7 +34,7 @@ THE GUIDE FORMAT, THE CATEGORY RULES AND THE GATES are in
 references/guide-format.md.
 """
 
-import datetime, html, html.parser, io, json, logging, os, platform, re, shutil, subprocess, sys, tempfile, time, urllib.parse
+import datetime, html, html.parser, io, json, logging, os, platform, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.parse
 
 iMinCategory = 2
 sBom = "\ufeff"
@@ -6272,6 +6272,221 @@ def readBlindApps(sFolder):
     return lArticles
 
 
+# ONE GUIDE FOR EACH BLIND APP (21 December 2026, HomerDev 1.470.15). Jamal: "Did you combine multiple help guides
+# into BlindApps.md/htm? That is not the practice." Every other program in the collection has a guide of its own, and
+# the 5 December decision to put about seventy readmes into one volume, BlindApps.md, broke that practice. Each app in
+# blindApps.tsv now gets its own guide, named for the app (Paper Secretary is PaperSecretary.md), from the same harvest,
+# BlindAppsHelp, so nothing is gathered twice. A readme is cut at its level-two headings into articles, or at its
+# level-two and level-three headings when that gives too few; an app's own web page is cut at its headings and each
+# later page (a policy, a transcript) is one article, as readBlindApps did. An app whose help cannot make the three
+# articles every guide needs is not given a guide; it is logged and said on the console, and is not a failure, since
+# the shortness is the publisher's. BlindApps.md is retired to notes\retired once every app's guide is built or found
+# too small (Claude.md gave way to six guides the same way on 19 November).
+
+# A MAKER'S SMALL APPS SHARE A GUIDE (21 December 2026, later). Jamal: "I am OK with multiple help guides being combined
+# if they are from essentially the same author and each guide is relatively small. Otherwise, separate guides." An app
+# is small when its help holds fewer than iSmallAppWords words. A maker (the maker column, exactly as written) with two
+# or more small apps in the harvest gets one guide for them, named for the maker (Kelly Ford's is KellyFordApps.md),
+# each app a category whose articles are "App: part"; an app too short for a guide of its own still joins it there. A
+# larger app, or a maker's only small app, keeps a guide of its own. The grouping is worked out once from the harvest
+# (blindGrouping), so a maker's guide and its apps' own entries agree.
+iSmallAppWords = 3000
+setThinBlindApps = set()
+setGroupedBlindApps = set()
+dBlindGroupCache = {}
+sBlindLeaveOut = r"(?i)^(table of contents|contents|license|licence|contribut|acknowledg|credits|donat|support (me|the project|development)|sponsor|star history|building from source|build from source|source code|development|for developers)\b"
+
+
+def blindAppFile(sApp):
+    """The guide file for one blind app, spelled as its maker spells it: a part in parentheses goes (SIC! (Simple Image
+    Converter) is SIC.md), an apostrophe joins its word (Tony's), and the words run together, each after the first
+    capitalized where its maker wrote it lowercase (Add-on Updater is AddOnUpdater.md, podHarvest stays podHarvest.md)."""
+    sName = re.sub(r"\s*\([^)]*\)", "", sApp).replace("'", "").replace("\u2019", "")
+    lWords = re.findall(r"[A-Za-z0-9]+", sName) or ["BlindApp"]
+    return lWords[0] + "".join(s[:1].upper() + s[1:] for s in lWords[1:]) + ".md"
+
+
+def splitReadmeParts(lBody):
+    """A readme's lead and parts: at level two (#### once demoted), or at levels two and three when that gives too few."""
+    lLead, lParts = splitMarkdown(lBody, "####")
+    if len(lParts) + 1 >= 3: return lLead, lParts
+    lLead2, lParts2 = [], []
+    iFence = 0
+    for sLine in lBody:
+        oFence = re.match(r"\s*(`{3,})", sLine)
+        if oFence:
+            iRun = len(oFence.group(1))
+            if not iFence: iFence = iRun
+            elif iRun >= iFence: iFence = 0
+        oHeading = None if iFence else re.match(r"^#{4,5} (.+?)\s*$", sLine)
+        if oHeading: lParts2.append((oHeading.group(1).strip(), []))
+        elif lParts2: lParts2[-1][1].append(sLine)
+        else: lLead2.append(sLine)
+    return (lLead2, lParts2) if len(lParts2) > len(lParts) else (lLead, lParts)
+
+
+def readBlindAppRaw(sFolder, sApp):
+    """ONE BLIND APP's articles from the BlindAppsHelp harvest, and how many of its pages were found there."""
+    lRows = [t for t in readBlindAppsList() if t[0] == sApp]
+    dByUrl = {}
+    for t in lRows:
+        dByUrl[t[3]] = t
+        dByUrl[urllib.parse.unquote(t[3])] = t
+    dOrder = {}
+    for i, t in enumerate(lRows):
+        dOrder[t[3]] = i
+        dOrder[urllib.parse.unquote(t[3])] = i
+    lArticles, bFirst, iFound = [], True, 0
+    sCategory = sApp
+    for sName, sUrl in sorted(readManifest(sFolder).items(), key=lambda t: dOrder.get(t[1], 10 ** 6)):
+        tRow = dByUrl.get(sUrl)
+        sPath = os.path.join(sFolder, sName)
+        if not tRow or not os.path.isfile(sPath): continue
+        iFound += 1
+        sHome, sSource = tRow[2], tRow[3]
+        lMadeBy = ["Made by %s. [Its home page](%s) has its downloads and the latest version." % (tRow[1], sHome), ""]
+        if not sSource.startswith("https://raw.githubusercontent.com/"):
+            sKind, oRead = tpgiPage(sFolder, sName, sUrl, sApp)
+            if sKind == "text": lParts = [("Demo video transcript" if re.search(r"(?i)video|demo", sUrl) else "Transcript", oRead)]
+            elif sKind == "page":
+                sMarkup = readText(sPath)
+                oPage = oRead if bFirst else pageParts(sMarkup, sUrl, sApp, 10 ** 9)
+                lParts = oPage[1] or pageParts("<main>%s</main>" % findBalanced(sMarkup, r"<body[^>]*>", "body"), sUrl, sApp, 600 if bFirst else 10 ** 9)[1]
+            else: lParts = []
+            for sPart, lBody in lParts:
+                if re.match(r"(?i)^(keep reading|related|share this|subscribe|contact us)", sPart): continue
+                sTitle = sPart if sPart != sApp else "About " + sApp
+                if bFirst:
+                    lBody = lMadeBy + lBody
+                    bFirst = False
+                lArticles.append((sCategory, sTitle, lBody))
+            if not lParts: logging.info("%s: %s: no words found on the page", sApp, sUrl)
+            continue
+        oRaw = re.match(r"^https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.*?)[^/]*$", sSource)
+        sBlobBase = "https://github.com/%s/%s/blob/%s/%s" % oRaw.groups() if oRaw else sHome.rstrip("/") + "/"
+        sRawBase = sSource.rsplit("/", 1)[0] + "/"
+        lBody = readmeLines(readText(sPath), sBlobBase, sRawBase)
+        lLead, lParts = splitReadmeParts(lBody)
+        lParts = [(t, l) for t, l in lParts if not re.match(sBlindLeaveOut, t) and len(" ".join(l).split()) >= 5]
+        # A PART UNDER 25 WORDS JOINS THE ONE BEFORE IT (Minuter's first test build: eight parts, a median of 24 words,
+        # under the gate's 25). It keeps its heading inside that article, a level down, so nothing is lost.
+        lJoined = []
+        for sPart, lPart in lParts:
+            if lJoined and len(" ".join(lPart).split()) < 25:
+                lJoined[-1] = (lJoined[-1][0], lJoined[-1][1] + ["", "##### " + sPart, ""] + demoteMarkdown(lPart, 1))
+            else: lJoined.append((sPart, lPart))
+        # Joining never costs a guide: when the joined parts would make fewer than three articles, they stay apart.
+        if len(lJoined) + (1 if len(" ".join(lLead).split()) >= 8 else 0) >= 3: lParts = lJoined
+        if bFirst:
+            if len(" ".join(lLead).split()) >= 8: lArticles.append((sCategory, "About %s" % sApp, lMadeBy + lLead))
+            elif lParts: lParts[0] = (lParts[0][0], lMadeBy + lLead + lParts[0][1])
+            else: lArticles.append((sCategory, "About %s" % sApp, lMadeBy + lLead))
+            bFirst = False
+        for sPart, lPart in lParts: lArticles.append((sCategory, sPart, lPart))
+    return lArticles, iFound
+
+
+def makerKey(sMaker):
+    """A maker's name with any nickname in quotation marks left out: Andre "Onj" Louis is Andre Louis."""
+    return " ".join(re.sub(r'\s*["\u201c][^"\u201d]*["\u201d]\s*', " ", sMaker).split())
+
+
+def makerFile(sMaker):
+    """The guide file for a maker's small apps: the maker's name run together, then Apps.md (KellyFordApps.md)."""
+    # Plain letters in the file name: André Polykanine's guide is AndrePolykanineApps.md.
+    sName = unicodedata.normalize("NFKD", makerKey(sMaker)).encode("ascii", "ignore").decode("ascii").replace("'", "")
+    lWords = re.findall(r"[A-Za-z0-9]+", sName) or ["Blind"]
+    return "".join(s[:1].upper() + s[1:] for s in lWords) + "Apps.md"
+
+
+def blindGrouping(sFolder):
+    """(each app's articles, each app's maker guide or None), worked out once a harvest folder."""
+    if sFolder in dBlindGroupCache: return dBlindGroupCache[sFolder]
+    dRead, dSmall = {}, {}
+    for sApp, sMaker, sHome, sSource in readBlindAppsList():
+        if sApp in dRead: continue
+        dRead[sApp] = readBlindAppRaw(sFolder, sApp)
+        lArticles, iFound = dRead[sApp]
+        iWords = sum(len(" ".join(t[2]).split()) for t in lArticles)
+        if iFound and lArticles and iWords < iSmallAppWords: dSmall.setdefault(sMaker, []).append(sApp)
+    dGroup = {}
+    for sMaker, lApps in dSmall.items():
+        if len(lApps) < 2: continue
+        for sApp in lApps: dGroup[sApp] = sMaker
+        logging.info("Blind apps: %s's %d small apps share %s: %s", sMaker, len(lApps), makerFile(sMaker), ", ".join(lApps))
+    dBlindGroupCache[sFolder] = (dRead, dGroup)
+    return dBlindGroupCache[sFolder]
+
+
+def readBlindApp(sFolder, sApp):
+    """ONE BLIND APP: its own guide, unless it is one of its maker's small apps, which share the maker's guide."""
+    dRead, dGroup = blindGrouping(sFolder)
+    lArticles, iFound = dRead.get(sApp, ([], 0))
+    if sApp in dGroup:
+        setGroupedBlindApps.add(sApp)
+        logging.info("%s: one of %s's small apps, so it is in %s", sApp, dGroup[sApp], makerFile(dGroup[sApp]))
+        return []
+    iWords = sum(len(" ".join(t[2]).split()) for t in lArticles)
+    # NOT GATHERED IS NOT TOO SHORT: an app none of whose pages is in the harvest waits for a gathering, so its harvest
+    # is kept and BlindApps.md is not retired yet.
+    if not iFound:
+        logging.info("%s: none of its pages is in the harvest, so it waits for a gathering", sApp)
+        setUngatheredApps.add(sApp)
+        return []
+    if len(lArticles) < 3 or iWords < 80:
+        setThinBlindApps.add(sApp)
+        logging.info("%s: its help makes %d article%s and %d words, too few for a guide of its own, so none is written",
+                     sApp, len(lArticles), "" if len(lArticles) == 1 else "s", iWords)
+        return []
+    return lArticles
+
+
+def readBlindMaker(sFolder, sMaker):
+    """A MAKER'S SMALL APPS: each app a category, its first article About App, the rest App: part."""
+    dRead, dGroup = blindGrouping(sFolder)
+    lArticles = []
+    for sApp in [s for s, sOwner in dGroup.items() if sOwner == sMaker]:
+        for i, (sCategory, sTitle, lBody) in enumerate(dRead[sApp][0]):
+            sTitle = sTitle if (i == 0 or sTitle.startswith(sApp)) else "%s: %s" % (sApp, sTitle)
+            lArticles.append((sApp, sTitle, lBody))
+    # A maker with fewer than two small apps in the harvest needs no shared guide: its entry is settled, not missing.
+    if not lArticles: setGroupedBlindApps.add("Apps by %s" % makerKey(sMaker))
+    return lArticles
+
+
+def blindAppPlan():
+    """The plan entries for the blind apps: one for each app, then one for each maker of two or more apps, whose guide
+    holds that maker's small apps when the harvest shows two or more."""
+    lEntries, setDone, dMakers = [], set(), {}
+    for sApp, sMaker, sHome, sSource in readBlindAppsList():
+        if sApp in setDone: continue
+        setDone.add(sApp)
+        bRepo = sSource.startswith("https://raw.githubusercontent.com/")
+        sFrom = "its readme in its public repository on GitHub" if bRepo else "its maker's own pages about it"
+        sPreamble = ("This guide holds the help for %s, made by %s, gathered in December 2026 from %s. "
+                     "[Its home page](%s) has its downloads and the latest version.\r\n\r\n"
+                     "%s is listed in the Blind Apps directory of programs by blind makers. Pictures in its pages, "
+                     "such as badges and screenshots, are left out, and so are parts written only for people who "
+                     "build or support the program." % (sApp, sMaker, sFrom, sHome, sApp))
+        lEntries.append((sApp, "BlindAppsHelp", (lambda sFolder, sName=sApp: readBlindApp(sFolder, sName)),
+                         blindAppFile(sApp), "%s help" % sApp, sPreamble))
+        dMakers.setdefault(sMaker, []).append(sApp)
+    for sMaker, lApps in dMakers.items():
+        if len(lApps) < 2: continue
+        sName = makerKey(sMaker)
+        sPreamble = ("This guide holds the help for the smaller programs made by %s, gathered in December 2026 from each "
+                     "program's readme in its public repository on GitHub, or its maker's own pages about it. Each "
+                     "program is a category of its own, and its first article, About it, links to its home page, where "
+                     "its downloads and latest version are.\r\n\r\n"
+                     "These programs are listed in the Blind Apps directory of programs by blind makers. A larger "
+                     "program by the same maker has a guide of its own in this collection. Pictures in the pages, such "
+                     "as badges and screenshots, are left out, and so are parts written only for people who build or "
+                     "support the programs." % sMaker)
+        lEntries.append(("Apps by %s" % sName, "BlindAppsHelp", (lambda sFolder, sWho=sMaker: readBlindMaker(sFolder, sWho)),
+                         makerFile(sMaker), "Apps by %s" % sName, sPreamble))
+    return lEntries
+
+
 # FEDERAL MOBILE APPS (15 December 2026): each agency's own page or two about its free app, named in federalApps.tsv,
 # which makeHarvester reads too (Homer DRY), as Blind Apps reads blindApps.tsv.
 def pageParts(sMarkup, sSource, sFallbackTitle, iSplitWords=1500, sSkip=r"(?i)^(table of contents|on this page|related)$"):
@@ -6801,7 +7016,7 @@ def readFederalAppsList():
     return lRows
 
 
-def readFederalApps(sFolder):
+def readFederalApps(sFolder, sOnly=None):
     """FEDERAL MOBILE APPS: each app's pages under the app's name. A page's body is its main region. A page of more than
     1,500 words is cut at its second-level headings, each part an article -- BARD Mobile's whole user guide is one page of
     25,000 words, cut at its eight sections -- and a shorter page, such as a page of questions and answers, is one article
@@ -6809,7 +7024,7 @@ def readFederalApps(sFolder):
     page content") are left out, and so is a part only for Android, by the collection's rule. Each app's first article
     opens by naming its agency and linking to the app's page. An app with a single article goes under Other apps, since
     a category needs two."""
-    lRows = readFederalAppsList()
+    lRows = [t for t in readFederalAppsList() if sOnly is None or t[0] == sOnly]
     dByUrl = dict((t[3], t) for t in lRows)
     dManifest = readManifest(sFolder)
     dPerApp, lOrder, lMissing = {}, [], []
@@ -6833,13 +7048,51 @@ def readFederalApps(sFolder):
     lArticles = []
     for sApp in lOrder:
         lParts = dPerApp[sApp]
-        sCategory = sApp if len(lParts) >= 2 else "Other apps"
+        sCategory = sApp if len(lParts) >= 2 or sOnly else "Other apps"
         for sPartTitle, lBody in lParts:
             sShown = sPartTitle if len(lParts) >= 2 or sApp.lower() in sPartTitle.lower() else "%s: %s" % (sApp, sPartTitle)
             lArticles.append((sCategory, sShown, lBody))
-    logging.info("Federal Mobile Apps: %d articles from %d apps; pages not in the harvest: %s",
+    logging.info("Federal Mobile Apps%s: %d articles from %d apps; pages not in the harvest: %s", " (%s)" % sOnly if sOnly else "",
                  len(lArticles), len(lOrder), ", ".join(lMissing) or "none")
     return lArticles
+
+
+# EACH FEDERAL APP ITS OWN GUIDE (21 December 2026). By Jamal's rule of that day -- one guide for each app unless the
+# apps share essentially one author and each is small -- the six apps of six agencies in FederalMobileApps.md are
+# separate guides now, from the same harvest. An app whose pages make fewer than three articles gets no guide, said on
+# the console and not a failure; FederalMobileApps.md is retired once each app has its guide or is found too short.
+setThinFederalApps = set()
+setUngatheredApps = set()
+
+
+def readFederalApp(sFolder, sApp):
+    """ONE FEDERAL APP: its own guide, from the FederalMobileAppsHelp harvest's pages for that app alone."""
+    lArticles = readFederalApps(sFolder, sApp)
+    iWords = sum(len(" ".join(t[2]).split()) for t in lArticles)
+    if not lArticles:
+        logging.info("%s: none of its pages is in the harvest, so it waits for a gathering", sApp)
+        setUngatheredApps.add(sApp)
+        return []
+    if len(lArticles) < 3 or iWords < 80:
+        setThinFederalApps.add(sApp)
+        logging.info("%s: its pages make %d article%s and %d words, too few for a guide of its own, so none is written",
+                     sApp, len(lArticles), "" if len(lArticles) == 1 else "s", iWords)
+        return []
+    return lArticles
+
+
+def federalAppPlan():
+    """The plan entries for the federal apps, one guide each, in federalApps.tsv's order."""
+    lEntries, setDone = [], set()
+    for sApp, sAgency, sHome, sSource in readFederalAppsList():
+        if sApp in setDone: continue
+        setDone.add(sApp)
+        sPreamble = ("This guide holds what the %s publishes about %s, its free mobile app, gathered from the agency's own "
+                     "pages in December 2026. [The app's own page](%s) has its download links.\r\n\r\n"
+                     "A section only for Android is not here, by this collection's rule." % (sAgency, sApp, sHome))
+        lEntries.append((sApp, "FederalMobileAppsHelp", (lambda sFolder, sName=sApp: readFederalApp(sFolder, sName)),
+                         blindAppFile(sApp), "%s help" % sApp, sPreamble))
+    return lEntries
 
 
 def readDougLee(sFolder):
@@ -7444,7 +7697,9 @@ def pruneHarvests(sParent, sOutput, lPlan, lResults):
         # guide whose harvest is already gone has nothing to decide. Checking those 140 guides wrote 287 GATE FAILED
         # lines into every build's log, and the release check reported buildGuide as FAILED for guides it never built.
         if not os.path.isdir(os.path.join(sParent, sFolder)): continue
-        if sProduct in dBuilt: bOk = dBuilt[sProduct] == 0
+        if sFolder == "BlindAppsHelp" and (sProduct in setThinBlindApps or sProduct in setGroupedBlindApps): bOk = True
+        elif sFolder == "FederalMobileAppsHelp" and sProduct in setThinFederalApps: bOk = True
+        elif sProduct in dBuilt: bOk = dBuilt[sProduct] == 0
         elif os.path.isfile(sGuide):
             try:
                 # AS WRITTEN, LINE ENDINGS AND ALL (1.287.2): the gates split a guide at its Windows line endings, as
@@ -7862,8 +8117,7 @@ def main():
          "This guide holds the user guide for urlCheck, which checks web pages for accessibility, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nurlCheck is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
         ("urlFido", "HomerToolsHelp", readUrlFido, "urlFido.md", "urlFido help",
          "This guide holds the user guide for urlFido, which downloads the files of the types you choose, such as PDFs, from web pages, gathered from its public repository on GitHub in December 2026. The user guide's own parts are the categories and its sections the articles.\r\n\r\nurlFido is one of the Homer Tools, programs by Jamal Mazrui built for screen reader users. Its history of changes, its tutorials and its notes for developers are not here."),
-        ("Federal Mobile Apps", "FederalMobileAppsHelp", readFederalApps, "FederalMobileApps.md", "Federal Mobile Apps help",
-         "This guide holds what United States federal agencies publish about their free mobile apps, gathered from each agency's own pages in December 2026. Each app with more than one article is a category of its own; the rest are under Other apps. Each app's first article names its agency and links to the app's own page, where its download links are.\r\n\r\nThe apps include BARD Mobile from the Library of Congress's National Library Service for the Blind and Print Disabled, whose whole user guide is here, the IRS app (formerly IRS2Go), VA: Health and Benefits, Mobile Passport Control from U.S. Customs and Border Protection, and the NPS App from the National Park Service. USA.gov no longer keeps a directory of federal apps, so this list was made from the agencies' own pages. An app made only for an agency's staff is not here, and neither is a section only for Android."),
+        # FEDERAL MOBILE APPS: one guide for each app since 21 December 2026, added after this list by federalAppPlan.
         ("OneCourt", "OneCourtHelp", readOneCourt, "OneCourt.md", "OneCourt help",
          "This guide holds what OneCourt publishes about its tactile broadcast device, gathered in December 2026: its pages on the at-home device, with its questions and answers, on where to try OneCourt live, and its preorder terms, with the pages two NBA teams, the Detroit Pistons and the Brooklyn Nets, keep about the devices at their arenas. OneCourt has no help centre of its own yet.\r\n\r\nOneCourt, a Seattle company, makes a tablet-sized device with a raised outline of the court or field that you follow with your fingertips: vibrations show where the ball is and what happens in the game, from the league's live data, with spoken play-by-play. Teams lend the devices free at their games; the at-home device needs OneCourt's app and a subscription."),
         ("insideSUPRA", "InsideSupraHelp", readInsideSupra, "InsideSupra.md", "insideSUPRA help",
@@ -7949,8 +8203,7 @@ def main():
          "This guide holds the help for JAWS Inspect, Vispero's tool for testing how the JAWS screen reader reads a web page or a document, gathered in December 2026 from TPGi's JAWS Inspect download and support page: how to install and license it, its installation settings, its release notes, its Quick Start Guide, its guide to a license server, and the transcripts of its six video tutorials, one for each of its reports. TPGi's article on testing for JAWS compatibility is here too.\r\n\r\nJAWS Inspect is sold by subscription; without a license it runs as a demonstration that gives only part of its text. JAWS itself need not be installed. The help for ARC, TPGi's testing platform, is a guide of its own in this collection."),
         ("Arke", "ArkeHelp", readArke, "Arke.md", "Arke help",
          "This guide holds the help for Arke, a free, open source file manager for Windows by the developer known as Koimsurai, gathered in December 2026 from the readme and documentation pages in its public repository on GitHub. Arke says every command can be reached from the keyboard and that it works with screen readers, checked with NVDA. The readme's parts are under About Arke; each documentation page, such as the keyboard guide, is a category of its own.\r\n\r\nArke is published only on GitHub, in its Scoop bucket and in a mirror on SourceForge; its developer warns that other download sites serve files that do not match, some of them malware. Its history of changes, its notes for contributors and its code layout are not here, and neither are its pictures."),
-        ("Blind Apps", "BlindAppsHelp", readBlindApps, "BlindApps.md", "Blind Apps help",
-         "This guide holds the help for about seventy small programs made by blind developers, gathered in December 2026 from each program's own readme in its public repository on GitHub, or, for a program with no repository, its maker's own pages about it. Most run on Windows or with the NVDA or JAWS screen readers; a few are for the web or for iPhone. Each program is one article, under the name of the person who made it. A maker with one program here is under Other makers. Each article opens with a link to the program's home page, where its downloads and latest version are.\r\n\r\nThe programs come from the BlindCreations directory. Programs with a guide of their own in this collection are not repeated here; neither are programs made only for a Mac, for Android or for a device, nor those whose only page is a shop or an app store listing. Pictures in the readmes, such as badges and screenshots, are left out."),
+        # BLIND APPS: one guide for each app since 21 December 2026, added after this list by blindAppPlan.
         ("TTCom", "TtcomHelp", readDougLee, "Ttcom.md", "TTCom and Doug Lee's scripts",
          "This guide holds Doug Lee's own documentation, gathered from dlee.org in December 2026: TTCom, his text-based TeamTalk client, and the JAWS scripts and NVDA add-ons he publishes for programs made by others, including his scripts for ham radio programs. Each page of his is one article. One publisher, several programs, as with Hartgen Consultancy elsewhere in this collection.\r\n\r\nThe help for many of the programs his scripts work with has a guide of its own here, among them Discord, MicroSIP, TeamSpeak, TeamTalk, TeamViewer, 3CX, Virtual Audio Cable, Winlink and Wireshark."),
         # EMACS AND EMACSPEAK (4 December 2026): Texinfo manuals, read by readTexinfo.
@@ -8026,6 +8279,7 @@ def main():
         ("Zenodo", "ZenodoHelp", readZenodo, "Zenodo.md", "Zenodo help",
          "This guide holds Zenodo's own help, gathered in November 2026 from help.zenodo.org and its question-and-answer pages at support.zenodo.org. Zenodo is a free repository run by CERN, where anyone can share research data, software, papers and other work and get a DOI, a lasting address for citing it. The Docs sections cover getting started, depositing, sharing and collaborating, communities, your profile, and GitHub and software. The Guides explain using Zenodo to meet Horizon Europe and NIH data-sharing rules. The answers to common questions are under headings that begin with FAQ, in Zenodo's own categories, so they stay apart from the Docs on the same subjects.\r\n\r\nLeft out on purpose: Zenodo's pages for developers, which document its programming interface, and its policy and privacy answers, which are legal text. OpenAIRE, which works closely with Zenodo, has a guide of its own in this collection, as do Figshare and the Open Science Framework."),
     ]
+    lPlan += blindAppPlan() + federalAppPlan()
     # ONE ENTRY PER GUIDE (version 2). The plan had grown a second copy of twenty entries, from Org mode to Remote
     # Incident Manager, so those guides were built twice in every run; the first entry for a guide now wins.
     # A GUIDE MADE FROM A NEWER HARVEST (15 November 2026): Google Forms is now built from the Docs editors' harvest,
@@ -8090,6 +8344,10 @@ def main():
             # Thunderbird's harvests hold only refusals, so each build wrote an empty guide, failed its gates, and moved
             # it to notes\retired again (Skydive-3.md, Skydive-4.md). A harvest that gives no article now builds
             # nothing, logged, and is not counted as a failure; the guide waits for a gathering that succeeds.
+            if not lArticles and sProduct in setGroupedBlindApps: continue
+            if not lArticles and (sProduct in setThinBlindApps or sProduct in setThinFederalApps):
+                print("  %s: its help is too short for a guide of its own, so none is written." % sProduct, flush=True)
+                continue
             if not lArticles:
                 bKept = os.path.isfile(sPath) and re.search(r"^### ", io.open(sPath, encoding="utf-8-sig", errors="replace").read(), re.M)
                 logging.warning("%s: its harvest gave no article, so %s", sProduct, "%s is kept as it was" % sFile if bKept else "no guide is written")
@@ -8142,6 +8400,44 @@ def main():
             if lRetiredNow:
                 logging.info("retire %s: replaced by %s; moved %s", sOld, ", ".join(lNew), "; ".join("%s -> %s" % t for t in lRetiredNow))
                 print("Retired %s, replaced by %d guides; it is in notes\\retired." % (sOld, len(lNew)))
+    # BLIND APPS GIVE WAY TO A GUIDE EACH (21 December 2026): BlindApps.md is retired once every app in blindApps.tsv
+    # that was built this run is clean and every other app either has its guide or was found too small for one.
+    if bBuild and os.path.isdir(os.path.join(sParent, "BlindAppsHelp")):
+        sOld = "BlindApps.md"
+        lApps = [t for t in lPlan if t[1] == "BlindAppsHelp"]
+        # An app none of whose pages is in the harvest does not hold the old guide back, which never held it either;
+        # its guide comes with the gathering that brings it.
+        lMissing = [t[0] for t in lApps if t[0] not in setThinBlindApps and t[0] not in setGroupedBlindApps
+                    and t[0] not in setUngatheredApps and not os.path.isfile(os.path.join(sOutput, t[3]))]
+        lFailed = [t[0] for t in lResults if t[3] != 0 and any(t[0] == u[0] for u in lApps)]
+        if lMissing or lFailed:
+            logging.info("retire %s: waiting, since %s", sOld, "missing " + ", ".join(lMissing) if lMissing else "failed " + ", ".join(lFailed))
+        else:
+            lRetiredNow = []
+            for sName in (sOld, "BlindApps.htm"):
+                if os.path.isfile(os.path.join(sOutput, sName)):
+                    moveInto(os.path.join(sOutput, sName), os.path.join(sOutput, "notes", "retired"), lRetiredNow)
+            if lRetiredNow:
+                iBuilt = len([t for t in lApps if os.path.isfile(os.path.join(sOutput, t[3]))])
+                logging.info("retire %s: replaced by %d guides; moved %s", sOld, iBuilt, "; ".join("%s -> %s" % t for t in lRetiredNow))
+                print("Retired BlindApps.md: the blind apps now have %d guides, a maker's small apps sharing one; the old "
+                      "guide is in notes\\retired." % iBuilt)
+    if bBuild and os.path.isdir(os.path.join(sParent, "FederalMobileAppsHelp")):
+        lApps = [t for t in lPlan if t[1] == "FederalMobileAppsHelp"]
+        lMissing = [t[0] for t in lApps if t[0] not in setThinFederalApps and t[0] not in setUngatheredApps
+                    and not os.path.isfile(os.path.join(sOutput, t[3]))]
+        lFailed = [t[0] for t in lResults if t[3] != 0 and any(t[0] == u[0] for u in lApps)]
+        if lMissing or lFailed:
+            logging.info("retire FederalMobileApps.md: waiting, since %s", "missing " + ", ".join(lMissing) if lMissing else "failed " + ", ".join(lFailed))
+        else:
+            lRetiredNow = []
+            for sName in ("FederalMobileApps.md", "FederalMobileApps.htm"):
+                if os.path.isfile(os.path.join(sOutput, sName)):
+                    moveInto(os.path.join(sOutput, sName), os.path.join(sOutput, "notes", "retired"), lRetiredNow)
+            if lRetiredNow:
+                logging.info("retire FederalMobileApps.md: replaced by a guide for each app; moved %s", "; ".join("%s -> %s" % t for t in lRetiredNow))
+                print("Retired FederalMobileApps.md: each federal app with enough help now has a guide of its own; the old "
+                      "guide is in notes\\retired.")
     iBuilt = len(lResults)
     print("Guides built: %d; already current: %d; no harvest here: %d." % (iBuilt, iCurrent, iNoHarvest))
     logging.info("SUMMARY: %d built, %d current, %d without a harvest", iBuilt, iCurrent, iNoHarvest)

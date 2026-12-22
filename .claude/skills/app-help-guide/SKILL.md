@@ -206,10 +206,21 @@ beside itself.
   first: its product page, its demo's transcript and its privacy policy) --
   else a block of its own. The home column is where the app is obtained,
   such as its App Store listing. The blind-creators skill's workflow ends with this step.
-- **A volume of many small publishers.** When no one site holds a family of
-  apps' help, name the pages in a list beside the scripts and build one
-  volume, as Blind Apps does with `blindApps.tsv`. Federal Mobile Apps
-  (15 December 2026) does the same with `federalApps.tsv`: each agency's own
+- **One guide for each app (21 December 2026).** Jamal: "I am OK with
+  multiple help guides being combined if they are from essentially the same
+  author and each guide is relatively small. Otherwise, separate guides."
+  Each app in `blindApps.tsv` and `federalApps.tsv` is its own guide, named
+  for the app (blindAppFile). A maker's apps under 3,000 words each
+  (c_iSmallAppWords) share one guide named for the maker (makerFile, such as
+  KellyFordApps.md), each app a category. An app whose help makes fewer than
+  three articles gets no guide of its own, said on the console, not a failure,
+  but still joins its maker's shared guide. The combined BlindApps.md and
+  FederalMobileApps.md are retired by the build.
+- **A family of many small publishers.** When no one site holds a family of
+  apps' help, name the pages in a list beside the scripts, gather them once,
+  and build a guide for each app from that gathering. Federal Mobile Apps
+  (15 December 2026) began this way from `federalApps.tsv`, and is now a guide
+  for each app by the rule above. Each agency's own
   page about its free app, since USA.gov's directory of them is gone. Add a
   row only for a page seen to answer.
 

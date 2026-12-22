@@ -7,6 +7,14 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.15 -- 21 December 2026, evening
+
+- **Separate guides, unless one maker's apps are small.** Since early December, the Blind Apps guide held about seventy apps by blind makers, and Federal Mobile Apps held six agencies' apps. Now each app gets its own guide, named for the app, such as PaperSecretary.md or BARDMobile.md. The one exception: a maker's apps whose help is small, under 3,000 words each, share one guide named for the maker, such as KellyFordApps.md, with each app a category. Nothing is gathered twice; each family is still built from its one gathering.
+- **How an app's help is cut up.** A readme is cut at its main headings, or at its next headings too when that gives too few articles. A part under 25 words joins the article before it, keeping its heading. Parts only for people who build or support a program, such as its license or how to build it, are left out. An app's own web page is cut at its headings, and each later page, such as a privacy policy, is one article.
+- **An app with too little help.** A guide needs three articles. An app with less gets no guide of its own, and the build says so on the console without counting it as a failure. A short app by a maker with other small apps still joins that maker's guide.
+- **The test.** From the gatherings of 15 December, the blind apps made 26 guides: 17 for single apps and 9 for makers, such as Andre Louis's 22 small apps and Joseph Lee's 4. The federal apps made 2: BARD Mobile and the IRS app. DexedAccessible, Mobile Passport Control, the NPS App, and VA: Health and Benefits were too short for guides of their own. All 28 passed their checks.
+- **The old guides are retired.** BlindApps.md and FederalMobileApps.md move to notes\retired once each app has its guide, shares its maker's, or is found too short, so the push drops them. An app not yet in the gathering does not hold this back; its guide comes with the gathering that brings it.
+
 ## 1.470.14 -- 21 December 2026
 
 - **A later page is one article.** In Blind Apps, only an app's own page is cut at its headings. A later page, such as a privacy policy, is now one article under its own title. Paper Secretary's policy had come out as eleven small articles, two of them about its maker's other apps.
