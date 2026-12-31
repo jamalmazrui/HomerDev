@@ -17,7 +17,7 @@ WHERE THE WORDS COME FROM:
                        help\\TutorialFeed.xml: each walk's title, recording, transcript anchor and length, with the
                        branch each repository serves (EdSharp and FileDir serve master).
     the suite catalog  the kit's data\\SuiteCatalog.inix, for how many commands two or more of the four share.
-    this script        the introduction, what they share, and a sentence on each app, kept here as libraryPage keeps
+    this script        the introduction, what they share, and a paragraph on each app, kept here as libraryPage keeps
                        its own.
 Nothing is written when nothing changed, so the page is posted only when a walk or this script changed.
 
@@ -33,12 +33,15 @@ import suiteSetup
 sOwner = "JamalMazrui"
 sPage = "HomerSuite"
 
-# The apps, in alphabetical order: name, anchor, a sentence, and the installer's file name.
+# The apps, in alphabetical order: name, anchor, a paragraph, and the installer's file name.
+# JAMAL'S OWN WORDS (30 December 2026): these paragraphs, the introduction and the opening of What They Share are the text
+# he wrote by hand to announce the suite on 29 December 2026. Keep them as he wrote them. Two facts were fitted to the page:
+# the recipe collection comes from the DbDo Library rather than with DbDo, and url is lower case, as everywhere in Homer.
 lApps = [
-    ("DbDo", "dbdo", "Manages SQLite, Access, Excel and other databases from the keyboard, as Windows lists you move through cell by cell, or at a dot prompt for commands and SQL. Template databases start you off, and the [DbDo Library](https://JamalMazrui.github.io/DbDoLibrary/) offers more to download.", "DbDo_setup.exe"),
-    ("EdSharp", "edsharp", "An editor for text and program code, in use since 2007, that speaks the result of each command, with snippets, structured text, math and scripting add-ins.", "EdSharp_Setup.exe"),
-    ("FileDir", "filedir", "Manages files and folders by typed command rather than by mouse, in use since 2006: marking, copying, renaming, zipping, converting and playing them.", "FileDir_setup.exe"),
-    ("HomerView", "homerview", "A companion for reading the web with JAWS or NVDA alike, driving its own copy of Microsoft Edge to answer what a screen reader alone cannot: counts of headings and links, accessibility problems, where a link really goes, the main article without the clutter, and every document a page offers.", "HomerView_setup.exe"),
+    ("DbDo", "dbdo", "Manage data in relational databases, with features for querying, importing, exporting, scripting, and reporting information, including dedicated support for field types of text, numeric, time, url, and Markdown. Several template databases are built in, such as for tracking a job search, music library, or bookshelf, and the [DbDo Library](https://JamalMazrui.github.io/DbDoLibrary/) offers many more, such as a recipe collection.", "DbDo_setup.exe"),
+    ("EdSharp", "edsharp", "Create documents in popular formats including Word documents (.docx), Excel workbooks (.xlsx), PowerPoint presentations (.pptx), Portable Document Format (.pdf), and Markdown (.md). Markdown is the native format of EdSharp, and every import and export to and from that format has been optimized to use the best tools and techniques available, prioritizing the accessibility and usability of each conversion.", "EdSharp_Setup.exe"),
+    ("FileDir", "filedir", "Navigate drives and directories of your computer, with convenient hotkeys for searching, sorting, and filtering the list of files and folders in various ways. Additional features, beyond Windows File Explorer, include saying the content of any file type, without moving keyboard focus; converting files to a different format with batch operations; identifying duplicate files for deletion; and playing any audiovisual media in a flexible dialog, with hotkeys for navigating and recording content.", "FileDir_setup.exe"),
+    ("HomerView", "homerview", "Browse files of almost any type including EPUB, PDF, PowerPoint, and Excel formats, which are auto-converted to a virtual web page, with many enhancements to existing screen reader features in a browser. Features, supported in both JAWS and NVDA, include reporting on the accessibility of any page, downloading files from it, or extracting its main content for reading.", "HomerView_setup.exe"),
 ]
 
 # What they share: same-shaped items, in alphabetical order, each with one example only where it helps.
@@ -47,8 +50,8 @@ lsShared = [
     "**Dialogs alike.** OK, Cancel and Help sit in the same order; Control+Enter means OK and F1 means Help from any control.",
     "**Help on demand.** Control+F1 turns on the Key Describer: then a key says what it would do instead of doing it.",
     "**Local AI.** In DbDo, EdSharp and FileDir, F12 asks the AI model on your own computer, so nothing leaves it.",
-    "**One key, one meaning.** A shared command has the same key in each program: F3 repeats your last search, forward, in all four.",
-    "**Speech from your own screen reader.** Each program speaks through JAWS or NVDA directly, in your voice and settings, and through a Windows notification for Narrator and others.",
+    "**One key, one meaning.** A shared command has the same key in each app: F3 repeats your last search, forward, in all four.",
+    "**Speech from your own screen reader.** Each app speaks through JAWS or NVDA directly, in your voice and settings, and through a Windows notification for Narrator and others.",
     "**The same documents.** Each has a ReadMe, a full guide, a list of hotkeys and a history of changes, in HTML and Markdown.",
     "**Updates in one key.** F11 downloads and installs the newest version (Control+F11 in HomerView, since F11 is the browser's).",
 ]
@@ -170,9 +173,9 @@ def pageText(dWalks, iShared, lSuite=None):
     iMinutes = sum(w["minutes"] for l in dWalks.values() for w in l)
     lsOut = ["---", 'title: "Homer Suite"',
              # A DIRECTORY'S SUBTITLE (3 December 2026): MyPages' build requires every page's subtitle to begin "A Directory of"
-             # and its count, so the count of programs comes first and the names after.
-             'subtitle: "A Directory of %d Free Windows Programs That Work Alike: DbDo, EdSharp, FileDir and HomerView"' % len(suiteMembers()),
-             'description: "Four free Windows programs for screen reader users that work alike: manage and query data with DbDo, create and edit documents with EdSharp, navigate files and directories with FileDir, and browse and view pages with HomerView, with links to each one\'s spoken tutorials."',
+             # and its count, so the count of apps comes first and the names after.
+             'subtitle: "A Directory of %d Free Productivity Apps for Screen Reader Users: DbDo, EdSharp, FileDir and HomerView"' % len(suiteMembers()),
+             'description: "Four free, open source Windows apps for screen reader users that work alike: manage and query data with DbDo, create and edit documents with EdSharp, navigate files and directories with FileDir, and browse and view pages with HomerView, with links to each one\'s spoken tutorials."',
              'author: "Jamal Mazrui"', 'date: "%s"' % datetime.date.today().strftime("%B %Y"),
              'license: "%s"' % libraryPage.sLicense, 'license_url: "%s"' % libraryPage.sLicenseUrl, "lang: en", "---", "",
              "# Homer Suite", "", "## Table of Contents {#table-of-contents}", "",
@@ -183,16 +186,16 @@ def pageText(dWalks, iShared, lSuite=None):
     lsOut += ["", "## Introduction {#introduction}", "",
               # THE FOUR LINES (13 December 2026, Jamal's phrases, made parallel): two verbs and one noun each, and the nouns --
               # data, documents, files, pages -- run in the same order as the programs' names.
-              "The Homer Suite is four free Windows programs for people who work by keyboard and screen reader, by ear or by touch:",
+              "Homer Suite is a set of sophisticated, open source apps designed to optimize productivity by blind users of Windows. Four apps work consistently in the suite, enabling friendly and efficient productivity from the keyboard, across a wide range of tasks that may be executed for purposes of education, employment, or independent living. The rich feature set is a culmination of decades of design and development work, incorporating feedback and suggestions from many years of user experience.",
+              "",
+              "In brief, by ear or by touch, you can:",
               "",
               "- **Manage and query data** with [DbDo](#dbdo).",
               "- **Create and edit documents** with [EdSharp](#edsharp).",
               "- **Navigate files and directories** with [FileDir](#filedir).",
               "- **Browse and view pages** with [HomerView](#homerview).",
               "",
-              "Each does its own job, but they are built on one kit, so they share keys, speech, dialogs and help. What you learn in one, you already know in the others.",
-              "",
-              "Each program teaches itself in spoken tutorials, recorded walks through the program with a screen reader. Each tutorial below links straight to its audio, and each program's transcript holds the text of them all.",
+              "Each app comes with a set of ten five-minute tutorials, spoken walks through it with a screen reader. Each tutorial below links straight to its audio, and each app's transcript holds the text of them all.",
               "",
               "The suite is part of [Homer Apps][p-apps], and everything Homer is listed in [Homer Resources][p-resources]. This page's own text and arrangement are available under [%s](%s)." % (libraryPage.sLicense, libraryPage.sLicenseUrl),
               ""]
@@ -202,20 +205,21 @@ def pageText(dWalks, iShared, lSuite=None):
     # THE SUITE'S OWN WALKS (3 December 2026): ten that take the highlights of the four apps' forty and join them.
     if lSuite:
         lsOut += ["## Suite Tutorials {#suite-tutorials}", "",
-                  "%s through the four programs together: the keys they share, the one installer, and a day's work that moves from one program to the next. Start here; each program's own walks below go further." % libraryPage.countNoun(len(lSuite), "spoken walk").capitalize(), ""]
+                  "%s through the four apps together: the keys they share, the one installer, and a day's work that moves from one app to the next. Start here; each app's own walks below go further." % libraryPage.countNoun(len(lSuite), "spoken walk").capitalize(), ""]
         for w in lSuite:
             lsOut.append("- [%s](%s)%s" % (w["title"], w["file"], (" (%s)" % libraryPage.countNoun(w["minutes"], "minute")) if w["minutes"] else ""))
         lsLinks = [s for s in ("[Transcript of all %d](tutorials/Tutorials.htm)." % len(lSuite) if lSuite[0].get("htm") else "",
                                 "[Playlist](tutorials/Tutorials.m3u)." if lSuite[0].get("m3u") else "") if s]
         lsOut += ([""] + [" ".join(lsLinks)] if lsLinks else []) + [""]
     lsOut += ["## By the Numbers {#by-the-numbers}", ""]
-    if lSuite: lsOut.append("- %s of the suite's own, and below, each program's." % libraryPage.countNoun(len(lSuite), "spoken tutorial"))
-    lsOut.append("- %s, each with %s: %d in all%s." % (libraryPage.countNoun(len(suiteMembers()), "program"),
+    if lSuite: lsOut.append("- %s of the suite's own, and below, each app's." % libraryPage.countNoun(len(lSuite), "spoken tutorial"))
+    lsOut.append("- %s, each with %s: %d in all%s." % (libraryPage.countNoun(len(suiteMembers()), "app"),
         " or ".join(sorted(set(libraryPage.countNoun(len(l), "spoken tutorial") for l in dWalks.values()))), iWalks,
         (", running %s" % libraryPage.countNoun(iMinutes, "minute")) if iMinutes else ""))
     if iShared: lsOut.append("- %s that two or more of the four share, each with the same key and wording wherever it appears." % libraryPage.countNoun(iShared, "command"))
     lsOut += ["", "## What They Share {#what-they-share}", "",
-              "A few of the things that work the same in all four, or in all that have the need, in alphabetical order:", ""]
+              "Throughout Homer Suite, common commands have the same names and hotkeys, including those related to navigating windows, selecting items, searching for text, and updating to the latest release. Global hotkeys can describe the purpose of the current control or window context. What you learn in one app, you already know in the others.", "",
+              "Here are a few of the things that work alike, in alphabetical order:", ""]
     lsOut += ["- " + s for s in lsShared]
     for sName, sAnchor, sAbout, sSetup in suiteMembers():
         sBase = "https://github.com/%s/%s" % (sOwner, sName)
@@ -229,7 +233,7 @@ def pageText(dWalks, iShared, lSuite=None):
             sTranscript = re.sub(r"#.*$", "", lWalks[0]["transcript"])
             lsOut += ["", "[Transcript of all %d](%s)" % (len(lWalks), sTranscript)]
         else:
-            lsOut.append("- The tutorials are listed in the program's own help.")
+            lsOut.append("- The tutorials are listed in the app's own help.")
     lsOut += ["", "[p-apps]: https://JamalMazrui.github.io/HomerApps/", "[p-resources]: https://JamalMazrui.github.io/HomerResources/"]
     return "\n".join(lsOut) + "\n"
 

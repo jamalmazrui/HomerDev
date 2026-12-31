@@ -278,7 +278,10 @@ def pageText(sAppName, lDbs, lWalks, dSettings):
               "- [Appendix B: Databases by Size](#appendix-b-databases-by-size)", ""]
     # By the numbers
     dLargest = max(lDbs, key=lambda d: d["dbSize"]) if lDbs else None
-    iFullText = sum(1 for d in lDbs if "full text" in d.get("summary", "").lower())
+    # COUNTED FROM THE DATABASES, NOT THEIR SUMMARIES (30 December 2026). The page said 8 databases have full-text search
+    # because 8 summaries happen to say "full text"; 36 of the 43 have an index. caps, read from each database, says so;
+    # a summary is asked only about a database whose file could not be read.
+    iFullText = sum(1 for d in lDbs if (d["caps"].get("search") if d.get("caps") else "full text" in d.get("summary", "").lower()))
     lsLicenses = sorted({d.get("license", "") for d in lDbs if d.get("license")})
     lsOut += ["## By the Numbers {#by-the-numbers}", ""]
     lsOut.append("- %s in %d groups: %s." % (countNoun(iDbs, "database"), sum(1 for k in lsKinds if dGroups[k]) + (1 if lOther else 0),

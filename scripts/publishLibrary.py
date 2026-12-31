@@ -532,8 +532,8 @@ def capabilities(sDb):
     """WHAT A DATABASE HOLDS AND DOES, FOR THE FRONT PAGE (kit 1.424.0, 8 December 2026, Jamal: "Does DbDo library list
     all the latest files, their counts, and output capabilities?"). Read from the database itself, so the page never
     disagrees with it: its records and tables (DbDo's own defs, maps and files tables, SQLite's and the search indexes'
-    tables left out), whether it is searched by full text, and what it carries -- its views, its reports (the sections
-    of its carried report.inix), its saved searches and scripts (.sql, .dbdo and .js), and among the scripts its
+    tables left out), whether it is searched by full text, and what it carries -- its views, its reports (its carried
+    Report-<Name>.md files, one report each since 11 December 2026, or the sections of an older report.inix), its saved searches and scripts (.sql, .dbdo and .js), and among the scripts its
     statistics and graphics examples. Answers {} when the file cannot be read, and the page then gives only the rest."""
     dCaps = {}
     if not sDb or not os.path.isfile(sDb): return dCaps
@@ -553,7 +553,11 @@ def capabilities(sDb):
             if "files" in [r[1] for r in lRows if r[0] == "table"]:
                 lsFiles = oDb.execute("SELECT name, coalesce(content, '') FROM files").fetchall()
             sReport = "".join(c for n, c in lsFiles if n.lower() == "report.inix")
-            dCaps["reports"] = len(re.findall(r"(?m)^\s*\[[^\]]+\]\s*$", sReport))
+            # REPORTS ARE Report-<Name>.md FILES (30 December 2026). DbDo's reports became single Markdown files on 11
+            # December, but this still counted only report.inix, so the library page said "0 reports" of 43 databases
+            # that carry 68.
+            dCaps["reports"] = (len(re.findall(r"(?m)^\s*\[[^\]]+\]\s*$", sReport))
+                                + len([n for n, c in lsFiles if re.match(r"(?i)^report-.+\.md$", n.replace("\\", "/").split("/")[-1])]))
             lsScripts = [n for n, c in lsFiles if n.lower().endswith((".sql", ".dbdo", ".js"))]
             dCaps["statistics"] = len([n for n in lsScripts if n.lower().startswith("statistics-")])
             dCaps["graphics"] = len([n for n in lsScripts if n.lower().startswith("graphics-")])

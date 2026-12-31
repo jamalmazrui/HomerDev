@@ -7,6 +7,11 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.17 -- 30 December 2026
+
+- **The library page counts from the databases.** DbDo Library said 8 databases have full-text search and that the databases carry 0 reports. The first count looked for the words "full text" in each summary; the second looked for report.inix, which gave way to Report-<Name>.md files on 11 December. Both now come from the databases themselves: 36 of the 43 have full-text search, and together they carry 68 reports. The library repository's own front page, made by the same code, lists each database's reports too.
+- **Homer Suite in Jamal's words.** The Homer Suite page now carries the text he wrote by hand to announce the suite: its introduction, a paragraph on each app, and what the apps share.
+
 ## 1.470.16 -- 21 December 2026, late evening
 
 - **Short federal pages are cut at their headings.** The first build with separate federal guides left FEMA, Mobile Passport Control, the NPS App, and VA: Health and Benefits without guides, though each page holds 491 to 1,449 words, because a page under 1,500 words was kept as one article. When an app would have fewer than three articles, its pages are now cut at their headings, first above 300 words and then above 150. Tested on that build's gathering, all six federal apps now have guides, all clean: BARD Mobile, FEMA, the IRS app, Mobile Passport Control, the NPS App, and VA: Health and Benefits.
