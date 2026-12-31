@@ -133,3 +133,55 @@ Each line: `- date | person | work | verdict | reason or what is missing`. The v
 - 2026-12-30 | VaShaun Jones | Paper Secretary | already listed | the launch email of 20 December 2026 adds nothing the entry lacks
 - 2026-12-30 | Koimsurai | Arke | pending, unchanged | the email is the one judged on 16 December
 - 2026-12-30 | Email review: BITS-Technology on Quill Scan, on the Scarlett audio interface and on Muse; BITS-Development on Copilot CLI | -- | questions and discussion by users; no new work by a named maker
+- 2026-12-31 | Sarper Arıkan | AccessiMind OS | include, added | his own page says he is a blind developer and digital accessibility specialist from Türkiye; repository opened, last changed 25 December 2026, readme in English
+- 2026-12-31 | Andrea Dessolis | Gram Access; HDX Recorder; HDX Video Edit; HDX VM; PCloud Access; Studio Player; Tube Player | include, added | his about page says he lost his sight and uses a screen reader daily; his programs page opened, listing all seven as free for Windows; his NVDA add-ons are a lead
+- 2026-12-31 | Cory Kadlik | Google Workspace for JAWS | include, added | says he is blind in a WCVB news report; assistive technology manager at Perkins and a former student there; repository opened, version 1.4.8 of 30 December 2026
+- 2026-12-31 | Jamie Wallace | PetalFeed; jKey | include, added | Double Tap's notes to its interview with him say he lives with low vision; both App Store pages opened, from Doxie Media LLC, 2026
+- 2026-12-31 | Kelly Ford | The Chat Place | include, added | settles the pending entry of 7 December: the repository TheIdeaPlace/AIChat opened, with releases and a user guide
+- 2026-12-31 | Alex Hall | YamJam | excluded | his readme says he did not make the app: it is another developer's program with its screens reworked by AI; he stays listed as a presenter
+- 2026-12-31 | Travis Roth | BrlMultiline; Braille Chart | pending | working NVDA add-ons of his own; need a statement that he is blind
+- 2026-12-31 | Tamas Geczy | PMShell; TGSpeechBox | pending | active work of his own; need a statement that he is blind
+- 2026-12-31 | Abhishek Raut | ScreenLayer | pending | repository opened, December 2026; need a statement that he is blind
+- 2026-12-31 | Cary-rowen | Vis Aware | pending | repository opened, December 2026; need a full name and a statement that the maker is blind
+- 2026-12-31 | Kamal Yaser | Instant Access; Audio Switcher; Instant Timer; Slash Menus | include, added | his GitHub profile says he is blind and uses NVDA every day; all four repositories opened, changed between September and December 2026
+- 2026-12-31 | João Victor | Chess Study | pending | grew from Musharraf Omer's Chessmart, now its own add-on; need a full name and a statement that he is blind
+- 2026-12-31 | Chris (first name only) | app for learning music by heart | pending | Double Tap calls him a blind musician; need his full name, the app's name and a download page
+- 2026-12-31 | artsydevil419 | Smokestack; Book Buddy | pending | release pages opened; need a name and a statement that the maker is blind
+- 2026-12-31 | CJ Hunter (Cambrian Digital) | Banjax | pending | product page opened; it says nothing of its maker
+- 2026-12-31 | Ka Li | BounceBack | pending | the maker's page could not be read; need the person and a statement of blindness
+- 2026-12-31 | P. Elangovan | CAPTCHA Solver | pending | an NVDA add-on; need a statement of blindness and a page of its own
+- 2026-12-31 | Mourad Hamdi | RiseHush | pending | an app that supports VoiceOver; nothing found says he is blind
+- 2026-12-31 | Murat Tiryaki | Galactic Empire | pending | need a statement of blindness
+- 2026-12-31 | Mahmoud Nader | Alhakawati | pending | an NVDA voice whose interface is in Arabic only; need a statement of blindness and English help
+- 2026-12-31 | daiverd | Notetakers | pending | need a name and a statement of blindness
+- 2026-12-31 | Martin Courcelles | pinball for BT Speak | pending | in the device's own code store; need a public page
+- 2026-12-31 | Tony Gebhard | No Sight Required, second edition | already listed | the edition is due 5 January 2027; update the book's entry then
+- 2026-12-31 | BlindSanity Podcast | -- | pending (presenter) | need its host's name and proof of a series of the host's own
+- 2026-12-31 | Newsletter review: Top Tech Tidbits Volume 1100 | 143 items | -- | the rest were products by companies, events, news, surveys and episodes of shows already listed
+- 2026-12-31 | Ahmed Samy El-khouly | PureLink; naqlink; Navigation Sounds; ClipType; Zajel | include, added | his GitHub profile says he is blind; all five repositories opened, last changed in December 2026; three Android apps on Google Play are a lead
+- 2026-12-31 | Andre "Onj" Louis | Harmonic Thread | include, added | listed developer; repository opened, last changed 29 December 2026
+- 2026-12-31 | Quin Gillespie | Backtalk; EqualPhoto | include, added | listed developer; both repositories opened, December 2026
+- 2026-12-31 | Quin Gillespie | MathBridge | pending | listed developer; only a social post; need its page
+- 2026-12-31 | Bruno Simão de Almeida | Audiodescritor Simão | pending | App Store page opened, version 2.4, with English; the newsletter calls him a blind developer, but the page does not; need his own statement
+- 2026-12-31 | Thomas Domville | AppleVis app | pending | blind for about twenty years, by a Be My Eyes article; the app is still in testing; add it when it is released
+- 2026-12-31 | Aaron Linson | VantagePM | pending | a graduate of AFB's Blind Leaders Development Program; need a product page
+- 2026-12-31 | Rui Batista | Remote over Tailscale | pending | repository opened, December 2026; need a statement that he is blind
+- 2026-12-31 | Elijah Massey | Switchboard; BrailleSense SDK | pending | repository opened, December 2026; need a statement that he is blind
+- 2026-12-31 | Josh (Orinks) | Freight Fate | pending | repository opened, December 2026; his profile gives a first name and says his games are for blind players, not that he is blind
+- 2026-12-31 | Kalpesh Kumar | Audio Battle Royale | excluded | he publishes the game; its readme names Akshay Saini as the developer
+- 2026-12-31 | Akshay Saini | Audio Battle Royale | pending | the game's developer; need a statement that he is blind
+- 2026-12-31 | Kieran L | AirTandem; Home Assistant app | pending | only social posts; need a full name, pages and a statement of blindness
+- 2026-12-31 | Sam Tupy | Any Audio Network | pending | listed developer; in testing; need its public page
+- 2026-12-31 | Chris Westbrook | BTBudget | pending | in the BT Speak code store; need a public page and a statement of blindness
+- 2026-12-31 | Sheri Wells-Jensen | Metronome for BT Speak | pending | in the device's code store; need a public page
+- 2026-12-31 | Leonid Prazdnik | Agent Hub | pending | in the BT Speak code store; need a public page and a statement of blindness
+- 2026-12-31 | Stephen Clower | Dotted Page | pending, unchanged | a new app; still no statement of blindness found
+- 2026-12-31 | Nik Jov | Kernarium | pending | only a social post; need a page and a statement of blindness
+- 2026-12-31 | Athiban Vijay | Sonic Carrom | pending | on Google Play; need a statement of blindness
+- 2026-12-31 | proszczok2002 | libreoffice enchanced | pending | repository opened; need a name and a statement of blindness
+- 2026-12-31 | Usman's Developers | Android Tech Blind | pending | site opened; it names no person
+- 2026-12-31 | unnamed (That Real Blind Tech Show) | task app for Apple devices | pending | described as built by a blind developer; need the name and the app's page
+- 2026-12-31 | Yannick Plassiard | aGram; aScan; aCapture | pending | AppleVis presents him as a blind software developer; need the product pages; found while searching, not in a newsletter
+- 2026-12-31 | Harvey Robertson | AWI | pending | calls himself a blind software developer on AppleVis; the app was seeking testers; found while searching, not in a newsletter
+- 2026-12-31 | Newsletter review: Top Tech Tidbits Volume 1099 | 113 items | -- | the rest were products by companies, events, news, surveys and episodes of shows already listed
+- 2026-12-31 | Newsletter review: Top Tech Tidbits Volume 1098 | 81 news items | -- | not reviewed at the time, so read from the newsletter's own site; the rest were products by companies, news and episodes of shows already listed

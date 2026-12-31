@@ -83,7 +83,7 @@ also be added as [app:] sections, since BlindApps lists every app. Up to three w
 
 Written 7 December 2026 from the edits a three-newsletter review needed. Pages keep UTF-8 with a BOM and CRLF.
 """
-import argparse, collections, configparser, datetime, os, re, sys
+import argparse, collections, configparser, datetime, os, re, sys, unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import appStats, bookPages
@@ -105,7 +105,9 @@ def titleKey(s):
 
 
 def surnameKey(sName):
-    return (appStats.surname(sName), sName.lower())
+    # Accents and the Turkish dotless i set aside (31 December 2026): Sarper Arıkan had been filed after Taylor Arndt.
+    s = unicodedata.normalize("NFKD", appStats.surname(sName).replace("\u0131", "i")).lower()
+    return ("".join(c for c in s if not unicodedata.combining(c)), sName.lower())
 
 
 def splitList(s):
@@ -251,7 +253,7 @@ def addDeveloper(sText, sName, d, dApps):
     lWorks = [dApps[t] for t in splitList(d.get("apps"))]
     # ONE ANCHOR PER PAGE (17 December 2026, Ted Henter beside Glen Gordon): an app another developer's entry already
     # shows gets an anchor of its own here, the app's with the developer's surname after it.
-    sSurnameSlug = re.sub(r"[^a-z0-9]+", "-", re.sub(r'"[^"]*"\s*', "", sName).split()[-1].lower())
+    sSurnameSlug = re.sub(r"[^a-z0-9]+", "-", surnameKey(re.sub(r'"[^"]*"\s*', "", sName).split()[-1])[0])
     lWorks = [dict(w, ref=w["ref"] + "-" + sSurnameSlug) if ("{#%s}" % w["ref"]) in sText and ("{#%s}" % sAnchor) not in sText else w for w in lWorks]
     if ("{#%s}" % sAnchor) in sText:
         i = sText.index("{#%s}" % sAnchor)

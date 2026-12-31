@@ -3500,8 +3500,38 @@ lEstates = [
                    '              "https://quillforall.org/docs/quillville-userguide.html",\n'
                    '              "https://quillforall.org/docs/quillville-key-card.html",\n'
                    '              "https://quillforall.org/docs/quillville-release-notes.html",\n'
-                   '              "https://quillforall.org/docs/quillville-changelog.html"'),
-        "sFencePattern": r"^https://(www\.)?quillforall\.org/(?!.*\.(epub|zip|exe|msi|mp3|m4a|pdf)(\?|#|$))(?!.*(-prd\.html|contributing|governance))",
+                   '              "https://quillforall.org/docs/quillville-changelog.html",\n'
+                   # FROM THE PROJECT'S REPOSITORY (31 December 2026). The site stopped linking these in December, and
+                   # QuillPress's guide lost 49,000 words, though the project still keeps them: the QuillPress manual,
+                   # the GitHub Workbench reference, and QUILL's dictation and voice references. QUILL Tasks is new.
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-01-getting-started.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-02-the-workbench.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-03-writing-and-publishing.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-04-blocks.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-05-pictures-and-media.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-06-comments-people-and-menus.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-07-checking.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-08-running-your-site.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-09-moving-and-copying.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-10-shop-events-seo-memberships.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-11-writing-forms.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-12-forms-on-the-web-and-paper.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-13-forms-in-the-workbench.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-14-quill-lite.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-15-troubleshooting.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-16-keys.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-17-workbench-reference.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-appendix-a-features.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/wordpress-and-forms/wordpress-forms-guide.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/github/workbench-reference.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/dictation-commands.html",\n'
+                   '              "https://raw.githubusercontent.com/Community-Access/quill/main/docs/user%20guide/voice-interaction.html",\n'
+                   '              "https://quillforall.org/docs/quilltasks-userguide.html",\n'
+                   '              "https://quillforall.org/docs/guide/tasks-guide-01-your-first-task.html",\n'
+                   '              "https://quillforall.org/docs/guide/tasks-guide-02-try-sync.html",\n'
+                   '              "https://quillforall.org/docs/guide/tasks-guide-03-replace-a-device.html"'),
+        "sFencePattern": r"^https://(www\.)?quillforall\.org/(?!.*\.(epub|zip|exe|msi|mp3|m4a|pdf)(\?|#|$))(?!.*(-prd\.html|contributing|governance))"
+                         r"|^https://raw\.githubusercontent\.com/Community-Access/quill/main/docs/(user(%20| )guide/(wordpress-and-forms/wordpress-forms-[a-z0-9-]+|dictation-commands|voice-interaction)|github/workbench-reference)\.html$",
         "sSubjectPattern": "",
         "sReadyPattern": r"(quill|read|radio|weather|scan|convert)",
         "sOkStatuses": "200, 202",

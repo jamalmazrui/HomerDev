@@ -14,6 +14,7 @@ What the groups mean, and what to do with each:
 
 - **New works by listed creators.** Usually the richest group. A listed developer's new app goes into BlindApps even when their BlindDevelopers entry already shows three projects. A listed presenter's new episode needs nothing; a new series might.
 - **Possible new creators.** Most are news about products by companies, events, or reviews by users; skip them on a glance. Keep only items where one named person made the work.
+- **Software whose maker is not listed.** Nothing in the item says the maker is blind, which proves nothing either way: three of the four developers added from Volume 1100 were found here. Open the maker's own about page, readme and one interview before passing over an item.
 - **Possible Blind Skills lessons.** Check the BlindSkills test: a general nonvisual technique, free, no sign-in, plays directly, length and year known.
 - **Judged before.** Read the ledger line. A pending entry is a lead to finish, if the new item supplies what was missing.
 - **Already listed.** Nothing to do, unless the item reports that a listed work was discontinued (Lumin shut down in November 2026): then the work fails "available today", so remove it, and say so.

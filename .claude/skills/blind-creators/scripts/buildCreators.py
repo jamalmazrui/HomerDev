@@ -55,7 +55,8 @@ def openLog():
 
 
 def foldName(s):
-    return "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch)).lower()
+    # The Turkish dotless i has no plainer form for NFKD to find, so it is named: Arıkan sorts as Arikan.
+    return "".join(ch for ch in unicodedata.normalize("NFKD", s.replace("\u0131", "i")) if not unicodedata.combining(ch)).lower()
 
 
 def nameParts(sName):

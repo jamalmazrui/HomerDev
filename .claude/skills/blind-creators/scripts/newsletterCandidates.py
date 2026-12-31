@@ -144,7 +144,7 @@ def classify(dItem, dPeople, dWorks, dAliases, lVerdicts):
     sWithUrl = sAll + " " + dItem["url"]
     dItem["people"] = sorted({v for k, v in dPeople.items() if wordIn(k, sAll)})
     dItem["people"] += sorted({v for k, v in dAliases.items() if (k.startswith("@") and k[1:] in dItem["url"].lower()) or wordIn(k, sWithUrl)} - set(dItem["people"]))
-    dItem["works"] = sorted({"%s (%s)" % (v[0], v[2]) for k, v in dWorks.items() if wordIn(k, dItem["title"])})
+    dItem["works"] = sorted({"%s (%s)" % (v[0], v[2]) for k, v in dWorks.items() if k not in ("nvda", "jaws") and wordIn(k, dItem["title"])})   # an add-on for NVDA is not NVDA
     dItem["judged"] = [v for v in lVerdicts if wordIn(v["name"], sAll) or (v["work"] and wordIn(v["work"], sAll))]
     dItem["blind"] = bool(re.search(sBlindPattern, sAll, re.I))
     lKinds = [s for s, p in (("app", sAppPattern), ("book", sBookPattern), ("show", sShowPattern)) if re.search(p, sAll, re.I)]
@@ -160,20 +160,25 @@ def classify(dItem, dPeople, dWorks, dAliases, lVerdicts):
     if dItem["skill"]: return "skill"
     if dItem["blind"] and lKinds: return "new"
     if dItem["blind"] and dItem["names"]: return "new"
+    # SOFTWARE, THOUGH NOTHING IS SAID OF ITS MAKER (31 December 2026). In Volume 1100 the blurbs for Cory Kadlik's JAWS
+    # scripts, Andrea Dessolis's Telegram program and Jamie Wallace's RSS reader never said the maker is blind, and all
+    # three are. Such items are listed apart, so each maker's own page can be checked.
+    if re.search(r"https?://(www\.)?(github\.com|git\.)", dItem["url"], re.I): return "software"
+    if dItem["meta"] and re.search(r"(?i)\b(add-on|scripts?|app|client|audio game|game|program|screen reader)\b", dItem["title"]) and re.search(r"(?i)\b(windows|iphone|ios|android|mac|nvda|jaws|voiceover|talkback)\b", sAll): return "software"
     return ""
 
 
 def render(lItems, lsSources):
-    dGroups = {"creator": [], "new": [], "skill": [], "judged": [], "listed": []}
+    dGroups = {"creator": [], "new": [], "software": [], "skill": [], "judged": [], "listed": []}
     for d in lItems:
         if d["group"]: dGroups[d["group"]].append(d)
     lOut = ["# Newsletter candidates for the blind creators directories", "",
             "Screened %s from %s. Each item below still needs verifying by the inclusion rules; record every verdict in the candidate ledger." % (datetime.date.today().isoformat(), ", ".join(os.path.basename(s) for s in lsSources)), "",
             "- Items read: %d" % len(lItems)]
-    dTitles = {"creator": "New works by listed creators", "new": "Possible new creators", "skill": "Possible Blind Skills lessons", "judged": "Judged before", "listed": "Already listed"}
-    for k in ("creator", "new", "skill", "judged", "listed"): lOut.append("- %s: %d" % (dTitles[k], len(dGroups[k])))
+    dTitles = {"creator": "New works by listed creators", "new": "Possible new creators", "software": "Software whose maker is not listed", "skill": "Possible Blind Skills lessons", "judged": "Judged before", "listed": "Already listed"}
+    for k in ("creator", "new", "software", "skill", "judged", "listed"): lOut.append("- %s: %d" % (dTitles[k], len(dGroups[k])))
     lOut.append("- Not relevant on a first screen: %d" % sum(1 for d in lItems if not d["group"]))
-    for k in ("creator", "new", "skill", "judged", "listed"):
+    for k in ("creator", "new", "software", "skill", "judged", "listed"):
         if not dGroups[k]: continue
         lOut += ["", "## %s (%d)" % (dTitles[k], len(dGroups[k])), ""]
         for d in dGroups[k]:

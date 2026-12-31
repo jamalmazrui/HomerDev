@@ -7,6 +7,16 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.19 -- 31 December 2026
+
+- **QuillPress has its manual back.** The publisher's site stopped linking the QuillPress manual, the GitHub Workbench reference, and QUILL's dictation and voice references, so QuillPress's guide fell from 52,000 words to 2,800. They are now gathered from the project's own repository, where they are kept current.
+- **QUILL Tasks has a guide.** Its user guide and lessons had been sitting in QUILL's guide. Product pages, news and lessons about one app now go to that app's guide too, and Perspective Meetings' pages are out of QUILL's.
+- **Tutorials are easy to find.** A category with one article used to fold into Miscellaneous, which hid the tutorials for QUILL Transcribe and QUILL Player, and several key cards. Tutorials, keyboard references and user guides now keep their own headings.
+- **A guide that shrinks is reported.** When a rebuilt guide loses over a fifth of its words, the build says so, and its log names each article lost.
+- **Forty more blind-made apps have help on the way.** They get guides of their own or join their maker's shared guide, among them AccessKit, Backtalk, BrailleR, Google Workspace for JAWS, PureLink and The Chat Place. An app that joins a shared guide gives up its old one.
+- **The newsletter screen misses less.** Software whose maker is not listed is now shown in a group of its own, and an NVDA add-on is no longer mistaken for NVDA. Names with a Turkish dotless i sort where they belong.
+- **Creators judged.** The ledger records the review of Top Tech Tidbits Volumes 1098, 1099 and 1100, which bring the directories up to the end of 2026.
+
 ## 1.470.18 -- 30 December 2026, night
 
 - **A guide for Voice-O-Matic.** Jonathan Mosen's free Windows app for turning scripts into speech gets a help guide of its own, from his user guide and the app's page.

@@ -4536,25 +4536,32 @@ def readSitePages(sFolder, sProduct, lGroups, sDefault, sSkip=""):
 # live-test log, the accessibility testing and progress notes, and the 0.x release notes.
 # PERSPECTIVE MEETINGS IS NOT QUILL (30 December 2026): its pages now sit on quillforall.org too, and QUILL takes every page
 # no other app claims. Its guide is made from its GitHub user guide, by blindApps.tsv, so its pages here are left out.
-sQuillLeftOut = r"(quillforall\.org_(perspective-)?meetings|_docs_(perspective-)?meetings-|-prd|contributing|governance|code_of_conduct|code-of-conduct|maintainers|archived_|every-emoji|design-notes-for-developers|_podcast_|feed\.xml|picks_|benchmark|dictation-evidence|live-test|accessibility-testing|accessibility-progress|_release0\.)"
+sQuillLeftOut = r"(quillforall\.org_(perspective-)?meetings|_docs_(perspective-)?meetings[-_]|news_[^/]*perspective-meetings|quillin-wizard|-prd|contributing|governance|code_of_conduct|code-of-conduct|maintainers|archived_|every-emoji|design-notes-for-developers|_podcast_|feed\.xml|picks_|benchmark|dictation-evidence|live-test|accessibility-testing|accessibility-progress|_release0\.)"
+# WHAT THE 31 DECEMBER GATHERING SHOWED (31 December 2026). QUILL Tasks, a new app in preview, had its user guide, its
+# three lessons and its release notes in QUILL's guide; it has a guide of its own. Product pages (cast.html, inkwell.html,
+# player.html), Quill Radio's and QUILL Player's what's-new pages, and news about one app now go to their app. Tutorials
+# 9, 10 and 11 teach Quill Radio, QUILL Cast and Quill GitHub, so each goes to its app; the rest teach QUILL. The site
+# stopped linking the QuillPress manual, the GitHub Workbench reference and QUILL's dictation and voice references, though
+# the project keeps them current in its repository, so QuillPress fell from 52,000 words to 2,800; they are gathered there.
 dQuillPages = {
+    "tasks": r"(?i)(quilltasks|_docs_guide_tasks-guide)",
     "lite": r"(?i)(quilllite|lite-guide|lite-github-guide)",
-    "cast": r"(?i)_docs_cast-",
+    "cast": r"(?i)(_docs_cast-|quillforall\.org_cast\.html|_tutorials_10-podcasts)",
     "transcribe": r"(?i)_docs_transcribe-",
     "studio": r"(?i)_docs_studio-",
-    "player": r"(?i)_docs_player-",
-    "inkwell": r"(?i)_docs_inkwell-",
-    "radio": r"(?i)(quillforall\.org_radio\.html|_docs_radio-)",
-    "weather": r"(?i)(quillforall\.org_weather(_|\.html)|_docs_weather-)",
-    "scan": r"(?i)(quillforall\.org_scan(_|\.html)|quillscan)",
-    "github": r"(?i)(quillgithub|_docs_github-guide_github-guide|_docs_github-guide\.html|_docs_workbench-reference)",
-    "press": r"(?i)(quillpress|_docs_wordpress-and-forms)",
+    "player": r"(?i)(_docs_player-|quillforall\.org_player\.html|_whats-new-player)",
+    "inkwell": r"(?i)(_docs_inkwell-|quillforall\.org_inkwell(_|\.html))",
+    "radio": r"(?i)(quillforall\.org_radio\.html|_docs_radio-|_whats-new-radio|_tutorials_09-internet-radio)",
+    "weather": r"(?i)(quillforall\.org_weather(_|\.html)|_docs_weather-|_news_[0-9-]+weather)",
+    "scan": r"(?i)(quillforall\.org_scan(_|\.html)|quillscan|_news_[0-9-]+quill-scan)",
+    "github": r"(?i)(quillgithub|_docs_github-guide_github-guide|_docs_github-guide\.html|workbench-reference|_tutorials_11-practise-github)",
+    "press": r"(?i)(quillpress|wordpress-and-forms)",
     "converter": r"(?i)converter",
     # QUILLVILLE (30 December 2026), the app that finds, installs and updates the family.
-    "ville": r"(?i)(quillforall\.org_quillville(_|\.html)|_docs_quillville-)",
+    "ville": r"(?i)(quillforall\.org_quillville(_|\.html)|_docs_quillville-|_news_[0-9-]+(welcome-to-)?quillville|quill-family-startup)",
 }
 lQuillGroups = [
-    (r"(?i)(tutorial|lesson|step-by-step|podcast)", "Tutorials and lessons"),
+    (r"(?i)(tutorial|lesson|step-by-step|podcast|walkthrough|_docs_guide_tasks-guide)", "Tutorials and lessons"),
     (r"(?i)(keyboard|shortcut|key-card|key card)", "Keyboard reference"),
     # A BOOK'S CHAPTERS ARE ITS USER GUIDE (11 December 2026): the QUILL guide, the GitHub guide and the WordPress and
     # forms guide come as numbered chapters whose names say "chapter" or the book, not "user guide", and fell to
@@ -4573,8 +4580,17 @@ def readQuillApp(sFolder, sKey, sProduct):
         sSkip = "|".join(dQuillPages.values())
     else:
         sSkip = r"^(?!.*" + dQuillPages[sKey].replace("(?i)", "") + ")"
-    return readSitePages(sFolder, sProduct, [(r, g) for r, g in lQuillGroups], "Overview",
-                         r"(?i)(" + sSkip.replace("(?i)", "") + r")|" + sQuillLeftOut)
+    lArticles = readSitePages(sFolder, sProduct, [(r, g) for r, g in lQuillGroups], "Overview",
+                              r"(?i)(" + sSkip.replace("(?i)", "") + r")|" + sQuillLeftOut)
+    # The same words under two titles, such as the privacy statement at two addresses, are kept once.
+    lOnce, setBodies = [], set()
+    for sCategory, sTitle, lBody in lArticles:
+        sBody = " ".join(" ".join(lBody).split())
+        if sBody in setBodies: continue
+        setBodies.add(sBody)
+        lOnce.append((sCategory, sTitle, lBody))
+    if len(lOnce) < len(lArticles): logging.info("%s: %d articles repeated another word for word and were left out", sProduct, len(lArticles) - len(lOnce))
+    return lOnce
 
 def readQuill(sFolder): return readQuillApp(sFolder, "quill", "QUILL")
 def readQuillLite(sFolder): return readQuillApp(sFolder, "lite", "QUILL Lite")
@@ -4589,6 +4605,7 @@ def readQuillPlayer(sFolder): return readQuillApp(sFolder, "player", "QUILL Medi
 def readQuillInkwell(sFolder): return readQuillApp(sFolder, "inkwell", "Quill Inkwell")
 def readQuillGitHub(sFolder): return readQuillApp(sFolder, "github", "Quill GitHub")
 def readQuillPress(sFolder): return readQuillApp(sFolder, "press", "QuillPress")
+def readQuillTasks(sFolder): return readQuillApp(sFolder, "tasks", "QUILL Tasks")
 def readQuillVille(sFolder): return readQuillApp(sFolder, "ville", "QuillVille")
 
 
@@ -5169,11 +5186,16 @@ def readSmithsonian(sFolder):
     return lArticles
 
 
+# NAMES A READER LOOKS FOR (31 December 2026). QUILL Transcribe and QUILL Player each have one page of tutorials and one
+# key card, and folding put them under Miscellaneous, where nobody would look for them. These categories stay however few
+# articles they hold.
+sKeepCategories = r"(?i)^(tutorials?|tutorials and lessons|lessons|keyboard reference|keyboard shortcuts|user guide)$"
+
 def foldSmallCategories(lArticles):
-    """A category holding fewer than two articles is not a category."""
+    """A category holding fewer than two articles is not a category, unless its name is one readers look for."""
     dCounts = {}
     for sCategory, sTitle, lBody in lArticles: dCounts[sCategory] = dCounts.get(sCategory, 0) + 1
-    return [((sCategory if dCounts[sCategory] >= iMinCategory else sMiscellaneous), sTitle, lBody)
+    return [((sCategory if dCounts[sCategory] >= iMinCategory or re.search(sKeepCategories, sCategory) else sMiscellaneous), sTitle, lBody)
             for sCategory, sTitle, lBody in lArticles]
 
 
@@ -5297,6 +5319,20 @@ def maskSecretsInGuides(sOutput):
         logging.info("secrets: %s: %d secret-shaped string%s cut to the prefix", sName, iCut, "" if iCut == 1 else "s")
         lChanged.append(sName)
     return lChanged
+
+
+def noteShrinkage(sProduct, sWas, sNow):
+    """Says so when a guide built again lost over a fifth of its words: the line for the console, or "" when it did not.
+    WHY (31 December 2026): QuillPress went from 52,000 words to 2,800 because its site stopped linking the manual, and
+    the build called it all clean. A publisher may have cut its help, so this warns and never fails a build; the log
+    names each article lost, so the cause can be found."""
+    iWas, iNow = len(sWas.split()), len(sNow.split())
+    if iWas < 500 or iNow >= iWas * 0.8: return ""
+    lsNow = set(re.findall(r"(?m)^### (.+?)\s*$", sNow))
+    lsLost = [s for s in re.findall(r"(?m)^### (.+?)\s*$", sWas) if s not in lsNow]
+    logging.warning("%s: smaller than the guide it replaces, %d words where there were %d; articles no longer there: %d", sProduct, iNow, iWas, len(lsLost))
+    for s in lsLost: logging.info("    lost: %s", s)
+    return "%s is %d%% smaller than before; the log names the articles it lost." % (sProduct, round(100 - 100.0 * iNow / iWas))
 
 
 def buildGuide(sProduct, sTitle, sPreamble, lArticles, sOutputPath):
@@ -6350,7 +6386,8 @@ def readBlindAppRaw(sFolder, sApp):
         iFound += 1
         sHome, sSource = tRow[2], tRow[3]
         lMadeBy = ["Made by %s. [Its home page](%s) has its downloads and the latest version." % (tRow[1], sHome), ""]
-        if not sSource.startswith("https://raw.githubusercontent.com/"):
+        # A GUIDE KEPT IN A REPOSITORY AS A WEB PAGE (31 December 2026, Google Workspace for JAWS) is read as a page.
+        if not sSource.startswith("https://raw.githubusercontent.com/") or sSource.lower().endswith((".html", ".htm")):
             sKind, oRead = tpgiPage(sFolder, sName, sUrl, sApp)
             if sKind == "text": lParts = [("Demo video transcript" if re.search(r"(?i)video|demo", sUrl) else "Transcript", oRead)]
             elif sKind == "page":
@@ -6387,7 +6424,8 @@ def readBlindAppRaw(sFolder, sApp):
             elif lParts: lParts[0] = (lParts[0][0], lMadeBy + lLead + lParts[0][1])
             else: lArticles.append((sCategory, "About %s" % sApp, lMadeBy + lLead))
             bFirst = False
-        for sPart, lPart in lParts: lArticles.append((sCategory, sPart, lPart))
+        # A heading that is a link gives its words, not its address, to the article title.
+        for sPart, lPart in lParts: lArticles.append((sCategory, re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", sPart), lPart))
     return lArticles, iFound
 
 
@@ -8249,33 +8287,35 @@ def main():
          "This guide holds Anthropic's own help for Claude Duet, gathered from support.claude.com in November 2026. It covers getting started with Duet and paying through Link by Stripe or Shop Pay. It is short because the source is short.\r\n\r\nAnthropic writes one help centre for every way of using Claude, so this collection splits it into six guides: ClaudeWeb.md for Claude on the web and in Chrome, with plans, connectors and safety; ClaudeDesktop.md for the Windows app; ClaudeIos.md for the iPhone and iPad app; ClaudeCowork.md for Cowork; ClaudeCode.md for Claude Code; and ClaudeDuet.md for Duet. Each article is in one guide only. Articles written only for a Mac or for Android are left out, since this collection covers Windows, the web and the iPhone and iPad. Also left out are pages for an organization's administrators, and Anthropic's collections on its programming interface and Console, Amazon Bedrock, identity management, and privacy and legal terms. The categories are Anthropic's own, taken from the trail of collections printed above each article."),
         # THE QUILL FAMILY (10 December 2026): six apps from one gathering of quillforall.org, a guide each.
         ("QUILL", "QuillHelp", readQuill, "Quill.md", "QUILL help",
-         "This guide holds Community Access's own help for QUILL, its free, screen-reader-first writing and document studio for Windows and macOS, gathered from quillforall.org in December 2026: the user guide, the hands-on tutorials, the questions page and the release notes. Its GitHub and WordPress workbenches have guides of their own, Quill GitHub and QuillPress. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for QUILL, its free, screen-reader-first writing and document studio for Windows and macOS, gathered from quillforall.org in December 2026: the user guide, the hands-on tutorials, the questions page and the release notes. Its GitHub and WordPress workbenches have guides of their own, Quill GitHub and QuillPress. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("QUILL Lite", "QuillHelp", readQuillLite, "QuillLite.md", "QUILL Lite help",
-         "This guide holds Community Access's own help for QUILL Lite, its small talking text editor for Windows with optional AI help and dictation, gathered from quillforall.org in December 2026: the user guide, the lessons, the AI guide and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for QUILL Lite, its small talking text editor for Windows with optional AI help and dictation, gathered from quillforall.org in December 2026: the user guide, the lessons, the AI guide and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("Quill Radio", "QuillHelp", readQuillRadio, "QuillRadio.md", "Quill Radio help",
-         "This guide holds Community Access's own help for Quill Radio, its internet radio player for Windows and the successor to the ACB Radio Tuner, gathered from quillforall.org in December 2026: the user guide, the tutorials and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for Quill Radio, its internet radio player for Windows and the successor to the ACB Radio Tuner, gathered from quillforall.org in December 2026: the user guide, the tutorials and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("Quill Weather", "QuillHelp", readQuillWeather, "QuillWeather.md", "Quill Weather help",
-         "This guide holds Community Access's own help for Quill Weather, its weather app for Windows that reads conditions and forecasts and watches saved places for alerts, gathered from quillforall.org in December 2026: the user guide, the lessons and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for Quill Weather, its weather app for Windows that reads conditions and forecasts and watches saved places for alerts, gathered from quillforall.org in December 2026: the user guide, the lessons and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("QUILL Scan", "QuillHelp", readQuillScan, "QuillScan.md", "QUILL Scan help",
-         "This guide holds Community Access's own help for QUILL Scan, its free Windows app for scanning pages and reading them with a screen reader, gathered from quillforall.org in December 2026: the user guide, the keyboard reference and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for QUILL Scan, its free Windows app for scanning pages and reading them with a screen reader, gathered from quillforall.org in December 2026: the user guide, the keyboard reference and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("Quill Converter", "QuillHelp", readQuillConverter, "QuillConverter.md", "Quill Converter help",
-         "This guide holds Community Access's own help for Quill Converter, its Windows app that changes sound and video files from one format to another, gathered from quillforall.org in December 2026: the user guide, the keyboard reference and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for Quill Converter, its Windows app that changes sound and video files from one format to another, gathered from quillforall.org in December 2026: the user guide, the keyboard reference and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("QUILL Cast", "QuillHelp", readQuillCast, "QuillCast.md", "QUILL Cast help",
-         "This guide holds Community Access's own help for QUILL Cast, its podcast player for Windows made for listening with a screen reader, gathered from quillforall.org in December 2026: the user guide, the tutorials, the release notes and the changelog. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for QUILL Cast, its podcast player for Windows made for listening with a screen reader, gathered from quillforall.org in December 2026: the user guide, the tutorials, the release notes and the changelog. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("QUILL Transcribe", "QuillHelp", readQuillTranscribe, "QuillTranscribe.md", "QUILL Transcribe help",
-         "This guide holds Community Access's own help for QUILL Transcribe, its Windows app that types what you say into the program you are using, gathered from quillforall.org in December 2026: the user guide, the tutorials, the release notes and the changelog. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for QUILL Transcribe, its Windows app that types what you say into the program you are using, gathered from quillforall.org in December 2026: the user guide, the tutorials, the release notes and the changelog. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("QUILL Studio", "QuillHelp", readQuillStudio, "QuillStudio.md", "QUILL Studio help",
-         "This guide holds Community Access's own help for QUILL Studio, its audiobook and audio production app for Windows, gathered from quillforall.org in December 2026: the user guide and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for QUILL Studio, its audiobook and audio production app for Windows, gathered from quillforall.org in December 2026: the user guide and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("QUILL Media Player", "QuillHelp", readQuillPlayer, "QuillMediaPlayer.md", "QUILL Media Player help",
-         "This guide holds Community Access's own help for the QUILL Media Player, its audiobook and media player for screen reader and braille display users, used inside QUILL or as an app of its own, gathered from quillforall.org in December 2026. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for the QUILL Media Player, its audiobook and media player for screen reader and braille display users, used inside QUILL or as an app of its own, gathered from quillforall.org in December 2026. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("Quill Inkwell", "QuillHelp", readQuillInkwell, "QuillInkwell.md", "Quill Inkwell help",
-         "This guide holds Community Access's own help for Quill Inkwell, its Windows app that expands abbreviations in every program, gathered from quillforall.org in December 2026: the user guide and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for Quill Inkwell, its Windows app that expands abbreviations in every program, gathered from quillforall.org in December 2026: the user guide and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("Quill GitHub", "QuillHelp", readQuillGitHub, "QuillGitHub.md", "Quill GitHub help",
-         "This guide holds Community Access's own help for Quill GitHub, its GitHub Workbench for Windows, used inside QUILL or as an app of its own, gathered from quillforall.org in December 2026: the user guide, the full GitHub guide, the keyboard and screen reader reference and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for Quill GitHub, its GitHub Workbench for Windows, used inside QUILL or as an app of its own, gathered from quillforall.org in December 2026: the user guide, the full GitHub guide, the keyboard and screen reader reference and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("QuillPress", "QuillHelp", readQuillPress, "QuillPress.md", "QuillPress help",
-         "This guide holds Community Access's own help for QuillPress, its WordPress Workbench for Windows for writing, publishing and managing a WordPress site and its forms, used inside QUILL or as an app of its own, gathered from quillforall.org in December 2026: the user guide, the full WordPress and forms guide and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for QuillPress, its WordPress Workbench for Windows for writing, publishing and managing a WordPress site and its forms, used inside QUILL or as an app of its own, gathered from quillforall.org in December 2026: the user guide, the full WordPress and forms guide and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
+        ("QUILL Tasks", "QuillHelp", readQuillTasks, "QuillTasks.md", "QUILL Tasks help",
+         "This guide holds Community Access's own help for QUILL Tasks, its task list app, gathered from quillforall.org in December 2026: the user guide, three lessons and the development release notes. The app is an early preview with no installer yet, meant for trying with made-up tasks, so the guide is short because the source is short. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         ("QuillVille", "QuillHelp", readQuillVille, "QuillVille.md", "QuillVille help",
-         "This guide holds Community Access's own help for QuillVille, its free Windows app that finds, installs, opens and updates the QUILL family of apps, gathered from quillforall.org in December 2026: the user guide, the key card, the release notes and the changelog. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+         "This guide holds Community Access's own help for QuillVille, its free Windows app that finds, installs, opens and updates the QUILL family of apps, gathered from quillforall.org in December 2026: the user guide, the key card, the release notes and the changelog. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Tasks, QUILL Transcribe, QuillVille and Quill Weather."),
         # PAYMENTS (24 November 2026)
         ("Stripe", "StripeHelp", readStripe, "Stripe.md", "Stripe help",
          "This guide holds Stripe's own support articles, gathered from support.stripe.com on 20 November 2026. Stripe is a service businesses use to take payments online and in person, send invoices, run subscriptions and get paid out to their bank. The articles are written for the people who run a Stripe account: payments, refunds and disputes, payouts, billing and invoices, taxes and tax forms, verifying a business, Connect for platforms and marketplaces, Terminal card readers, and keeping an account secure. The categories are Stripe's own topics.\r\n\r\nLeft out on purpose: articles for programmers, that is the API and Webhooks topics, the move off Stripe's older Sources API, and any article whose title names an API; legal notices and policy statements; and articles for Android alone, as this collection covers Windows, the web, iPhone and iPad, and Alexa. Stripe's developer documentation is a separate site and is not here. Link, Stripe's checkout for shoppers, has a guide of its own, Link.md."),
@@ -8312,7 +8352,7 @@ def main():
     if lOnly:
         setOnly = {s.lower() for s in lOnly}
         lPlan = [t for t in lPlan if t[0].lower() in setOnly or os.path.splitext(t[3])[0].lower() in setOnly or t[3].lower() in setOnly]
-    lResults = []
+    lResults, lsShrunk = [], []
     iNoHarvest = iCurrent = 0
     dRebuilt = readRebuiltRecord(sParent)
     # NEVER SILENT FOR MINUTES (15 November 2026): Excel's guide takes minutes to build, and this script said nothing
@@ -8368,7 +8408,10 @@ def main():
                 logging.warning("%s: its harvest gave no article, so %s", sProduct, "%s is kept as it was" % sFile if bKept else "no guide is written")
                 print("  %s: its harvest gave no article, so %s." % (sProduct, "the guide is kept as it was" if bKept else "no guide is written"), flush=True)
                 continue
+            sWas = io.open(sPath, encoding="utf-8-sig", errors="replace").read() if os.path.isfile(sPath) else ""
             sText = buildGuide(sProduct, sTitle, sPreamble, lArticles, sPath)
+            sShrunk = noteShrinkage(sProduct, sWas, sText)
+            if sShrunk: lsShrunk.append(sShrunk)
             if dReaderChanged.get(sFile, "") >= sRecordSince:
                 dRebuilt[sFile.lower()] = dReaderChanged[sFile]
                 writeRebuiltRecord(sParent, dRebuilt)
@@ -8437,6 +8480,20 @@ def main():
                 logging.info("retire %s: replaced by %d guides; moved %s", sOld, iBuilt, "; ".join("%s -> %s" % t for t in lRetiredNow))
                 print("Retired BlindApps.md: the blind apps now have %d guides, a maker's small apps sharing one; the old "
                       "guide is in notes\\retired." % iBuilt)
+    # AN APP THAT JOINS ITS MAKER'S SHARED GUIDE GIVES UP ITS OWN (31 December 2026). When a maker's second small app is
+    # added, both move to the shared guide, and the first app's old guide stayed beside it (AccDCTechnicalStyleGuide.htm).
+    # Once the shared guide is built and clean, the app's own guide moves to notes\\retired.
+    if bBuild and os.path.isdir(os.path.join(sParent, "BlindAppsHelp")):
+        dRead, dGroup = blindGrouping(os.path.join(sParent, "BlindAppsHelp"))
+        for sApp, sMaker in sorted(dGroup.items()):
+            if not any(t[0] == "Apps by %s" % makerKey(sMaker) and t[3] == 0 for t in lResults): continue
+            lRetiredNow = []
+            for sName in (blindAppFile(sApp), os.path.splitext(blindAppFile(sApp))[0] + ".htm"):
+                if os.path.isfile(os.path.join(sOutput, sName)):
+                    moveInto(os.path.join(sOutput, sName), os.path.join(sOutput, "notes", "retired"), lRetiredNow)
+            if lRetiredNow:
+                logging.info("retire %s: %s is now in %s; moved %s", blindAppFile(sApp), sApp, makerFile(sMaker), "; ".join("%s -> %s" % t for t in lRetiredNow))
+                print("Retired %s: %s is now in %s; the old guide is in notes\\retired." % (blindAppFile(sApp), sApp, makerFile(sMaker)))
     if bBuild and os.path.isdir(os.path.join(sParent, "FederalMobileAppsHelp")):
         lApps = [t for t in lPlan if t[1] == "FederalMobileAppsHelp"]
         lMissing = [t[0] for t in lApps if t[0] not in setThinFederalApps and t[0] not in setUngatheredApps
@@ -8455,6 +8512,7 @@ def main():
                       "guide is in notes\\retired.")
     iBuilt = len(lResults)
     print("Guides built: %d; already current: %d; no harvest here: %d." % (iBuilt, iCurrent, iNoHarvest))
+    for sLine in lsShrunk: print("Worth a look: " + sLine)
     logging.info("SUMMARY: %d built, %d current, %d without a harvest", iBuilt, iCurrent, iNoHarvest)
     iResult = 1 if any(t[3] != 0 for t in lResults) else 0
     if iResult: print("A guide failed its gates or its build, so this run fails; the log names the failures.")
