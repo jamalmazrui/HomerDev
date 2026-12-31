@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.20 -- 31 December 2026, afternoon
+
+- **A key said again must be pressed again.** The tutorial check now stops a step that says "Control plus F again" but never presses it. DbDo's Tutorial 3 had one, so its first live recording went out of step halfway through.
+
 ## 1.470.19 -- 31 December 2026
 
 - **QuillPress has its manual back.** The publisher's site stopped linking the QuillPress manual, the GitHub Workbench reference, and QUILL's dictation and voice references, so QuillPress's guide fell from 52,000 words to 2,800. They are now gathered from the project's own repository, where they are kept current.

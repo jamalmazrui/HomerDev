@@ -247,6 +247,14 @@ def checkOne(sScript, bFirst):
         if len([s for s in dStep.get("Key", []) if s]) > 1:
             problem(sScript, iAt, "more than one Key line; the walk presses one, so put the keys pressed on the way in Before=")
         checkKeyName(sScript, iAt, sKey)
+        # A KEY SAID AGAIN MUST BE PRESSED AGAIN (kit 1.470.20, 31 December 2026). DbDo's Tutorial 3 said "Control plus F
+        # again" with only Key=A, so the live walk never opened the dialog, and 12 steps after it met the wrong window:
+        # 8 of 26 lines heard.
+        for sHeld, sLast in re.findall(r"\b((?:Control |Alt |Shift |plus )+)plus (\w+(?: Arrow)?) again\b", sSay):
+            sSaid = "+".join(sHeld.replace("plus", " ").split() + [sLast])
+            lsPressed = [s.strip().lower() for s in ",".join([sKey] + dStep.get("Before", [])).split(",")]
+            if sKey and sSaid.lower() not in lsPressed:
+                problem(sScript, iAt, "says %s again but does not press it; add Before=%s" % (sSaid, sSaid))
         if sKey and not lsHear:
             sNext = firstOf(lsSteps[iAt], "Say") if iAt < len(lsSteps) else ""
             sText = (sNote + " " + sNext).lower()
