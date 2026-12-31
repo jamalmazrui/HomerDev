@@ -3494,7 +3494,13 @@ lEstates = [
                    '              "https://quillforall.org/docs/quillscan-keyboard-reference.html",\n'
                    '              "https://quillforall.org/converter.html",\n'
                    '              "https://quillforall.org/docs/converter-userguide.html",\n'
-                   '              "https://quillforall.org/docs/converter-keyboard-reference.html"'),
+                   '              "https://quillforall.org/docs/converter-keyboard-reference.html",\n'
+                   # QUILLVILLE (30 December 2026): the family's own installer and updater, opened on 24 December.
+                   '              "https://quillforall.org/quillville/",\n'
+                   '              "https://quillforall.org/docs/quillville-userguide.html",\n'
+                   '              "https://quillforall.org/docs/quillville-key-card.html",\n'
+                   '              "https://quillforall.org/docs/quillville-release-notes.html",\n'
+                   '              "https://quillforall.org/docs/quillville-changelog.html"'),
         "sFencePattern": r"^https://(www\.)?quillforall\.org/(?!.*\.(epub|zip|exe|msi|mp3|m4a|pdf)(\?|#|$))(?!.*(-prd\.html|contributing|governance))",
         "sSubjectPattern": "",
         "sReadyPattern": r"(quill|read|radio|weather|scan|convert)",

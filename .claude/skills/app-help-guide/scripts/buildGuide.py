@@ -4534,7 +4534,9 @@ def readSitePages(sFolder, sProduct, lGroups, sDefault, sSkip=""):
 # stay with it. The product pages without a trailing slash, scan.html and weather.html, now go to their apps, not
 # QUILL. Left out as well: the maintainers' and code-of-conduct pages, the dictation benchmark and evidence pages, a
 # live-test log, the accessibility testing and progress notes, and the 0.x release notes.
-sQuillLeftOut = r"(-prd|contributing|governance|code_of_conduct|code-of-conduct|maintainers|archived_|every-emoji|design-notes-for-developers|_podcast_|feed\.xml|picks_|benchmark|dictation-evidence|live-test|accessibility-testing|accessibility-progress|_release0\.)"
+# PERSPECTIVE MEETINGS IS NOT QUILL (30 December 2026): its pages now sit on quillforall.org too, and QUILL takes every page
+# no other app claims. Its guide is made from its GitHub user guide, by blindApps.tsv, so its pages here are left out.
+sQuillLeftOut = r"(quillforall\.org_(perspective-)?meetings|_docs_(perspective-)?meetings-|-prd|contributing|governance|code_of_conduct|code-of-conduct|maintainers|archived_|every-emoji|design-notes-for-developers|_podcast_|feed\.xml|picks_|benchmark|dictation-evidence|live-test|accessibility-testing|accessibility-progress|_release0\.)"
 dQuillPages = {
     "lite": r"(?i)(quilllite|lite-guide|lite-github-guide)",
     "cast": r"(?i)_docs_cast-",
@@ -4548,10 +4550,12 @@ dQuillPages = {
     "github": r"(?i)(quillgithub|_docs_github-guide_github-guide|_docs_github-guide\.html|_docs_workbench-reference)",
     "press": r"(?i)(quillpress|_docs_wordpress-and-forms)",
     "converter": r"(?i)converter",
+    # QUILLVILLE (30 December 2026), the app that finds, installs and updates the family.
+    "ville": r"(?i)(quillforall\.org_quillville(_|\.html)|_docs_quillville-)",
 }
 lQuillGroups = [
     (r"(?i)(tutorial|lesson|step-by-step|podcast)", "Tutorials and lessons"),
-    (r"(?i)(keyboard|shortcut)", "Keyboard reference"),
+    (r"(?i)(keyboard|shortcut|key-card|key card)", "Keyboard reference"),
     # A BOOK'S CHAPTERS ARE ITS USER GUIDE (11 December 2026): the QUILL guide, the GitHub guide and the WordPress and
     # forms guide come as numbered chapters whose names say "chapter" or the book, not "user guide", and fell to
     # Overview, or to Questions when a chapter's title said security.
@@ -4585,6 +4589,7 @@ def readQuillPlayer(sFolder): return readQuillApp(sFolder, "player", "QUILL Medi
 def readQuillInkwell(sFolder): return readQuillApp(sFolder, "inkwell", "Quill Inkwell")
 def readQuillGitHub(sFolder): return readQuillApp(sFolder, "github", "Quill GitHub")
 def readQuillPress(sFolder): return readQuillApp(sFolder, "press", "QuillPress")
+def readQuillVille(sFolder): return readQuillApp(sFolder, "ville", "QuillVille")
 
 
 def readLetos(sFolder):
@@ -8269,6 +8274,8 @@ def main():
          "This guide holds Community Access's own help for Quill GitHub, its GitHub Workbench for Windows, used inside QUILL or as an app of its own, gathered from quillforall.org in December 2026: the user guide, the full GitHub guide, the keyboard and screen reader reference and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
         ("QuillPress", "QuillHelp", readQuillPress, "QuillPress.md", "QuillPress help",
          "This guide holds Community Access's own help for QuillPress, its WordPress Workbench for Windows for writing, publishing and managing a WordPress site and its forms, used inside QUILL or as an app of its own, gathered from quillforall.org in December 2026: the user guide, the full WordPress and forms guide and the release notes. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
+        ("QuillVille", "QuillHelp", readQuillVille, "QuillVille.md", "QuillVille help",
+         "This guide holds Community Access's own help for QuillVille, its free Windows app that finds, installs, opens and updates the QUILL family of apps, gathered from quillforall.org in December 2026: the user guide, the key card, the release notes and the changelog. Its sibling guides cover the rest of the QUILL family from the same publisher: QUILL, QUILL Cast, Quill Converter, Quill GitHub, Quill Inkwell, QUILL Lite, QUILL Media Player, QuillPress, Quill Radio, QUILL Scan, QUILL Studio, QUILL Transcribe and Quill Weather."),
         # PAYMENTS (24 November 2026)
         ("Stripe", "StripeHelp", readStripe, "Stripe.md", "Stripe help",
          "This guide holds Stripe's own support articles, gathered from support.stripe.com on 20 November 2026. Stripe is a service businesses use to take payments online and in person, send invoices, run subscriptions and get paid out to their bank. The articles are written for the people who run a Stripe account: payments, refunds and disputes, payouts, billing and invoices, taxes and tax forms, verifying a business, Connect for platforms and marketplaces, Terminal card readers, and keeping an account secure. The categories are Stripe's own topics.\r\n\r\nLeft out on purpose: articles for programmers, that is the API and Webhooks topics, the move off Stripe's older Sources API, and any article whose title names an API; legal notices and policy statements; and articles for Android alone, as this collection covers Windows, the web, iPhone and iPad, and Alexa. Stripe's developer documentation is a separate site and is not here. Link, Stripe's checkout for shoppers, has a guide of its own, Link.md."),

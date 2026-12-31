@@ -7,6 +7,13 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.18 -- 30 December 2026, night
+
+- **A guide for Voice-O-Matic.** Jonathan Mosen's free Windows app for turning scripts into speech gets a help guide of its own, from his user guide and the app's page.
+- **A guide for QuillVille.** The app that finds, installs and updates the QUILL family joins that family's gathering, and has its own guide.
+- **Perspective Meetings stays out of the QUILL guide.** Its pages now sit on the same site as QUILL's, and the QUILL guide takes every page no other app claims. The app keeps the guide it already has.
+- **Creators judged.** The candidate ledger records the verdicts from December's emails: four apps added to Blind Apps, and three candidates still waiting for evidence.
+
 ## 1.470.17 -- 30 December 2026
 
 - **The library page counts from the databases.** DbDo Library said 8 databases have full-text search and that the databases carry 0 reports. The first count looked for the words "full text" in each summary; the second looked for report.inix, which gave way to Report-<Name>.md files on 11 December. Both now come from the databases themselves: 36 of the 43 have full-text search, and together they carry 68 reports. The library repository's own front page, made by the same code, lists each database's reports too.
