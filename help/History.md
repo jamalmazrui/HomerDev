@@ -7,6 +7,10 @@ author: "Jamal Mazrui"
 
 Each version is a level-2 heading, newest first, so your screen reader's heading keys move from one version to the next.
 
+## 1.470.21 -- 31 December 2026, evening
+
+- **A changed tutorial speaks only its new sentences.** Changing one word used to mean speaking the whole tutorial again, about 16 minutes each. The kit now keeps every sentence it speaks and reuses it. The first build has nothing to reuse yet, so the saving starts with the build after it.
+
 ## 1.470.20 -- 31 December 2026, afternoon
 
 - **A key said again must be pressed again.** The tutorial check now stops a step that says "Control plus F again" but never presses it. DbDo's Tutorial 3 had one, so its first live recording went out of step halfway through.

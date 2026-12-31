@@ -980,6 +980,57 @@ function cacheSpoken([string] $sScript, [string] $sOut) {
   } catch { note ("  could not keep " + [System.IO.Path]::GetFileName($sOut) + " in the tutorial cache: " + $_) }
 }
 
+# A CACHE OF SPOKEN SENTENCES (kit 1.470.21, 31 December 2026). The cache above helps only when a whole walk is the same.
+# On 31 December a word or two changed in each of four DbDo walks, and speaking all four again took 66 of the build's
+# 93 minutes, though nearly every sentence was one already spoken. Each finished piece -- one sentence, its pitch and
+# loudness settled -- is now kept too, named by its words and by every setting that shapes its sound, so a changed walk
+# speaks only its new sentences. The first build with this kit has nothing to reuse. Pieces unused for 90 days go.
+# ROLLBACK: set $bPieceCache to $false.
+$bPieceCache = $true
+$sPieceDir = Join-Path $sCacheDir "pieces"
+$iPiecesReused = 0
+
+function piecePrint([string] $sRole, [string] $sText) {
+  if (-not $bPieceCache) { return "" }
+  try {
+    $sHow = @("piece1", $sRole, (voiceSettings), ("kokoro=" + $bKokoro + "," + $iKokoroNarrator + "," + $iKokoroReader + "," + $bKokoroForReader),
+      ("piper=" + [System.IO.Path]::GetFileName("" + $sPiperVoice) + "," + [System.IO.Path]::GetFileName("" + $sReaderVoice) + "," + $dReaderNoise),
+      ("windows=" + $bWindowsVoices + "," + $sSapiNarrator + "," + $sSapiReader), ("gain=" + $dReaderGain), $sText) -join "|"
+    $oSha = [System.Security.Cryptography.SHA256]::Create()
+    return ([System.BitConverter]::ToString($oSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sHow))) -replace "-", "").ToLower()
+  } catch { note ("  no piece fingerprint: " + $_); return "" }
+}
+
+function pieceFromCache([string] $sPrint, [string] $sFile) {
+  if ($sPrint -eq "") { return $false }
+  try {
+    $sKept = Join-Path $sPieceDir ($sPrint + ".wav")
+    if (-not (Test-Path -LiteralPath $sKept)) { return $false }
+    Copy-Item -LiteralPath $sKept -Destination $sFile -Force
+    (Get-Item -LiteralPath $sKept).LastWriteTime = Get-Date
+    $script:iPiecesReused = $script:iPiecesReused + 1
+    return $true
+  } catch { note ("  a kept piece could not be used: " + $_); return $false }
+}
+
+function keepPiece([string] $sPrint, [string] $sFile) {
+  if ($sPrint -eq "") { return }
+  try {
+    if (-not (Test-Path -LiteralPath $sFile)) { return }
+    if ((Get-Item -LiteralPath $sFile).Length -lt 1000) { return }
+    if (-not (Test-Path -LiteralPath $sPieceDir)) { New-Item -ItemType Directory -Path $sPieceDir -Force | Out-Null }
+    Copy-Item -LiteralPath $sFile -Destination (Join-Path $sPieceDir ($sPrint + ".wav")) -Force
+  } catch { note ("  a piece could not be kept: " + $_) }
+}
+
+function removeOldPieces() {
+  try {
+    if (-not (Test-Path -LiteralPath $sPieceDir)) { return }
+    $dtOld = (Get-Date).AddDays(-$iCacheDays)
+    Get-ChildItem -LiteralPath $sPieceDir -Filter "*.wav" -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt $dtOld } | Remove-Item -Force -ErrorAction SilentlyContinue
+  } catch { note ("  old pieces could not be removed: " + $_) }
+}
+
 function restoreFromCache([string] $sScript, [string] $sOut) {
   try {
     $sPrint = walkFingerprint $sScript
@@ -1064,6 +1115,7 @@ function typographicQuotes([string] $sText) {
 
 function buildOne([string] $sScript) {
   $script:iLostPieces = 0
+  $script:iPiecesReused = 0
   $sStem = [System.IO.Path]::GetFileNameWithoutExtension($sScript)
   $sOut = Join-Path $sAudioDir (audioName $sScript)
   # SPEAK ONLY WHAT IS MISSING OR STALE. A walk whose mp3 is newer than the
@@ -1184,6 +1236,9 @@ function buildOne([string] $sScript) {
       return
     }
     $sFile = pieceFile
+    $sPrint = piecePrint "narrator" $sText
+    if (pieceFromCache $sPrint $sFile) { $script:lsPieces.Add($sFile); note ("narrator, spoken before: " + $sText); return }
+    $iLostBefore = $script:iLostPieces
     if ($bKokoro -and -not $bWindowsVoices) {
       speakKokoro $sText $iKokoroNarrator $dNarratorScale $sFile "kokoro"
     }
@@ -1217,6 +1272,7 @@ function buildOne([string] $sScript) {
       $oSpeaker.SetOutputToNull()
     }
     evenOut $sFile 1.0
+    if ($script:iLostPieces -eq $iLostBefore) { keepPiece $sPrint $sFile }
     if (Test-Path -LiteralPath $sFile) { $script:lsPieces.Add($sFile) }
     else { note ("no audio made for: " + $sText) }
     note ("narrator: " + $sText)
@@ -1281,6 +1337,10 @@ function buildOne([string] $sScript) {
     # the narrator. ReaderOnKokoro=1 in [global] puts the reader on Kokoro too, as speaker KokoroReader
     # (corrected 15 November 2026: this line named KokoroReader, which picks the speaker, not the engine).
     # scripts\auditionVoices renders candidate readers side by side, to choose one by ear.
+    $sPrint = piecePrint ("reader " + $sContext) $sText
+    if (pieceFromCache $sPrint $sFile) { $script:lsPieces.Add($sFile); note ("reader (" + $sContext + "), spoken before: " + $sText); return }
+    $iLostBefore = $script:iLostPieces
+    $bStandIn = $false
     $bSpoken = $false
     if ($sReaderEngine -eq "phonon" -and $sPtts -ne "" -and -not $bWindowsVoices) {
       # PHONON RUSSELL (22 November 2026). ptts writes its own sample rate at its own pace; ffmpeg brings it to the
@@ -1295,6 +1355,8 @@ function buildOne([string] $sScript) {
         try { Remove-Item -LiteralPath $sRaw -Force } catch { }
       }
       $bSpoken = (Test-Path -LiteralPath $sFile)
+      # A stand-in's reading is used this once and not kept, or Phonon would never be asked for the line again.
+      $bStandIn = -not $bSpoken
       if (-not $bSpoken) { note ("  Phonon gave no audio for this line, so piper's john reads it: " + $sText) }
     }
     if ($bSpoken) { }
@@ -1340,6 +1402,7 @@ function buildOne([string] $sScript) {
     }
     shiftPitch $sFile $dShift
     evenOut $sFile $dReaderGain
+    if (-not $bStandIn -and $script:iLostPieces -eq $iLostBefore) { keepPiece $sPrint $sFile }
     if (Test-Path -LiteralPath $sFile) { $script:lsPieces.Add($sFile) }
     else { note ("no audio made for: " + $sText) }
     note ("reader (" + $sContext + "): " + $sText)
@@ -1420,7 +1483,9 @@ function buildOne([string] $sScript) {
 
   if ($bLive) { say ($sStem + " was spoken live. No file was written."); return $true }
 
-  note ("pieces: " + $script:lsPieces.Count)
+  note ("pieces: " + $script:lsPieces.Count + ", " + $script:iPiecesReused + " of them spoken before and reused")
+  if ($script:iPiecesReused -gt 0) { say ("  " + $script:iPiecesReused + $(if ($script:iPiecesReused -eq 1) { " sentence" } else { " sentences" }) + " spoken before, reused.") }
+  removeOldPieces
   note ("joining the pieces into " + [System.IO.Path]::GetFileName($sOut) + " with ffmpeg")
   $sList = Join-Path $sWork "pieces.txt"
   $lsLines = $script:lsPieces | ForEach-Object { "file '" + $_.Replace("'", "'\''") + "'" }
